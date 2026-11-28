@@ -27,13 +27,14 @@ try{
  const inner=page.frameLocator('[data-dht-root] iframe').frameLocator('iframe');await inner.locator('#covers .selected').waitFor({state:'attached'});
  assert.match(await inner.locator('#count').innerText(),/^Total Games: [1-9]/);assert.notEqual(await inner.locator('#title').innerText(),'WiiFlow');assert.equal(await inner.locator('#empty').isVisible(),false);
  await inner.locator('#case-renderer').waitFor();assert.deepEqual(errors,[]);
+ const rows=await page.evaluate(()=>window.__consoleRows());const flow=rows.find(row=>row.key==='wiiflow');assert(flow?.presets.some(p=>p.id==='wiiflow-handshake-fixture'),'Converted WiiFlow belongs to the standard WiiFlow row');assert(!rows.some(row=>row.key==='theme:wiiflow-handshake-fixture'));assert.notEqual(flow.presets.find(p=>p.id==='wiiflow-handshake-fixture').name,'Default');
  console.log('PASS real imported WiiFlow game-list handshake through production media server and sandbox with window replies blocked; obsolete private runtime replaced');
  // Manually added art outside the frame's allowed URL space must be read by
  // the host and transferred as bytes, never replaced by unrelated Steam art.
  let hostArtworkReads=0;
  await page.route('**/out/manual-shortcut.png',async route=>{
   assert.equal(route.request().frame(),page.mainFrame(),'Only the host reads the private artwork URL');hostArtworkReads++;
-  await route.fulfill({contentType:'image/png',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
+  await route.fulfill({contentType:'application/octet-stream',body:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
  });
  await page.evaluate(()=>{appStore.GetCustomVerticalCapsuleURLs=a=>a.appid===5001?[location.origin+'/out/manual-shortcut.png']:a.__art?.portrait;});
  await page.waitForFunction(()=>window.__libraryGame(5001)?.art.portrait[0]?.includes('/out/manual-shortcut.png'));

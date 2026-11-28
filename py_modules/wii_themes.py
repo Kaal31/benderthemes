@@ -20,6 +20,7 @@ output sizes are capped, trees and archives are walked without recursion, and ar
 leave their folder ("..", absolute) are ignored. Nothing is ever written to disk here.
 """
 import base64
+import math
 import io
 import os
 import re
@@ -27,7 +28,7 @@ import struct
 import zipfile
 import zlib
 
-READER_VERSION = 15
+READER_VERSION = 17
 
 U8_MAGIC = b"U\xaa8-"
 MAX_FILE = 128 * 1024 * 1024     # biggest theme file read into memory
@@ -414,7 +415,7 @@ def tpl_info(data, index=0):
     return w, h, fmt
 
 
-def tpl_decode(data, index=0, max_pixels=MAX_PIXELS):
+def tpl_decode(data, index=0, max_pixels=MAX_PIXELS, level=0):
     """Decode image `index` of a TPL texture file to (width, height, RGBA bytes)."""
     w, h, fmt = tpl_info(data, index)
     count, table = struct.unpack_from(">II", data, 4)
@@ -424,7 +425,12 @@ def tpl_decode(data, index=0, max_pixels=MAX_PIXELS):
         raise ValueError("TPL format %d is not supported" % fmt)
     if w < 1 or h < 1 or w * h > max_pixels:
         raise ValueError("TPL picture size %dx%d is not usable" % (w, h))
+    if not isinstance(level,int) or not 0<=level<=min(15,max(w,h).bit_length()-1):
+        raise ValueError('Invalid TPL mip level')
     bw, bh, bsz = _BLOCK[fmt]
+    for _ in range(level):
+        dat+=((w+bw-1)//bw)*((h+bh-1)//bh)*bsz
+        w,h=max(1,w//2),max(1,h//2)
     pw, ph = -(-w // bw) * bw, -(-h // bh) * bh
     if dat + pw // bw * (ph // bh) * bsz > len(data):
         raise ValueError("TPL pixel data is cut off")
@@ -493,6 +499,24 @@ def tpl_to_png(data, index=0, max_pixels=MAX_PIXELS):
     """TPL -> (PNG bytes, width, height, rgba) for image `index`."""
     w, h, rgba = tpl_decode(data, index, max_pixels)
     return png_encode(w, h, rgba), w, h, rgba
+
+
+def tpl_sampling(data, index=0):
+    """Preserve the TPL sampler and authored mip chain; bounded by the base image."""
+    w,h,_=tpl_info(data,index)
+    table=struct.unpack_from('>I',data,8)[0]
+    header=struct.unpack_from('>I',data,table+index*8)[0]
+    if header+36>len(data):raise ValueError('Truncated TPL sampler header')
+    wrap_s,wrap_t,minimum,magnification,bias=struct.unpack_from('>4If',data,header+12)
+    edge,min_lod,max_lod,_=struct.unpack_from('>4B',data,header+32)
+    if minimum>5 or magnification>1 or wrap_s>2 or wrap_t>2 or not math.isfinite(bias) or abs(bias)>16:
+        raise ValueError('Invalid TPL sampling parameters')
+    if min_lod>max_lod or max_lod>min(15,max(w,h).bit_length()-1):raise ValueError('Invalid TPL LOD range')
+    levels=[]
+    for level in range(1,max_lod+1):
+        width,height,rgba=tpl_decode(data,index,level=level)
+        levels.append({'url':_data_url(png_encode(width,height,rgba)),'width':width,'height':height})
+    return {'minFilter':minimum,'magFilter':magnification,'wrap':[wrap_s,wrap_t],'lodBias':bias,'minLod':min_lod,'maxLod':max_lod,'edgeLod':bool(edge),'mipmaps':levels}
 
 
 # ───────────────────────────────── theme files ─────────────────────────────────

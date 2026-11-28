@@ -53,6 +53,14 @@ def scene(src,res,W):
                         tmp={};W._wallpaper(tmp,ext,data);url=tmp.get('wallpaper');w,h=tmp.get('wallpaperSize',[0,0])
                     if url and budget+len(url)<MAX_SCENE_BYTES:
                         key=area+'/'+stem;assets[key]={"url":url,"width":w,"height":h};budget+=len(url)
+                        if ext=='tpl':
+                            try:
+                                sampling=W.tpl_sampling(data)
+                                added=sum(len(level['url']) for level in sampling['mipmaps'])
+                                if budget+added>MAX_SCENE_BYTES:raise ValueError('Scene mipmap budget exceeded')
+                                assets[key]['sampling']=sampling;budget+=added
+                                if sampling['edgeLod']:warnings.append('Native edge LOD is approximated: '+key)
+                            except ValueError as error:warnings.append(key+' sampling: '+str(error))
                         if ext=='tpl' and w*h<=16384:
                             points=[i for i in range(w*h) if rgba[i*4+3]>16]
                             assets[key]['ink']=([min(i%w for i in points)/w,min(i//w for i in points)/h,(max(i%w for i in points)+1)/w,(max(i//w for i in points)+1)/h] if points else [])

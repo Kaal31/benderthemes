@@ -379,6 +379,7 @@ export interface Settings {
   // PSP theme files whose boot intro / game-start clip is used, "" = none. One of each at a time;
   // it stays in use while other themes are active.
   bootIntro: string;
+  startupSplash: string;
   gameBoot: string;
   /** False only on a fresh install until the first-run flow (Onboarding.tsx) is finished or skipped. */
   onboardingDone: boolean;
@@ -511,6 +512,7 @@ export const DEFAULTS: Settings = {
   storeSections: {},
   hubStyle: "auto",
   bootIntro: "",
+  startupSplash: "",
   gameBoot: "",
   onboardingDone: true,
   explicitThemeDownloads: true,
@@ -615,6 +617,7 @@ function merge(saved: any): Settings {
   if (typeof s.xmb.psp !== "string") s.xmb.psp = "";
   if (typeof s.xmb.p3t !== "string") s.xmb.p3t = "";
   if (typeof s.vita.skin !== "string") s.vita.skin = "";
+  if (typeof s.startupSplash !== "string" || s.startupSplash.length > 300) s.startupSplash = "";
   if (typeof s.bootIntro !== "string" || s.bootIntro.length > 300) s.bootIntro = "";
   s.onboardingDone = saved?.onboardingDone !== false;
   s.hubStartupAnimation = saved?.hubStartupAnimation === true;

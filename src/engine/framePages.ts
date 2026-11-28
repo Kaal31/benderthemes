@@ -23,16 +23,29 @@ async function frameImage(url: string): Promise<string> {
   if (!url || !/^https?:/.test(url)) return "";
   if (imageCache.has(url)) return imageCache.get(url)!;
   try {
-    const r = await fetchNoCors(url, { method: "GET" });
+    // steamloopback.host is served by Steam/CEF, not by the Decky backend.
+    // Read it in the host page before trying the backend HTTP transport.
+    let r:Response|undefined;
+    if(typeof window!=="undefined"&&typeof window.fetch==="function"){
+      const source=new URL(url,window.location.href);
+      if(source.hostname==='steamloopback.host'||source.origin===window.location.origin){
+        const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),4000);
+        try{const response=await window.fetch(source.href,{signal:controller.signal});if(response.ok)r=response;}catch{}finally{clearTimeout(timer);}
+      }
+    }
+    r??=await fetchNoCors(url, { method: "GET" });
     if (!r.ok) return "";
     const type = r.headers.get("content-type")?.split(";")[0] ?? "";
-    if (!["image/jpeg", "image/png", "image/webp", "image/gif"].includes(type)) return "";
+    if(Number(r.headers.get("content-length"))>8*1024*1024)return "";
     const buffer = await r.arrayBuffer();
     if (buffer.byteLength > 8 * 1024 * 1024) return "";
     const bytes = new Uint8Array(buffer);
+    const signature=String.fromCharCode(...bytes.subarray(0,12));
+    const detected=bytes[0]===137&&signature.slice(1,4)==='PNG'?'image/png':bytes[0]===255&&bytes[1]===216?'image/jpeg':signature.startsWith('GIF8')?'image/gif':signature.startsWith('RIFF')&&signature.slice(8,12)==='WEBP'?'image/webp':'';
+    const mime=detected||(["image/jpeg","image/png","image/webp","image/gif"].includes(type)?type:'');if(!mime)return "";
     let binary = "";
     for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
-    const data = `data:${type};base64,${btoa(binary)}`;
+    const data = `data:${mime};base64,${btoa(binary)}`;
     if (imageCache.size >= 24) imageCache.delete(imageCache.keys().next().value!);
     imageCache.set(url, data); return data;
   } catch { return ""; }

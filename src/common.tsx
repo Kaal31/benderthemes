@@ -99,7 +99,7 @@ export function NameArt({ name, style }: { name: string; style?: CSSProperties }
     .join("")
     .toUpperCase();
   return (
-    <div
+    <div data-game-art-fallback=""
       style={{
         background: `linear-gradient(135deg, hsl(${h},55%,42%), hsl(${(h + 40) % 360},60%,22%))`,
         color: "#fff",

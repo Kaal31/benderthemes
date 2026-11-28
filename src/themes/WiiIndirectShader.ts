@@ -19,19 +19,21 @@ export function wiiIndirectShader(material:Material){
  }).join(''):'';
  return {
   enabled,setup,
-  declarations:enabled?Array.from({length:8},(_,i)=>`uniform vec2 texSize${i};`).join('')+Array.from({length:3},(_,i)=>`uniform mat3 indMtx${i};`).join(''):'',
+  declarations:enabled?Array.from({length:8},(_,i)=>`uniform vec2 texSize${i};`).join('')+Array.from({length:3},(_,i)=>`uniform mat3 indMtx${i};uniform float indDynamicScale${i};`).join(''):'',
   stage(stage:Stage,index:number){
    if(!enabled)return {code:'',coordinate:stage.coord<8?`(srt${stage.coord}*vec3(${uv[stage.coord]},1.)).xy`:'vec2(0.)'};
    const [lookup=0,selection=0,wrap=0,flags=0]=stage.indirect??[],matrix=(selection>>3)&15,bias=selection&7,format=flags&3;
    const input=lookup<(material.indirectStages?.length??0)?`indirectSample${lookup}`:'vec3(0.)';
    const bits=[8,5,4,3][format],value=`floor(${input}/${n(2**(8-bits))})`,biased=`(${value}+vec3(${[1,2,4].map(mask=>bias&mask?(format===0?'-128.':'1.'):'0.').join(',')}))`;
-   const offset=matrix>=1&&matrix<=3?`(indMtx${matrix-1}*${biased}).xy`:'vec2(0.)';
+   const dynamicIndex=(matrix&3)-1,dynamic=dynamicIndex>=0&&dynamicIndex<3&&(matrix>>2===1||matrix>>2===2);
+   const offset=matrix>=1&&matrix<=3?`(indMtx${matrix-1}*${biased}).xy`:dynamic?`baseCoord${index}*${biased}.${matrix>>2===1?'x':'y'}*indDynamicScale${dynamicIndex}`:'vec2(0.)';
    const alpha=(flags>>4)&3,component=alpha?`${input}.${'xyz'[alpha-1]}`:'0.',bump=format===0?`floor(${component}/8.)*8.`:`mod(${component},${n(2**(8-bits))})*${n(2**bits)}`;
    const bumpCode=alpha&&lookup<(material.indirectStages?.length??0)?`indirectBump=${bump};`:'';
    const wrapAxis=(axis:string,mode:number)=>mode===0?axis:mode>=6?'0.':`mod(${axis},${n(2**(9-mode))})`;
    return {
     code:bumpCode+`vec2 baseCoord${index}=${coordinate(stage.coord)};vec2 adjustedCoord${index}=vec2(${wrapAxis(`baseCoord${index}.x`,wrap&7)},${wrapAxis(`baseCoord${index}.y`,(wrap>>3)&7)})+${offset};previousTexelCoord=${flags&4?'previousTexelCoord+':''}adjustedCoord${index};`,
-    coordinate:`previousTexelCoord/max(texSize${stage.map<8?stage.map:coordinateMap(stage.coord)},vec2(1.))`
+    coordinate:`previousTexelCoord/max(texSize${stage.map<8?stage.map:coordinateMap(stage.coord)},vec2(1.))`,
+    lodCoordinate:flags&8?`baseCoord${index}/max(texSize${stage.map<8?stage.map:coordinateMap(stage.coord)},vec2(1.))`:undefined
    };
   }
  };

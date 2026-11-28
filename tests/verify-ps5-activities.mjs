@@ -50,7 +50,10 @@ try {
     await page.evaluate(() => { const cards = window.__activityFixture(); cards[1].run(); });
     assert.equal(await page.evaluate(() => window.__activityAction), "achievements");
     await page.evaluate(() => {
-      window.__libraryGame(1000).overview.display_name = "A very long game title with a definitive edition and additional expansion content";
+      const game = window.__libraryGame(1000);
+      game.overview.__art.logo = [];
+      game.art.logo = [];
+      game.name = "A very long game title with a definitive edition and additional expansion content";
       window.__updateTheme({ maxGames: window.__getThemeSettings().maxGames + 1 });
     });
     await page.waitForFunction(() => document.querySelector('.dht-ps5-game-title')?.textContent.startsWith('A very long game title'));

@@ -30,7 +30,7 @@ class CatalogRpcTests(unittest.TestCase):
 
         with patch('builtins.__import__', side_effect=blocked_import):
             result = asyncio.run(module.Plugin().theme_sources())
-            self.assertEqual(len(result['kinds']), 11)
+            self.assertIn('splashes', {kind['id'] for kind in result['kinds']})
             ps3 = next(k for k in result['kinds'] if k['id'] == 'p3t')
             self.assertIn('themezer', ps3['sources'])
             self.assertEqual(result['sources']['themezer']['name'], 'Themezer')

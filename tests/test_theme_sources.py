@@ -257,7 +257,7 @@ class ParseTests(unittest.TestCase):
 
     def test_kinds_listing(self):
         k = ts.kinds()
-        self.assertEqual({x["id"] for x in k["kinds"]}, {"ps4", "wiiflow", "psp", "p3t", "vita", "switch", "wiiu", "3ds", "wii", "xbox", "x360"})
+        self.assertEqual({x["id"] for x in k["kinds"]}, {"ps4", "wiiflow", "psp", "p3t", "vita", "switch", "wiiu", "3ds", "wii", "xbox", "x360", "splashes"})
         for x in k["kinds"]:
             self.assertTrue(all(s in k["sources"] for s in x["sources"]))
 

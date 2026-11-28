@@ -23,6 +23,18 @@ SOURCES = {
                 "credit": "Uploads on the Internet Archive (archive.org) by its users. Not checked by Deck Home Themes."},
 }
 
+SWITCH_THEMEZER_TARGETS = {
+    "themezer": ("ResidentMenu", "Home menu"),
+    "themezer-apps": ("Flaunch", "All software"),
+    "themezer-settings": ("Set", "Settings"),
+    "themezer-lock": ("Entrance", "Lock screen"),
+}
+
+for source, (_, label) in SWITCH_THEMEZER_TARGETS.items():
+    if source != "themezer":
+        SOURCES[source] = {**SOURCES["themezer"], "name": label,
+                           "url": "https://themezer.net/switch/themes"}
+
 KINDS = {
     "x360": {"label": "Xbox 360", "dir": "x360", "exts": (".xzp", ".cfljson"), "max": 256 << 20, "sources": ("auroracollection",)},
     "wiiflow": {"label": "WiiFlow", "dir": "wiiflow", "exts": (".zip", ".rar", ".7z"), "max": 256 << 20, "sources": ("gbatemp",)},
@@ -30,7 +42,8 @@ KINDS = {
     "p3t": {"label": "PS3", "dir": "p3t", "exts": (".p3t",), "max": 160 << 20, "sources": ("themezer", "ps3themes", "ps3pro", "archive")},
     "ps4": {"label": "PS4", "dir": "ps4", "exts": (".zip", ".rar"), "max": 256 << 20, "sources": ("superpsx",)},
     "vita": {"label": "PS Vita", "dir": "vita", "exts": (".zip",), "max": 96 << 20, "sources": ("psvt", "archive")},
-    "switch": {"label": "Switch", "dir": "switch", "exts": (".nxtheme",), "max": 24 << 20, "sources": ("themezer",)},
+    "splashes": {"label": "Startup screens", "dir": "splashes", "exts": (".bmp",), "max": 16 << 20, "sources": ("themezer",)},
+    "switch": {"label": "Switch", "dir": "switch", "exts": (".nxtheme",), "max": 24 << 20, "sources": tuple(SWITCH_THEMEZER_TARGETS)},
     "wiiu": {"label": "Wii U", "dir": "wiiu", "exts": (".utheme",), "max": 64 << 20, "sources": ("themezer",)},
     "3ds": {"label": "3DS", "dir": "3ds", "exts": (".zip",), "max": 24 << 20, "sources": ("themezer",)},
     "wii": {"label": "Wii", "dir": "wii", "exts": (".mym", ".csm", ".zip"), "max": 32 << 20, "sources": ("wiithemer", "archive")},
@@ -45,5 +58,5 @@ NOT_BUILT = [
 
 def kinds():
     """What the Hub needs to draw the tab: kinds with their sources, the sources, and what is not built."""
-    return {"kinds": [{"id": k, "label": v["label"], "dir": "skins/" + v["dir"], "exts": list(v["exts"]), "sources": (["all"] if len(v["sources"]) > 1 else []) + list(v["sources"])} for k, v in KINDS.items()],
+    return {"kinds": [{"id": k, "label": v["label"], "dir": "skins/" + v["dir"], "exts": list(v["exts"]), "sources": (["all"] if len(v["sources"]) > 1 and k != "switch" else []) + list(v["sources"])} for k, v in KINDS.items()],
             "sources": {k: dict(v) for k, v in SOURCES.items()}, "notBuilt": NOT_BUILT}

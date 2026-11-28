@@ -22,7 +22,7 @@ Every download URL is rebuilt here from validated ids (the frontend never passes
 to the source's own hosts, sizes are capped per kind, and the file is checked (magic bytes / the importer's own
 `peek`) before it is moved into place.
 """
-from theme_source_catalog import SOURCES, KINDS, NOT_BUILT, kinds
+from theme_source_catalog import SOURCES, KINDS, NOT_BUILT, kinds, SWITCH_THEMEZER_TARGETS
 
 import io
 import hashlib
@@ -54,24 +54,26 @@ UA = "DeckHomeThemes/theme-files (+https://github.com/Kaal31)"
 
 # --- Themezer --------------------------------------------------------------------------------------------------
 THEMEZER_API = "https://api.themezer.net/graphql"
-THEMEZER_NS = {"p3t": ("ps3", "ps3"), "switch": ("switch", "switch"), "wiiu": ("wiiu", "wiiu"), "3ds": ("threeDs", "3ds")}
+THEMEZER_NS = {"splashes": ("switch", "switch"), "p3t": ("ps3", "ps3"), "switch": ("switch", "switch"), "wiiu": ("wiiu", "wiiu"), "3ds": ("threeDs", "3ds")}
 _THEMEZER_FIELDS = {
     "p3t": "preview{thumbUrl sdUrl}",
     "switch": "screenshotPreview{thumbUrl sdUrl}",
+    "splashes": "preview{thumbUrl sdUrl}",
     "wiiu": "launcherScreenshot{thumbUrl sdUrl}",
     "3ds": "collagePreview{thumbUrl sdUrl}",
 }
 _HEX = re.compile(r"[0-9A-Fa-f]{1,12}")
 
 
-def _themezer_query(kind, query, page):
+def _themezer_query(kind, query, page, source="themezer"):
     ns, _ = THEMEZER_NS[kind]
     args = f'paginationArgs:{{page:{int(page)},limit:{PAGE_SIZE}}},sort:{"Relevance" if query else "Downloads"},order:Desc,isNSFW:false'
     if query:
         args += ",query:" + json.dumps(query[:80])
     if kind == "switch":
-        args += ",target:ResidentMenu"
-    body = f"themes({args}){{pageInfo{{itemCount pageCount}} nodes{{name hexId pageUrl downloadCount updatedAt creator{{username}} {_THEMEZER_FIELDS[kind]}}}}}"
+        args += ",target:" + SWITCH_THEMEZER_TARGETS[source][0]
+    endpoint = "splashes" if kind == "splashes" else "themes"
+    body = f"{endpoint}({args}){{pageInfo{{itemCount pageCount}} nodes{{name hexId pageUrl downloadCount updatedAt creator{{username}} {_THEMEZER_FIELDS[kind]}}}}}"
     return "{" + ("threeDs{theme{" + body + "}}" if kind == "3ds" else f"{ns}{{{body}}}") + "}"
 
 
@@ -79,7 +81,7 @@ def _themezer_items(kind, data):
     ns, _ = THEMEZER_NS[kind]
     node = (data or {}).get("data") or {}
     node = (node.get("threeDs") or {}).get("theme") if kind == "3ds" else node.get(ns)
-    themes = (node or {}).get("themes") or {}
+    themes = (node or {}).get("splashes" if kind == "splashes" else "themes") or {}
     pic_key = _THEMEZER_FIELDS[kind].split("{", 1)[0]
     out = []
     for n in themes.get("nodes") or []:
@@ -327,7 +329,7 @@ def _allowed_host(source, host):
         return host in ("wiithemer.org", "www.wiithemer.org")
     if source == "gbatemp":
         return host == "gbatemp.net"
-    if source == "themezer":
+    if source in SWITCH_THEMEZER_TARGETS:
         return host == "api.themezer.net" or host.endswith(".r2.cloudflarestorage.com")
     if source == "pspunk":
         return host in ("pspunk.com", "www.pspunk.com")
@@ -518,14 +520,14 @@ def browse(kind, source, query="", page=1, refresh=False, fetch_json=None, fetch
             words=query.lower().split()
             hits=[item for item in every if all(word in (item['name']+' '+item['id']).lower() for word in words)]
             res={'items':hits[(page-1)*PAGE_SIZE:page*PAGE_SIZE],'total':len(hits),'pages':max(1,-(-len(hits)//PAGE_SIZE)),'warning':warning}
-        elif source == "themezer":
+        elif source in SWITCH_THEMEZER_TARGETS:
             def load():
-                data = fetch_json("themezer", THEMEZER_API, json.dumps({"query": _themezer_query(kind, query, page)}).encode())
+                data = fetch_json("themezer", THEMEZER_API, json.dumps({"query": _themezer_query(kind, query, page, source)}).encode())
                 if isinstance(data, dict) and data.get("errors") and not data.get("data"):
                     raise ValueError(_text(str((data["errors"][0] or {}).get("message")), 120))
                 items, total, pages = _themezer_items(kind, data)
                 return {"items": items, "total": total, "pages": max(1, pages)}
-            res = _cached(("themezer", kind, query, page), load, now, refresh)
+            res = _cached((source, kind, query, page), load, now, refresh)
         elif source == "pspunk":
             def load():
                 rows = []
@@ -616,10 +618,11 @@ def download_url(kind, source, ident, file=""):
         from wiithemer_catalog import valid_file, ROOT
         if not valid_file(ident) or re.search(r'stage[ _-]*\d+',ident,re.I):raise ValueError('Select a complete single-stage MYM from WiiThemer.')
         return ROOT+'resources/mym/'+urllib.parse.quote(ident)
-    if source == "themezer":
+    if source in SWITCH_THEMEZER_TARGETS:
         if not _HEX.fullmatch(str(ident or "")):
             raise ValueError("bad Themezer id")
-        return f"https://api.themezer.net/{THEMEZER_NS[kind][1]}/themes/{ident.upper()}/download"
+        section = "splashes" if kind == "splashes" else "themes"
+        return f"https://api.themezer.net/{THEMEZER_NS[kind][1]}/{section}/{ident.upper()}/download"
     if source == "pspunk":
         if not _PSPUNK_ID.fullmatch(str(ident or "")) or not ident.lower().endswith(KINDS[kind]["exts"]):
             raise ValueError("bad PSPunk file")
@@ -665,6 +668,9 @@ def check_file(kind, path):
         return head[:4] == b"\x00PTF"
     if kind == "p3t":
         return head[:4] == b"P3TF"
+    if kind == "splashes":
+        from startup_splashes import valid_bmp
+        return valid_bmp(path)
     if kind == "switch":
         return head[:4] in (b"Yaz0", b"SARC") or (zipped and _zip_has(path, lambda n: n == "info.json"))
     if kind == "wiiu":
@@ -766,7 +772,7 @@ def download(skins_dir, kind, source, ident, file="", name="", opener=None):
             ext = os.path.splitext(given)[1].lower()
             if ext not in spec["exts"]:
                 ext = spec["exts"][0]
-            if source == "themezer":  # "<name> (Themezer <id>)": Themezer's own names repeat the title and target
+            if source in SWITCH_THEMEZER_TARGETS:  # "<name> (Themezer <id>)": Themezer's own names repeat the title and target
                 theme_name = _text(re.sub(r'[/\\]+', ' ', name or ''), 80) or 'Theme'
                 given = f"{theme_name} (Themezer {ident.upper()}){ext}"
             out_name = safe_file_name(given or name, ext, "Theme")

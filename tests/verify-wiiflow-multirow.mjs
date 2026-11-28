@@ -21,6 +21,12 @@ try{
   assert.deepEqual([...new Set(state.rows)].sort(),[-1,0,1]);assert.equal(state.selected.length,1);assert.equal(state.selected[0].row,'0');assert.equal(state.selected[0].x,.4,'Saved mode must match the rendered layout');assert(state.maps,'All rows must receive late artwork');
  };
  await check();assert.deepEqual(await page.evaluate(()=>window.__firstCamera),[0,1,7],'First visible camera must use the imported pose instead of flying in from stock');
+ const beforeRows=await page.evaluate(()=>Object.fromEntries([...window.__cases.values()].map(e=>[e.button.dataset.appid,{row:e.button.dataset.row,column:e.offset}])));
+ await page.evaluate(()=>window.ThemeHub.emit('input',{btn:'right'}));
+ await page.waitForFunction(()=>document.querySelector('#covers .selected')?.dataset.appid==='4');
+ assert(await page.evaluate(before=>[...window.__cases.values()].filter(e=>before[e.button.dataset.appid]&&Number(e.button.dataset.appid)<12).every(e=>e.button.dataset.row===before[e.button.dataset.appid].row&&e.offset===before[e.button.dataset.appid].column-1),beforeRows),'Right must move one column, retaining each case in its row');
+ await page.evaluate(()=>window.ThemeHub.emit('input',{btn:'left'}));
+ await page.waitForFunction(()=>document.querySelector('#covers .selected')?.dataset.appid==='1');
  await page.evaluate(async()=>{window.__prefetched=[];window.__scrollStart=performance.now();for(let i=0;i<12;i++){window.ThemeHub.emit('input',{btn:'right'});await new Promise(resolve=>setTimeout(resolve,80));}window.__scrollEnd=performance.now();});
  await page.waitForFunction(()=>[...window.__cases.values()].every(e=>e.coverImage));await check();
  assert(await page.evaluate(()=>window.__prefetched.some(item=>item.time>window.__scrollStart&&item.time<window.__scrollEnd)),'Prefetch must run during continuous scrolling');

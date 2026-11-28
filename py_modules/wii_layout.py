@@ -71,8 +71,7 @@ def layout(data):
                     if cursor+16>len(s):raise ValueError("TEV table overflow")
                     raw=s[cursor:cursor+16];tev.append({"coord":raw[0],"channel":raw[1],"map":raw[2]+((raw[3]&1)<<8),"swapTex":(raw[3]>>3)&3,"swapRas":(raw[3]>>1)&3,"color":list(raw[4:8]),"alpha":list(raw[8:12]),"indirect":list(raw[12:16])});cursor+=16
                     selector=(raw[13]>>3)&15
-                    if selector>3:warnings.append('Unsupported dynamic indirect matrix: '+materials[-1]['name'])
-                    if raw[15]&8:warnings.append('Indirect unmodified-LOD mode is not applied: '+materials[-1]['name'])
+                    if selector not in (0,1,2,3,5,6,7,9,10,11):warnings.append('Invalid indirect matrix selector: '+materials[-1]['name'])
                 alpha=None;blend=None
                 if flags&(1<<23):
                     if cursor+4>len(s):raise ValueError("alpha compare overflow")
@@ -80,7 +79,7 @@ def layout(data):
                 if flags&(1<<24):
                     if cursor+4>len(s):raise ValueError("blend overflow")
                     blend=list(s[cursor:cursor+4])
-                    if blend[0]==2:warnings.append('Unsupported framebuffer logic operation '+str(blend[3])+': '+materials[-1]['name'])
+                    if blend[0]==2 and blend[3]>15:warnings.append('Invalid framebuffer logic operation: '+materials[-1]['name'])
                 materials[-1].update(tev=tev,swap=swap,alphaCompare=alpha,blend=blend,indirectSrt=indirect_srt,indirectStages=indirect_stages)
 
         elif tag in ("pan1","pic1","wnd1","txt1","bnd1"):

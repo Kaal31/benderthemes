@@ -54,19 +54,21 @@ class WiiMaterialEffectTests(unittest.TestCase):
         raw=bytearray(material());struct.pack_into('>f',raw,80,math.nan)
         with self.assertRaises(ValueError):wii_layout.layout(document(raw))
 
-    def test_dynamic_matrix_is_explicitly_reported(self):
+    def test_dynamic_matrix_is_supported_and_invalid_selector_reported(self):
         parsed=wii_layout.layout(document(material(selector=5)))
-        self.assertTrue(any('dynamic indirect matrix' in value for value in parsed['warnings']))
+        self.assertFalse(parsed['warnings'])
+        invalid=wii_layout.layout(document(material(selector=4)))
+        self.assertTrue(any('Invalid indirect matrix selector' in value for value in invalid['warnings']))
 
     def test_supported_bump_alpha_does_not_report_a_false_gap(self):
         raw=bytearray(material());raw[-15]=8;raw[-1]=16
         parsed=wii_layout.layout(document(raw))
         self.assertFalse(any('bump' in warning for warning in parsed['warnings']))
 
-    def test_logic_operation_is_named_when_present(self):
+    def test_valid_logic_operation_does_not_report_a_false_gap(self):
         raw=bytearray(material());flags=struct.unpack_from('>I',raw,60)[0]
         struct.pack_into('>I',raw,60,flags|(1<<24));raw.extend([2,1,0,6])
         parsed=wii_layout.layout(document(raw))
-        self.assertTrue(any('logic operation 6' in warning for warning in parsed['warnings']))
+        self.assertFalse(parsed['warnings'])
 
 if __name__=='__main__':unittest.main()

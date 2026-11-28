@@ -38,7 +38,7 @@ export function Ps1Home() {
   const now = useClock(15000);
   const t = WORDS[st<string>("language") === "ja" ? "ja" : "en"];
   const animate = s.animations !== false;
-  const [screen, setScreen] = useState<Screen>(() => (!booted && startupIntroEnabled(s) && st<string>("boot") === "show" ? "boot" : st<string>("startScreen") === "card" ? "card" : "main"));
+  const [screen, setScreen] = useState<Screen>(() => (!booted && startupIntroEnabled(s) && !s.startupSplash && st<string>("boot") === "show" ? "boot" : st<string>("startScreen") === "card" ? "card" : "main"));
   const [mainSel, setMainSel] = useRemembered("ps1-main", 0);
 
   // ───── memory cards ─────

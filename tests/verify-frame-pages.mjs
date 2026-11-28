@@ -34,3 +34,9 @@ assert.match((await run('gameArtwork',{appid:99,kind:'portrait'})).url,/^data:im
 assert.match((await run('gameArtwork',{appid:99,kind:'landscape'})).url,/^data:image\/png;base64,/);
 await assert.rejects(()=>run('gameArtwork',{appid:100}));await assert.rejects(()=>run('gameArtwork',{appid:99,kind:'../../other'}));
 console.log('PASS bounded non-Steam custom artwork transfer; unknown games and unsupported artwork kinds rejected');
+
+// Steam-local images may only exist in the CEF host and use a generic MIME type.
+let browserReads=0;globalThis.window={location:{href:'https://steamloopback.host/index.html',origin:'https://steamloopback.host'},fetch:async()=>{browserReads++;return new Response(new Uint8Array([137,80,78,71,13,10,26,10]),{headers:{'content-type':'application/octet-stream'}})}};
+const cefGame={appid:101,art:{portrait:['https://steamloopback.host/customimages/101p.png'],landscape:[],hero:[],logo:[]}};api.lib.byId.set(101,cefGame);
+assert.match((await run('gameArtwork',{appid:101})).url,/^data:image\/png;base64,/);assert.equal(browserReads,1);
+delete globalThis.window;console.log('PASS Steam/CEF-local artwork read and generic image MIME detection');

@@ -16,9 +16,10 @@ def png(rgb):
  return b'\\x89PNG\\r\\n\\x1a\\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1,1,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(bytes([0,*rgb])))+chunk(b'IEND',b'')
 for count in (0,1,2):
  source=root/f'source-{count}';source.mkdir(exist_ok=True)
- ini='[MAIN/BG]\\n[MAIN/CONFIG_BTN]\\ntexture_normal=normal.png\\ntexture_selected=selected.png\\nx=540\\ny=400\\nwidth=55\\nheight=60\\n[MAIN/DVD_BTN]\\ntexture_normal=normal.png\\nx=30\\ny=400\\nwidth=55\\nheight=60\\n[MAIN/FAVORITES_OFF]\\ntexture_normal=normal.png\\nx=460\\ny=400\\nwidth=55\\nheight=60\\n'
+ ini='[GENERAL]\\nhover_sound=move.wav\\n[MAIN/BG]\\n[MAIN/CONFIG_BTN]\\ntexture_normal=normal.png\\ntexture_selected=selected.png\\nx=540\\ny=400\\nwidth=55\\nheight=60\\n[MAIN/DVD_BTN]\\ntexture_normal=normal.png\\nx=30\\ny=400\\nwidth=55\\nheight=60\\n[MAIN/FAVORITES_OFF]\\ntexture_normal=normal.png\\nx=460\\ny=400\\nwidth=55\\nheight=60\\n'
  for i in range(count):ini+=f'[_COVERFLOW_{i+1}]\\ncolumns=5\\ncenter_angle=0,{i*20},0\\n'
  (source/'Test.ini').write_text(ini)
+ (source/'move.wav').write_bytes(b'RIFFfixture')
  (source/'normal.png').write_bytes(png((80,120,160)))
  (source/'selected.png').write_bytes(png((150,210,250)))
  archive=root/f'{count}.zip';archive.unlink(missing_ok=True);convert(source,archive)
@@ -35,6 +36,14 @@ try {
   await page.goto(new URL(`/out/wiiflow-import-controls/theme-${count}/index.html`,url).href);
   await page.evaluate(()=>window.ThemeHub.emit('state',{games:[{appid:1,name:'Installed game',installed:true},{appid:2,name:'Uninstalled game',installed:false}],settings:{animations:false},saved:{}}));
   const press=btn=>page.evaluate(btn=>window.ThemeHub.emit('input',{btn}),btn);
+  await page.evaluate(()=>document.querySelector('header').style.fontFamily='monospace');
+  const overlaps=await page.evaluate(()=>{const controls=[...document.querySelectorAll('header button')].filter(e=>getComputedStyle(e).display!=='none');return controls.flatMap((a,i)=>controls.slice(i+1).filter(b=>{const x=a.getBoundingClientRect(),y=b.getBoundingClientRect();return Math.min(x.right,y.right)-Math.max(x.left,y.left)>1&&Math.min(x.bottom,y.bottom)-Math.max(x.top,y.top)>1;}).map(b=>[a.id,b.id]));});assert.deepEqual(overlaps,[],'Imported audio, layout and motion must have separate hit areas');
+  const positions=()=>page.evaluate(()=>Object.fromEntries(['options','home'].map(id=>{const node=document.getElementById(id),r=node.getBoundingClientRect();return [id,{x:r.left,y:r.top,w:r.width,h:r.height}]})));
+  const filled=await positions();
+  await page.evaluate(()=>window.ThemeHub.emit('state',{...window.ThemeHub.state,saved:{extendInterface:false}}));
+  const original=await positions();assert(filled.home.x<original.home.x,'Imported left controls follow the expanded left edge');assert(filled.options.x>original.options.x,'Imported right controls follow the expanded right edge');assert(Math.abs(filled.home.w-original.home.w)<.01,'Edge anchoring must not stretch icons');
+  await page.evaluate(()=>window.ThemeHub.emit('state',{...window.ThemeHub.state,saved:{}}));
+
   const opacity=async value=>{await page.waitForFunction(value=>['header','footer'].every(selector=>getComputedStyle(document.querySelector(selector)).opacity===value),value)};
   await opacity('0');
   assert.equal(await page.locator('#layout').isVisible(),false,'Imported themes have no redundant bottom layout control');

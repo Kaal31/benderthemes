@@ -391,6 +391,9 @@ def list_themes():
     out = []
     for ident, (m, folder, source) in _scan().items():
         entry = dict(m)
+        entry.pop("importedBase", None)
+        if source == "user" and _wiiflow_runtime(ident, folder, "app.js"):
+            entry["importedBase"] = "wiiflow-default"
         if entry.get("layout") == "native":
             # Downloaded/local manifests cannot grant themselves native execution.
             approved = False

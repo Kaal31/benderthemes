@@ -113,6 +113,8 @@ jobs:
       - run: node tests/verify-wiiflow-transition-clearance.mjs
       - run: node tests/verify-wiiflow-import-shadows.mjs
       - run: node tests/verify-wiiflow-multirow.mjs
+      - run: node tests/verify-import-switcher-groups.mjs
+      - run: node tests/verify-wiiflow-import-controls.mjs
       - run: node tests/verify-battery-cleanup.mjs
       - run: node tests/verify-xbox-imported-bindings.mjs
       - run: node tests/verify-wii-window-render.mjs

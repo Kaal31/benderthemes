@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const bundle=await build({entryPoints:['src/themes/wiiIndirectMatrix.ts'],bundle:true,write:false,format:'esm'});
+const {wiiIndirectMatrix:matrix}=await import('data:text/javascript;base64,'+Buffer.from(bundle.outputFiles[0].text).toString('base64'));
+assert.equal(matrix([0,0,0,2,0]).exponent,2);
+assert.equal(matrix([0,0,0,.25,0]).exponent,-1);
+assert.equal(matrix([0,0,0,0,0]).exponent,-17);
+assert.equal(matrix([4,0,0,.25,0]).exponent,3,'Translation shares the exponent with scale coefficients');
+const quantized=matrix([0,0,0,.3333,-.3333]);assert.equal(quantized.values[0],Math.trunc(.3333*2048)/2048);assert.equal(quantized.values[4],-Math.trunc(.3333*2048)/2048);
+assert.equal(matrix([0,0,0,2,0]).dynamicScale,4/256);
+assert(matrix([0,0,90,1,1]).values.every(Number.isFinite));
+console.log('PASS Wii indirect shared exponent, zero matrix, coefficient quantization and dynamic scale');

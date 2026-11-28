@@ -41,7 +41,7 @@ const THEME_SOURCE_INFO: Record<string, any> = {
 };
 const THEME_SOURCES_KINDS: any = {
   kinds: [["ps4","PS4","ps4",[".zip",".rar"],["superpsx"]],["x360","Xbox 360","x360",[".xzp",".cfljson"],["auroracollection"]],["wiiflow","WiiFlow","wiiflow",[".zip",".rar",".7z"],["gbatemp"]],["psp", "PSP", "psp", [".ptf", ".ctf"], ["all", "pspunk", "shenron0", "archive"]], ["p3t", "PS3", "p3t", [".p3t"], ["all", "themezer", "ps3themes", "ps3pro", "archive"]], ["vita", "PS Vita", "vita", [".zip"], ["all", "psvt", "archive"]],
-    ["switch", "Switch", "switch", [".nxtheme"], ["themezer"]], ["wiiu", "Wii U", "wiiu", [".utheme"], ["themezer"]], ["3ds", "3DS", "3ds", [".zip"], ["themezer"]],
+    ["splashes", "Startup screens", "splashes", [".bmp"], ["themezer"]], ["switch", "Switch", "switch", [".nxtheme"], ["themezer"]], ["wiiu", "Wii U", "wiiu", [".utheme"], ["themezer"]], ["3ds", "3DS", "3ds", [".zip"], ["themezer"]],
     ["wii", "Wii", "wii", [".mym", ".csm", ".zip"], ["all", "wiithemer", "archive"]], ["xbox", "Xbox", "xbox", [".zip"], ["archive"]]].map(([id, label, dir, exts, sources]) => ({ id, label, dir: `skins/${dir}`, exts, sources })),
   sources: THEME_SOURCE_INFO,
   notBuilt: [{ name: "ThemePlaza", url: "https://themeplaza.art", kinds: ["3ds"], why: "Cloudflare browser check." }],
@@ -58,6 +58,8 @@ const themeSourcePage = (kind: string, source: string) => {
 };
 const backend: Record<string, (...a: any[]) => any> = {
   x360_local_files: (path:string) => ({path:path||"/home/deck",parent:"/home/deck",entries:path&&path!=="/home/deck"?[]:[{name:"Documents",path:"/home/deck/Documents",directory:true},{name:"Downloads",path:"/home/deck/Downloads",directory:true},{name:"Pictures",path:"/home/deck/Pictures",directory:true}]}),
+  list_startup_splashes: () => Object.keys((window as any).__startupSplashes ?? {}),
+  read_startup_splash: (name: string) => (window as any).__startupSplashes?.[name] ?? null,
   cover_wrap_get: (appid:string) => (window as any).__coverWraps?.[appid] ?? {mode:'auto'},
   cover_wrap_search: () => (window as any).__coverWrapSearch ?? {candidates:[],errors:[]},
   cover_wrap_select: (appid:string,provider:string,platform:string,id:string,name:string) => {

@@ -255,14 +255,20 @@ export interface ConsoleRow {
 }
 /** Console order of the switcher's up/down axis; bonus looks follow in their built-in order, installed themes last. */
 const CONSOLE_ORDER = ["wii", "wiiu", "switch", "n3ds", "ps1", "ps2", "ps3", "psp", "ps4", "ps5", "vita", "xbox", "x360"];
-const CONSOLE_NAMES: Record<string, string> = { wii: "Wii", wiiu: "Wii U", switch: "Switch", n3ds: "3DS", ps1: "PS1", ps2: "PS2", ps3: "PS3", psp: "PSP", ps4: "PS4", ps5: "PS5", vita: "PS Vita", xbox: "Xbox", x360: "Xbox 360" };
+const CONSOLE_NAMES: Record<string, string> = { wiiflow: "WiiFlow", wii: "Wii", wiiu: "Wii U", switch: "Switch", n3ds: "3DS", ps1: "PS1", ps2: "PS2", ps3: "PS3", psp: "PSP", ps4: "PS4", ps5: "PS5", vita: "PS Vita", xbox: "Xbox", x360: "Xbox 360" };
 
 /** The presets grouped by console (hidden looks are already left out of getPresets). A console's row is the presets of
  *  each of its looks in turn (presets v2: one list, `lookPresets`): a look's default, its theme files, its saved
  *  presets; then the next look of that console (Xbox 360 Blades → NXE → Kinect → Metro, PS Vita Default → Sakura). */
 export function consoleRows(list: Preset[] = switchPresets()): ConsoleRow[] {
-  const installed = new Set(allThemes().filter((t) => t.source !== "builtin").map((t) => t.id)); // data themes: a console of their own
-  const keyOf = (p: Preset) => (p.dataTheme && installed.has(p.dataTheme) ? `theme:${p.dataTheme}` : p.theme);
+  const themes = new Map(allThemes().map(t=>[t.id,t]));
+  const keyOf = (p: Preset) => {
+    const theme=themes.get(p.dataTheme);
+    if(theme?.importedBase==='wiiflow-default'||p.dataTheme==='wiiflow-default')return 'wiiflow';
+    // Native console skins belong to that console, even when delivered as data themes.
+    if(CONSOLE_ORDER.includes(p.theme))return p.theme;
+    return theme&&theme.source!=='builtin'?`theme:${p.dataTheme}`:p.theme;
+  };
   const rows = new Map<string, ConsoleRow>();
   for (const p of list) {
     const key = keyOf(p);
@@ -279,11 +285,13 @@ export function consoleRows(list: Preset[] = switchPresets()): ConsoleRow[] {
     if (i >= 0) return i;
     return r.key.startsWith("theme:") ? 2000 : 1000;
   };
+  for(const row of rows.values())if(row.key==="wiiflow")row.presets.sort((a,b)=>Number(b.dataTheme==="wiiflow-default")-Number(a.dataTheme==="wiiflow-default"));
   return [...rows.values()].map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map((x) => x.r);
 }
 
 /** What the switcher's variant row calls a preset inside its console: "Default", "Blades (2005)", "ZenGarden.p3t", a saved preset's name. */
 export function variantLabel(row: ConsoleRow, p: Preset): string {
+  if(p.origin==="default"&&allThemes().some(t=>t.id===p.dataTheme&&t.source==="user"))return p.label;
   if (p.origin === "saved") return `★ ${p.label}`;
   if (p.origin === "file" && p.user?.name) return p.user.name; // a renamed theme-file preset
   if (p.file && p.theme !== "switch" && p.theme !== "xbox" && p.theme !== "x360") return tail(p.file);

@@ -2,7 +2,7 @@
   'use strict';
   const hub=window.ThemeHub, $=id=>document.getElementById(id);
   let platform=null;let all=[],games=[],selected=0,installed=false,flat=false,restored=false,zone=0,control=0,gameOpen=false;
-  const availableControls=()=>(gameOpen?[$('play'),$('details')]:[$('options'),$('home'),$('layout'),$('imported-info'),$('previous'),$('next'),$('filter'),$('logo-style'),$('import-layout'),$('animation-speed')]).filter(b=>b&&!b.disabled&&b.getClientRects().length&&getComputedStyle(b).display!=='none'&&getComputedStyle(b).visibility!=='hidden'&&Number(getComputedStyle(b).opacity)>0);
+  const availableControls=()=>(gameOpen?[$('play'),$('details')]:[$('options'),$('home'),$('layout'),$('imported-info'),$('previous'),$('next'),$('filter'),$('logo-style'),$('import-layout'),$('animation-speed'),$('theme-audio')]).filter(b=>b&&!b.disabled&&b.getClientRects().length&&getComputedStyle(b).display!=='none'&&getComputedStyle(b).visibility!=='hidden'&&Number(getComputedStyle(b).opacity)>0);
   // Zone 0 browses covers, 1 selects bottom/actions, and 2 selects the top row.
   const controls=()=>availableControls().filter(b=>gameOpen||(zone===2?b.closest('header'):!b.closest('header')));
   function leaveControls(){document.body.classList.remove('controls');zone=0;clearControlFocus();document.activeElement?.blur();}
@@ -11,6 +11,8 @@
   function markControl(button){clearControlFocus();if(button)button.setAttribute('data-wiiflow-focused','true');}
   function focusControl(){const list=controls();control=Math.max(0,Math.min(control,list.length-1));const button=list[control];markControl(button);button?.focus({preventScroll:true});}
   const current=()=>games[selected];
+  const browseStep=()=>window.WiiFlowImport?.browseStep?.()||1;
+  let gridRow=0;
   function artwork(game){return game.art?.portrait?.[0]||game.art?.landscape?.[0]||'';}
   function face(game){
     const front=document.createElement('div');front.className='front';
@@ -59,7 +61,7 @@
   function launch(){if(current()){hub.sound('launch');hub.launch(current().appid);}}
   function details(){if(current())hub.send({type:'details',appid:current().appid});}
   function filter(){const appid=current()?.appid;games=all.filter(g=>(!installed||g.installed)&&(!platform||(platform.source==='collection'&&platform.appids.includes(Number(g.appid)))||String(g.pluginMagic||g.platformId||g.platform||'').toLowerCase()===platform.target||platform.source==='all'));selected=Math.max(0,games.findIndex(g=>g.appid===appid));render();}
-  $('previous').onclick=()=>choose(selected-1);$('next').onclick=()=>choose(selected+1);$('play').onclick=launch;$('details').onclick=details;
+  $('previous').onclick=()=>{gridRow=0;choose(selected-browseStep());};$('next').onclick=()=>{gridRow=0;choose(selected+browseStep());};$('play').onclick=launch;$('details').onclick=details;
   $('filter').onclick=()=>{installed=!installed;filter();persist();};$('layout').onclick=()=>{flat=!flat;persist();render();};$('home').onclick=()=>hub.open('steamHome');$('options').onclick=()=>hub.open('options');
   let touchX=null;$('stage').addEventListener('pointerdown',e=>{touchX=gameOpen?null:e.clientX;});$('stage').addEventListener('pointerup',e=>{if(!gameOpen&&touchX!==null&&Math.abs(e.clientX-touchX)>Math.min(innerWidth/640,innerHeight/480)*35){choose(selected+(e.clientX<touchX?1:-1));suppressClick=true;setTimeout(()=>suppressClick=false,0);}touchX=null;});$('stage').addEventListener('pointercancel',()=>touchX=null);
   let suppressClick=false;$('stage').addEventListener('click',e=>{if(suppressClick){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -72,12 +74,17 @@
       if(btn==='l1'||btn==='r1'){window.WiiFlowImport.shiftStackColumn?.(btn==='l1'?-1:1);return;}
       if(btn==='up'||btn==='down'){choose(selected+(btn==='up'?1:-1));return;}
     }
+    if(!zone&&!gameOpen&&browseStep()>1&&(btn==='up'||btn==='down')){
+      const delta=btn==='up'?-1:1,half=Math.floor(browseStep()/2);
+      if(Math.abs(gridRow+delta)<=half){gridRow+=delta;choose(selected+delta);return;}
+      gridRow=0;enterControls(delta<0?2:1);return;
+    }
     if(btn==='down'){if(zone===2)leaveControls();else if(!zone||gameOpen)enterControls(1);return;}if(btn==='up'){if(zone===1||gameOpen)leaveControls();else if(!zone)enterControls(2);return;}
     if(btn==='l1'||btn==='r1')return choose(selected+(btn==='l1'?-5:5));
-    if(btn==='left'||btn==='right'){const delta=btn==='left'?-1:1;if(zone){const list=controls();control=(control+delta+list.length)%list.length;focusControl();}else choose(selected+delta);}
+    if(btn==='left'||btn==='right'){const delta=btn==='left'?-1:1;if(zone){const list=controls();control=(control+delta+list.length)%list.length;focusControl();}else{gridRow=0;choose(selected+delta*browseStep());}}
     if(btn==='a'){if(zone)controls()[control]?.click();else select();}
   });
-  let lastWheel=0;document.getElementById('stage').addEventListener('wheel',e=>{e.preventDefault();if(gameOpen)return;if(performance.now()-lastWheel<180||Math.abs(e.deltaX)+Math.abs(e.deltaY)<8)return;lastWheel=performance.now();choose(selected+((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)>0?1:-1));},{passive:false});
+  let lastWheel=0;document.getElementById('stage').addEventListener('wheel',e=>{e.preventDefault();if(gameOpen)return;if(performance.now()-lastWheel<180||Math.abs(e.deltaX)+Math.abs(e.deltaY)<8)return;lastWheel=performance.now();choose(selected+((Math.abs(e.deltaX)>Math.abs(e.deltaY)?e.deltaX:e.deltaY)>0?1:-1)*browseStep());},{passive:false});
   hub.on('state',state=>{
     if(state.saved?.importedCollectionId){const c=state.collections?.find(c=>String(c.id)===String(state.saved.importedCollectionId));platform=c?{source:'collection',target:String(c.id),title:c.name,appids:(c.appids||[]).map(Number)}:null;}else if(platform?.source==='collection'&&!state.collections?.some(c=>String(c.id)===platform.target))platform=null;
     if(state.previewAppid){installed=false;platform=null;gameOpen=true;zone=1;control=0;document.body.classList.add('game-open');}

@@ -4,6 +4,7 @@ import {startupIntroEnabled,hubStartupEnabled} from "./startupPreferences";
 // video startup for the others. The generic Hub reveal remains the fallback for
 // consoles with an existing startup when explicitly replayed.
 // Skipped with reduced motion / the animations setting; any button or tap ends it; it can never block the home.
+import { callable } from "@decky/api";
 import {useAssets} from "./assets";
 import {Ps2StockScene} from "./themes/Ps2StockScene";
 import { RecordedConsoleStartup } from "./recordedConsoleStartup";
@@ -19,7 +20,9 @@ import { resetWiiuBoot } from "./themes/Nintendo";
 import { playSound } from "./steam";
 import { hubStyle, hubThemeKey, hubVarsCss, HUB_DECO_CSS, isConsoleTheme } from "./hubStyles";
 
-interface Pending { theme: string; n: number }
+interface Pending { theme: string; n: number; splash?: string }
+const readStartupSplash = callable<[string], string | null>("read_startup_splash");
+const playedSplashes = new Set<string>();
 let pending: Pending | null = null;
 let counter = 0;
 const listeners = new Set<() => void>();
@@ -39,9 +42,16 @@ export function hasOwnIntro(s: Settings, theme: string = s.theme): boolean {
  */
 export function playThemeIntro(theme: string, opts: { fresh?: boolean; switched?: boolean } = {}) {
   try {
-    if (!isConsoleTheme(theme) && !CONSOLE_STARTUPS[theme]) return;
     const s = getSettings();
-    if((opts.fresh||opts.switched)&&!startupIntroEnabled(s,theme))return;
+    if ((opts.fresh || opts.switched) && !startupIntroEnabled(s, theme)) return;
+    if (s.startupSplash && (opts.fresh || opts.switched)) {
+      if (playedSplashes.has(s.startupSplash)) return;
+      playedSplashes.add(s.startupSplash);
+      pending = { theme, splash: s.startupSplash, n: ++counter };
+      listeners.forEach(listener => listener());
+      return;
+    }
+    if (!isConsoleTheme(theme) && !CONSOLE_STARTUPS[theme]) return;
     if(!CONSOLE_STARTUPS[theme]&&!hasOwnIntro(s,theme)&&!hubStartupEnabled(s))return;
     if(["old-big-picture","old-beta-big-picture"].includes(theme)&&!themeResourcesReady(theme))return;
     if (slotUrl("bootVideo", s)) return;
@@ -66,12 +76,51 @@ export function ThemeIntro({autoTheme}: {autoTheme?: string} = {}) {
     return () => { listeners.delete(take); };
   }, []);
   useEffect(() => {
-    if (!autoTheme || !CONSOLE_STARTUPS[autoTheme] || autoPlayed.has(autoTheme)) return;
+    if (!autoTheme) return;
+    if (getSettings().startupSplash) {
+      playThemeIntro(autoTheme, { fresh: true });
+      return;
+    }
+    if (!CONSOLE_STARTUPS[autoTheme] || autoPlayed.has(autoTheme)) return;
     autoPlayed.add(autoTheme);
     playThemeIntro(autoTheme, {fresh:true});
   }, [autoTheme]);
   if (!run) return null;
+  if (run.splash) return <StartupSplash key={run.n} file={run.splash} onDone={() => setRun(null)} />;
   return <Reveal key={run.n} theme={run.theme} onDone={() => setRun(null)} />;
+}
+
+function StartupSplash({ file, onDone }: { file: string; onDone: () => void }) {
+  const [image, setImage] = useState<string | null>(null);
+  const [visible, setVisible] = useState(false);
+  const loadTimeout = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const done = useRef(onDone);
+  done.current = onDone;
+  useEffect(() => {
+    let live = true;
+    const timeout = setTimeout(() => done.current(), 2500);
+    loadTimeout.current = timeout;
+    void readStartupSplash(file).then(url => {
+      if (!live) return;
+      if (url) setImage(url);
+      else done.current();
+    }).catch(() => { if (live) done.current(); });
+    return () => { live = false; clearTimeout(timeout); };
+  }, [file]);
+  useEffect(() => {
+    if (!visible) return;
+    const timeout = setTimeout(() => done.current(), 1800);
+    const off = pushModalInput(() => { done.current(); return true; });
+    return () => { clearTimeout(timeout); off(); };
+  }, [visible]);
+  if (!image) return null;
+  return <div data-startup-splash="" onClick={() => done.current()} style={{
+    position: "absolute", inset: 0, zIndex: 99, background: "#000",
+    visibility: visible ? "visible" : "hidden",
+  }}>
+    <img alt="" src={image} onLoad={() => { clearTimeout(loadTimeout.current); setVisible(true); }} onError={() => done.current()}
+      style={{ display: "block", width: "100%", height: "100%", objectFit: "contain" }} />
+  </div>;
 }
 
 function Reveal({ theme, onDone }: { theme: string; onDone: () => void }) {

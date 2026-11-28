@@ -18,6 +18,14 @@ class WiiFlowRuntime(unittest.TestCase):
     self.assertEqual(data_themes.resolve(ident,'style.css'),str(folder/'style.css'))
     self.assertIsNone(data_themes.resolve(ident,'../app.js'))
     self.assertIsNone(data_themes.resolve(ident,'sub/app.js'))
+ def test_switcher_family_is_derived_from_converter_provenance(self):
+  with tempfile.TemporaryDirectory() as temp:
+   folder=Path(temp);ident='wiiflow-runtime-fixture';manifest={'id':ident,'schema':1,'name':'Fixture','layout':'frame','importedBase':'spoofed'}
+   scan={ident:(manifest,str(folder),'user')}
+   with patch.object(data_themes,'_scan',return_value=scan),patch.object(data_themes,'unpack_zips'):
+    self.assertNotIn('importedBase',data_themes.list_themes()[0])
+    (folder/'import-report.json').write_text(json.dumps({'provenance':{'identity':ident,'kind':'community','themeIni':'Test.ini'}}))
+    self.assertEqual(data_themes.list_themes()[0]['importedBase'],'wiiflow-default')
  def test_mismatched_or_malformed_provenance_keeps_private_runtime(self):
   with tempfile.TemporaryDirectory() as temp:
    folder=Path(temp);ident='wiiflow-runtime-fixture';local=folder/'renderer.js';local.write_text('custom renderer')

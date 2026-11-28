@@ -1,6 +1,6 @@
 import {SwitchSceneTree} from './SwitchSceneTree';
 import {SCENE_DEFAULTS,SCENE_MOTION} from './switchSceneDefaults';
-import {useContext,useMemo,useState,useEffect,useRef} from "react";
+import {useCallback,useContext,useMemo,useState,useEffect,useRef} from "react";
 import {SwitchNativeContext} from './SwitchWidgetTree';
 import {composeSwitchAnimations} from './switchAnimationFiles';
 import {SwitchPicture} from './SwitchPicture';
@@ -19,10 +19,14 @@ export function SwitchGameMotion({children,animations,effects,nativePanes,native
 }){
  const [ready,setReady]=useState(false),profile=modern?'modern':'classic',list=SCENE_DEFAULTS[profile].RdtBtnIconGame,native=useContext(SwitchNativeContext);
  const imageHost=useRef<HTMLDivElement>(null);
- const checkArtwork=()=>{const image=imageHost.current?.querySelector('img');setReady(!!image?.complete&&image.naturalWidth>0);};
+ const checkArtwork = useCallback(() => {
+  const art = imageHost.current?.querySelector('[data-switch-game-art]');
+  const image = art?.querySelector('img');
+  setReady(!!art?.querySelector('[data-game-art-fallback]') || (!!image?.complete && image.naturalWidth > 0));
+ }, []);
  // Cached covers may finish before React attaches the load listener. Resource
  // substitutes do not generate incidental image loads to hide that race.
- useEffect(checkArtwork,[children]);
+ useEffect(()=>{const host=imageHost.current;if(!host)return;const observer=new MutationObserver(checkArtwork);observer.observe(host,{subtree:true,childList:true,attributes:true,attributeFilter:['src','srcset']});checkArtwork();return()=>observer.disconnect();},[checkArtwork]);
  const aliases:Record<string,string>={RootPane:'gameOuter',N_Root:'gameRoot',N_DecideKey:'gameDecideKeyRoot',N_Delete:'gameDelete',N_DecideTouch:'gameDecideRoot',P_IconGame:'game',P_BtnBase:'gameBase',P_Blank:'gameBlank',P_BtnTouch:'gameTouch',P_BtnDecideKey:'gameDecide',P_InnerCursor:'gameInnerCursor',N_BtnFocusKey:'gameFocus',UF_Cursor:'gameCursor',N_Suspend:'gameSuspend',N_TextPos:'gameTextRoot',P_Suspend_00:'gameSuspendBase',T_Suspend:'gameSuspendText',P_Account_00:'gameAccount',P_Account_01:'gameAccount1',P_Account_02:'gameAccount2',P_Account_03:'gameAccount3',N_DL:'gameDownload',L_Promotion:'gamePromotion'};
  const patches=useMemo(()=>{
   const out:Record<string,SwitchEffect>={};
@@ -58,7 +62,7 @@ export function SwitchGameMotion({children,animations,effects,nativePanes,native
    if(node.name.startsWith('L_ProgressBar'))return {content:downloadProgress!==undefined&&node.part?<div role="progressbar" aria-valuenow={downloadProgress} style={{position:'absolute',inset:0}}><SwitchServiceScene file={node.part} size={[effect.Size?.X??node.size[0],effect.Size?.Y??node.size[1]]} {...{effects,animations,modern,dark,enabled}} progress={downloadProgress}/></div>:undefined};
    if(node.name==='N_Promotion')return {hidden:!installable};
    if(node.name==='L_Promotion')return {hidden:!installable,attrs,content:<SwitchServiceScene file="RdtIconPromotion" size={[effect.Size?.X??node.size[0],effect.Size?.Y??node.size[1]]} {...{effects,animations,modern,dark,enabled}} label="Install"/>};
-   if(node.name==='P_IconGame')return {attrs,content:<div style={{position:'absolute',inset:0,overflow:'hidden',borderRadius:effect.radius??0}}><SwitchMaterial surfaceStyle={false} effect={{...effect,Size:undefined,Position:undefined,Scale:undefined,Rotation:undefined,radius:undefined}}>{children}</SwitchMaterial></div>};
+   if(node.name==='P_IconGame')return {attrs,content:<div data-switch-game-art="" style={{position:'absolute',inset:0,overflow:'hidden',borderRadius:effect.radius??0}}><SwitchMaterial surfaceStyle={false} effect={{...effect,Size:undefined,Position:undefined,Scale:undefined,Rotation:undefined,radius:undefined}}>{children}</SwitchMaterial></div>};
    if(node.name==='P_BtnBase'||node.name==='P_Blank')return {attrs,style:{background:node.name==='P_Blank'&&ready?'transparent':node.name==='P_BtnBase'?`var(--dht-reference-game-backing, ${panelColor(effect)})`:panelColor(effect),borderRadius:nativePanes?.RdtBtnIconGame?.[node.name]?.radius??effects.gameArt?.radius??effect.radius}};
    if(node.name==='UF_Cursor')return {attrs,hidden:!active,content:<div style={{position:'absolute',inset:0,...effectStyle(effects.cursorRoot)}}>{focus}</div>};
    if(node.name==='P_InnerCursor')return {attrs,hidden:!active,style:{border:'1px solid #fff6'}};

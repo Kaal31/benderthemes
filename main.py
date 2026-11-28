@@ -1702,6 +1702,23 @@ class Plugin:
         import theme_sources
         return await asyncio.to_thread(theme_sources.saved_downloads, _skin_dir(), str(kind))
 
+    async def list_startup_splashes(self):
+        from startup_splashes import valid_bmp
+        def scan():
+            return [name for name, path in _skin_entries("splashes")
+                    if name.lower().endswith(".bmp") and not os.path.islink(path) and valid_bmp(path)]
+        return await asyncio.to_thread(scan)
+
+    async def read_startup_splash(self, name: str):
+        from startup_splashes import read_png
+        if not name.lower().endswith(".bmp") or name != _safe_name(name):
+            return None
+        path = _skin_path("splashes", name)
+        if os.path.islink(path):
+            return None
+        image = await asyncio.to_thread(read_png, path)
+        return _data_url(image, "image/png") if image else None
+
     async def theme_sources_progress(self):
         import theme_sources
         return theme_sources.progress()

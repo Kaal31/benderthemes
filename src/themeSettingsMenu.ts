@@ -1,7 +1,7 @@
 import {ARTWORK_MODES,artworkMode,setArtworkMode,openSquareArtwork} from './squareArtwork';
 import {loadLibrary} from './library';
 import {switchPresets} from './presets';
-import {toaster} from '@decky/api';
+import {callable, toaster} from '@decky/api';
 import {cabinetWallpapers} from "./x360Cabinet";
 import {consoleArtworkItems} from './consoleArtwork';
 import { saverOptions, updateSaver, addSaverMedia, previewSaver } from "./themeScreensavers";
@@ -47,8 +47,10 @@ export const setThemeSettingsOpener = (f: (() => void) | null) => { opener = f; 
 export const openThemeSettings = () => opener?.();
 
 // lists read from the Deck (theme files, wallpapers): refreshed in the background, used by the menu
-const lists = { p3t: [] as string[], psp: [] as string[], vita: [] as string[], x360: [] as string[], x360pics: [] as string[], x360names: {} as Record<string, string>, xbox: [] as string[], wii: [] as string[], n3ds: [] as string[], walls: [] as string[], wiiu: [] as string[], decoderNeeded: false, switch: [] as { id: string; name: string; author: string; screens: string[] }[] };
+const listStartupSplashes = callable<[], string[]>("list_startup_splashes");
+const lists = { splashes: [] as string[], p3t: [] as string[], psp: [] as string[], vita: [] as string[], x360: [] as string[], x360pics: [] as string[], x360names: {} as Record<string, string>, xbox: [] as string[], wii: [] as string[], n3ds: [] as string[], walls: [] as string[], wiiu: [] as string[], decoderNeeded: false, switch: [] as { id: string; name: string; author: string; screens: string[] }[] };
 export function refreshThemeLists() {
+  listStartupSplashes().then(files => { lists.splashes = files ?? []; }).catch(() => {});
   listSkins().then((r) => { if (r) Object.assign(lists, { p3t: r.p3t ?? [], psp: r.psp ?? [], vita: r.vita ?? [], x360: r.x360 ?? [], x360pics: r.x360pics ?? [], x360names: r.x360names ?? {}, xbox: r.xbox ?? [], wii: r.wii ?? [], n3ds: r.n3ds ?? [] }); }).catch(() => {});
   listSwitchThemes().then((r) => { lists.switch = r?.themes ?? []; }).catch(() => {});
   listWiiuThemes().then((r) => { lists.wiiu = r?.themes ?? []; }).catch(() => {});
@@ -346,7 +348,7 @@ function switchItems(): MenuItem[] {
     group("Theme parts", () => [
       part("Theme wallpaper", "background"),
       part("Theme round-button pictures", "icons"),
-      part("Wallpapers of All Software and Settings", "visuals"),
+      part("All Software, Settings and Lock screen visuals", "visuals"),
     ]),
   ];
 }
@@ -385,6 +387,11 @@ function themeFileItems(th: ThemeId): MenuItem[] {
 function lookOptionItems(th: ThemeId): MenuItem[] {
   const items: MenuItem[] = [...consoleArtworkItems(th)];
   items.push(toggle("Startup intro",()=>S().themeStartupIntros?.[S().activeTheme||th]!==false,v=>updateSettings(p=>({themeStartupIntros:{...p.themeStartupIntros,[S().activeTheme||th]:v}}))));
+  items.push(choice("Startup screen (all themes)", [
+    { id: "", name: "Theme default" },
+    ...lists.splashes.map(id => ({ id, name: id.replace(/\.bmp$/i, "") })),
+  ], () => S().startupSplash, startupSplash => updateSettings({ startupSplash }),
+  undefined, "Find more in Theme Hub → Discover → Startup screens."));
   if (th === "vita") items.push(...vitaItems("look"));
   if (th === "ps3" || th === "psp") items.push(...xmbItems(th, "look"));
   if (th === "x360") items.push(

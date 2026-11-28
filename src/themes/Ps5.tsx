@@ -246,9 +246,9 @@ export function Ps5Home() {
           )}
 
           {/* logo / title */}
-          <div style={{ position: "absolute", left: x0, top: rowY + TS + 60, width: 520, height: Math.max(90,playY-rowY-TS-126), display: "flex", alignItems: "flex-end" }}>
+          <div className="dht-ps5-logo-slot" style={{ position: "absolute", left: x0, top: rowY + TS + 46, width: 520, height: Math.max(0, playY - rowY - TS - 112), display: "flex", alignItems: "flex-end", overflow: "hidden" }}>
             {g ? (
-              <GameArtLogo g={g} />
+              <GameArtLogo key={g.appid + ":" + g.art.logo.join("|")} g={g} />
             ) : (
               <div style={{ color: "#fff", fontSize: 46, fontWeight: 300 }}>{cur?.label}</div>
             )}
@@ -287,7 +287,6 @@ export function Ps5Home() {
 
 function GameArtLogo({ g }: { g: Game }) {
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [g.appid]);
   if (failed || !g.art.logo.length) return <div className="dht-ps5-game-title" style={{ color: "#fff", fontSize: g.name.length > 38 ? 34 : 40, fontWeight: 500, letterSpacing: "-.025em", lineHeight: 1.2, textShadow: "0 2px 8px rgba(0,0,0,.8)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.name}</div>;
   return <LogoImg srcs={g.art.logo} onAllFailed={() => setFailed(true)} />;
 }
@@ -296,7 +295,7 @@ function LogoImg({ srcs, onAllFailed }: { srcs: string[]; onAllFailed: () => voi
   return (
     <img
       src={srcs[i]}
-      style={{ maxWidth: 520, maxHeight: 180, objectFit: "contain", objectPosition: "left bottom", filter: "drop-shadow(0 4px 14px rgba(0,0,0,0.7))" }}
+      className="dht-ps5-game-logo" alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "left bottom", filter: "drop-shadow(0 4px 14px rgba(0,0,0,0.7))" }}
       onError={() => (i + 1 < srcs.length ? setI(i + 1) : onAllFailed())}
     />
   );

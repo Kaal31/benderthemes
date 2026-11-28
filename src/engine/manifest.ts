@@ -68,6 +68,8 @@ export interface ThemeManifest {
 export interface ThemeEntry extends ThemeManifest {
   source: "builtin" | "bundled" | "user";
   revision?: string;
+  /** Maintained importer family, supplied by the backend after checking provenance. */
+  importedBase?: "wiiflow-default";
 }
 
 const ID = /^[a-z0-9][a-z0-9:-]{0,63}$/;
