@@ -61,9 +61,13 @@ try {
     assert.ok(await page.locator('.dht-files-dl').count() >= 1, 'archive.org items list their files');
     await page.locator('.dht-market').screenshot({ path: `out/hub-layout/files-${size.tag}-archive.png` });
     await key(page, 'Escape'); await key(page, 'ArrowUp'); await key(page, 'ArrowUp');
-    for (const [kind, label] of [['p3t', 'PS3'], ['vita', 'PS Vita'], ['switch', 'Switch'], ['wiiu', 'Wii U'], ['3ds', '3DS'], ['wii', 'Wii']]) {
+    for (const [kind, label] of [['p3t', 'PS3'], ['vita', 'PS Vita'], ['splashes', 'Startup screens'], ['switch', 'Switch'], ['wiiu', 'Wii U'], ['3ds', '3DS'], ['wii', 'Wii']]) {
       await key(page, 'c', 900);
       assert.equal((await page.locator('.dht-files-kinds [data-active=true]').textContent()).trim(), label);
+      if (kind === 'splashes') {
+        await page.locator('.dht-files-card').first().waitFor();
+        assert.match(await page.locator('.dht-files-attribution').textContent(), /Themezer/);
+      }
       if (size.tag === 'deck' && ['p3t', 'switch', 'wiiu', '3ds', 'wii'].includes(kind)) await page.locator('.dht-market').screenshot({ path: `out/hub-layout/files-${size.tag}-${kind}.png` });
     }
     // the search box narrows the list
