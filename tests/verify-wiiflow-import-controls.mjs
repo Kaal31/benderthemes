@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
+import {basename,join,resolve} from 'node:path';
 import {launch} from './browser.mjs';
 import {startPreviewServer} from '../preview/server.mjs';
 
 // Exercise real converter output, including the CSS appended after stock rules.
+mkdirSync('out',{recursive:true});
+const fixture=mkdtempSync(resolve('out','wiiflow-import-controls-'));
 execFileSync('python',['-c',`
 from pathlib import Path
 import sys,struct,zlib,zipfile
 sys.path.insert(0,'py_modules')
 from wiiflow_convert import convert
-root=Path('out/wiiflow-import-controls');root.mkdir(parents=True,exist_ok=True)
+root=Path(sys.argv[1])
 def png(rgb):
  def chunk(kind,data):return struct.pack('>I',len(data))+kind+data+struct.pack('>I',zlib.crc32(kind+data)&0xffffffff)
  return b'\\x89PNG\\r\\n\\x1a\\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',1,1,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(bytes([0,*rgb])))+chunk(b'IEND',b'')
@@ -24,16 +27,17 @@ for count in (0,1,2):
  (source/'selected.png').write_bytes(png((150,210,250)))
  archive=root/f'{count}.zip';archive.unlink(missing_ok=True);convert(source,archive)
  with zipfile.ZipFile(archive) as z:z.extractall(root/f'theme-{count}')
-`],{stdio:'pipe'});
+`,fixture],{stdio:'pipe'});
 
 const {server,url}=await startPreviewServer(0),browser=await launch();
 try {
  for(const count of [0,1,2]){
-  const assets=JSON.parse(readFileSync(`out/wiiflow-import-controls/theme-${count}/import-report.json`,'utf8')).assets;
+  const assets=JSON.parse(readFileSync(join(fixture,`theme-${count}`,'import-report.json'),'utf8')).assets;
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/theme-bridge.js',route=>route.fulfill({contentType:'application/javascript',body:`(()=>{const callbacks={};window.ThemeHub={state:{games:[],settings:{animations:false},saved:{}},on:(name,fn)=>(callbacks[name]??=[]).push(fn),sound(){},save(data){this.state.saved={...this.state.saved,...data}},send(){},open(){},launch(){},connect(){},emit(name,value){if(name==='state')this.state=value;for(const fn of callbacks[name]??[])fn(value)}};})();`}));
-  await page.goto(new URL(`/out/wiiflow-import-controls/theme-${count}/index.html`,url).href);
+  const response=await page.goto(new URL(`/out/${basename(fixture)}/theme-${count}/index.html`,url).href);
+  assert(response?.ok(),'The converted theme must load');
   await page.evaluate(()=>window.ThemeHub.emit('state',{games:[{appid:1,name:'Installed game',installed:true},{appid:2,name:'Uninstalled game',installed:false}],settings:{animations:false},saved:{}}));
   const press=btn=>page.evaluate(btn=>window.ThemeHub.emit('input',{btn}),btn);
   await page.evaluate(()=>document.querySelector('header').style.fontFamily='monospace');
@@ -44,7 +48,21 @@ try {
   const original=await positions();assert(filled.home.x<original.home.x,'Imported left controls follow the expanded left edge');assert(filled.options.x>original.options.x,'Imported right controls follow the expanded right edge');assert(Math.abs(filled.home.w-original.home.w)<.01,'Edge anchoring must not stretch icons');
   await page.evaluate(()=>window.ThemeHub.emit('state',{...window.ThemeHub.state,saved:{}}));
 
-  const opacity=async value=>{await page.waitForFunction(value=>['header','footer'].every(selector=>getComputedStyle(document.querySelector(selector)).opacity===value),value)};
+  const opacity=async value=>{
+   try {
+    await page.waitForFunction(value=>['header','footer'].every(selector=>getComputedStyle(document.querySelector(selector)).opacity===value),value,{timeout:5000});
+   } catch(error) {
+    const state=await page.evaluate(()=>({
+     body:document.body.className,focus:document.activeElement?.id,
+     header:getComputedStyle(document.querySelector('header')).opacity,
+     footer:getComputedStyle(document.querySelector('footer')).opacity,
+    }));
+    throw new Error(`Expected controls opacity ${value} for ${count} layouts, got ${JSON.stringify(state)}. Browser errors: ${errors.join('; ')}`,{cause:error});
+   }
+  };
+  // Chromium can start with the pointer over a reveal strip. Establish the
+  // initial cover-browsing position explicitly before testing visibility.
+  await page.mouse.move(640,400);
   await opacity('0');
   assert.equal(await page.locator('#layout').isVisible(),false,'Imported themes have no redundant bottom layout control');
   assert.equal(await page.locator('#import-layout').count(),count>1?1:0,'Only multiple imported layouts need a selector');
@@ -73,9 +91,9 @@ try {
   await press('a');assert.equal(await page.locator('#animation-speed').innerText(),'Fast');
   if(layoutName)assert.equal(await page.locator('#import-layout').innerText(),layoutName,'Speed must not cycle layouts');
   await press('down');await press('right');await opacity('0');
-  await page.locator('#stage').dispatchEvent('pointermove',{clientX:300,clientY:10});await opacity('1');
-  await page.locator('#stage').dispatchEvent('pointermove',{clientX:300,clientY:400});await opacity('0');
-  await page.locator('#stage').dispatchEvent('pointermove',{clientX:300,clientY:790});await opacity('1');
+  await page.mouse.move(300,10);await opacity('1');
+  await page.mouse.move(300,400);await opacity('0');
+  await page.mouse.move(300,790);await opacity('1');
   await press('right');await opacity('0');
   await press('up');await press('a');assert.equal(await page.locator('#count').innerText(),'Total Games: 1');
   assert.equal(await page.locator('#filter').getAttribute('data-wiiflow-focused'),'true','Activating a top control retains its row');
@@ -83,4 +101,4 @@ try {
   assert.deepEqual(errors,[]);await page.close();
  }
  console.log('PASS imported WiiFlow synchronized visibility, pointer/controller reveal, independent speed/layout controls, layout-count gating, imported artwork and fallback focus');
-}finally{await browser.close();server.closeAllConnections();server.close()}
+}finally{await browser.close();server.closeAllConnections();server.close();rmSync(fixture,{recursive:true,force:true});}
