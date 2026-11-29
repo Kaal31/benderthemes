@@ -45,6 +45,13 @@ try{
  assert.equal(hostArtworkReads,1,'One bounded read for the visible shortcut');
  console.log('PASS manually added non-Steam cover transferred by the host into an isolated imported WiiFlow theme');
 
+ await page.getByRole('button',{name:'Preview firmware update',exact:true}).click();
+ const firmware=page.locator('.dht-firmware[data-firmware-theme="wiiflow-default"]');
+ await firmware.waitFor();
+ await page.keyboard.press('Escape');
+ await firmware.waitFor({state:'detached'});
+ console.log('PASS an imported WiiFlow skin uses the WiiFlow update prompt');
+
  await page.route('**/t/wiiflow-handshake-fixture/app.js',route=>route.fulfill({contentType:'text/javascript',body:'ThemeHub.on("state",()=>{throw new Error("WiiFlow startup error fixture")});ThemeHub.connect();'}));
  await page.reload();await page.waitForFunction(()=>!!window.__updateTheme);await page.evaluate(()=>window.__updateTheme({theme:'frame',activeTheme:'wiiflow-handshake-fixture'}));
  await page.getByRole('alert').filter({hasText:'WiiFlow startup error fixture'}).waitFor();

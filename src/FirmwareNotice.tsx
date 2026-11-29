@@ -5,17 +5,23 @@ import { pushModalInput } from "./input";
 import { updateSettings, useSettings } from "./settings";
 import { useAssets } from "./assets";
 import { FIRMWARE_SKINS } from "./firmwareSkins";
+import { activeTheme } from "./engine/registry";
 const identities: Record<string,[string,string]> = {
  onyx:["Onyx update","#eeeeee"],silver:["Silver system update","#92cfff"],"blue-glass":["Blue Glass Update","#78dfff"],gameamp:["GAMEAMP / UPDATE","#b6ee65"],gamecube:["System Update","#c7a7ff"],ios6:["Software Update","#b8d8ff"],"old-big-picture":["Big Picture Update","#76c8f1"],"santa-express":["Santa Express Delivery","#f4d28a"],"wiiflow-default":["WiiFlow Update","#d8efff"],
 
- reading:["A little update","#d4ac6e"],
+ reading:["ThemeHub update","#526443"],"old-beta-big-picture":["Big Picture Update","#9cddea"],
  wii:["Wii System Update","#208fb9"],switch:["System Update","#00c3e3"],n3ds:["System Update","#3fe3b5"],ps1:["SYSTEM UPDATE","#8fd0ff"],iisu:["Update ready","#8fd2ff"],wiiu:["Wii U System Update","#009ac7"], vita:["System Software Update","#83dcff"],ps2:["SYSTEM CONFIGURATION","#92bfff"],ps3:["System Update","#fff"],psp:["System Software","#fce69f"],ps4:["System Software Update","#79d1ff"],ps5:["System software update","#91b9ff"],xbox:["SYSTEM UPDATE","#a8ff35"],x360:["System Update","#9cec46"],aero:["Updates are ready to install","#dcff91"],aero2:["Aero System Update","#aff1ff"],dial:["FIRMWARE TRANSMISSION","#ff493b"],castle:["SYSTEM MESSAGE","#8ddeff"],republic:["REPUBLIC SYSTEMS / FIRMWARE","#e0c58e"],minecraft:["UPDATE AVAILABLE","#a4df6d"],pain:["A NEW TRANSMISSION","#cca9ee"],nazarick:["DECREE OF THE GREAT TOMB","#dbc17b"]
 };
 let previewStatus:Status|null=null;
 const listeners=new Set<()=>void>();
 export function showFirmwarePreview(){previewStatus={success:true,currentVersion:"1.10.0",releases:[],latest:{tag:"v1.10.1",version:"1.10.1",assetUrl:"",notes:"Preview only"},updateAvailable:true,stale:false};listeners.forEach(fn=>fn());}
 export function FirmwareNotice({paused=false}:{paused?:boolean}){
- const settings=useSettings(),theme=settings.theme==="frame"&&settings.activeTheme&&Object.prototype.hasOwnProperty.call(identities,settings.activeTheme)?settings.activeTheme:settings.theme;
+ const settings = useSettings();
+ const frame = settings.theme === "frame" ? activeTheme(settings) : null;
+ const frameSkin = frame?.importedBase ?? settings.activeTheme;
+ const theme = settings.theme === "frame" && frameSkin && Object.prototype.hasOwnProperty.call(identities, frameSkin)
+   ? frameSkin
+   : settings.theme;
  const art=useAssets(theme==="nazarick"?"nazarick":theme==="xbox"?"xbox-original":"xmb-monochrome");
  const emblem=theme==="nazarick"?art.downloads:theme==="xbox"?art.orb:["vita","ps3","psp"].includes(theme)?art.gear:undefined;
  const [firmwareStatus,setStatus]=useState<Status|null>(previewStatus),[selection,setSelection]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[handedOff,setHandedOff]=useState(false);
@@ -40,7 +46,7 @@ export function FirmwareNotice({paused=false}:{paused?:boolean}){
  const [label,baseColor]=identities[theme]??["System Update","#7fd3ff"]; // a look without its own wording (a community theme)
  const color=theme==="dial"?({classic:"#85ff00",chrome:"#85ff00",crimson:"#ff344e",arctic:"#42ddff"}[settings.dial.look]):baseColor;
  const headline:Record<string,string>={switch:"A system update is available.",n3ds:"A system update is available.",ps1:"New system data found.",iisu:"Something new is here!",minecraft:"A new world awaits.",nazarick:"An invitation to ascend.",republic:"System upgrade authorized.",pain:"The next evolution.",dial:"New firmware detected.",castle:"A message from your system.",ps2:"Update data found.",xbox:"UPGRADE YOUR SYSTEM"};
- return <div style={{position:"absolute",inset:0,zIndex:500}}><div className="dht-firmware" data-firmware-theme={theme} data-dashboard={settings.x360.style} data-animated={settings.animations} role="dialog" aria-label="Firmware update" aria-modal="true" style={{"--fw-accent":color,fontFamily:theme==="republic"?"AurebeshEnglish,sans-serif":theme==="nazarick"?"Georgia,serif":"system-ui,sans-serif"} as CSSProperties}>
+ return <div className="dht-firmware-layer" data-firmware-skin={theme} style={{position:"absolute",inset:0,zIndex:500}}><div className="dht-firmware" data-firmware-theme={theme} data-dashboard={settings.x360.style} data-animated={settings.animations} role="dialog" aria-label="Firmware update" aria-modal="true" style={{"--fw-accent":color,fontFamily:theme==="republic"?"AurebeshEnglish,sans-serif":theme==="nazarick"?"Georgia,serif":"system-ui,sans-serif"} as CSSProperties}>
  <style>{BASE}{FIRMWARE_SKINS}</style>
  <div className="fw-top"><span className="fw-symbol">{emblem?<img src={emblem} alt=""/>:theme==="pain"?"◎":["castle","republic","nazarick"].includes(theme)?"✦":"↓"}</span><span>{label}</span></div>
  <h2>{plugin?`${plugin.name} update available.`:headline[theme]||"A new version is ready."}</h2><p>{plugin?`Update ${plugin.name} from its developer. Confirm installation in Decky.${plugin.root?" This plugin needs root access.":""}`:"Update ThemeHub to get the latest improvements. Your installed themes and settings stay with you."}</p>

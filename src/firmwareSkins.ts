@@ -59,6 +59,10 @@ export const FIRMWARE_SKINS = `
 .dht-firmware[data-firmware-theme=iisu] button[data-selected=true]{background:#8fd2ff;color:#0f2a48;border-color:#4aa6ee;outline:none;box-shadow:0 0 0 3px #8fd2ff88}
 
 /* Bundled dashboard update dialogs. */
+.dht-firmware-layer:is([data-firmware-skin="old-big-picture"],[data-firmware-skin="old-beta-big-picture"]){background:#03112466}
+.dht-firmware:is([data-firmware-theme="old-big-picture"],[data-firmware-theme="old-beta-big-picture"]){
+  inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(460px,90%);max-height:90%;overflow:auto;
+}
 .dht-firmware[data-firmware-theme="onyx"]{background:#171719!important;color:#f0f0f0;border:1px solid #777;border-radius:4px;box-shadow:inset 0 1px #ffffff66,0 18px 60px #0009}
 .dht-firmware[data-firmware-theme="onyx"] button{border-radius:4px;background:linear-gradient(#ffffff25,#00000030);color:inherit}.dht-firmware[data-firmware-theme="onyx"] button[data-selected=true]{background:var(--fw-accent);color:#14202c;box-shadow:0 0 12px #ffffff30}
 .dht-firmware[data-firmware-theme="silver"]{background:linear-gradient(#f3f5f7,#aeb8c4)!important;color:#182331;border:2px outset #e4eaf1;border-radius:10px;box-shadow:inset 0 1px #ffffff66,0 18px 60px #0009}
@@ -72,9 +76,68 @@ export const FIRMWARE_SKINS = `
 .dht-firmware[data-firmware-theme="ios6"]{background:linear-gradient(#7186a4,#293d5e)!important;color:#fff;border:2px solid #d6e2f2;border-radius:14px;box-shadow:inset 0 1px #ffffff66,0 18px 60px #0009}
 .dht-firmware[data-firmware-theme="ios6"] button{border-radius:9px;background:linear-gradient(#ffffff25,#00000030);color:inherit}.dht-firmware[data-firmware-theme="ios6"] button[data-selected=true]{background:var(--fw-accent);color:#14202c;box-shadow:0 0 12px #ffffff30}
 .dht-firmware[data-firmware-theme="old-big-picture"]{background:linear-gradient(125deg,#214965,#101e30)!important;color:#e2f3ff;border:1px solid #6496b4;border-radius:2px;box-shadow:inset 0 1px #ffffff66,0 18px 60px #0009}
+.dht-firmware[data-firmware-theme="old-big-picture"] .fw-symbol{border-radius:2px;background:linear-gradient(#225675,#16354d)}
 .dht-firmware[data-firmware-theme="old-big-picture"] button{border-radius:4px;background:linear-gradient(#ffffff25,#00000030);color:inherit}.dht-firmware[data-firmware-theme="old-big-picture"] button[data-selected=true]{background:var(--fw-accent);color:#14202c;box-shadow:0 0 12px #ffffff30}
 .dht-firmware[data-firmware-theme="santa-express"]{background:linear-gradient(135deg,#641e24,#24120e)!important;color:#fff0cd;border:3px ridge #d6b777;border-radius:16px;box-shadow:inset 0 1px #ffffff66,0 18px 60px #0009}
 .dht-firmware[data-firmware-theme="santa-express"] button{border-radius:4px;background:linear-gradient(#ffffff25,#00000030);color:inherit}.dht-firmware[data-firmware-theme="santa-express"] button[data-selected=true]{background:var(--fw-accent);color:#14202c;box-shadow:0 0 12px #ffffff30}
-.dht-firmware[data-firmware-theme="wiiflow-default"]{background:linear-gradient(#545a60,#22262b)!important;color:#fff;border:2px solid #b8c0c7;border-radius:8px;box-shadow:inset 0 1px #ffffff66,0 18px 60px #0009}
-.dht-firmware[data-firmware-theme="wiiflow-default"] button{border-radius:4px;background:linear-gradient(#ffffff25,#00000030);color:inherit}.dht-firmware[data-firmware-theme="wiiflow-default"] button[data-selected=true]{background:var(--fw-accent);color:#14202c;box-shadow:0 0 12px #ffffff30}
+/* WiiFlow pairs graphite panels with the silver bevels of its game cases. */
+.dht-firmware-layer[data-firmware-skin="wiiflow-default"]{background:#05070888}
+.dht-firmware[data-firmware-theme="wiiflow-default"]{
+  inset:50% auto auto 50%;transform:translate(-50%,-50%);width:min(470px,90%);max-height:90%;overflow:auto;
+  padding:0 22px 22px;color:#f3f6f8;background:linear-gradient(#373c41,#202326);
+  border:1px solid #8c959d;border-radius:7px;box-shadow:inset 0 0 0 1px #101214,0 16px 44px #000b;
+  font-family:"Arial Narrow",Arial,sans-serif!important;backdrop-filter:none;
+}
+.dht-firmware[data-firmware-theme="wiiflow-default"] .fw-top{
+  margin:0 -22px;padding:10px 15px;background:linear-gradient(#6c737a,#464c51);
+  border-bottom:1px solid #181b1e;color:#fff;font-weight:700;letter-spacing:.075em;font-size:13px;
+  box-shadow:inset 0 1px #ffffff59;text-shadow:0 1px 2px #0009;
+}
+.dht-firmware[data-firmware-theme="wiiflow-default"] .fw-symbol{
+  width:24px;height:24px;border:1px solid #c5cdd4;border-radius:4px;background:#292e33;font-size:17px;
+}
+.dht-firmware[data-firmware-theme="wiiflow-default"] h2{font-weight:600}
+.dht-firmware[data-firmware-theme="wiiflow-default"] .fw-version{
+  padding:11px 12px;background:#15181b;border:1px solid #555e66;border-radius:4px;
+}
+.dht-firmware[data-firmware-theme="wiiflow-default"] button{
+  border-radius:5px;background:linear-gradient(#555c63,#30353a);color:#fff;border-color:#7e8891;
+  box-shadow:inset 0 1px #ffffff33;font-weight:600;
+}
+.dht-firmware[data-firmware-theme="wiiflow-default"] button[data-selected=true],
+.dht-firmware[data-firmware-theme="wiiflow-default"] button:focus-visible{
+  background:linear-gradient(#e8eef2,#acbbc7);color:#192229;border-color:#e1e9ee;
+  outline:2px solid #b9ddeb;outline-offset:2px;box-shadow:0 0 12px #b9ddeb50;
+}
+
+/* The early Big Picture look uses flat navy panels and cyan focus edges. */
+.dht-firmware[data-firmware-theme="old-beta-big-picture"]{
+  background:linear-gradient(160deg,#1d4a64,#102d46 65%,#091d32);color:#e0f2fa;
+  border:1px solid #5493ad;border-radius:2px;box-shadow:0 14px 38px #001222c9;
+  font-family:"Segoe UI",Arial,sans-serif!important;
+}
+.dht-firmware[data-firmware-theme="old-beta-big-picture"] .fw-symbol{border-radius:2px;background:#173d57}
+.dht-firmware[data-firmware-theme="old-beta-big-picture"] button{
+  background:#173c57;border-color:#5493ad;color:#e0f2fa;border-radius:2px;
+}
+.dht-firmware[data-firmware-theme="old-beta-big-picture"] button[data-selected=true],
+.dht-firmware[data-firmware-theme="old-beta-big-picture"] button:focus-visible{
+  background:#9cddea;color:#123148;outline-color:#b9f0fa;
+}
+
+/* Reading Room uses the same paper, ink and olive accents as its home. */
+.dht-firmware[data-firmware-theme="reading"]{
+  background:linear-gradient(145deg,#fbefda,#ebd2a9);color:#443725;
+  border:1px solid #a68458;border-radius:7px;box-shadow:0 14px 35px #23181080;
+  font-family:Georgia,serif!important;
+}
+.dht-firmware[data-firmware-theme="reading"] .fw-symbol{border-radius:4px;background:#f9ecd4}
+.dht-firmware[data-firmware-theme="reading"] .fw-version{border-color:#a684586b}
+.dht-firmware[data-firmware-theme="reading"] button{
+  border-radius:5px;background:#f9ecd4;border-color:#a68458;color:#443725;
+}
+.dht-firmware[data-firmware-theme="reading"] button[data-selected=true],
+.dht-firmware[data-firmware-theme="reading"] button:focus-visible{
+  background:#526443;color:#fff4e1;outline-color:#526443;
+}
 `;
