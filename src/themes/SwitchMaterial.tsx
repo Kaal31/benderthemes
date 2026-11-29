@@ -65,7 +65,13 @@ export function SwitchMaterial({effect,children,textureMotion=false,surfaceStyle
   const id = "nx-material-"+useId().replace(/[^a-zA-Z0-9]/g,"");
   const motion=useContext(SwitchTextureMotionContext),host=useRef<HTMLSpanElement>(null),gradient=useRef<SVGFEImageElement>(null),registers=useRef<SVGFEComponentTransferElement>(null);
   const colorMotion=!!(motion.vertexMask||motion.materialMask);
-  const vertex=useMemo(()=>vertexImage(colorMotion?{ColorTL:[255,255,255,255],...effect?.corners}:effect?.corners),[effect?.corners,colorMotion]);
+  const corners=effect?.corners,tl=corners?.ColorTL??[255,255,255,255],tr=corners?.ColorTR??tl,bl=corners?.ColorBL??tl,br=corners?.ColorBR??tr;
+  const flatTint=[tr,bl,br].every(c=>c.every((v,i)=>v===tl[i]));
+  // Native picture records include identity registers and four white corners.
+  // Do not route unchanged Steam covers through an SVG feImage: a blocked
+  // generated gradient can suppress a perfectly valid host image in CEF.
+  const identity=!colorMotion&&(effect?.black??[0,0,0,0]).every(v=>v===0)&&(effect?.white??[255,255,255,255]).every(v=>v===255)&&Object.values(effect?.corners??{}).every(c=>c.every(v=>v===255));
+  const vertex=useMemo(()=>identity||flatTint&&!colorMotion?undefined:vertexImage(colorMotion?{ColorTL:[255,255,255,255],...effect?.corners}:effect?.corners),[effect?.corners,colorMotion,identity,flatTint]);
   useEffect(()=>{
     if(!colorMotion)return;
     const baseEffect=effect??{};
@@ -86,8 +92,8 @@ export function SwitchMaterial({effect,children,textureMotion=false,surfaceStyle
   effect=effect??{};
   const black=effect.black??[0,0,0,0], white=effect.white??[255,255,255,255];
   const uniform=Object.values(effect.corners??{});
-  const tint=[255,255,255,255];
-  const mapping = colorMotion || effect.black || effect.white || uniform.length>0;
+  const tint=flatTint&&!colorMotion?tl:[255,255,255,255];
+  const mapping = !identity&&(colorMotion || effect.black || effect.white || uniform.length>0);
   // A monochrome mask needs only source alpha. CSS brightness avoids SVG's
   // intermediate raster rounding when a one-pixel quad is enlarged enormously.
   const blackMask=black[3]===0&&white[3]===255&&white.slice(0,3).every(v=>v===0)&&black.slice(0,3).every(v=>v===0)&&uniform.every(c=>c.every(v=>v===255));
@@ -96,7 +102,7 @@ export function SwitchMaterial({effect,children,textureMotion=false,surfaceStyle
       <feFuncR type="linear" slope={(white[0]-black[0])/255*tint[0]/255} intercept={black[0]/255*tint[0]/255}/>
       <feFuncG type="linear" slope={(white[1]-black[1])/255*tint[1]/255} intercept={black[1]/255*tint[1]/255}/>
       <feFuncB type="linear" slope={(white[2]-black[2])/255*tint[2]/255} intercept={black[2]/255*tint[2]/255}/>
-      <feFuncA type="linear" slope={(white[3]-black[3])/255} intercept={black[3]/255}/>
+      <feFuncA type="linear" slope={(white[3]-black[3])/255*tint[3]/255} intercept={black[3]/255*tint[3]/255}/>
     </feComponentTransfer>{vertex&&<><feImage ref={gradient} href={vertex} x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="vertex"/><feComposite in="material" in2="vertex" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/></>}{alphaMask&&<feComposite in2="SourceAlpha" operator="in"/>}</filter></defs></svg>}
     <span style={{display:"inline-flex",width:"100%",height:"100%",alignItems:"center",justifyContent:"center",filter:mapping?(blackMask&&!colorMotion?'brightness(0)':`url(#${id})`):undefined}}>{textureMotion?<SwitchTexture enabled>{children}</SwitchTexture>:children}</span>
 
