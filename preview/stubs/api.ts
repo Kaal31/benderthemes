@@ -59,6 +59,8 @@ const themeSourcePage = (kind: string, source: string) => {
 const backend: Record<string, (...a: any[]) => any> = {
   x360_local_files: (path:string) => ({path:path||"/home/deck",parent:"/home/deck",entries:path&&path!=="/home/deck"?[]:[{name:"Documents",path:"/home/deck/Documents",directory:true},{name:"Downloads",path:"/home/deck/Downloads",directory:true},{name:"Pictures",path:"/home/deck/Pictures",directory:true}]}),
   list_startup_splashes: () => Object.keys((window as any).__startupSplashes ?? {}),
+  read_steam_shortcut_cover: (account: number, appid: number, kind: string) =>
+    (window as any).__shortcutGrid?.[account]?.[appid]?.[kind] ?? "",
   read_startup_splash: (name: string) => (window as any).__startupSplashes?.[name] ?? null,
   cover_wrap_get: (appid:string) => (window as any).__coverWraps?.[appid] ?? {mode:'auto'},
   cover_wrap_search: () => (window as any).__coverWrapSearch ?? {candidates:[],errors:[]},

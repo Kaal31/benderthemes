@@ -119,12 +119,25 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
   const delay=130-(performance.now()-portableLast);
   if(delay>0){portableTimer=setTimeout(pumpPortable,delay);return;}
   const job=portableQueue.shift();portableLast=performance.now();portableRunning++;
-  Promise.resolve().then(()=>window.ThemeHub.request('gameArtwork',{appid:job.id,kind:'portrait'})).then(job.resolve,()=>job.resolve(null)).finally(()=>{portableRunning--;portablePending.delete(job.id);pumpPortable();});pumpPortable();
+  Promise.resolve().then(()=>window.ThemeHub.request('gameArtwork',{appid:job.id,kind:'portrait'})).then(job.resolve,()=>job.resolve(null)).finally(()=>{portableRunning--;portablePending.delete(job.key);pumpPortable();});pumpPortable();
  }
- function requestPortableCover(id){
-  if(portableResults.has(id))return Promise.resolve(portableResults.get(id));
-  if(portablePending.has(id))return portablePending.get(id);
-  const result=new Promise(resolve=>portableQueue.push({id,resolve:value=>{if(value?.url){portableResults.set(id,value);let bytes=[...portableResults.values()].reduce((sum,item)=>sum+item.url.length,0);while(portableResults.size>24||bytes>24*1024*1024){const key=portableResults.keys().next().value;bytes-=portableResults.get(key).url.length;portableResults.delete(key);}}resolve(value);}}));portablePending.set(id,result);pumpPortable();return result;
+ function requestPortableCover(id,signature){
+  const key=id+':'+signature;
+  if(portableResults.has(key))return Promise.resolve(portableResults.get(key));
+  if(portablePending.has(key))return portablePending.get(key);
+  const result=new Promise(resolve=>portableQueue.push({id,key,resolve:value=>{
+   if(value?.url){
+    portableResults.set(key,value);
+    let bytes=[...portableResults.values()].reduce((sum,item)=>sum+item.url.length,0);
+    while(portableResults.size>24||bytes>24*1024*1024){
+     const oldest=portableResults.keys().next().value;
+     bytes-=portableResults.get(oldest).url.length;
+     portableResults.delete(oldest);
+    }
+   }
+   resolve(value);
+  }}));
+  portablePending.set(key,result);pumpPortable();return result;
  }
  function trimCoverCache(){let bytes=[...coverCache.values()].reduce((n,r)=>n+r.bytes,0);for(const [url,r]of coverCache){if(coverCache.size<=32&&bytes<=coverBudget)break;if(r.users||!r.texture)continue;coverCache.delete(url);bytes-=r.bytes;r.texture.dispose();}}
  function coverResource(url){let r=coverCache.get(url);if(r){coverCache.delete(url);coverCache.set(url,r);return r;}r={users:0,bytes:0,texture:null,promise:null};coverCache.set(url,r);r.promise=new Promise(resolve=>loader.load(url,texture=>{if(cacheDisposed||coverCache.get(url)!==r){texture.dispose();resolve(null);return;}const original=texture.image,limit=1024,ratio=Math.min(1,limit/Math.max(original.naturalWidth||original.width,original.naturalHeight||original.height));if(ratio<1){const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round((original.naturalWidth||original.width)*ratio));canvas.height=Math.max(1,Math.round((original.naturalHeight||original.height)*ratio));canvas.getContext('2d').drawImage(original,0,0,canvas.width,canvas.height);texture.image=canvas;texture.needsUpdate=true;}texture.colorSpace=T.SRGBColorSpace;texture.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());r.texture=texture;r.bytes=(texture.image.naturalWidth||texture.image.width)*(texture.image.naturalHeight||texture.image.height)*4*4/3;renderer.initTexture(texture);resolve(texture);trimCoverCache();},undefined,()=>{r.settled=true;coverCache.delete(url);resolve(null);invalidate();}));return r;}
@@ -137,8 +150,8 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
    const visible=new Set([...covers.children].map(button=>button.dataset.appid)),nearby=[];
    for(let n=1;n<=Math.min(games.length-1,60)&&nearby.length<6;n++)for(const direction of [1,-1]){const g=games[(index+n*direction+games.length)%games.length];if(!visible.has(String(g.appid))&&!nearby.includes(g))nearby.push(g);if(nearby.length>=6)break;}
    preloadRunning=true;try{for(let i=0;i<nearby.length&&epoch===preloadEpoch&&!cacheDisposed;i+=2)await Promise.all(nearby.slice(i,i+2).map(async game=>{
-    let url=game.art?.portrait?.[0]||game.art?.landscape?.[0];
-    if(window.WiiFlowImport&&game.shortcut&&window.ThemeHub.request){const result=await requestPortableCover(Number(game.appid));url=result?.url||url;}
+    if(game.shortcut)return; // Keep the host transfer queue available for visible cases.
+    const url=game.art?.portrait?.[0]||game.art?.landscape?.[0];
     if(url&&!cacheDisposed)await coverResource(url).promise;
    }));}finally{preloadRunning=false;}
   },60);
@@ -173,9 +186,10 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
   const candidates=frontSources(button);entry.artSignature=JSON.stringify(candidates);
   const loadFront=async()=>{
    let portableAttempted=false;
-   if(window.WiiFlowImport&&gameData.get(button.dataset.appid)?.shortcut&&window.ThemeHub.request){
+   const game=gameData.get(button.dataset.appid);
+   if(game?.shortcut&&window.ThemeHub.request&&!game.art?.override){
     portableAttempted=true;
-    try{const result=await requestPortableCover(Number(button.dataset.appid));if(result?.url)candidates.unshift(result.url);}catch{}
+    try{const result=await requestPortableCover(Number(button.dataset.appid),entry.artSignature);if(result?.url)candidates.unshift(result.url);}catch{}
    }
    for(const source of candidates){
     if(entry.released)return;
@@ -191,9 +205,9 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
    // Steam's custom shortcut images may display in Steam's own DOM but fail
    // CORS/CSP checks in an imported theme's WebGL texture loader. Ask the host
    // for bounded image bytes, using only the selected game's known artwork.
-   if(!portableAttempted&&window.WiiFlowImport&&window.ThemeHub.request&&!entry.released){
+   if(!portableAttempted&&(game?.shortcut||window.WiiFlowImport)&&window.ThemeHub.request&&!entry.released){
     try{
-     const result=await requestPortableCover(Number(button.dataset.appid));
+     const result=await requestPortableCover(Number(button.dataset.appid),entry.artSignature);
      if(!entry.released&&result?.url){
       const resource=coverResource(result.url);resource.users++;entry.coverResource=resource;
       const texture=await resource.promise;

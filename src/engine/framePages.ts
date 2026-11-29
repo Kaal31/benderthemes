@@ -1,7 +1,7 @@
 // Explicit, bounded services for community pages. Frames cannot choose fetch URLs
 // or arbitrary Steam methods; all data comes from the plugin's existing services.
 import { Navigation } from "@decky/ui";
-import { fetchNoCors } from "@decky/api";
+import { callable, fetchNoCors } from "@decky/api";
 import { readFriends, readNotices } from "../activity";
 import { Downloads, pauseDownload, resumeDownload } from "../downloads";
 import { loadScreenshots, loadVideos, recordingPlan } from "../media";
@@ -9,6 +9,19 @@ import { loadStoreLists, loadStoreDetails, searchStore, fmtPrice } from "../stor
 import { getSettings, updateSettings } from "../settings";
 import type { HomeApi } from "../common";
 import { loadMusic, musicPlayer } from "../musicPlayer";
+import { profileAccountKey } from "../profilePicture";
+import { activeTheme } from "./registry";
+
+const readShortcutCover = callable<[number, number, "portrait" | "landscape"], string>("read_steam_shortcut_cover");
+
+async function localShortcutCover(appid: number, kind: "portrait" | "landscape"): Promise<string> {
+  const key = profileAccountKey();
+  if (!/^\d{1,17}$/.test(key)) return "";
+  const steamId = BigInt(key);
+  const account = steamId >= 76561197960265728n ? steamId - 76561197960265728n : steamId;
+  if (account <= 0n || account > 0xffffffffn) return "";
+  return readShortcutCover(Number(account), appid >>> 0, kind).catch(() => "");
+}
 
 function audioState() {
   const s = musicPlayer.state();
@@ -60,12 +73,28 @@ export async function framePageRequest(op: string, args: any, api: HomeApi, down
       if(!game)throw Error("Game is not in the library");
       const kind=args?.kind??"portrait";
       if(!["portrait","landscape","hero","logo"].includes(kind))throw Error("Invalid artwork kind");
-      const candidates=kind==="portrait"?[...game.art.portrait,...game.art.landscape]:game.art[kind as keyof typeof game.art];
+      const theme = activeTheme(api.settings);
+      const useSteamGrid = game.shortcut && (theme?.id === "wiiflow-default" || theme?.importedBase === "wiiflow-default");
+      if (useSteamGrid && (kind === "portrait" || kind === "landscape")) {
+        const url = await localShortcutCover(game.appid, kind);
+        if (url) return { appid: game.appid, kind, url };
+      }
+      const candidates = game.art[kind as keyof typeof game.art];
       // Only the host's known artwork candidates may be read. Pages cannot
       // supply filesystem paths or arbitrary URLs through this service.
       for(const source of [...new Set(candidates)].slice(0,12)){
-        const url=await frameImage(source);
+        const url=await frameImage(storeImage(source));
         if(url)return {appid:game.appid,kind,url};
+      }
+      if (kind === "portrait") {
+        if (useSteamGrid) {
+          const url = await localShortcutCover(game.appid, "landscape");
+          if (url) return { appid: game.appid, kind, url };
+        }
+        for (const source of game.art.landscape.slice(0, 6)) {
+          const url = await frameImage(storeImage(source));
+          if (url) return { appid: game.appid, kind, url };
+        }
       }
       return {appid:game.appid,kind,url:""};
     }

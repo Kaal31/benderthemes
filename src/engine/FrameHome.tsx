@@ -56,7 +56,7 @@ function publicGame(g: Game, abs: (u: string) => string, mode:ReturnType<typeof 
     lastPlayed: g.lastPlayed,
     playtime: g.playtime,
     kind: g.kind,
-    art: { portrait: art(override?tile:g.art.portrait), landscape: art(override?tile:g.art.landscape), hero: art(g.art.hero), logo: art(g.art.logo), icon:art(icons), tile:art(tile), mode },
+    art: { portrait: art(override?tile:g.art.portrait), landscape: art(override?tile:g.art.landscape), hero: art(g.art.hero), logo: art(g.art.logo), icon:art(icons), tile:art(tile), mode, override },
   };
 }
 

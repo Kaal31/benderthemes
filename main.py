@@ -1702,6 +1702,11 @@ class Plugin:
         import theme_sources
         return await asyncio.to_thread(theme_sources.saved_downloads, _skin_dir(), str(kind))
 
+    async def read_steam_shortcut_cover(self, account: int, appid: int, kind: str):
+        from steam_grid import read_cover
+        result = await asyncio.to_thread(read_cover, decky.DECKY_USER_HOME, account, appid, kind)
+        return _data_url(*result) if result else ""
+
     async def list_startup_splashes(self):
         from startup_splashes import valid_bmp
         def scan():

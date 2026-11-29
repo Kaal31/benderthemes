@@ -16,8 +16,9 @@ try{
   if(location.pathname.includes('/t/wiiflow-handshake-fixture/')){
    window.addEventListener('message',e=>{if(e.data?.dht===1)e.stopImmediatePropagation();},true);
    window.__portableArtworkDecoded=0;
+   window.__portableArtworkSources=[];
    const src=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
-   Object.defineProperty(HTMLImageElement.prototype,'src',{...src,set(value){if(String(value).startsWith('data:image/png;base64,'))this.addEventListener('load',()=>window.__portableArtworkDecoded++,{once:true});src.set.call(this,value);}});
+   Object.defineProperty(HTMLImageElement.prototype,'src',{...src,set(value){if(String(value).startsWith('data:image/png;base64,'))this.addEventListener('load',()=>{window.__portableArtworkDecoded++;window.__portableArtworkSources.push(value);},{once:true});src.set.call(this,value);}});
 
   }
  });
@@ -44,6 +45,24 @@ try{
  await inner.locator('body').evaluate(()=>new Promise((resolve,reject)=>{const end=Date.now()+10000;const check=()=>window.__portableArtworkDecoded>0?resolve():Date.now()>end?reject(Error('Transferred cover did not decode into a WebGL image')):setTimeout(check,50);check();}));
  assert.equal(hostArtworkReads,1,'One bounded read for the visible shortcut');
  console.log('PASS manually added non-Steam cover transferred by the host into an isolated imported WiiFlow theme');
+
+ const localCover=await page.evaluate(()=>{
+  window.currentUser={strSteamID:'76561197960265770'};
+  const canvas=document.createElement('canvas');canvas.width=2;canvas.height=3;
+  const context=canvas.getContext('2d');context.fillStyle='#04acef';context.fillRect(0,0,2,3);
+  const image=canvas.toDataURL('image/png');
+  window.__shortcutGrid={42:{5001:{portrait:image}}};
+  for(const name of ['GetCustomVerticalCapsuleURLs','GetCustomLandcapeImageURLs','GetCustomHeroImageURLs']){
+   const previous=appStore[name];
+   appStore[name]=a=>a.appid===5001?[]:previous?.(a);
+  }
+  window.__updateTheme({maxGames:31});
+  return image;
+ });
+ const importedFrame=await inner.locator('body').elementHandle().then(body=>body.ownerFrame());
+ await importedFrame.waitForFunction(image=>window.__portableArtworkSources.includes(image),localCover);
+ assert.equal(hostArtworkReads,1,'A grid-only shortcut cover does not reuse the old Steam URL');
+ console.log('PASS Steam grid artwork reaches a shortcut with no capsule URL exposed by Steam');
 
  await page.getByRole('button',{name:'Preview firmware update',exact:true}).click();
  const firmware=page.locator('.dht-firmware[data-firmware-theme="wiiflow-default"]');
