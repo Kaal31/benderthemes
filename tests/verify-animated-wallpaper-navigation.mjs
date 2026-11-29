@@ -8,8 +8,10 @@ try{
  await page.addInitScript(()=>{
   window.__previewEmulateSteamFocus=true;
   window.__themeSourceKindsError=true;
+  let removed=false;
   window.__animatedWallpapers={
-   animated_wallpapers_list:()=>({items:Array.from({length:24},(_,i)=>({id:'local-'+i,name:'Wallpaper '+String(i).padStart(2,'0'),source:'local',kind:'video',format:'WebM',file:'example.webm',url:location.origin+'/tests/fixtures/media/animated-wallpaper.webm',poster:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="#456"/></svg>')}))}),
+   animated_wallpapers_list:()=>({items:removed?[]:Array.from({length:24},(_,i)=>({id:'local-'+i,name:'Wallpaper '+String(i).padStart(2,'0'),source:'local',kind:'video',format:'WebM',file:'example.webm',url:location.origin+'/tests/fixtures/media/animated-wallpaper.webm',poster:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="100"><rect width="160" height="100" fill="#456"/></svg>')}))}),
+   animated_wallpapers_remove:()=>{removed=true;return {ok:true};},
    animated_wallpapers_browse:()=>({items:[],hasMore:false}),
    animated_wallpapers_progress:()=>({})
   };
@@ -51,6 +53,13 @@ try{
  for(let i=0;i<7;i++)await press(9);
  assert.equal(await focused().getAttribute('aria-label'),'Search animated backgrounds','Up from the first grid row enters toolbar');
  await press(12);await press(1);assert.equal(await hub.getByLabel('Background source').inputValue(),'local');
+ await hub.getByRole('button',{name:'Use on Steam Home',exact:true}).click();
+ await hub.locator('.aw-card[data-selected=true]').getByText('Steam Home',{exact:true}).waitFor();
+ assert.equal(await page.evaluate(()=>window.__getThemeSettings().steamHomeWallpaper),'example.webm');
+ assert.equal(await page.evaluate(()=>window.__getThemeSettings().activeTheme),'wiiflow-default');
+ await hub.getByRole('button',{name:'Remove',exact:true}).click();
+ await hub.getByRole('status').filter({hasText:'Removed from your library'}).waitFor();
+ assert.equal(await page.evaluate(()=>window.__getThemeSettings().steamHomeWallpaper),'');
  assert.deepEqual(errors,[]);
  console.log('PASS importer category recovery and Animated backgrounds grid scrolling, logical focus, detail actions, preview, Back, search and filters from native WiiFlow');
 }finally{await browser.close();server.closeAllConnections();server.close()}

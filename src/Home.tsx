@@ -23,6 +23,7 @@ import { failHome, useHomeFailure } from "./compatibility";
 import { Marketplace, inventory } from "./Marketplace";
 import { openMarketplace, useMarketplace, useResourceRevision } from "./marketplaceState";
 import { FirmwareNotice } from "./FirmwareNotice";
+import { SteamHomeWallpaper } from "./SteamHomeWallpaper";
 import { WiiuImportPrompt } from "./wiiuThemes";
 import {SilverHome} from "./themes/Silver";
 import {NazarickHome} from "./themes/Nazarick";
@@ -175,7 +176,10 @@ export function HomeSwitch({ original }: { original: ReactNode }) {
   const steamShown = useSteamHomeShown();
   const failure = useHomeFailure();
   useEffect(() => bump("homePatchRenders"), []);
-  if (!loaded || !s.enabled || steamShown || failure) return <>{original}</>;
+  if (!loaded || !s.enabled || steamShown || failure) return <>
+    {original}
+    {loaded && s.steamHomeWallpaper && <SteamHomeWallpaper file={s.steamHomeWallpaper} />}
+  </>;
   return (
     <SafeBoundary
       where="home"

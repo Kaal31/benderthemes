@@ -16,7 +16,7 @@ import { useDiag, logInfo, reportError } from "./diag";
 import { Updates } from "./Updates";
 const PLUGIN_VERSION = "__DHT_VERSION__";
 import { retryHome, useHomeFailure } from "./compatibility";
-import { restoreFooter } from "./steam";
+import { listWallpapers, restoreFooter } from "./steam";
 import { openMarketplace } from "./marketplaceState";
 import { initSettings, resetAllSettings, resetThemeSettings, SortMode, THEMES, ThemeId, updateSettings, useSettings, useSettingsLoaded, FOOTER_MODES } from "./settings";
 import { refreshPacks, restoreHeader, soundDiag } from "./steam";
@@ -94,6 +94,12 @@ function Panel() {
   const failure = useHomeFailure();
   const s = useSettings();
   const loaded = useSettingsLoaded();
+  const [steamWallpapers, setSteamWallpapers] = useState<string[]>([]);
+  useEffect(() => {
+    let live = true;
+    void listWallpapers().then(result => { if (live) setSteamWallpapers(result.files); });
+    return () => { live = false; };
+  }, [s.steamHomeWallpaper]);
   const refresh = () => {
     refreshPacks();
     refreshPresets();
@@ -125,6 +131,13 @@ function Panel() {
         <AddThemeRow />
         <PanelSectionRow>
           <ToggleField label="Themed home screen" description="Replace Steam's home with the console theme" checked={s.enabled} onChange={(v) => updateSettings({ enabled: v })} />
+        </PanelSectionRow>
+        <PanelSectionRow>
+          <DropdownItem label="Steam Home wallpaper"
+            description="Applies to the original Steam Home. Add more choices under Animated backgrounds in Theme Hub."
+            rgOptions={[{data:"", label:"Steam default"}, ...[...new Set([...steamWallpapers, s.steamHomeWallpaper].filter(Boolean))].map(file=>({data:file, label:file}))]}
+            selectedOption={s.steamHomeWallpaper}
+            onChange={option=>updateSettings({steamHomeWallpaper:option.data})} />
         </PanelSectionRow>
         <PanelSectionRow>
           <ToggleField label="Sync Guided style" description="Requires Guided. Match its console preset, animations and supported appearance to the active theme. Off leaves the last Guided style in place." checked={s.guidedSync !== "off"} onChange={(enabled) => updateSettings({ guidedSync: enabled ? "appearance" : "off" })} />
