@@ -42,13 +42,15 @@ const THEME_SOURCE_INFO: Record<string, any> = {
 const THEME_SOURCES_KINDS: any = {
   kinds: [["ps4","PS4","ps4",[".zip",".rar"],["superpsx"]],["x360","Xbox 360","x360",[".xzp",".cfljson"],["auroracollection"]],["wiiflow","WiiFlow","wiiflow",[".zip",".rar",".7z"],["gbatemp"]],["psp", "PSP", "psp", [".ptf", ".ctf"], ["all", "pspunk", "shenron0", "archive"]], ["p3t", "PS3", "p3t", [".p3t"], ["all", "themezer", "ps3themes", "ps3pro", "archive"]], ["vita", "PS Vita", "vita", [".zip"], ["all", "psvt", "archive"]],
     ["splashes", "Startup screens", "splashes", [".bmp"], ["themezer"]], ["switch", "Switch", "switch", [".nxtheme"], ["themezer"]], ["wiiu", "Wii U", "wiiu", [".utheme"], ["themezer"]], ["3ds", "3DS", "3ds", [".zip"], ["themezer"]],
-    ["wii", "Wii", "wii", [".mym", ".csm", ".zip"], ["all", "wiithemer", "archive"]], ["xbox", "Xbox", "xbox", [".zip"], ["archive"]]].map(([id, label, dir, exts, sources]) => ({ id, label, dir: `skins/${dir}`, exts, sources })),
-  sources: THEME_SOURCE_INFO,
+    ["wii", "Wii", "wii", [".mym", ".csm", ".zip"], ["all", "wiithemer", "archive"]], ["xbox", "Xbox", "xbox", [".zip"], ["archive"]],
+    ["static-backgrounds","Static Backgrounds","wallpapers",[".jpg",".png"],["wallhaven"]]].map(([id, label, dir, exts, sources]) => ({ id, label, dir: id==="static-backgrounds"?dir:`skins/${dir}`, exts, sources })),
+  sources: {...THEME_SOURCE_INFO,wallhaven:{name:"Wallhaven",url:"https://wallhaven.cc/",credit:"Wallpapers from Wallhaven. Open the source page for artwork credits."}},
   notBuilt: [{ name: "ThemePlaza", url: "https://themeplaza.art", kinds: ["3ds"], why: "Cloudflare browser check." }],
 };
 // invented entries (no third-party data): names and authors are made up, pictures are empty
 const themeSourcePage = (kind: string, source: string) => {
   if(source==="superpsx")return (window as any).__superpsxCatalog ?? {items:[],total:0,pages:1};
+  if(source==="wallhaven")return {items:[],total:0,pages:1};
   const items = Array.from({ length: 14 }, (_, i) => ({ id: source === "themezer" ? `1A${i}` : source === "pspunk" ? `ctf/sample_${i}.ctf` : source === "shenron0" ? `Sample ${i}.${i % 2 ? "ptf" : "ctf"}` : source === "ps3pro" ? `files/Sample_${i}.p3t` : `sample-item-${i}`,
     name: ["Aurora Night", "Paper Planes", "Retro Grid", "Ocean Glass", "Neon Garden", "Quiet Snow", "Copper Sky", "Midnight Rail", "Pixel Meadow", "Soft Static", "Lantern Walk", "Blue Hour", "Ember", "Long Name Theme With Many Words To Check Ellipsis"][i],
     author: ["pspunk", "ps3pro", "shenron0"].includes(source) ? "" : `maker${i}`, image: "", page: `https://example.invalid/${kind}/${i}`, downloads: 1000 - i * 37,
@@ -154,7 +156,8 @@ const backend: Record<string, (...a: any[]) => any> = {
   theme_sources_download: async (kind: string, source: string, id: string, file: string, name: string) => {
     ((window as any).__themeSourceDownloads ??= []).push({ kind, source, id, file, name });
     await new Promise(r => setTimeout(r, 300));
-    const savedName=file ? file.split("/").pop() : `${name} (${source} ${id})`;
+    if ((window as any).__themeSourceDownloadError) return {success:false,error:(window as any).__themeSourceDownloadError};
+    const savedName=source==="wallhaven" ? `wallhaven-${id}.jpg` : source==="wiithemer" ? id : file ? file.split("/").pop() : `${name} (${source} ${id})`;
     ((window as any).__savedThemeSources??={})[`${kind}:${source}:${id}:${source==="archive"?file:""}`]=savedName;
     return { success: true, name: savedName };
   },

@@ -52,12 +52,19 @@ export function vertexPixels(corners: Record<string,number[]>, size=32): Uint8Cl
   }
   return pixels;
 }
+const vertexImages = new Map<string,string>();
 export function vertexImage(corners:Record<string,number[]>|undefined) {
   if (!corners || !Object.keys(corners).length) return undefined;
+  const key=JSON.stringify([corners.ColorTL,corners.ColorTR,corners.ColorBL,corners.ColorBR]);
+  const cached=vertexImages.get(key);
+  if(cached)return cached;
   const canvas=document.createElement("canvas"); canvas.width=32;canvas.height=32;
   const ctx=canvas.getContext("2d"); if(!ctx)return undefined;
   const image=ctx.createImageData(32,32);image.data.set(vertexPixels(corners));ctx.putImageData(image,0,0);
-  return canvas.toDataURL("image/png");
+  const url=canvas.toDataURL("image/png");
+  if(vertexImages.size>=192)vertexImages.delete(vertexImages.keys().next().value!);
+  vertexImages.set(key,url);
+  return url;
 }
 
 /** A two-register texture-color remap, with source alpha retained for glyphs. */
@@ -71,28 +78,39 @@ export function SwitchMaterial({effect,children,textureMotion=false,surfaceStyle
   // Do not route unchanged Steam covers through an SVG feImage: a blocked
   // generated gradient can suppress a perfectly valid host image in CEF.
   const identity=!colorMotion&&(effect?.black??[0,0,0,0]).every(v=>v===0)&&(effect?.white??[255,255,255,255]).every(v=>v===255)&&Object.values(effect?.corners??{}).every(c=>c.every(v=>v===255));
-  const vertex=useMemo(()=>identity||flatTint&&!colorMotion?undefined:vertexImage(colorMotion?{ColorTL:[255,255,255,255],...effect?.corners}:effect?.corners),[effect?.corners,colorMotion,identity,flatTint]);
+  const vertex=useMemo(()=>identity||flatTint&&!motion.vertexMask?undefined:vertexImage(motion.vertexMask?{ColorTL:[255,255,255,255],...effect?.corners}:effect?.corners),[effect?.corners,motion.vertexMask,identity,flatTint]);
   useEffect(()=>{
     if(!colorMotion)return;
     const baseEffect=effect??{};
-    let frame=0,previous='';
+    let frame=0,previousVertex='',previousRegisters='';
+    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
     const paint=()=>{
       const target=host.current;if(!target)return;
       const style=getComputedStyle(target),corners=Object.fromEntries(['ColorTL','ColorTR','ColorBL','ColorBR'].map(name=>[name,[...(baseEffect.corners?.[name]??[255,255,255,255])]])),black=[...(baseEffect.black??[0,0,0,0])],white=[...(baseEffect.white??[255,255,255,255])];
       const value=(property:number,fallback:number)=>{const v=Number(style.getPropertyValue('--dht-nx-color-'+property).trim()||fallback);return Number.isFinite(v)?v:fallback;};
       for(let i=0;i<16;i++)if(motion.vertexMask&(1<<i)){const key=['ColorTL','ColorTR','ColorBL','ColorBR'][Math.floor(i/4)];corners[key][i%4]=value(32+i,corners[key][i%4]);}
       for(let i=0;i<8;i++)if(motion.materialMask&(1<<i)){const rgba=i<4?black:white;rgba[i%4]=value(64+i,rgba[i%4]);}
-      const key=JSON.stringify([corners,black,white]);
-      if(key!==previous){previous=key;if(gradient.current)gradient.current.setAttribute('href',vertexImage(corners)??'');const nodes=registers.current?.children;if(nodes)for(let i=0;i<4;i++){nodes[i].setAttribute('slope',String((white[i]-black[i])/255));nodes[i].setAttribute('intercept',String(black[i]/255));}}
+      if(motion.vertexMask&&gradient.current){
+        const key=JSON.stringify(corners);
+        if(key!==previousVertex){previousVertex=key;gradient.current.setAttribute('href',vertexImage(corners)??'');}
+      }
+      if(motion.materialMask){
+        const key=JSON.stringify([black,white]),nodes=registers.current?.children;
+        const tint=flatTint&&!motion.vertexMask?tl:[255,255,255,255];
+        if(nodes&&key!==previousRegisters){
+          previousRegisters=key;
+          for(let i=0;i<4;i++){nodes[i].setAttribute('slope',String((white[i]-black[i])*tint[i]/65025));nodes[i].setAttribute('intercept',String(black[i]*tint[i]/65025));}
+        }
+      }
       const pane=target.closest('[data-scene-slot],[data-widget-slot]');
-      if(motion.enabled&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&pane?.getAnimations().some(a=>a.playState==='running'))frame=requestAnimationFrame(paint);
+      if(motion.enabled&&!reduced.matches&&pane?.getAnimations().some(a=>a.playState==='running'))frame=requestAnimationFrame(paint);
     };frame=requestAnimationFrame(paint);return()=>cancelAnimationFrame(frame);
-  },[colorMotion,motion.vertexMask,motion.materialMask,motion.enabled,effect]);
+  },[colorMotion,motion.vertexMask,motion.materialMask,motion.enabled,effect,flatTint]);
   if (!effect&&!colorMotion) return <>{children}</>;
   effect=effect??{};
   const black=effect.black??[0,0,0,0], white=effect.white??[255,255,255,255];
   const uniform=Object.values(effect.corners??{});
-  const tint=flatTint&&!colorMotion?tl:[255,255,255,255];
+  const tint=flatTint&&!motion.vertexMask?tl:[255,255,255,255];
   const mapping = !identity&&(colorMotion || effect.black || effect.white || uniform.length>0);
   // A monochrome mask needs only source alpha. CSS brightness avoids SVG's
   // intermediate raster rounding when a one-pixel quad is enlarged enormously.

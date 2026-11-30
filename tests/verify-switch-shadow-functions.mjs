@@ -31,6 +31,10 @@ const built=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'
 try{
  const page=await browser.newPage();await page.setContent('<div id="root"></div>');await page.addScriptTag({content:built.outputFiles[0].text});await page.waitForFunction(()=>document.querySelector('canvas')?.width===80);
  const frames=await page.locator('canvas').evaluateAll(els=>els.map(el=>[...el.getContext('2d').getImageData(0,0,el.width,el.height).data]));
+ for(let fn=0;fn<frames.length;fn++)for(let y=0;y<56;y++)for(let x=0;x<80;x++){
+  const expected=Uint8ClampedArray.of(255*switchShadowAlpha(x+.5-40,y+.5-28,64,40,8,6,fn))[0];
+  assert.equal(frames[fn][(y*80+x)*4+3],expected,`Mounted shadow differs at (${x},${y}) for function ${fn}`);
+ }
  if(existsSync(path)){
   const oracle=JSON.parse(readFileSync(path));
   for(const frame of oracle.frames)for(let i=3;i<frame.pixels.length;i+=4)assert.equal(frames[frame.fn][i],frame.pixels[i],`Mounted native shadow alpha differs for function ${frame.fn}`);

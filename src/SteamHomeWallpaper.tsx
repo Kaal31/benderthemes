@@ -17,8 +17,19 @@ export function SteamHomeWallpaper({file}: {file: string}) {
   const [hero, setHero] = useState<HTMLImageElement | null>(null);
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
   const [ready, setReady] = useState("");
+  const playback = useRef({src:"", time:0});
   const revision = useResourceRevision();
   const src = wallpaper?.file === file ? wallpaper.src : "";
+
+  // Reconnecting a video can reset CEF's decoder even when React retains its
+  // DOM node. Keep a checkpoint for the same wallpaper across Steam hero swaps.
+  const restorePlayback = (video: HTMLVideoElement) => {
+    const saved = playback.current;
+    if (saved.src === src && saved.time > .25 && video.currentTime < .1 &&
+        video.readyState >= 1 && saved.time < video.duration) {
+      video.currentTime = saved.time;
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -84,13 +95,36 @@ export function SteamHomeWallpaper({file}: {file: string}) {
     if (view?.getComputedStyle(host).position === "static") {
       host.setAttribute("data-dht-steam-wall-relative", "");
     }
-    host.insertBefore(layer, hero);
+    if (layer.parentElement !== host) host.insertBefore(layer, hero);
     return () => {
-      layer.remove();
       host.removeAttribute("data-dht-steam-wall-host");
       host.removeAttribute("data-dht-steam-wall-relative");
     };
   }, [host, hero, src, layer]);
+
+  useLayoutEffect(() => {
+    if (!host || !src) layer?.remove();
+  }, [host, src, layer]);
+
+  useEffect(() => {
+    const video = layer?.querySelector("video");
+    if (!video || !src) return;
+    if (playback.current.src !== src) playback.current = {src, time:0};
+    const save = () => {
+      // A zero produced by a decoder reset must not overwrite the checkpoint
+      // before the new metadata arrives. Normal loop playback still advances it.
+      if (!video.isConnected || video.readyState < 2 || video.seeking) return;
+      if (video.currentTime >= .1) playback.current.time = video.currentTime;
+    };
+    const restore = () => restorePlayback(video);
+    video.addEventListener("timeupdate", save);
+    video.addEventListener("loadedmetadata", restore);
+    restore();
+    return () => {
+      video.removeEventListener("timeupdate", save);
+      video.removeEventListener("loadedmetadata", restore);
+    };
+  }, [layer, src, host]);
 
   useLayoutEffect(() => {
     if (!hero || !layer) return;

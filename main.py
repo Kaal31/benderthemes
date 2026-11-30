@@ -1696,11 +1696,13 @@ class Plugin:
     async def theme_sources_download(self, kind: str, source: str, ident: str, file: str = "", name: str = ""):
         """Only called after the user confirmed the download in the Hub."""
         import theme_sources
-        return await asyncio.to_thread(theme_sources.download, _skin_dir(), str(kind), str(source), str(ident), str(file or ""), str(name or ""))
+        directory = _data_dir() if kind == "static-backgrounds" else _skin_dir()
+        return await asyncio.to_thread(theme_sources.download, directory, str(kind), str(source), str(ident), str(file or ""), str(name or ""))
 
     async def theme_sources_saved(self, kind: str):
         import theme_sources
-        return await asyncio.to_thread(theme_sources.saved_downloads, _skin_dir(), str(kind))
+        directory = _data_dir() if kind == "static-backgrounds" else _skin_dir()
+        return await asyncio.to_thread(theme_sources.saved_downloads, directory, str(kind))
 
     async def read_steam_shortcut_cover(self, account: int, appid: int, kind: str):
         from steam_grid import read_cover

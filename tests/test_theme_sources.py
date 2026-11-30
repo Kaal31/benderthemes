@@ -5,11 +5,42 @@ import os
 import sys
 import tempfile
 import unittest
+from urllib.parse import parse_qs, urlsplit
 import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "py_modules"))
 import theme_sources as ts
+
+
+class WallhavenTests(unittest.TestCase):
+    def test_wallhaven_catalog_filters_landscape_and_resolution(self):
+        base = {"purity": "sfw", "file_type": "image/jpeg", "file_size": 10000}
+        rows = [
+            dict(base, id="frame1", dimension_x=1280, dimension_y=720),
+            dict(base, id="frame2", dimension_x=1280, dimension_y=800),
+            dict(base, id="frame3", dimension_x=1080, dimension_y=1920),
+            dict(base, id="frame4", dimension_x=1279, dimension_y=720),
+            dict(base, id="frame5", dimension_x=3440, dimension_y=1440),
+            dict(base, id="frame6", dimension_x=1920, dimension_y=1080, purity="nsfw"),
+        ]
+
+        def fetch(source, url):
+            self.assertEqual(source, "wallhaven")
+            self.assertEqual(parse_qs(urlsplit(url).query), {
+                "q": ["forest"], "page": ["2"], "purity": ["100"], "atleast": ["1280x720"],
+                "ratios": ["16x9,16x10"], "sorting": ["relevance"]})
+            return {"data": rows, "meta": {"last_page": 3, "total": 30}}
+
+        result = ts.browse("static-backgrounds", "wallhaven", "forest", 2, True, fetch)
+        self.assertEqual(result["pages"], 3)
+        self.assertEqual([item["id"] for item in result["items"]], ["frame1", "frame2"])
+        item = result["items"][0]
+        self.assertEqual(item["image"], "https://th.wallhaven.cc/small/fr/frame1.jpg")
+        self.assertEqual(ts.download_url("static-backgrounds", "wallhaven", item["id"], item["file"]["name"]),
+                         "https://w.wallhaven.cc/full/fr/wallhaven-frame1.jpg")
+        with self.assertRaises(ValueError):
+            ts.download_url("static-backgrounds", "wallhaven", item["id"], "../wallhaven-frame1.jpg")
 
 PSPUNK_HTML = """
 <figure class="aligncenter size-large"><img decoding="async" src="https://pspunk.com/files/alpha.jpg" alt=""/>
@@ -257,7 +288,7 @@ class ParseTests(unittest.TestCase):
 
     def test_kinds_listing(self):
         k = ts.kinds()
-        self.assertEqual({x["id"] for x in k["kinds"]}, {"ps4", "wiiflow", "psp", "p3t", "vita", "switch", "wiiu", "3ds", "wii", "xbox", "x360", "splashes"})
+        self.assertEqual({x["id"] for x in k["kinds"]}, {"ps4", "wiiflow", "psp", "p3t", "vita", "switch", "wiiu", "3ds", "wii", "xbox", "x360", "splashes", "static-backgrounds"})
         for x in k["kinds"]:
             self.assertTrue(all(s in k["sources"] for s in x["sources"]))
 

@@ -33,10 +33,27 @@ try{
  const hero=p.locator('img[data-dht-steam-wall-hero]');
  await hero.waitFor({state:'attached'});
  await p.waitForFunction(()=>{const v=document.querySelector('video');return v&&!v.paused&&v.currentTime>0});
- await video.evaluate(v=>v.dataset.persisted='yes');
+ const checkpoint=await video.evaluate(async v=>{
+  v.dataset.persisted='yes';
+  v.currentTime=v.duration*.55;
+  await new Promise(resolve=>v.addEventListener('seeked',resolve,{once:true}));
+  v.dispatchEvent(new Event('timeupdate'));
+  // Emulate CEF resetting the playhead when Steam replaces the hero parent.
+  const insert=Element.prototype.insertBefore;
+  Element.prototype.insertBefore=function(node,before){
+   const result=insert.call(this,node,before);
+   if(node instanceof HTMLElement&&node.hasAttribute('data-dht-steam-wallpaper-layer')&&node.contains(v)){
+    v.currentTime=0;
+    Element.prototype.insertBefore=insert;
+   }
+   return result;
+  };
+  return v.currentTime;
+ });
  await p.getByRole('button',{name:'Next game'}).click();
  await p.waitForFunction(()=>document.querySelector('img[data-dht-steam-wall-hero]')?.src.includes('game2_hero'));
  assert.equal(await video.getAttribute('data-persisted'),'yes','The player survives a Steam hero remount');
+ assert(await video.evaluate((v,time)=>v.currentTime>=time-.12,checkpoint),'The playhead resumes near its pre-swap position');
  await p.waitForFunction(()=>{const v=document.querySelector('video');return v&&!v.paused&&v.currentTime>0});
  await p.evaluate(()=>window.__wallFile('bad.png'));
  await hero.waitFor({state:'detached'});

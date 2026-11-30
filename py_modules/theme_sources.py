@@ -36,6 +36,7 @@ import os
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -63,6 +64,31 @@ _THEMEZER_FIELDS = {
     "3ds": "collagePreview{thumbUrl sdUrl}",
 }
 _HEX = re.compile(r"[0-9A-Fa-f]{1,12}")
+_WALLHAVEN_ID = re.compile(r"[a-z0-9]{6}")
+_WALLHAVEN_API = "https://wallhaven.cc/api/v1"
+
+
+def _wallhaven_dimensions(width, height):
+    return width >= 1280 and height >= 720 and 1.55 * height <= width <= 1.85 * height
+
+
+def _wallhaven_item(row):
+    if not isinstance(row, dict) or row.get("purity") != "sfw":
+        return None
+    ident = str(row.get("id") or "")
+    ext = {"image/jpeg": ".jpg", "image/png": ".png"}.get(row.get("file_type"))
+    width, height = _int(row.get("dimension_x")), _int(row.get("dimension_y"))
+    size = _int(row.get("file_size"))
+    if (not _WALLHAVEN_ID.fullmatch(ident) or not ext or not _wallhaven_dimensions(width, height)
+            or not 0 < size <= KINDS["static-backgrounds"]["max"]):
+        return None
+    # Build known paths from the validated ID, including thumbnails.
+    name = f"wallhaven-{ident}{ext}"
+    thumb = f"https://th.wallhaven.cc/small/{ident[:2]}/{ident}.jpg"
+    preview = f"https://th.wallhaven.cc/lg/{ident[:2]}/{ident}.jpg"
+    return {"id": ident, "name": f"Wallpaper {ident}", "author": "", "image": thumb,
+            "preview": preview, "page": f"https://wallhaven.cc/w/{ident}",
+            "tag": f"{width} × {height}", "file": {"name": name, "size": size}}
 
 
 def _themezer_query(kind, query, page, source="themezer"):
@@ -319,6 +345,8 @@ def _https(url, host=None):
 
 def _allowed_host(source, host):
     host = (host or "").lower()
+    if source == "wallhaven":
+        return host in ("wallhaven.cc", "w.wallhaven.cc")
     if source == "ps3themes":
         return host in ("www.ps3-themes.com", "ps3-themes.com", "download.ps3-themes.com")
     if source == "psvt":
@@ -465,7 +493,17 @@ def browse(kind, source, query="", page=1, refresh=False, fetch_json=None, fetch
     if kind not in KINDS or source not in KINDS[kind]["sources"]:
         return {**base, "error": "This source has no themes of that kind."}
     try:
-        if source == "ps3themes":
+        if source == "wallhaven":
+            def load():
+                args = {"q": query, "page": page, "purity": "100", "atleast": "1280x720",
+                        "ratios": "16x9,16x10", "sorting": "relevance" if query else "toplist"}
+                response = fetch_json(source, _WALLHAVEN_API + "/search?" + urllib.parse.urlencode(args))
+                items = [item for row in response["data"] if (item := _wallhaven_item(row))]
+                meta = response["meta"]
+                return {"items": items, "pages": min(400, max(1, _int(meta.get("last_page")))),
+                        "total": _int(meta.get("total"))}
+            res = _cached((source, query, page), load, now, refresh)
+        elif source == "ps3themes":
             url = "http://www.ps3-themes.com/wp-json/wp/v2/posts?" + urllib.parse.urlencode({"per_page": PAGE_SIZE + 1, "offset": (page - 1) * PAGE_SIZE, "search": query})
             posts = _cached((source, query, page), lambda: fetch_json(source, url), now, refresh)
             more = len(posts) > PAGE_SIZE
@@ -602,6 +640,10 @@ def download_url(kind, source, ident, file=""):
     """The one URL a (kind, source, id, file) may download, or raise ValueError."""
     if kind not in KINDS or source not in KINDS[kind]["sources"]:
         raise ValueError("unknown kind or source")
+    if source == "wallhaven":
+        if not _WALLHAVEN_ID.fullmatch(ident) or file not in (f"wallhaven-{ident}.jpg", f"wallhaven-{ident}.png"):
+            raise ValueError("Invalid Wallhaven wallpaper")
+        return f"https://w.wallhaven.cc/full/{ident[:2]}/{file}"
     if source == "ps3themes":
         if not re.fullmatch(r"downloads[0-9]*/[^/\\\x00-\x1f?#]+\.p3t", str(ident or ""), re.I) or ".." in ident:
             raise ValueError("Invalid PS3-Themes file")
@@ -664,6 +706,12 @@ def check_file(kind, path):
     except OSError:
         return False
     zipped = head[:4] == b"PK\x03\x04"
+    if kind == "static-backgrounds":
+        from x360_themes import _jpeg_size, _png_size
+        with open(path, "rb") as image:
+            payload = image.read()
+        dimensions = _png_size(payload) if path.endswith(".png") else _jpeg_size(payload)
+        return bool(dimensions and _wallhaven_dimensions(*dimensions))
     if kind == "psp":
         return head[:4] == b"\x00PTF"
     if kind == "p3t":
@@ -749,9 +797,18 @@ def _remember_download(skins_dir, kind, source, ident, file, name):
 def download(skins_dir, kind, source, ident, file="", name="", opener=None):
     """Download one confirmed theme file into <skins_dir>/<kind dir>/. -> {success, name?, already?, error?}."""
     try:
+        if kind == "static-backgrounds" and source == "wallhaven":
+            if not _WALLHAVEN_ID.fullmatch(ident):
+                raise ValueError("Invalid Wallhaven wallpaper")
+            item = _wallhaven_item(_fetch_json(source, f"{_WALLHAVEN_API}/w/{ident}").get("data"))
+            if not item or item["id"] != ident:
+                raise ValueError("This wallpaper does not meet the landscape and resolution requirements.")
+            file = item["file"]["name"]
         url = download_url(kind, source, ident, file)
     except ValueError as e:
         return {"success": False, "error": str(e)}
+    except (OSError, urllib.error.URLError):
+        return {"success": False, "error": "Wallhaven could not verify this wallpaper. Try again later."}
     if not _dl_lock.acquire(blocking=False):
         return {"success": False, "error": "Another theme file is downloading."}
     spec = KINDS[kind]
@@ -769,6 +826,8 @@ def download(skins_dir, kind, source, ident, file="", name="", opener=None):
             if total > spec["max"]:
                 raise ValueError(f"the file is too large ({total >> 20} MB)")
             given = _disposition_name(final, r.headers) or (file if source == "archive" else os.path.basename(ident) if source in ("ps3themes", "wiithemer", "pspunk", *GITHUB) else "")
+            if source == "wallhaven":
+                given = file
             ext = os.path.splitext(given)[1].lower()
             if ext not in spec["exts"]:
                 ext = spec["exts"][0]
@@ -791,6 +850,8 @@ def download(skins_dir, kind, source, ident, file="", name="", opener=None):
         if total and done != total:
             raise ValueError("the download was cut off")
         if not check_file(kind, tmp):
+            if kind == "static-backgrounds":
+                raise ValueError("The downloaded file is not an eligible landscape JPEG or PNG wallpaper.")
             raise ValueError(f"this is not a {spec['label']} theme file the Hub can read")
         def digest(path):
             h = hashlib.sha256()
@@ -817,6 +878,13 @@ def download(skins_dir, kind, source, ident, file="", name="", opener=None):
         tmp = None
         _remember_download(skins_dir, kind, source, ident, file, out_name)
         return {"success": True, "name": out_name}
+    except urllib.error.HTTPError as e:
+        if source == "wiithemer":
+            reason = "no longer serves this MYM patch" if e.code in (404, 410) else "could not serve this MYM patch"
+            return {"success": False, "error": f"WiiThemer {reason} (HTTP {e.code})."}
+        return {"success": False, "error": f"Download failed (HTTP {e.code})."}
+    except (urllib.error.URLError, TimeoutError):
+        return {"success": False, "error": f"Could not connect to {SOURCES[source]['name']} to download this theme. Try again."}
     except Exception as e:
         return {"success": False, "error": f"Download failed: {e}" if isinstance(e, ValueError) else f"Download failed ({type(e).__name__})."}
     finally:

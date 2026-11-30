@@ -1,6 +1,7 @@
 import {reportError} from "./diag";
 import {CreatorCredit} from "./CreatorCredit";
-import {allThemes,refreshThemes} from "./engine/registry";
+import {activeTheme,allThemes,refreshThemes,setMix} from "./engine/registry";
+import {layoutCaps} from "./engine/assets";
 import {getSettings,updateSettings} from "./settings";
 import {closeMarketplace} from "./marketplaceState";
 import {AnimatedWallpapers} from "./AnimatedWallpapers";
@@ -24,7 +25,7 @@ type Source = { id?: string; name: string; url: string; credit: string };
 type Kind = { id: string; label: string; dir: string; exts: string[]; sources: string[] };
 type Kinds = { kinds: Kind[]; sources: Record<string, Source>; notBuilt: { name: string; url: string; kinds: string[]; why: string }[] };
 type FileRef = { name: string; size: number };
-export type SourceItem = { sourceId?: string; alternatives?: SourceItem[]; id: string; name: string; author: string; image: string; page: string; description?: string; fallbackImage?: string; images?: string[]; externalLinks?: string[]; externalOnly?: boolean; downloads?: number; tag?: string; file?: FileRef; files?: FileRef[] | null };
+export type SourceItem = { sourceId?: string; alternatives?: SourceItem[]; id: string; name: string; author: string; image: string; preview?: string; page: string; description?: string; fallbackImage?: string; images?: string[]; externalLinks?: string[]; externalOnly?: boolean; downloads?: number; tag?: string; file?: FileRef; files?: FileRef[] | null };
 type Page = { kind: string; page: number; pages: number; total: number; items: SourceItem[]; source: Source; error?: string; warning?: string; skipped?: number };
 type Progress = { busy: boolean; percent: number; message: string };
 
@@ -37,7 +38,7 @@ const downloadProgress = callable<[], Progress>("theme_sources_progress");
 
 const openUrl = (url?: string) => { if (url && (/^https:\/\//.test(url) || /^http:\/\/(?:www\.)?ps3-themes\.com\//.test(url))) Navigation.NavigateToSteamWeb(url); };
 const mb = (n: number) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n ? `${Math.max(1, Math.round(n / 1024))} KB` : "";
-const KIND_HINT: Record<string, string> = { splashes: "Startup screens", psp: "PSP", p3t: "PS3", ps4: "PS4", vita: "PS Vita", switch: "Switch", wiiu: "Wii U", "3ds": "3DS", wii: "Wii", xbox: "Xbox", x360: "Xbox 360", wiiflow:"WiiFlow" };
+const KIND_HINT: Record<string, string> = { "static-backgrounds": "Static Backgrounds", splashes: "Startup screens", psp: "PSP", p3t: "PS3", ps4: "PS4", vita: "PS Vita", switch: "Switch", wiiu: "Wii U", "3ds": "3DS", wii: "Wii", xbox: "Xbox", x360: "Xbox 360", wiiflow:"WiiFlow" };
 const hintFor = (kind: string) => kind === "splashes" ? "Choose it under Look options → Startup screen (all themes)." : kind === "x360" ? "Choose skins or coverflow layouts in Xbox 360 Theme options." : `Choose it in the ${KIND_HINT[kind] ?? ""} theme's Theme options${kind === "wiiu" ? " (Wii U themes also need your own menu files)" : ""}.`;
 
 export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onKindChange, installedOnly=false }: { inputRef: MutableRefObject<InputHandler | null>; initialKind?: string; authoredContent?: ReactNode; installedOnly?:boolean; onKindChange?:(kind:string)=>void }) {
@@ -59,12 +60,13 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     }).finally(()=>{if(alive.current&&ticket===catalogRequest.current){catalogBusy.current=false;setCatalogLoading(false);}});
   };
   const [kind, setKind] = useState(initialKind);
+  const staticBackground=kind==="static-backgrounds";
   useEffect(()=>onKindChange?.(kind),[kind]);
   const categoryScroll=useRef<HTMLDivElement>(null);
   useEffect(()=>{const strip=categoryScroll.current;if(!strip)return;const reveal=()=>{const active=strip.querySelector<HTMLElement>('[aria-selected=true]');if(!active)return;const a=active.getBoundingClientRect(),b=strip.getBoundingClientRect();if(a.left<b.left||a.right>b.right)strip.scrollLeft+=(a.left+a.width/2)-(b.left+b.width/2)};reveal();const observer=new ResizeObserver(reveal);observer.observe(strip);return()=>observer.disconnect()},[kind,kinds,installedOnly]);
   const wallpaperInput=useRef<InputHandler|null>(null);
   const [installed,setInstalled]=useState<Record<string,SourceItem[]>>({});
-  useEffect(()=>{if(!installedOnly)return;let live=true;void Promise.all([callable<[],Record<string,any>>("list_skins")(),callable<[],{themes:any[]}>("list_switch_themes")(),callable<[],{themes:string[]}>("list_wiiu_themes")(),callable<[],{items:any[]}>("animated_wallpapers_list")(),callable<[],string[]>("list_startup_splashes")().catch(()=>[]),refreshThemes()]).then(([skins,sw,wu,wall,splashes])=>{if(!live)return;const rows:Record<string,SourceItem[]>={};for(const [key,names] of Object.entries({...skins,splashes,"3ds":skins.n3ds,switch:sw.themes,wiiu:wu.themes})){if(!Array.isArray(names))continue;rows[key]=names.map(n=>({id:typeof n==='string'?n:n.id,name:typeof n==='string'?(skins.x360names?.[n]??n):n.name,author:typeof n==='string'?'':n.author??'',image:typeof n==='string'?'':n.screens?.[0]??'',page:'',tag:'Installed',file:{name:typeof n==='string'?n:n.id,size:0}}));}rows.wiiflow=allThemes().filter(t=>t.id.startsWith("wiiflow-")).map(t=>({id:t.id,name:t.name,author:t.author??"",image:"",page:"",tag:"Installed",file:{name:t.id,size:0}}));if(wall.items?.length)rows.wallpapers=wall.items;setInstalled(rows);}).catch(()=>{});return()=>{live=false}},[installedOnly,resourceRevision]);
+  useEffect(()=>{if(!installedOnly)return;let live=true;void Promise.all([callable<[],Record<string,any>>("list_skins")(),callable<[],{themes:any[]}>("list_switch_themes")(),callable<[],{themes:string[]}>("list_wiiu_themes")(),callable<[],{items:any[]}>("animated_wallpapers_list")(),callable<[],string[]>("list_startup_splashes")().catch(()=>[]),refreshThemes(),savedDownloads("static-backgrounds").catch(()=>({}))]).then(([skins,sw,wu,wall,splashes,,staticFiles])=>{if(!live)return;const rows:Record<string,SourceItem[]>={};for(const [key,names] of Object.entries({...skins,splashes,"3ds":skins.n3ds,switch:sw.themes,wiiu:wu.themes})){if(!Array.isArray(names))continue;rows[key]=names.map(n=>({id:typeof n==='string'?n:n.id,name:typeof n==='string'?(skins.x360names?.[n]??n):n.name,author:typeof n==='string'?'':n.author??'',image:typeof n==='string'?'':n.screens?.[0]??'',page:'',tag:'Installed',file:{name:typeof n==='string'?n:n.id,size:0}}));}rows.wiiflow=allThemes().filter(t=>t.id.startsWith("wiiflow-")).map(t=>({id:t.id,name:t.name,author:t.author??"",image:"",page:"",tag:"Installed",file:{name:t.id,size:0}}));if(wall.items?.length)rows.wallpapers=wall.items;rows["static-backgrounds"]=[...new Set(Object.values(staticFiles))].map(name=>({id:name,name,author:"",image:"",page:"",tag:"Installed",file:{name,size:0}}));setInstalled(rows);}).catch(()=>{});return()=>{live=false}},[installedOnly,resourceRevision]);
   const kindList:Kind[]=[...(authoredContent?[{id:"authored",label:"Authored themes",dir:"",exts:[],sources:[]}]:[]),...(kinds?.kinds??[]),{id:"wallpapers",label:"Animated backgrounds",dir:"",exts:[],sources:[]}].filter(k=>!installedOnly||k.id==="authored"||!!installed[k.id]?.length);
   const wiiflowDownloads=useWiiFlowDownloads(kind==="wiiflow");
   const [source, setSource] = useState("");
@@ -80,12 +82,14 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
   const [confirm, setConfirm] = useState<FileRef | null>(null);
   const [files, setFiles] = useState<Record<string, FileRef[] | { error: string }>>({});
   const [busy, setBusy] = useState(false);
+  const downloadPending = useRef(false);
   const preparingBase=useRef(false);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [savedFiles,setSavedFiles]=useState<Record<string,string>>({});
   const savedKey=(file:FileRef)=>`${kind}:${downloadSource}:${current?.id}:${downloadSource==="archive"?file.name:""}`;
   useEffect(()=>{let live=true;savedDownloads(kind).then(rows=>{if(live&&rows)setSavedFiles(previous=>({...previous,...rows}));}).catch(()=>{});return()=>{live=false;};},[kind]);
   const [message, setMessage] = useState<{ text: string; ok?: boolean } | null>(null);
+  const [localPreview,setLocalPreview]=useState("");
   const gridRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -124,6 +128,13 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
   const current: SourceItem | undefined = alternatives.length ? alternatives[Math.min(mirror, alternatives.length-1)] : group;
   const downloadSource = current?.sourceId || src;
   const downloadSourceInfo = kinds?.sources[downloadSource] ?? srcInfo;
+  useEffect(()=>{
+    setLocalPreview("");
+    if(!staticBackground||!installedOnly||!current)return;
+    let live=true;
+    void callable<[string],string|null>("get_wallpaper")(current.id).then(url=>{if(live)setLocalPreview(url??"");}).catch(()=>{});
+    return()=>{live=false;};
+  },[staticBackground,installedOnly,current?.id]);
   useEffect(()=>{setMirror(0)},[selected,kind,src]);
   // archive.org items list their files; the others are one file each
   const fileList: FileRef[] | null = !current ? null : current.files !== undefined
@@ -144,8 +155,20 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     return () => clearInterval(t);
   }, [busy]);
   useEffect(() => { detailRef.current?.querySelector<HTMLElement>('[data-active="true"]')?.scrollIntoView?.({ block: "nearest" }); }, [action, confirm, zone]);
+  useEffect(() => {
+    if (message) detailRef.current?.querySelector('.dht-files-message')?.scrollIntoView?.({block:"nearest"});
+  }, [message]);
 
+  const applyBackground=(file:string)=>{
+    const settings=getSettings();
+    if(!layoutCaps(settings)?.background){setMessage({text:"This theme does not support a background override. Choose another theme to apply this wallpaper."});return;}
+    setMix(activeTheme(settings)?.id??(settings.activeTheme||settings.theme),"wallpaper","@wp/"+file);
+    updateSettings(p=>({wallpapers:p.theme==="frame"?p.wallpapers:{...p.wallpapers,[p.theme]:file},gameArt:false}));
+    resourcesChangedOnClose();
+    setMessage({ok:true,text:"Applied to this theme’s background."});
+  };
   const applyInstalled=()=>{if(!current)return;const id=current.id,s=getSettings();const themes:Record<string,string>={p3t:'ps3',ps4:'ps4',psp:'psp',vita:'vita',x360:'x360',xbox:'xbox',wii:'wii','3ds':'n3ds',switch:'switch',wiiu:'wiiu'};
+    if(staticBackground){applyBackground(id);return;}
     if(kind==='splashes'){updateSettings({startupSplash:id});closeMarketplace();return;}
     if(kind==='wiiflow'){updateSettings({theme:'frame',activeTheme:id});closeMarketplace();return;}
     const patch:any={theme:themes[kind],activeTheme:''};if(kind==='p3t')patch.xmb={...s.xmb,p3t:id};else if(kind==='psp')patch.xmb={...s.xmb,psp:id};else if(kind==='vita')patch.vita={...s.vita,skin:id};else if(kind==='x360')patch.x360={...s.x360,...(id.toLowerCase().endsWith('.cfljson')?{coverflow:id}:{skin:id})};else patch[({ps4:'ps4Skin',xbox:'xboxSkin',wii:'wiiSkin','3ds':'n3dsSkin',switch:'switchTheme',wiiu:'wiiuTheme'} as Record<string,string>)[kind]]=id;
@@ -163,8 +186,9 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
   const openSearch = () => { setZone("search"); setTimeout(() => showSteamKeyboard(searchRef.current), 0); };
   const leaveSearch = (toGrid: boolean) => { searchRef.current?.blur(); setQuery(typed.trim()); setZone(toGrid ? "grid" : "kinds"); setSelected(0); };
   const startDownload = async (file: FileRef) => {
-    if (!current || busy) return;
+    if (!current || downloadPending.current) return;
     if(installedOnly){applyInstalled();return;}
+    downloadPending.current = true;
     setBusy(true); setMessage(null); setProgress({ busy: true, percent: 0, message: "Connecting…" });
     try {
       if(kind==='xbox'||kind==='x360'){
@@ -178,16 +202,16 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
       }
       const r = await download(kind, downloadSource, current.id, downloadSource === "archive" ? file.name : "", current.name);
       if (!alive.current) return;
-      if (!r.success) setMessage({ text: r.error || "Download failed." });
+      if (!r?.success) setMessage({ text: r?.error || "The download did not complete. Try again." });
       else {
-        setMessage({ ok: true, text: `${r.already ? "Already saved" : "Saved"} to ${kindInfo?.dir}/ as “${r.name}”. ${hintFor(kind)}` });
+        setMessage({ ok: true, text: staticBackground?"Wallpaper saved. Apply it here or choose it in Background settings.":`${r.already ? "Already saved" : "Saved"} to ${kindInfo?.dir}/ as “${r.name}”. ${hintFor(kind)}` });
         setSavedFiles(previous=>({...previous,[savedKey(file)]:r.name||file.name}));
         await refreshPresets();
         refreshThemeLists();
         resourcesChangedOnClose();
       }
     } catch (e) { if (alive.current) setMessage({ text: String(e) }); }
-    finally { preparingBase.current=false; if (alive.current) { setBusy(false); setConfirm(null); } }
+    finally { downloadPending.current=false; preparingBase.current=false; if (alive.current) { setBusy(false); setConfirm(null); } }
   };
   // detail buttons: one per file (or one Download), then "Source page"
   const actions = installedOnly?1:(current?.externalLinks?.length ?? 0) + (fileList ?? []).length + 1;
@@ -198,7 +222,15 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     const list = fileList ?? [];
     if (i >= list.length) { openUrl(current?.page); return; }
     if(installedOnly){applyInstalled();return;}
-    if(savedFiles[savedKey(list[i])])return;
+    const saved = savedFiles[savedKey(list[i])];
+    if (saved) {
+      if(staticBackground){applyBackground(saved);return;}
+      if (kind === "wii" && downloadSource === "wiithemer") {
+        updateSettings({theme:"wii",activeTheme:"",wiiSkin:saved,wiiSkinMember:"",wiiSkinBase:""});
+        closeMarketplace();
+      }
+      return;
+    }
     if (confirm && confirm.name === list[i].name) void startDownload(list[i]);
     else { setConfirm(list[i]); setMessage(null); }
   };
@@ -276,7 +308,7 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
       </div>
       <label style={kind==="wallpapers"||kind==="authored"?{visibility:"hidden"}:undefined} className="dht-files-search" data-focused={zone === "search"}>
         <span aria-hidden="true">⌕</span>
-        <input ref={searchRef} {...opensKeyboardOnTap} type="search" aria-label="Search theme files" placeholder={`Search ${kindInfo?.label ?? ""} themes`} value={typed}
+        <input ref={searchRef} {...opensKeyboardOnTap} type="search" aria-label={staticBackground?"Search wallpapers":"Search theme files"} placeholder={staticBackground?"Search wallpapers":`Search ${kindInfo?.label ?? ""} themes`} value={typed}
           onFocus={() => setZone("search")} onChange={e => setTyped(e.target.value)}
           onKeyDown={e => { e.stopPropagation(); if (e.key === "Enter" || e.key === "ArrowDown") { e.preventDefault(); leaveSearch(true); } if (e.key === "Escape") { e.preventDefault(); searchRef.current?.blur(); setTyped(query); setZone("kinds"); } }} />
       </label>
@@ -284,14 +316,15 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     {kind==="authored"?<><div style={{flex:1,minHeight:0,display:"flex",flexDirection:"column"}} onPointerDown={()=>setZone("grid")} onFocusCapture={()=>setZone("grid")}>{authoredContent}</div><div className="dht-files-foot" aria-hidden="true"/></>:kind==="wallpapers"?<AnimatedWallpapers inputRef={wallpaperInput} installedOnly={installedOnly} onFocus={()=>setZone("grid")}/>:<>
     <div className="dht-files-info"><div className="dht-files-sub">
       <span className="dht-files-sources">{installedOnly?"Installed on this device":kind==="switch"?"Themezer · Screen":"From"} {(installedOnly?[]:kindInfo?.sources ?? []).map(s => <button key={s} data-active={s === src} onClick={() => setSource(s)}>{kind==="switch"&&s==="themezer"?"Home menu":kinds?.sources[s]?.name ?? s}</button>)}{!installedOnly&&(kindInfo?.sources.length ?? 0) > 1 && <i>X switches</i>}</span>
-      <span className="dht-files-status" role="status">{installedOnly?`${items.length} installed ${items.length===1?"theme":"themes"}`:loading && !items.length ? "Loading…" : info?.error ? info.error : `${info?.total ?? 0} ${query ? `results for “${query}”` : "themes"}${kind === "wiiflow" ? " · original source posts" : ` · saved to ${kindInfo?.dir ?? "skins"}/`}`}</span>
+      <span className="dht-files-status" role="status">{installedOnly?`${items.length} installed ${staticBackground?"wallpapers":items.length===1?"theme":"themes"}`:loading && !items.length ? "Loading…" : info?.error ? info.error : `${info?.total ?? 0} ${query ? `results for “${query}”` : staticBackground?"wallpapers":"themes"}${kind === "wiiflow" ? " · original source posts" : ` · saved to ${kindInfo?.dir ?? "skins"}/`}`}</span>
     </div>
+    {staticBackground&&!installedOnly&&<p className="dht-files-note">Landscape · 16:9 and 16:10 · 1280 × 720 or larger</p>}
     {kind==="wii"&&<p className="dht-files-note">MYM themes use the built-in standard Wii menu automatically. An owned console base is optional; missing custom artwork remains visible in compatibility details.</p>}
     {kind==="wiiflow"&&<p className="dht-files-note" role="status">{wiiflowDownloads} ZIPs, RAR/7z archives and extracted theme folders are checked after downloads finish.</p>}
     {info?.warning && <p className="dht-files-note" role="status">{info.warning}</p>}
     </div><div className="dht-files-layout">
       <div className="dht-files-grid" ref={gridRef} data-focused={zone === "grid"}>
-        {!items.length && !loading && <div className="dht-files-empty"><strong>{info?.error ? "This source is not reachable right now." : "Nothing here yet."}</strong><span>{info?.error ? "Installed theme files keep working offline. Try again later or pick another source." : query ? "Try fewer or other words." : "Pick another console or source."}</span></div>}
+        {!items.length && !loading && <div className="dht-files-empty"><strong>{info?.error ? "This source is not reachable right now." : "Nothing here yet."}</strong><span>{info?.error ? "Installed theme files keep working offline. Try again later or pick another source." : query ? "Try fewer or other words." : staticBackground?"No matching landscape wallpapers.":"Pick another console or source."}</span></div>}
         {items.map((it, i) => <button key={it.id} className="dht-files-card" data-current={i === selected} data-selected={zone === "grid" && i === selected}
           onClick={() => { setSelected(i); setZone("detail"); setAction(0); }} onFocus={() => setSelected(i)}>
           <span className="dht-files-art">{it.image ? <img src={it.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={e => { if(it.fallbackImage && !e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="true";e.currentTarget.src=it.fallbackImage;}else e.currentTarget.style.display = "none"; }} /> : null}<b>{it.name.slice(0, 1)}</b></span>
@@ -303,7 +336,7 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
       </div>
       <aside className="dht-files-detail" ref={detailRef} data-focused={zone === "detail"}>
         {current ? <>
-          <div className="dht-files-preview">{current.image ? <img key={current.id} src={current.image} alt={`${current.name} preview`} referrerPolicy="no-referrer" onError={e => { if(current.fallbackImage && !e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="true";e.currentTarget.src=current.fallbackImage;}else e.currentTarget.style.display = "none"; }} /> : <span>No preview</span>}</div>
+          <div className="dht-files-preview">{(localPreview||current.preview||current.image) ? <img key={current.id} src={localPreview||current.preview||current.image} alt={`${current.name} preview`} referrerPolicy="no-referrer" onError={e => { if(current.fallbackImage && !e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="true";e.currentTarget.src=current.fallbackImage;}else e.currentTarget.style.display = "none"; }} /> : <span>No preview</span>}</div>
           <h3>{current.name}</h3>
           <CreatorCredit author={current.author}/>
           {alternatives.length>1&&<div className="dht-files-sources" aria-label="Download sources"><span>Download from · X switches</span>{alternatives.map((v,i)=><button key={`${v.sourceId}:${v.id}`} data-active={mirror===i} disabled={busy} onClick={()=>{setMirror(i);setConfirm(null);setAction(0)}}>{kinds?.sources[v.sourceId??""]?.name??v.sourceId}</button>)}</div>}
@@ -312,29 +345,31 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
           {current.description && <p className="dht-files-note">{current.description}</p>}
           {(current.images?.length ?? 0) > 1 && <div style={{display:"flex",gap:6,overflowX:"auto"}}>{current.images!.slice(1).map(url=><img key={url} src={url} alt={`${current.name} screenshot`} loading="lazy" referrerPolicy="no-referrer" style={{width:120,height:90,objectFit:"contain"}} onError={e=>{e.currentTarget.style.display="none"}} />)}</div>}
           {current.externalOnly && <p className="dht-files-note">{kind==="ps4"?"Downloads open on the external host. PKG files need extraction before importing; they cannot be applied directly.":kind==="wii"?"This is a multi-stage theme. Direct download is unavailable until all stages can be provided together. See the source page for details.":"Open the author’s download page. Completed ZIPs and extracted WiiFlow folders in Downloads are imported automatically while this tab is open. Older links may have expired."}</p>}
+          {message && <p className="dht-files-message" data-ok={!!message.ok} role="status">{message.text}</p>}
           {fileList === null ? <p className="dht-files-note">{(files[current.id] as any)?.error ?? "Reading the item’s files…"}</p> : <div className="dht-files-actions">
             {current.externalLinks?.map((url,i)=><button key={url} data-active={zone === "detail" && action === i} onClick={()=>openUrl(url)}>{kind==="ps4"?"Download host":"Author download page"} {i+1} ↗</button>)}
             {fileList.map((f, i) => {
               const asking = confirm?.name === f.name;
               const buttonIndex = i + (current.externalLinks?.length ?? 0);
+              const saved = !!savedFiles[savedKey(f)];
+              const useSaved = saved && (staticBackground||kind === "wii" && downloadSource === "wiithemer");
               return <div key={f.name || i} className="dht-files-action" data-confirm={asking}>
-                <button className="dht-files-dl" data-active={zone === "detail" && action === buttonIndex} disabled={busy||!installedOnly&&!!savedFiles[savedKey(f)]} onClick={() => { setZone("detail"); setAction(buttonIndex); pressAction(buttonIndex); }}>
-                  {installedOnly?(kind==="splashes"?"Use startup screen":"Use theme"):savedFiles[savedKey(f)]?(kind==="splashes"?"✓ Saved · available in Startup screens":"✓ Saved · available in Theme options"):busy && asking ? `${progress?.percent ?? 0}% · ${progress?.message || "Downloading…"}` : asking ? `Confirm download · A` : `↓ ${fileList.length > 1 || downloadSource === "archive" ? f.name.split("/").pop() : "Download"}${f.size ? ` · ${mb(f.size)}` : ""}`}
+                <button className="dht-files-dl" data-active={zone === "detail" && action === buttonIndex} disabled={busy||!installedOnly&&saved&&!useSaved} onClick={() => { setZone("detail"); setAction(buttonIndex); pressAction(buttonIndex); }}>
+                  {installedOnly||useSaved?(staticBackground?"Use as theme wallpaper":kind==="splashes"?"Use startup screen":"Use theme"):saved?(kind==="splashes"?"✓ Saved · available in Startup screens":"✓ Saved · available in Theme options"):busy && asking ? `${progress?.percent ?? 0}% · ${progress?.message || "Downloading…"}` : asking ? `Confirm download · A` : `↓ ${fileList.length > 1 || downloadSource === "archive" ? f.name.split("/").pop() : "Download"}${f.size ? ` · ${mb(f.size)}` : ""}`}
                 </button>
-                {asking && !busy && <p className="dht-files-confirm" role="alertdialog">Download {downloadSource === "archive" ? `“${f.name.split("/").pop()}”` : "this theme"} from {downloadSourceInfo?.name} into <b>{kindInfo?.dir}/</b>? {downloadSource === "archive" ? "It was uploaded by an archive.org user and is not checked by ThemeHub. " : downloadSource === "ps3pro" || downloadSource === "shenron0" ? "It comes from a public GitHub collection and is not checked by ThemeHub. " : ""}A confirms · B cancels.</p>}
+                {asking && !busy && <p className="dht-files-confirm" role="alertdialog">Download {downloadSource === "archive" ? `“${f.name.split("/").pop()}”` : staticBackground?"this wallpaper":"this theme"} from {downloadSourceInfo?.name} into <b>{kindInfo?.dir}/</b>? {downloadSource === "archive" ? "It was uploaded by an archive.org user and is not checked by ThemeHub. " : downloadSource === "ps3pro" || downloadSource === "shenron0" ? "It comes from a public GitHub collection and is not checked by ThemeHub. " : ""}A confirms · B cancels.</p>}
               </div>;
             })}
             {!fileList.length && !current.externalOnly && <p className="dht-files-note">No {kindInfo?.exts.join(" / ")} files in this item.</p>}
             {!installedOnly&&<button className="dht-files-page" data-active={zone === "detail" && action === fileList.length + (current.externalLinks?.length ?? 0)} onClick={() => openUrl(current.page)}>Source page ↗</button>}
           </div>}
-          {message && <p className="dht-files-message" data-ok={!!message.ok} role="status">{message.text}</p>}
           <p className="dht-files-credit">{downloadSourceInfo?.credit}</p>
-        </> : <div className="dht-files-note">{loading ? "Loading…" : "Choose a theme to see it here."}</div>}
+        </> : <div className="dht-files-note">{loading ? "Loading…" : staticBackground?"Choose a wallpaper to preview it.":"Choose a theme to see it here."}</div>}
       </aside>
     </div>
     <div className="dht-files-foot">
       <span className="dht-files-attribution">{installedOnly?"Stored locally":"Theme data:"} <button type="button" disabled={installedOnly} onClick={() => openUrl(srcInfo?.url)}>{srcInfo?.name ?? "…"} ↗</button>{notBuilt.length > 0 && <em> · Not available: {notBuilt.map(n => n.name).join(", ")}</em>}</span>
-      <span className="dht-files-hints">{installedOnly?"L2/R2 Category · A Use theme · B Back":zone === "search" ? "Type · ↓ Results · B Done" : zone === "detail" ? `↑↓ Choose · A Download (asks first) · X ${alternatives.length>1?"Download source":"Source page"} · B Back` : "L2/R2 Category · ☰ Search · X " + (zone === "kinds" ? "Source" : "Source page") + " · A Open"}</span>
+      <span className="dht-files-hints">{installedOnly?`L2/R2 Category · A ${staticBackground?"Use wallpaper":"Use theme"} · B Back`:zone === "search" ? "Type · ↓ Results · B Done" : zone === "detail" ? `↑↓ Choose · A Download (asks first) · X ${alternatives.length>1?"Download source":"Source page"} · B Back` : "L2/R2 Category · ☰ Search · X " + (zone === "kinds" ? "Source" : "Source page") + " · A Open"}</span>
     </div>
     </>}
   </section>;

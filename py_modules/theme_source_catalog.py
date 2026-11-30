@@ -4,6 +4,7 @@ The Hub can list supported consoles before any provider implementation is loaded
 """
 
 SOURCES = {
+    "wallhaven": {"name": "Wallhaven", "url": "https://wallhaven.cc/", "credit": "Wallpapers from Wallhaven. Open the source page for artwork credits."},
     "all": {"name": "All sources", "url": "", "credit": "Matching titles and credited creators share a card. Choose a download source in the details."},
     "ps3themes": {"name": "PS3-Themes.com", "url": "http://www.ps3-themes.com/", "credit": "Themes and screenshots from PS3-Themes.com, credited to their theme creators."},
     "psvt": {"name": "PSVita Custom Themes", "url": "https://psvt.ovh/", "credit": "Custom themes by their credited creators, hosted by Red Squirrel’s PSVita Custom Themes repository."},
@@ -48,6 +49,7 @@ KINDS = {
     "3ds": {"label": "3DS", "dir": "3ds", "exts": (".zip",), "max": 24 << 20, "sources": ("themezer",)},
     "wii": {"label": "Wii", "dir": "wii", "exts": (".mym", ".csm", ".zip"), "max": 32 << 20, "sources": ("wiithemer", "archive")},
     "xbox": {"label": "Xbox", "dir": "xbox", "exts": (".zip",), "max": 160 << 20, "sources": ("archive",)},
+    "static-backgrounds": {"label": "Static Backgrounds", "dir": "wallpapers", "exts": (".jpg", ".png"), "max": 32 << 20, "sources": ("wallhaven",)},
 }
 
 NOT_BUILT = [
@@ -58,5 +60,5 @@ NOT_BUILT = [
 
 def kinds():
     """What the Hub needs to draw the tab: kinds with their sources, the sources, and what is not built."""
-    return {"kinds": [{"id": k, "label": v["label"], "dir": "skins/" + v["dir"], "exts": list(v["exts"]), "sources": (["all"] if len(v["sources"]) > 1 and k != "switch" else []) + list(v["sources"])} for k, v in KINDS.items()],
+    return {"kinds": [{"id": k, "label": v["label"], "dir": v["dir"] if k == "static-backgrounds" else "skins/" + v["dir"], "exts": list(v["exts"]), "sources": (["all"] if len(v["sources"]) > 1 and k != "switch" else []) + list(v["sources"])} for k, v in KINDS.items()],
             "sources": {k: dict(v) for k, v in SOURCES.items()}, "notBuilt": NOT_BUILT}
