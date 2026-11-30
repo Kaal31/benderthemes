@@ -3,6 +3,9 @@ import json
 import sys
 import tempfile
 import time
+import ast
+import asyncio
+import types
 import unittest
 import zipfile
 from pathlib import Path
@@ -70,6 +73,22 @@ class SpotlightUpdatesTests(unittest.TestCase):
     def test_no_downgrade(self):
         updates.write(self.folder / "package.json", {"version": "9.0.0"})
         self.assertFalse(self.status()["updateAvailable"])
+
+    def test_local_policy_rpc_does_not_call_network_scanner(self):
+        source = Path(__file__).resolve().parents[1] / 'main.py'
+        plugin = next(node for node in ast.parse(source.read_text(encoding='utf-8')).body
+                      if isinstance(node, ast.ClassDef) and node.name == 'Plugin')
+        method = next(node for node in plugin.body if isinstance(node, ast.AsyncFunctionDef)
+                      and node.name == 'spotlight_update_policy')
+        namespace = {'asyncio': asyncio, 'os': __import__('os'),
+                     'decky': types.SimpleNamespace(DECKY_PLUGIN_DIR=str(self.plugins / 'ThemeHub'))}
+        exec(compile(ast.Module(body=[method], type_ignores=[]), str(source), 'exec'), namespace)
+        folder = self.plugins / 'DeckyUp'; folder.mkdir()
+        updates.write(folder / 'plugin.json', {'name':'DeckyUp','author':'nukeador'})
+        with patch.object(updates, 'status', side_effect=AssertionError('Must not use network scan')):
+            self.assertEqual(asyncio.run(namespace['spotlight_update_policy'](None)), {'deckyUpInstalled': True})
+            (folder / 'plugin.json').unlink()
+            self.assertEqual(asyncio.run(namespace['spotlight_update_policy'](None)), {'deckyUpInstalled': False})
 
     def test_deckyup_detection_preserves_updates_and_tracks_removal(self):
         folder = self.plugins / "renamed-updater-folder"

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
 import { build } from "esbuild";
 import { launch } from "./browser.mjs";
 import { startPreviewServer } from "../preview/server.mjs";
@@ -15,6 +16,35 @@ try {
     await page.route("**/preview/preview.html**", route => route.fulfill({ contentType: "text/html", body: `<div id="root"></div><script>${bundle.outputFiles[0].text.replaceAll("</script", "<\\/script")}</script>` }));
     await page.goto(url + "?still=1&h=" + height);
     await page.waitForSelector(".dht-ps5-card[data-activity=achievements]");
+    await page.keyboard.press("y");
+    const rows = page.locator(".dht-menu-item > span:first-child");
+    const item = text => page.locator(".dht-menu-item").filter({has:page.getByText(text,{exact:true})});
+    await rows.first().waitFor();
+    assert.deepEqual(await rows.allTextContents(), ["Play", "Game Details", "Game Options", "Theme settings", "Steam Home", "Media", "Global settings"]);
+    if (height === 800) {
+      mkdirSync("out/theme-previews/pages",{recursive:true});
+      await page.locator("[data-dht-root]").screenshot({path:"out/theme-previews/pages/ps5-compact-options.png"});
+    }
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    assert.deepEqual(await rows.allTextContents(), ["Steam game options", "Assign background", "Watch Trailer"]);
+    await item("Assign background").click();
+    await page.getByRole("dialog",{name:"Assign game background"}).waitFor();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("y");
+    await item("Theme settings").click();
+    assert.deepEqual(await rows.allTextContents(), ["Presets", "Customize", "Screensaver", "Advanced"]);
+    await page.keyboard.press("Escape");
+    await item("Media").click();
+    assert.deepEqual(await rows.allTextContents(), ["Music player", "Music playback", "Captures"]);
+    await page.keyboard.press("Escape");
+    await item("Global settings").click();
+    await item("Look · all themes").click();
+    await item("Clock and date").click();
+    await item("24-hour clock").waitFor();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Escape");
+    assert.equal(await rows.count(),0);
     assert.equal(await page.locator(".dht-ps5-card").count(), 3);
     assert.equal(await page.locator(".dht-ps5-card").first().evaluate(element => element.style.width), "300px");
     const lowerLayout = await page.evaluate(() => {
@@ -60,6 +90,25 @@ try {
     assert.ok(await page.locator('.dht-ps5-game-title').evaluate(element => element.getBoundingClientRect().bottom < document.querySelector('.dht-ps5-game-meta').getBoundingClientRect().top), "Long titles must stay clear of the game metadata");
     await page.evaluate(() => window.__updateTheme({ styles: { ps5: { activityCards: false } } }));
     await page.waitForFunction(() => !document.querySelector(".dht-ps5-card"));
+    const hero = page.locator(".dht-ps5-game-background");
+    const wallpaper = page.locator(".dht-ps5-wallpaper");
+    await hero.waitFor();
+    await page.evaluate(() => {
+      window.__testWalls = {"wallhaven-fixture.jpg": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='800'%3E%3Crect width='1280' height='800' fill='%233b7'/%3E%3C/svg%3E"};
+      window.__updateTheme({ wallpapers: { ps5: "wallhaven-fixture.jpg" }, gameArt: false });
+    });
+    await wallpaper.waitFor();
+    await page.keyboard.press("ArrowUp");
+    const selected = page.locator('.dht-ps5-tile[data-selected="true"]');
+    const previousTitle = await selected.getAttribute("data-name");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(750);
+    assert.notEqual(await selected.getAttribute("data-name"), previousTitle);
+    assert.equal(await wallpaper.count(), 1, "The custom wallpaper stays mounted after game navigation settles");
+    assert.equal(await hero.count(), 0, "The delayed automatic hero cannot cover the custom wallpaper");
+    await page.evaluate(() => window.__updateTheme({ wallpapers: {} }));
+    await hero.waitFor();
+    assert.equal(await wallpaper.count(), 0, "Clearing the custom wallpaper restores game hero art");
     assert.deepEqual(errors, []);
     await page.close();
     console.log(`PASS: PS5 ${height}p original card width, activity data, fallbacks, gamepad selection and hide setting`);

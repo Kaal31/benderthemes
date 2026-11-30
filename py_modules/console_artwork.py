@@ -72,14 +72,18 @@ def install(theme, wait=False):
   _progress={'busy':True,'percent':0,'message':'Downloading console artwork'}
   for i,pack in enumerate(packs):
    _progress.update(percent=round(i*100/len(packs)),message=pack['id'])
-   if resource_dir(pack['id']):continue
-   cache=root()/'archives';cache.mkdir(parents=True,exist_ok=True);archive=cache/(pack['sha256']+'.zip')
-   _download(pack,archive)
-   dest=destination(pack);dest.parent.mkdir(parents=True,exist_ok=True)
-   staging=Path(tempfile.mkdtemp(prefix='.install-',dir=dest.parent));_extract(pack,archive,staging)
-   (staging/'ready.json').write_text(json.dumps({'sha256':pack['sha256']}),encoding='utf-8')
-   if dest.exists():shutil.rmtree(dest)
-   os.replace(staging,dest);staging=None
+   archive=root()/'archives'/(pack['sha256']+'.zip')
+   if not resource_dir(pack['id']):
+    archive.parent.mkdir(parents=True,exist_ok=True)
+    _download(pack,archive)
+    dest=destination(pack);dest.parent.mkdir(parents=True,exist_ok=True)
+    staging=Path(tempfile.mkdtemp(prefix='.install-',dir=dest.parent));_extract(pack,archive,staging)
+    (staging/'ready.json').write_text(json.dumps({'sha256':pack['sha256']}),encoding='utf-8')
+    if dest.exists():shutil.rmtree(dest)
+    os.replace(staging,dest);staging=None
+   if pack['id']=='feisar-ships':
+    try:archive.unlink(missing_ok=True)
+    except OSError:pass
   font_result=None
   if theme=='x360':
    import console_font

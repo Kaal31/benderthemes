@@ -388,6 +388,7 @@ export interface Settings {
   hubStartupAnimation?: boolean; // opt in to repeat ThemeHub branding after first install
   hubStartupSeen?: boolean;
   themeStartupIntros?: Record<string,boolean>; // false disables automatic intros for this theme
+  skinIntroVideos?: Record<string,string>; // specific look + imported skin → local intro library file
   explicitThemeDownloads?: boolean;
   version: number;
 }
@@ -627,6 +628,7 @@ function merge(saved: any): Settings {
   s.hubStartupAnimation = saved?.hubStartupAnimation === true;
   s.hubStartupSeen = typeof saved?.hubStartupSeen === "boolean" ? saved.hubStartupSeen : saved?.onboardingDone !== false;
   s.themeStartupIntros = Object.fromEntries(Object.entries(saved?.themeStartupIntros??{}).filter(([k,v])=>k.length<128&&typeof v==="boolean"));
+  s.skinIntroVideos = Object.fromEntries(Object.entries(saved?.skinIntroVideos??{}).filter(([k,v])=>k.length<1024&&typeof v==="string"&&/^[a-f0-9]{24}\.(webm|mp4|m4v)$/.test(v)));
   if (typeof s.gameBoot !== "string" || s.gameBoot.length > 300) s.gameBoot = "";
   s.xmb.pspAccurate = s.xmb.pspAccurate === true;
   // the old on/off switch: on stays the console's size; off (also the old default) becomes Auto, so theme files line up with their art

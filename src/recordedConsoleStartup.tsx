@@ -1,11 +1,15 @@
-import {useEffect,useRef,useState} from "react";
+import {ReactNode,useEffect,useRef,useState} from "react";
 import {loadAssets} from "./assets";
 import {ConsoleStartup,CONSOLE_STARTUPS} from "./consoleStartup";
-import {getSettings} from "./settings";
 import {bundledThemeFileUrl} from "./engine/registry";
+import {IntroVideoPlayer} from './engine/IntroVideoPlayer';
+import {logInfo} from './diag';
+import {callable} from '@decky/api';
+const defaultIntro=callable<[string,boolean],{ok:boolean;url?:string|null;error?:string}>('default_intro_video');
 /** Console clips are local; Old Big Picture's original clip arrives with its verified media pack. */
-export function RecordedConsoleStartup({theme,leaving,finish}:{theme:string;leaving:boolean;finish:()=>void}){
- const [url,setUrl]=useState<string|null|undefined>(undefined),video=useRef<HTMLVideoElement>(null);
+export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:string;leaving:boolean;finish:()=>void;fallback?:ReactNode}){
+ const [url,setUrl]=useState<string|null|undefined>(undefined);
+ const alternatives=useRef<string[]>([]);
  const finishRef=useRef(finish);finishRef.current=finish;
  const overlay=useRef<HTMLDivElement>(null),returnFocus=useRef<HTMLElement|null>(null);
  useEffect(()=>{
@@ -18,21 +22,30 @@ export function RecordedConsoleStartup({theme,leaving,finish}:{theme:string;leav
  },[]);
  useEffect(()=>{
   let alive=true;
-  const timeout=setTimeout(()=>{if(alive)setUrl(null);},5000);
-  const source=["old-big-picture","old-beta-big-picture"].includes(theme)?Promise.resolve(bundledThemeFileUrl("old-big-picture","intro.mp4")):loadAssets("console-intros").then(assets=>assets[theme]??null);
-  source.then(url=>{if(!alive)return;clearTimeout(timeout);setUrl(url);}).catch(()=>{if(alive){clearTimeout(timeout);setUrl(null);}});
-  return()=>{alive=false;clearTimeout(timeout);};
+  let retry:ReturnType<typeof setTimeout>|undefined;
+  const timeout=setTimeout(()=>{if(alive){alive=false;logInfo(`Startup video (${theme}): asset lookup timed out`);setUrl(null);}},10000);
+  const source=["old-big-picture","old-beta-big-picture"].includes(theme)?Promise.resolve([bundledThemeFileUrl("old-big-picture","intro.mp4")]):(async()=>{
+   let assets=await loadAssets('console-intros');
+   if(alive&&!assets[theme]&&!assets[theme+'.webm']&&!assets[theme+'.mp4']){
+    await new Promise<void>(resolve=>{retry=setTimeout(resolve,750);});
+    if(alive)assets=await loadAssets('console-intros');
+   }
+   // The Hub normally prepares this first. Existing installations recover on
+   // first playback; once cached, intros also work offline.
+   const remote=await defaultIntro(theme,true).catch(error=>({ok:false,url:null,error:String(error)}));
+   if(!remote.ok)logInfo(`Default intro (${theme}): ${remote.error??'source unavailable'}`);
+   return [remote.url,assets[theme+'.webm'],assets[theme],assets[theme+'.mp4']];
+  })();
+  source.then(urls=>{if(!alive)return;clearTimeout(timeout);alternatives.current=[...new Set(urls.filter((url):url is string=>!!url))];const first=alternatives.current.shift();if(!first)logInfo(`Startup video (${theme}): no recorded clip found`);setUrl(first??null);}).catch(e=>{if(alive){clearTimeout(timeout);logInfo(`Startup video (${theme}): asset lookup failed: ${String(e)}`);setUrl(null);}});
+  return()=>{alive=false;clearTimeout(timeout);clearTimeout(retry);};
  },[theme]);
  useEffect(()=>{
-  if(url===null){const timer=setTimeout(()=>finishRef.current(),CONSOLE_STARTUPS[theme].duration);return()=>clearTimeout(timer);}
-  if(!url||!video.current)return;
-  const player=video.current;player.volume=Math.max(0,Math.min(1,getSettings().sfxVolume/100));
-  player.play().catch(()=>{if(player.volume>0){player.muted=true;player.play().catch(()=>setUrl(null));}else setUrl(null);});
-  return()=>{player.pause();};
+  if(url===null){const timer=setTimeout(()=>finishRef.current(),theme==='ps2'?7600:CONSOLE_STARTUPS[theme].duration);return()=>clearTimeout(timer);}
+  return undefined;
  },[url,theme]);
- if(url===null)return <ConsoleStartup theme={theme} leaving={leaving} finish={finish}/>;
+ if(url===null)return <>{fallback??<ConsoleStartup theme={theme} leaving={leaving} finish={finish}/>}</>;
  return <div ref={overlay} className="dht-console-video" data-console={theme} role="button" tabIndex={0} aria-label={`${CONSOLE_STARTUPS[theme].name} video intro. Press any button to skip.`} onClick={finish} onKeyDown={e=>{e.preventDefault();finish();}} style={{position:"absolute",inset:0,zIndex:96,background:"#000",opacity:leaving?0:1,transition:"opacity .5s",overflow:"hidden"}}>
- {url&&<video ref={video} src={url} playsInline preload="auto" onEnded={finish} onError={()=>setUrl(null)} style={{width:"100%",height:"100%",objectFit:"contain",display:"block"}}/>}
+ {url&&<IntroVideoPlayer key={url} url={url} label={theme} onDone={finish} onFailure={()=>setUrl(alternatives.current.shift()??null)}/>}
  <small style={{position:"absolute",bottom:"5%",left:0,right:0,textAlign:"center",color:"#ffffff88",fontFamily:"Segoe UI,Arial",fontSize:12}}>Press any button to skip</small>
  </div>;
 }

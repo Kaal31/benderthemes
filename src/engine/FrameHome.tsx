@@ -1,4 +1,6 @@
 import {gameChoiceLabel} from "../gameFilters";
+import {startupIntroEnabled} from '../startupPreferences';
+import {selectedIntroFile} from '../introIdentity';
 import {reportError,logInfo} from "../diag";
 import {GameAmpHome} from "../themes/GameAmp";
 import {GlassHome} from "../themes/Glass";
@@ -151,7 +153,7 @@ function LegacyFrameHome({previewAppid,onPreviewClose}:{previewAppid?:number;onP
       theme: theme ? { id: theme.id, name: theme.name } : null,
       user: api.user,
       avatar: status.avatar ?? null,
-      settings: { clock24: s.clock24, animations: s.animations, sounds: s.sounds, tvMode: s.tvMode, accent: slotAccent(s) ?? null },
+      settings: { clock24: s.clock24, animations: s.animations, sounds: s.sounds, tvMode: s.tvMode, accent: slotAccent(s) ?? null, startupIntro: startupIntroEnabled(s)&&!s.startupSplash&&!selectedIntroFile(s)&&!slotUrl('bootVideo',s) },
       // the theme's slots after mix and match: files from data themes only
       slots: { wallpaper: slotUrl("wallpaper", s) ?? null, bootVideo: slotUrl("bootVideo", s) ?? null, launchVideo: slotUrl("launchVideo", s) ?? null, font: slotUrl("font", s) ?? null, icons: iconMap(s) },
       games: api.lib.games.map((g) => publicGame(g, abs, mode, squares)),

@@ -114,6 +114,9 @@ jobs:
       - run: node tests/verify-wiiflow-import-shadows.mjs
       - run: node tests/verify-wiiflow-multirow.mjs
       - run: node tests/verify-switch-cover-visibility.mjs
+      - run: node tests/verify-switch-independent-motion.mjs
+      - run: node tests/verify-switch-long-row.mjs
+      - run: node tests/verify-update-recovery.mjs
       - run: node tests/verify-import-switcher-groups.mjs
       - run: node tests/verify-wiiflow-import-controls.mjs
       - run: node tests/verify-battery-cleanup.mjs
@@ -143,6 +146,8 @@ jobs:
       - run: node tests/verify-audio-downloads-browser.mjs
       - run: node tests/verify-console-audio-defaults.mjs
       - run: node tests/verify-big-picture-intro.mjs
+      - run: node tests/verify-intro-playback.mjs
+      - run: node tests/verify-intro-imports.mjs
       - name: Verify published Hub previews
         run: python tools/fetch_gallery.py
       - run: node tests/verify-bundled-hub.mjs

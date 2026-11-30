@@ -49,7 +49,7 @@ KINDS = {
     "3ds": {"label": "3DS", "dir": "3ds", "exts": (".zip",), "max": 24 << 20, "sources": ("themezer",)},
     "wii": {"label": "Wii", "dir": "wii", "exts": (".mym", ".csm", ".zip"), "max": 32 << 20, "sources": ("wiithemer", "archive")},
     "xbox": {"label": "Xbox", "dir": "xbox", "exts": (".zip",), "max": 160 << 20, "sources": ("archive",)},
-    "static-backgrounds": {"label": "Static Backgrounds", "dir": "wallpapers", "exts": (".jpg", ".png"), "max": 32 << 20, "sources": ("wallhaven",)},
+    "static-backgrounds": {"label": "Static backgrounds", "dir": "wallpapers", "exts": (".jpg", ".png"), "max": 32 << 20, "sources": ("wallhaven",)},
 }
 
 NOT_BUILT = [

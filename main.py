@@ -1717,6 +1717,38 @@ class Plugin:
                     if name.lower().endswith(".bmp") and not os.path.islink(path) and valid_bmp(path)]
         return await asyncio.to_thread(scan)
 
+    async def list_intro_videos(self):
+        import intro_videos
+        return await asyncio.to_thread(intro_videos.entries, os.path.join(_data_dir(), "intro-videos"))
+
+    async def default_intro_video(self, theme: str, download: bool = False):
+        import intro_videos
+        try:
+            item = await asyncio.to_thread(intro_videos.default_video, os.path.join(_data_dir(), "intro-videos"), str(theme), bool(download))
+            if not item:
+                return {"ok": True, "url": None}
+            return {"ok": True, "url": await self.read_intro_video(item['file']), "name": item['name'], "author": item.get('author', ''), "source": item.get('source', '')}
+        except Exception as error:
+            decky.logger.warning("Default intro for %s unavailable: %s", theme, error)
+            return {"ok": False, "url": None, "error": str(error)[:300]}
+
+    async def import_intro_video(self, source: str):
+        import intro_videos
+        try:
+            item = await asyncio.to_thread(intro_videos.import_video, os.path.join(_data_dir(), "intro-videos"), str(source))
+            return {"ok": True, "item": item}
+        except Exception as error:
+            return {"ok": False, "error": str(error)[:300]}
+
+    async def read_intro_video(self, name: str):
+        import intro_videos
+        path = intro_videos.resolve(os.path.join(_data_dir(), "intro-videos"), name)
+        if not await _ensure_server():
+            raise RuntimeError("Intro media server is unavailable")
+        ident = "intro-" + name
+        _vi.files[ident] = str(path)
+        return f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"
+
     async def read_startup_splash(self, name: str):
         from startup_splashes import read_png
         if not name.lower().endswith(".bmp") or name != _safe_name(name):
@@ -1734,6 +1766,11 @@ class Plugin:
     async def plugin_update_status(self):
         import theme_updates
         return await asyncio.get_running_loop().run_in_executor(None, theme_updates.status)
+
+    async def spotlight_update_policy(self):
+        """Local detection must never wait for Spotlight's network scan/lock."""
+        import spotlight_updates
+        return {"deckyUpInstalled": await asyncio.to_thread(spotlight_updates.deckyup_installed, os.path.dirname(decky.DECKY_PLUGIN_DIR))}
 
     async def spotlight_update_status(self, refresh: bool = False):
         import spotlight_updates
@@ -2587,6 +2624,8 @@ class Plugin:
                         ident = "asset-" + hashlib.sha256(os.path.realpath(path).encode()).hexdigest()[:24] + ext
                         _vi.files[ident] = path
                         out[os.path.splitext(n)[0]] = f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"
+                        if name == "console-intros":
+                            out[n] = out[os.path.splitext(n)[0]]
                     continue
                 with open(path, "rb") as f:
                     out[os.path.splitext(n)[0]] = _data_url(f.read(), "model/gltf-binary" if ext == ".glb" else _mime(n))

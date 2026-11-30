@@ -43,7 +43,7 @@ const THEME_SOURCES_KINDS: any = {
   kinds: [["ps4","PS4","ps4",[".zip",".rar"],["superpsx"]],["x360","Xbox 360","x360",[".xzp",".cfljson"],["auroracollection"]],["wiiflow","WiiFlow","wiiflow",[".zip",".rar",".7z"],["gbatemp"]],["psp", "PSP", "psp", [".ptf", ".ctf"], ["all", "pspunk", "shenron0", "archive"]], ["p3t", "PS3", "p3t", [".p3t"], ["all", "themezer", "ps3themes", "ps3pro", "archive"]], ["vita", "PS Vita", "vita", [".zip"], ["all", "psvt", "archive"]],
     ["splashes", "Startup screens", "splashes", [".bmp"], ["themezer"]], ["switch", "Switch", "switch", [".nxtheme"], ["themezer"]], ["wiiu", "Wii U", "wiiu", [".utheme"], ["themezer"]], ["3ds", "3DS", "3ds", [".zip"], ["themezer"]],
     ["wii", "Wii", "wii", [".mym", ".csm", ".zip"], ["all", "wiithemer", "archive"]], ["xbox", "Xbox", "xbox", [".zip"], ["archive"]],
-    ["static-backgrounds","Static Backgrounds","wallpapers",[".jpg",".png"],["wallhaven"]]].map(([id, label, dir, exts, sources]) => ({ id, label, dir: id==="static-backgrounds"?dir:`skins/${dir}`, exts, sources })),
+    ["static-backgrounds","Static backgrounds","wallpapers",[".jpg",".png"],["wallhaven"]]].map(([id, label, dir, exts, sources]) => ({ id, label, dir: id==="static-backgrounds"?dir:`skins/${dir}`, exts, sources })),
   sources: {...THEME_SOURCE_INFO,wallhaven:{name:"Wallhaven",url:"https://wallhaven.cc/",credit:"Wallpapers from Wallhaven. Open the source page for artwork credits."}},
   notBuilt: [{ name: "ThemePlaza", url: "https://themeplaza.art", kinds: ["3ds"], why: "Cloudflare browser check." }],
 };
@@ -135,6 +135,7 @@ const backend: Record<string, (...a: any[]) => any> = {
   // Plugin Spotlight search (py_modules/plugin_catalog.py). A small invented fixture, not the real 4 MB list;
   // window.__pluginCatalog replaces it (e.g. { entries: [], installed: [], error: "…" } for the offline note).
   achievement_popup_status: () => ({verified:true,finallyInstalled:!!(window as any).__finallyInstalled,customizerInstalled:!!(window as any).__customizerInstalled}),
+  spotlight_update_policy: () => ({deckyUpInstalled:!!(window as any).__spotlightUpdates?.deckyUpInstalled}),
   spotlight_update_status: () => (window as any).__spotlightUpdates ?? { plugins: [], updateAvailable: false },
   spotlight_remember_source: () => ({ success: true }),
   spotlight_prepare_update: (id: string) => ({success: true, name: (window as any).__spotlightUpdates?.plugins.find((p: any) => p.id === id)?.name}),
@@ -204,7 +205,11 @@ const backend: Record<string, (...a: any[]) => any> = {
   cinematic_assets: (n: string) => (window as any).__cinematicAssets?.[n] ?? {video:`../bundle/cinematic/${n}.mp4`,poster:`../bundle/cinematic/${n}.jpg`},
   console_artwork_status: () => ({packs:[],busy:false,percent:0}),
   console_artwork_install: async (theme:string) => {const w=window as any;(w.__consoleArtInstallCalls??=[]).push(theme);await w.__consoleArtInstallGate;if(w.__consoleArtFailure)return {success:false,error:"Preview stock artwork unavailable"};w.__consoleArtInstalled=true;return {success:true};},
-  get_assets: (n: string) => new Set(['x360-convection-font','x360-blades-original','x360-kinect-dash','x360-metro-dash','x360-nxe-dash','xbox-original','xmb-ps3','xmb-ps3-native','xmb-psp-native','wiiu-native-ui']).has(n)&&!(window as any).__consoleArtInstalled&&!new URLSearchParams(previewLocation().search).has('consoleArt')?{}:(window as any).__testAssets?.[n] ?? {},
+  get_assets: (n: string) => new Set(['x360-convection-font','x360-blades-original','x360-kinect-dash','x360-metro-dash','x360-nxe-dash','xbox-original','xmb-ps3','xmb-ps3-native','xmb-psp-native','wiiu-native-ui']).has(n)&&!(window as any).__consoleArtInstalled&&!new URLSearchParams(previewLocation().search).has('consoleArt')?{}:(window as any).__testAssets?.[n] ?? (n==='console-intros'?Object.fromEntries(['iisu','n3ds','ps2','ps3','ps4','ps5','psp','switch','vita','wii','x360','xbox'].flatMap(id=>[[id,`/defaults/assets/console-intros/${id}.webm`],[id+'.webm',`/defaults/assets/console-intros/${id}.webm`],[id+'.mp4',`/defaults/assets/console-intros/${id}.mp4`]])):{}),
+  list_intro_videos: () => (window as any).__introVideos??[],
+  default_intro_video: (theme:string) => (window as any).__defaultIntros?.[theme]??{ok:true,url:null},
+  read_intro_video: (file:string) => (window as any).__introVideoUrls?.[file]??'',
+  import_intro_video: () => ({ok:false,error:'Intro file importing requires Decky. Preview existing videos using the browser fixture.'}),
   feisar_ship_models: (folder: string) => (window as any).__testFeisarShipFolders?.[folder] ?? [],
   list_wallpapers: () => ({ dir: "~/homebrew/data/DeckHomeThemes/wallpapers", files: Object.keys((window as any).__testWalls??{}) }),
   get_wallpaper: (name:string) => (window as any).__testWalls?.[name]??null,

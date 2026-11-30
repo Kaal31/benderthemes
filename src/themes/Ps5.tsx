@@ -6,12 +6,12 @@ import {ProfileAvatar} from "../ProfileAvatar";
 // with the focused title written beside it, full-bleed hero art, the game's
 // logo, a Play button and activity cards underneath.
 import { useEffect, useState } from "react";
-import { BatteryGlyph, GameArt, Icon, IconName, MenuItem, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
+import { BatteryGlyph, GameArt, Icon, IconName, MenuView, useHome, useMenu, useRemembered } from "../common";
 import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { fmtLastPlayed, fmtPlaytime, Game, openAchievements, openSteam, SteamPlace } from "../library";
 import { usePs5Activities } from "./ps5Activities";
 import { playstationSurface } from "./playstationSurface";
-import { showTitle, THEMES } from "../settings";
+import { showTitle } from "../settings";
 import { Badges } from "../badges";
 import { fmtTime, playSound, useBattery, useClock, useWallpaper } from "../steam";
 import { styleOf } from "../engine/themeStyles";
@@ -96,12 +96,18 @@ export function Ps5Home() {
   };
 
   const options = () => {
-    const extra: MenuItem[] = [
-      { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
-      { label: "Home Screen Settings", action: api.openSettings },
-      { label: "Home", action: api.showSteamHome },
-    ];
-    menu.open(g ? [{ label: "Play", action: () => api.launch(g) }, { label: "Watch Trailer", action: () => api.playTrailer(g) }, gameBackgroundPicker.item(g), { label: "Game Details", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
+    menu.open([
+      ...(g ? [
+        { label: "Play", action: () => api.launch(g) },
+        { label: "Game Details", action: () => api.details(g) },
+        { label: "Game Options", sub: () => [
+          { label: "Steam game options", action: () => api.nativeMenu(g) },
+          gameBackgroundPicker.item(g),
+          { label: "Watch Trailer", action: () => api.playTrailer(g) },
+        ] },
+      ] : []),
+      { label: "Steam Home", action: api.showSteamHome },
+    ], g?.name);
   };
 
   const switchTab = (t: "games" | "media") => {
@@ -193,9 +199,8 @@ export function Ps5Home() {
         {/* background */}
         <div className="dht-ps5-bg" style={{ position: "absolute", inset: 0, background: `var(--dht-ps5-bg, ${wallCss})` }} />
         <div className="dht-ps5-artwork-surface" data-fade={surface.fade} style={surface.artwork}>
-        {wall && hubBg !== "solid" && <BackgroundMedia src={wall} style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} />}
-        {bg && hubBg !== "solid" && (
-          <div key={bg.appid} style={{ position: "absolute", inset: 0, overflow: "hidden", animation: fade === "cut" ? "none" : (fade === "fade" || st<string>("heroScaling") !== "cover") ? "dhtFadeOnly5 450ms ease-out" : "dhtFade5 450ms ease-out" }}>
+        {wall ? <BackgroundMedia src={wall} className="dht-ps5-wallpaper" style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} /> : bg && hubBg !== "solid" && (
+          <div key={bg.appid} className="dht-ps5-game-background" style={{ position: "absolute", inset: 0, overflow: "hidden", animation: fade === "cut" ? "none" : (fade === "fade" || st<string>("heroScaling") !== "cover") ? "dhtFadeOnly5 450ms ease-out" : "dhtFade5 450ms ease-out" }}>
             <GameHero g={bg} theme="ps5" blurred={hubBg === "blur"} />
           </div>
         )}

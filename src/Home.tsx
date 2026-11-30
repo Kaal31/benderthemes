@@ -2,6 +2,8 @@ import {SquareArtworkPanel} from './SquareArtworkPanel';
 import {launchPortalActive} from './launchPortal';
 import { gameChoice } from "./gameFilters";
 import {startupIntroEnabled} from "./startupPreferences";
+import {useImportedIntro} from './introVideoLibrary';
+import {introSkinKey,selectedIntroFile} from './introIdentity';
 import {WiiFlowDownloadsWatcher} from "./wiiflowDownloads";
 import {ThemeLoadingScreen} from "./ThemeLoadingScreen";
 import { IOS6Home } from "./themes/IOS6";
@@ -272,6 +274,7 @@ function VerifiedThemedHome({ standalone }: { standalone?: boolean }) {
 
 function ThemedHomeContent({ standalone }: { standalone?: boolean }) {
   const s = useSettings();
+  const importedIntro=useImportedIntro(s);
   const [renderAttempt,setRenderAttempt]=useState(0);
   const introResourcesReady=useThemeResourcesReady(s.theme);
   const market = useMarketplace();
@@ -479,9 +482,9 @@ function ThemedHomeContent({ standalone }: { standalone?: boolean }) {
       <MenuView menu={themeMenu} variant={s.theme === "ps3" ? "xmb" : (s.theme === "frame" || s.theme === "native") ? "ps5" : s.theme} art={s.theme === "psp" ? { panel: cachedPspSkin(pspFile(s))?.visuals?.optionMenu, focus: cachedPspSkin(pspFile(s))?.visuals?.menuFocus } : undefined} />
       {s.theme==="reading"&&<><ReadingVideoPlayer/><ReadingWindowDrag settings={s}/></>}
       {launching && !launchPortalActive() && <LaunchView value={launching} settings={s}/>}
-      <BootIntro file={s.bootIntro} automatic={startupIntroEnabled(s) && !s.startupSplash} />
+      <BootIntro file={s.bootIntro} automatic={startupIntroEnabled(s) && !s.startupSplash && !selectedIntroFile(s) && !slotUrl('bootVideo',s)} />
       <ThemeIntro autoTheme={startupIntroEnabled(s) && s.onboardingDone && !market.opened && !api.busy && (!!s.startupSplash || (!slotUrl("bootVideo", s) && (!["old-big-picture","old-beta-big-picture"].includes(s.theme)||introResourcesReady))) ? s.theme : undefined} />
-      <VideoIntro url={startupIntroEnabled(s)&&!s.startupSplash?slotUrl("bootVideo", s):null} />
+      <VideoIntro identity={introSkinKey(s)} url={startupIntroEnabled(s)&&!s.startupSplash&&s.onboardingDone&&!market.opened&&!api.busy?(selectedIntroFile(s)?importedIntro:slotUrl("bootVideo", s)):null} />
       {market.opened && <Marketplace requested={market.requested} from={market.from} initialTab={market.initialTab} />}
       <FirmwareNotice paused={market.opened || !!overlay || !!destination || !!launching} />
       <WiiFlowDownloadsWatcher active={true}/>

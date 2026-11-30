@@ -88,15 +88,32 @@ export function motionTimes(animations:SwitchAnimation[]):number[]{
  return [...times].sort((a,b)=>a-b);
 }
 
+/** CSS properties sharing a native timeline can run together. Unrelated looping
+ * channels must not repeat a one-time reveal on the same pane. */
+export function paneMotionGroups(animations:SwitchAnimation[],alphaProperty='opacity',raster?:SwitchBackgroundRaster){
+ const owners=new Map<number,SwitchAnimation>();
+ for(const animation of animations)for(const track of animation.tracks)owners.set(track.property,animation);
+ const propertyFor=(property:number):string[]=>{
+  if([0,1,3,4,5,6,7].includes(property))return raster?['transform','backgroundSize','backgroundPosition']:['transform'];
+  if(property===16)return [alphaProperty];if(property===17)return ['visibility'];
+  if(property===8)return ['width'];if(property===9)return ['height'];
+  if(property===21)return [alphaProperty.startsWith('--')?'--dht-nx-border-width':'borderWidth'];
+  if(property===25)return ['--dht-nx-shadow-volume'];
+  if(property>=32&&property<48||property>=64&&property<72)return ['--dht-nx-color-'+property];
+  const uv:Record<number,string>={19:'--dht-nx-uv-x',20:'--dht-nx-uv-y',22:'--dht-nx-uv-angle',23:'--dht-nx-uv-offset-x',24:'--dht-nx-uv-offset-y'};
+  return uv[property]?[uv[property]]:[];
+ };
+ const properties=new Set([...owners.keys()].flatMap(propertyFor));
+ return [...properties].map(property=>({property,animations:animations.flatMap(animation=>{
+  const tracks=animation.tracks.filter(track=>owners.get(track.property)===animation&&propertyFor(track.property).includes(property));
+  return tracks.length?[{...animation,tracks}]:[];
+ })}));
+}
+
 export function useSwitchPaneMotion(animations:SwitchAnimation[],pane:string,events:string[],enabled:boolean,base:SwitchPane={},unitX=1,unitY=1,relativePosition=false,playbackKey:string|number="",raster?:SwitchBackgroundRaster,alphaProperty='opacity'){
- const ref=useRef<HTMLDivElement>(null),geometry=JSON.stringify(base),rasterGeometry=JSON.stringify(raster);
- // Callers compose fresh animation arrays during pointer/state updates. Bind
- // this pane to the actual selected tracks, so unrelated renders and event
- // channels cannot restart its reveal or reset a running focus animation.
+ const ref=useRef<HTMLDivElement>(null),players=useRef(new Map<string,()=>void>()),geometry=JSON.stringify(base),rasterGeometry=JSON.stringify(raster);
  const selected=animations.filter(a=>a.pane===pane&&events.includes(a.event));
  const motionBinding=JSON.stringify(selected);
- // Pane and UV scales often cancel each other. Install the initial pose before
- // paint so the compressed atlas is never exposed during startup.
  useLayoutEffect(()=>{
   const el=ref.current;if(!el)return;
   if(alphaProperty.startsWith('--')){
@@ -105,23 +122,38 @@ export function useSwitchPaneMotion(animations:SwitchAnimation[],pane:string,eve
   }
   registerMotionProperty('--dht-nx-shadow-volume','<number>','1');
   for(const animation of animations)if(animation.pane===pane)for(const track of animation.tracks)if(track.property>=32&&track.property<48||track.property>=64&&track.property<72)registerMotionProperty('--dht-nx-color-'+track.property,'<number>','255');
-  // composeSwitchAnimations puts authored tracks after firmware defaults.
-  // Keep that precedence across concurrent active/focus event channels.
-  if(!selected.length)return;
-  const duration=Math.max(1,...selected.map(a=>a.frames));
-  const discrete=selected.some(animation=>animation.tracks.some(isFrameSequence));
-  const frames=motionTimes(selected).map(frame=>({...paneMotionFrame(selected,frame,base,unitX,unitY,relativePosition,raster,alphaProperty),offset:frame/duration,...(discrete?{easing:'steps(1,end)'}:{})}));
-  const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  if(!enabled||reduced?.matches){
-   const final=paneMotionFrame(selected,duration,base,unitX,unitY,relativePosition,raster,alphaProperty),previous=new Map<string,string>();
-   for(const [key,value] of Object.entries(final)){const cssKey=key.replace(/[A-Z]/g,c=>"-"+c.toLowerCase());previous.set(cssKey,el.style.getPropertyValue(cssKey));el.style.setProperty(cssKey,String(value));}
-   return()=>{for(const [key,value] of previous)el.style.setProperty(key,value);};
+  const groups=paneMotionGroups(selected,alphaProperty,raster);
+  const bindings=groups.map(group=>({...group,key:JSON.stringify([group,geometry,unitX,unitY,relativePosition,playbackKey,rasterGeometry,alphaProperty,enabled])}));
+  const keep=new Set(bindings.map(group=>group.key));
+  for(const [key,stop] of players.current)if(!keep.has(key)){stop();players.current.delete(key);}
+  for(const {key,property,animations:channels} of bindings){
+   if(players.current.has(key))continue;
+   const duration=Math.max(1,...channels.map(a=>a.frames));
+   const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+   const sample=(frame:number)=>paneMotionFrame(channels,frame,base,unitX,unitY,relativePosition,raster,alphaProperty)[property];
+   const cssKey=property.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
+   if(!enabled||reduced?.matches){
+    const previous=el.style.getPropertyValue(cssKey);el.style.setProperty(cssKey,String(sample(duration)));
+    players.current.set(key,()=>el.style.setProperty(cssKey,previous));continue;
+   }
+   const loops=channels.filter(a=>a.loop);
+   // A transform can combine one-time translation with looping scale, or
+   // several loop periods. Sample those together without restarting either.
+   const mixed=loops.length>0&&(channels.some(a=>!a.loop)||new Set(loops.map(a=>a.frames)).size>1);
+   if(mixed){
+    const previous=el.style.getPropertyValue(cssKey),started=performance.now();let request=0;
+    const tick=(now:number)=>{el.style.setProperty(cssKey,String(sample(reduced?.matches?duration:(now-started)*60/1000)));if(!reduced?.matches)request=requestAnimationFrame(tick);};
+    tick(started);players.current.set(key,()=>{cancelAnimationFrame(request);el.style.setProperty(cssKey,previous);});continue;
+   }
+   const discrete=channels.some(animation=>animation.tracks.some(isFrameSequence));
+   const frames=motionTimes(channels).map(frame=>({[property]:sample(frame),offset:frame/duration,...(discrete?{easing:'steps(1,end)'}:{})}));
+   const player=el.animate(frames,{duration:duration*1000/60,iterations:loops.length?Infinity:1,fill:'both',easing:'linear'});
+   const stop=()=>{if(reduced?.matches){player.pause();player.currentTime=duration*1000/60;}};
+   reduced?.addEventListener?.('change',stop);
+   players.current.set(key,()=>{player.cancel();reduced?.removeEventListener?.('change',stop);});
   }
-  const player=el.animate(frames,{duration:duration*1000/60,iterations:selected.some(a=>a.loop)?Infinity:1,fill:'both',easing:'linear'});
-  const stop=()=>{if(reduced?.matches){player.pause();player.currentTime=duration*1000/60;}};
-  reduced?.addEventListener?.('change',stop);
-  return()=>{player.cancel();reduced?.removeEventListener?.('change',stop);};
  },[motionBinding,pane,enabled,geometry,unitX,unitY,relativePosition,playbackKey,rasterGeometry,alphaProperty]);
+ useLayoutEffect(()=>()=>{for(const stop of players.current.values())stop();players.current.clear();},[]);
  return ref;
 }
 

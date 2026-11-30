@@ -1,0 +1,62 @@
+{
+  "switch": {
+    "name": "Nintendo Switch intro",
+    "author": "DeltaWave0x",
+    "source": "https://steamdeckrepo.com/post/YW0V5/nintendo_switch_intro"
+  },
+  "n3ds": {
+    "name": "3ds boot vid",
+    "author": "flamethrower451",
+    "source": "https://steamdeckrepo.com/post/nZKZE/3ds_boot_vid"
+  },
+  "wii": {
+    "name": "Wii Steam OS",
+    "author": "TheDanKillerZ",
+    "source": "https://steamdeckrepo.com/post/Pmmyk/wii_steam_os"
+  },
+  "vita": {
+    "name": "PS Vita Transformation Bootup",
+    "author": "Natino64",
+    "source": "https://steamdeckrepo.com/post/E9OeP/ps_vita_transformation_bootup"
+  },
+  "ps2": {
+    "name": "PS2 Startup [LCD]",
+    "author": "ToppySmells",
+    "source": "https://steamdeckrepo.com/post/nObL9/ps2_startup_lcd"
+  },
+  "ps3": {
+    "name": "Original PlayStation 3/ Original PS3 Boot",
+    "author": "WumboJumbo",
+    "source": "https://steamdeckrepo.com/post/E1Nz4/original_playstation_3_original_ps3_boot"
+  },
+  "psp": {
+    "name": "PSP Style (Transition to UI)",
+    "author": "quantum.",
+    "source": "https://steamdeckrepo.com/post/Py05e/psp_style_transition_to_ui"
+  },
+  "ps4": {
+    "name": "PlayStation 4/ PS4 Boot",
+    "author": "WumboJumbo",
+    "source": "https://steamdeckrepo.com/post/EpDgJ/playstation_4_ps4_boot"
+  },
+  "ps5": {
+    "name": "PlayStation 5/ PS5 Boot",
+    "author": "WumboJumbo",
+    "source": "https://steamdeckrepo.com/post/n7ok9/playstation_5_ps5_boot"
+  },
+  "xbox": {
+    "name": "(Handheld) Xbox Original Boot Animation",
+    "author": "Lumecko",
+    "source": "https://steamdeckrepo.com/post/nd4LJ/handheld_xbox_original_boot_animation"
+  },
+  "x360": {
+    "name": "Xbox 360 Boot (Original)",
+    "author": "AlexWooz",
+    "source": "https://steamdeckrepo.com/post/ER3bL/xbox_360_boot_original"
+  },
+  "castle": {
+    "name": "Sword Art Online (SAO) - \"Link Start\" Short Custom Transition",
+    "author": "ヘラルドGM",
+    "source": "https://steamdeckrepo.com/post/YWW55/sword_art_online_sao_link_start_short_custom_transition"
+  }
+}

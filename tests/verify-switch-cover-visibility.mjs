@@ -3,7 +3,7 @@ import {build} from 'esbuild';import {launch} from './browser.mjs';import {mkdir
 const source=`import React from 'react';import{createRoot}from'react-dom/client';import{SwitchGameMotion}from'./src/themes/SwitchGameMotion';import{SwitchMaterial}from'./src/themes/SwitchMaterial';
 const root=createRoot(document.getElementById('root'));
 window.renderTinted=()=>root.render(<div style={{position:'absolute',left:72,top:72,width:256,height:256}}><SwitchMaterial surfaceStyle={false} effect={{white:[255,255,255,255],black:[0,0,0,0],corners:Object.fromEntries(['ColorTL','ColorTR','ColorBL','ColorBR'].map(k=>[k,[120,80,200,128]]))}}><img src='https://cover.test/tinted.svg' style={{width:'100%',height:'100%'}}/></SwitchMaterial></div>);
-window.renderCover=({modern=false,source,fallback=false,enabled=false})=>root.render(<div style={{position:'absolute',left:200,top:200}}><SwitchGameMotion effects={{}} animations={[]} nativePanes={{RdtBtnIconGame:{P_IconGame:{radius:20}}}} nativeMaterials={{}} nativeAnimations={{}} modern={modern} dark active enabled={enabled} unitX={1} unitY={1} focus={<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='blue'/%3E%3C/svg%3E" style={{width:20,height:20}}/>} touch={false} running={false}>{fallback?<div data-game-art-fallback="" style={{width:'100%',height:'100%',background:'rgb(255,0,0)'}}>AB</div>:<img src={source} style={{width:'100%',height:'100%'}}/>}</SwitchGameMotion></div>);
+window.renderCover=({modern=false,source,fallback=false,enabled=false,pulse=false})=>root.render(<div style={{position:'absolute',left:200,top:200}}><SwitchGameMotion effects={{}} animations={[]} nativePanes={{RdtBtnIconGame:{P_IconGame:{radius:20}}}} nativeMaterials={{}} nativeAnimations={{RdtBtnIconGame:pulse?[{pane:'P_IconGame',event:'active',source:'RdtBtnIconGame_Active.bflan',frames:200,loop:true,tracks:[{property:8,interpolation:'hermite',keys:[{frame:0,value:290,slope:0},{frame:100,value:275,slope:0},{frame:200,value:290,slope:0}]}]}]:[]}} modern={modern} dark active enabled={enabled} unitX={1} unitY={1} focus={<img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Crect width='20' height='20' fill='blue'/%3E%3C/svg%3E" style={{width:20,height:20}}/>} touch={false} running={false}>{fallback?<div data-game-art-fallback="" style={{width:'100%',height:'100%',background:'rgb(255,0,0)'}}>AB</div>:<img src={source} style={{width:'100%',height:'100%'}}/>}</SwitchGameMotion></div>);
 `;
 const built=await build({stdin:{contents:source,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'iife',alias:{'@decky/api':'./preview/stubs/api.ts','@decky/ui':'./preview/stubs/ui.tsx'}}),browser=await launch();
 try{const page=await browser.newPage({viewport:{width:400,height:400}}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.setContent('<body style="margin:0;background:#202020"><div id="root"></div></body>');await page.addScriptTag({content:built.outputFiles[0].text});const red="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect width="256" height="256" fill="red"/></svg>');
@@ -16,6 +16,16 @@ for(const modern of [false,true])for(const enabled of [false,true]){
  // No new network event when the same cover is already cached.
  await page.evaluate(options=>window.renderCover(options),{modern,enabled,source:red});await page.locator('[data-switch-game-art] img').evaluate(e=>e.decode());await page.waitForTimeout(240);assert((await pixels())[0]>245);
  await page.evaluate(options=>window.renderCover(options),{modern,enabled,fallback:true});await page.waitForFunction(()=>document.querySelector('[data-scene-pane="L_Loading"]')?.style.display==='none');await page.waitForTimeout(240);assert((await pixels())[0]>245,'Missing images must reveal the named fallback');await page.unroute('https://cover.test/pending.png');
+}
+// A native looping size effect must not replay the one-time cover reveal.
+for(const modern of [false,true]){
+ await page.evaluate(options=>window.renderCover(options),{modern,enabled:true,source:red,pulse:true});
+ await page.locator('[data-switch-game-art] img').evaluate(e=>e.decode());
+ await page.waitForFunction(()=>document.querySelector('[data-scene-pane="P_IconGame"]')?.getAnimations().length>=2);
+ for(const time of [500,3335,3400,6670]){
+  await page.locator('[data-scene-pane="P_IconGame"]').evaluate(async(el,time)=>{el.getAnimations().forEach(a=>{a.pause();a.currentTime=time;});await new Promise(requestAnimationFrame);},time);
+  assert((await pixels())[0]>245,'Loaded cover remains painted across native pulse cycles at '+time+'ms');
+ }
 }
 // Reproduce the failure where CEF accepts Steam's cover but blocks the generated
 // SVG feImage gradient. Identity material records must not add that dependency.

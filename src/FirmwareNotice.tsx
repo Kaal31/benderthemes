@@ -1,6 +1,7 @@
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { checkFirmware, installFirmware, onFirmwareStatus, releaseLabel, releaseOrder, Status } from "./Updates";
-import { installSpotlightUpdate, useSpotlightUpdates } from "./SpotlightUpdates";
+import {watchUpdateChecks} from "./updatePolling";
+import { installSpotlightUpdate, useSpotlightUpdates, useUpdatePolicy } from "./SpotlightUpdates";
 import { pushModalInput } from "./input";
 import { updateSettings, useSettings } from "./settings";
 import { useAssets } from "./assets";
@@ -26,7 +27,15 @@ export function FirmwareNotice({paused=false}:{paused?:boolean}){
  const emblem=theme==="nazarick"?art.downloads:theme==="xbox"?art.orb:["vita","ps3","psp"].includes(theme)?art.gear:undefined;
  const [firmwareStatus,setStatus]=useState<Status|null>(previewStatus),[selection,setSelection]=useState(0),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[handedOff,setHandedOff]=useState(false);
  const mounted=useRef(true);
- useEffect(()=>{mounted.current=true;const preview=()=>{setStatus(previewStatus);setMessage("");setBusy(false);setSelection(0);updateSettings({dismissedFirmware:""});};listeners.add(preview);const off=onFirmwareStatus(v=>{if(mounted.current&&!previewStatus)setStatus(v);});const check=()=>void checkFirmware().then(v=>{if(mounted.current&&!previewStatus)setStatus(v);}).catch(()=>{});check();const timer=setInterval(check,1800000);return()=>{mounted.current=false;listeners.delete(preview);off();clearInterval(timer);};},[]);
+ useEffect(()=>{
+  mounted.current=true;
+  const preview=()=>{setStatus(previewStatus);setMessage("");setBusy(false);setSelection(0);updateSettings({dismissedFirmware:""});};
+  listeners.add(preview);
+  const off=onFirmwareStatus(v=>{if(mounted.current&&!previewStatus)setStatus(v);});
+  const stop=watchUpdateChecks(async fresh=>{const value=await checkFirmware(fresh);if(mounted.current&&!previewStatus)setStatus(value);return value.success&&!value.stale;});
+  return()=>{mounted.current=false;listeners.delete(preview);off();stop();};
+ },[]);
+ const policy=useUpdatePolicy();
  const spotlight=useSpotlightUpdates();
  const [dismissedPlugins,setDismissedPlugins]=useState<Record<string,boolean>>(()=>{try{return JSON.parse(localStorage.getItem("dht-dismissed-spotlight-updates")||"{}");}catch{return {};}});
  const plugin=(!firmwareStatus?.updateAvailable||firmwareStatus.stale||settings.dismissedFirmware===firmwareStatus.latest?.tag)?spotlight.plugins.find(p=>p.updateAvailable&&!p.error&&!dismissedPlugins[`${p.repo}@${p.version}`]):undefined;
@@ -34,7 +43,7 @@ export function FirmwareNotice({paused=false}:{paused?:boolean}){
  const release=status?.latest;
  useEffect(()=>{setHandedOff(false);setSelection(0);setMessage("");},[plugin?.repo,release?.tag]);
  const installedLabel=status?releaseLabel({tag:"",version:status.currentVersion,assetUrl:"",notes:"",build:status.currentBuild,attempt:status.currentAttempt}):"";
- const visible=(!!previewStatus||(spotlight.ready&&!spotlight.deckyUpInstalled))&&!handedOff&&!paused&&settings.firmwareNotifications!==false&&status?.success&&!status.stale&&status.updateAvailable&&release&&(!!plugin||(releaseOrder(release,status)>0&&settings.dismissedFirmware!==release.tag));
+ const visible=(!!previewStatus||(policy.ready&&!policy.deckyUpInstalled))&&!handedOff&&!paused&&settings.firmwareNotifications!==false&&status?.success&&!status.stale&&status.updateAvailable&&release&&(!!plugin||(releaseOrder(release,status)>0&&settings.dismissedFirmware!==release.tag));
  const dismiss=()=>{if(plugin){const next={...dismissedPlugins,[`${plugin.repo}@${plugin.version}`]:true};setDismissedPlugins(next);try{localStorage.setItem("dht-dismissed-spotlight-updates",JSON.stringify(next));}catch{}}else if(release)updateSettings({dismissedFirmware:release.tag});setMessage("");};
  // Decky's own confirmation opens on top of everything at once: hand over and step aside (for this session; cancelling
  // in Decky brings the notice back next time)

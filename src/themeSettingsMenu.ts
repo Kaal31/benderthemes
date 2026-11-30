@@ -1,4 +1,5 @@
 import {ARTWORK_MODES,artworkMode,setArtworkMode,openSquareArtwork} from './squareArtwork';
+import {introVideoItems,refreshIntroVideos} from './introVideoLibrary';
 import {loadLibrary} from './library';
 import {switchPresets} from './presets';
 import {Navigation} from "@decky/ui";
@@ -53,6 +54,7 @@ export const openThemeSettings = () => opener?.();
 const listStartupSplashes = callable<[], string[]>("list_startup_splashes");
 const lists = { splashes: [] as string[], p3t: [] as string[], psp: [] as string[], vita: [] as string[], x360: [] as string[], x360pics: [] as string[], x360names: {} as Record<string, string>, xbox: [] as string[], wii: [] as string[], n3ds: [] as string[], walls: [] as string[], wiiu: [] as string[], decoderNeeded: false, switch: [] as { id: string; name: string; author: string; screens: string[] }[] };
 export function refreshThemeLists() {
+  void refreshIntroVideos().catch(()=>{});
   listStartupSplashes().then(files => { lists.splashes = files ?? []; }).catch(() => {});
   listSkins().then((r) => { if (r) Object.assign(lists, { p3t: r.p3t ?? [], psp: r.psp ?? [], vita: r.vita ?? [], x360: r.x360 ?? [], x360pics: r.x360pics ?? [], x360names: r.x360names ?? {}, xbox: r.xbox ?? [], wii: r.wii ?? [], n3ds: r.n3ds ?? [] }); }).catch(() => {});
   listSwitchThemes().then((r) => { lists.switch = r?.themes ?? []; }).catch(() => {});
@@ -390,6 +392,7 @@ function themeFileItems(th: ThemeId): MenuItem[] {
 function lookOptionItems(th: ThemeId): MenuItem[] {
   const items: MenuItem[] = [...consoleArtworkItems(th)];
   items.push(toggle("Startup intro",()=>S().themeStartupIntros?.[S().activeTheme||th]!==false,v=>updateSettings(p=>({themeStartupIntros:{...p.themeStartupIntros,[S().activeTheme||th]:v}}))));
+  items.push(group('Startup video for this skin',introVideoItems));
   items.push(choice("Startup screen (all themes)", [
     { id: "", name: "Theme default" },
     ...lists.splashes.map(id => ({ id, name: id.replace(/\.bmp$/i, "") })),
@@ -721,7 +724,7 @@ export function presetItems(): MenuItem[] {
 }
 
 // ── options shared by every theme (the same as in Steam's Quick Access) ──
-/** The entries every theme shows first: Presets (saving your own included), Steam Home, the music player, captures.
+/** Shared menu entries for presets, Steam Home, and media.
  *  `moved`: the theme's own entries of this kind (its Presets / Steam Home), used as they are (its Presets list
  *  gets the save entries too). Reset and Delete are in resetGroup(), near the end of the menu. */
 export function essentialItems(moved: MenuItem[] = [], steamHome?: () => void): MenuItem[] {
@@ -731,10 +734,11 @@ export function essentialItems(moved: MenuItem[] = [], steamHome?: () => void): 
     { label: "Presets", sub: presetItems },
     ...moved.filter((m) => !/^presets$/i.test(m.label)),
     ...(!has(/^steam home$/i) && steamHome ? [{ label: "Steam Home", action: steamHome }] : []),
-    // the shared music player and capture viewer, reachable from every theme
-    { label: "Music player", action: () => void openDestination({ place: "music" }) },
-    group("Music playback", musicPlaybackItems), // shuffle / repeat / crossfade of the shared player (all themes)
-    { label: "Captures", action: () => void openDestination({ place: "media" }) },
+    group("Media", () => [
+      { label: "Music player", action: () => void openDestination({ place: "music" }) },
+      group("Music playback", musicPlaybackItems),
+      { label: "Captures", action: () => void openDestination({ place: "media" }) },
+    ]),
   ];
 }
 
@@ -774,13 +778,17 @@ export function globalSettingsItems(): MenuItem[] {
       ]),
       toggle("TV mode", () => S().tvMode, (v) => updateSettings({ tvMode: v })),
       toggle("Shortcut buttons the console never had", () => !!S().shortcutButtons, (v) => updateSettings({ shortcutButtons: v })),
-      toggle("Background animations", () => getRawSettings().animations, (v) => updateSettings({ animations: v })),
-      toggle("24-hour clock", () => getRawSettings().clock24, (v) => updateSettings({ clock24: v })),
-      toggle("Show the clock", () => getRawSettings().clockShown, (v) => updateSettings({ clockShown: v })),
-      toggle("Clock seconds", () => getRawSettings().clockSeconds, (v) => updateSettings({ clockSeconds: v })),
-      choice("Date format", [{ id: "MDY", name: "Month / day / year" }, { id: "DMY", name: "Day / month / year" }, { id: "YMD", name: "Year / month / day" }], () => getRawSettings().dateFormat, (v) => updateSettings({ dateFormat: v as any })),
-      choice("Background brightness", [100, 90, 80, 70, 60, 50].map((v, i) => ({ id: v, name: i ? `−${i} (${v}%)` : "Normal" })), () => getRawSettings().bgBrightness, (v) => updateSettings({ bgBrightness: v })),
-      choice("Animated background quality", [{ id: "full", name: "Full resolution" }, { id: "half", name: "Half resolution · saves battery" }], () => getRawSettings().bgQuality, (v) => updateSettings({ bgQuality: v as any })),
+      group("Clock and date", () => [
+        toggle("Show the clock", () => getRawSettings().clockShown, (v) => updateSettings({ clockShown: v })),
+        toggle("24-hour clock", () => getRawSettings().clock24, (v) => updateSettings({ clock24: v })),
+        toggle("Clock seconds", () => getRawSettings().clockSeconds, (v) => updateSettings({ clockSeconds: v })),
+        choice("Date format", [{ id: "MDY", name: "Month / day / year" }, { id: "DMY", name: "Day / month / year" }, { id: "YMD", name: "Year / month / day" }], () => getRawSettings().dateFormat, (v) => updateSettings({ dateFormat: v as any })),
+      ]),
+      group("Background", () => [
+        toggle("Background animations", () => getRawSettings().animations, (v) => updateSettings({ animations: v })),
+        choice("Background brightness", [100, 90, 80, 70, 60, 50].map((v, i) => ({ id: v, name: i ? `−${i} (${v}%)` : "Normal" })), () => getRawSettings().bgBrightness, (v) => updateSettings({ bgBrightness: v })),
+        choice("Animated background quality", [{ id: "full", name: "Full resolution" }, { id: "half", name: "Half resolution · saves battery" }], () => getRawSettings().bgQuality, (v) => updateSettings({ bgQuality: v as any })),
+      ]),
       choice("Hub style", [{ id: "auto", name: "Auto (theme it was opened on)" }, { id: "neutral", name: "Neutral" }, { id: "preview", name: "Preview (the theme focused in Discover)" }, ...consoleThemeIds().map((id) => ({ id, name: hubThemeName(id) }))], () => S().hubStyle, (v) => updateSettings({ hubStyle: v })),
       toggle("ThemeHub startup animation",()=>S().hubStartupAnimation===true,v=>updateSettings({hubStartupAnimation:v})),
       toggle("Themed store", () => S().themedStore !== false, (v) => updateSettings({ themedStore: v })),

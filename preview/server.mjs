@@ -47,7 +47,7 @@ export async function startPreviewServer(port = 0) {
         return;
       }
       const path = name.startsWith("/themes/") ? themePath(name.slice("/themes".length)) : resolve(root, "." + (name === "/" ? "/preview/preview.html" : name));
-      if (!path || !path.startsWith(root + sep) || !["preview", "bundle", "assets", "out", "themes", "tests/fixtures/themes", "tests/fixtures/media"].some(dir => path.startsWith(resolve(root, dir) + sep))) { res.writeHead(403); res.end(); return; }
+      if (!path || !path.startsWith(root + sep) || !["preview", "bundle", "assets", "out", "themes", "tests/fixtures/themes", "tests/fixtures/media", "defaults/assets/console-intros"].some(dir => path.startsWith(resolve(root, dir) + sep))) { res.writeHead(403); res.end(); return; }
       const st = statSync(path); if (!st.isFile()) throw new Error();
       const headers = { "Content-Type": types[extname(path)] || "application/octet-stream", "Content-Length": st.size };
       // data-theme pages run sealed, as on the Deck (py_modules/data_themes.py: frame_csp)

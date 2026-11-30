@@ -366,7 +366,12 @@ export function SwitchHome() {
   const scroll=fixedSlots?0:Math.max(0,cur-3)*pitch;
   const centerY=H/2-((panes.N_Game?.Position?.Y??0)*(panes.N_GameRoot?.Scale?.Y??1)+(panes.N_GameRoot?.Position?.Y??0))*k;
   const gameBounds={width:(panes.N_Game?.Size?.X??10)*gameScale.X*k,height:(panes.N_Game?.Size?.Y??10)*gameScale.Y*k};
-  const tileX=(i:number)=>i===n&&explicitSlots?gameCenterX+((launcherSlot?.Position?.X??2807)+(effects.allSoftwareRoot?.Position?.X??23)*(launcherSlot?.Scale?.X??1))*gameScale.X*k-dimensions(i).width/2-scroll:explicitSlots?gameCenterX+(slotFor(i)?.Position?.X??(slots[0]?.Position?.X??0)+i*(pitch/k))*gameScale.X*k-dimensions(i).width/2-scroll:startX+i*pitch-scroll+(conversion?(i>cur?F-T:0):(262*k-dimensions(i).width)/2);
+  // The firmware describes twelve slots; extend the authored row when Steam
+  // has more games instead of wrapping its coordinates under a global scroll.
+  const nativePitch=gameScale.X*k?pitch/(gameScale.X*k):0;
+  const rowSpan=(slots[11]?.Position?.X??(slots[0]?.Position?.X??0)+11*nativePitch)-(slots[0]?.Position?.X??0)+nativePitch;
+  const rowOffset=(i:number)=>fixedSlots?0:i===n?(n-12)*nativePitch:Math.floor(i/12)*rowSpan;
+  const tileX=(i:number)=>i===n&&explicitSlots?gameCenterX+((launcherSlot?.Position?.X??2807)+rowOffset(i)+(effects.allSoftwareRoot?.Position?.X??23)*(launcherSlot?.Scale?.X??1))*gameScale.X*k-dimensions(i).width/2-scroll:explicitSlots?gameCenterX+((slotFor(i)?.Position?.X??(slots[0]?.Position?.X??0)+i*nativePitch)+rowOffset(i))*gameScale.X*k-dimensions(i).width/2-scroll:startX+i*pitch-scroll+(conversion?(i>cur?F-T:0):(262*k-dimensions(i).width)/2);
   const tileTop=(i:number)=>i===n&&explicitSlots?centerY-((launcherSlot?.Position?.Y??0)+(effects.allSoftwareRoot?.Position?.Y??0)*(launcherSlot?.Scale?.Y??1))*gameScale.Y*k-dimensions(i).height/2:explicitSlots?centerY-(slotFor(i)?.Position?.Y??0)*gameScale.Y*k-dimensions(i).height/2:H*.29+(!conversion?(262*k-dimensions(i).height)/2:0);
   const tileY=tileTop(cur);
   const dockY = H * 0.7;

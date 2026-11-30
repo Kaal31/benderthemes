@@ -23,7 +23,9 @@ export function loadAssets(name: string): Promise<AssetSet> {
       .then((r) => r ?? {})
       .catch(() => ({}))
       .then((r) => {
-        cache.set(name, r);
+        // The local media server can still be starting. Do not pin an empty
+        // intro response for the rest of the session.
+        if(name!=="console-intros"||Object.keys(r).length)cache.set(name, r);
         pending.delete(name);
         return r;
       });

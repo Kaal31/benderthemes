@@ -38,21 +38,25 @@ const channelOf=(release:Release)=>release.channel??"stable";
 export const releaseLabel=(release:Release)=>`${release.version}${release.build?` · build ${release.build}${(release.attempt??1)>1?` (attempt ${release.attempt})`:""}`:""}`;
 export const releaseOrder=(release:Release,status:Status)=>compare(release.version,status.currentVersion)||(release.build??0)-(status.currentBuild??0)||(release.attempt??0)-(status.currentAttempt??0);
 export const installType=(release:Release,status:Status)=>channelOf(release)!==(status.currentChannel??"stable")?1:releaseOrder(release,status)>0?2:releaseOrder(release,status)<0?3:1;
+let firmwarePending:Promise<Status>|null=null;
 let latestCheck: { at: number; promise: Promise<Status> } | null = null;
 // every finished check (Quick Access, the themed notice's own timer) reaches the themed home's notice at once
 const statusListeners = new Set<(status: Status) => void>();
 export function onFirmwareStatus(fn: (status: Status) => void) { statusListeners.add(fn); return () => { statusListeners.delete(fn); }; }
 export function checkFirmware(force = false): Promise<Status> {
+  if(firmwarePending)return firmwarePending;
   if (!force && latestCheck && Date.now() - latestCheck.at < 30 * 60 * 1000) return latestCheck.promise;
   const promise = new Promise<Status>((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error("Update check timed out. Check your connection and try again.")), 30000);
     Promise.resolve().then(checkUpdates).then(resolve, reject).finally(() => clearTimeout(timer));
   });
   promise.then((status) => statusListeners.forEach((fn) => fn(status))).catch(() => {});
+  firmwarePending=promise;
   latestCheck = { at: Date.now(), promise };
   promise.then(status => {
-    if (!status.success && latestCheck?.promise === promise) latestCheck = null;
-  }, () => { if (latestCheck?.promise === promise) latestCheck = null; });
+    if(firmwarePending===promise)firmwarePending=null;
+    if ((!status.success||status.stale) && latestCheck?.promise === promise) latestCheck = null;
+  }, () => { if(firmwarePending===promise)firmwarePending=null; if (latestCheck?.promise === promise) latestCheck = null; });
   return promise;
 }
 export async function installFirmware(release: Release, current: string) {

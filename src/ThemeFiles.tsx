@@ -1,8 +1,8 @@
 import {reportError} from "./diag";
 import {CreatorCredit} from "./CreatorCredit";
-import {activeTheme,allThemes,refreshThemes,setMix} from "./engine/registry";
+import {activeTheme,allThemes,refreshThemes,setMix,slotRef} from "./engine/registry";
 import {layoutCaps} from "./engine/assets";
-import {getSettings,updateSettings} from "./settings";
+import {getSettings,updateSettings,useSettings,type Settings} from "./settings";
 import {closeMarketplace} from "./marketplaceState";
 import {AnimatedWallpapers} from "./AnimatedWallpapers";
 import {useWiiFlowDownloads} from "./wiiflowDownloads";
@@ -38,11 +38,17 @@ const downloadProgress = callable<[], Progress>("theme_sources_progress");
 
 const openUrl = (url?: string) => { if (url && (/^https:\/\//.test(url) || /^http:\/\/(?:www\.)?ps3-themes\.com\//.test(url))) Navigation.NavigateToSteamWeb(url); };
 const mb = (n: number) => n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n ? `${Math.max(1, Math.round(n / 1024))} KB` : "";
-const KIND_HINT: Record<string, string> = { "static-backgrounds": "Static Backgrounds", splashes: "Startup screens", psp: "PSP", p3t: "PS3", ps4: "PS4", vita: "PS Vita", switch: "Switch", wiiu: "Wii U", "3ds": "3DS", wii: "Wii", xbox: "Xbox", x360: "Xbox 360", wiiflow:"WiiFlow" };
+const KIND_HINT: Record<string, string> = { "static-backgrounds": "Static backgrounds", splashes: "Startup screens", psp: "PSP", p3t: "PS3", ps4: "PS4", vita: "PS Vita", switch: "Switch", wiiu: "Wii U", "3ds": "3DS", wii: "Wii", xbox: "Xbox", x360: "Xbox 360", wiiflow:"WiiFlow" };
 const hintFor = (kind: string) => kind === "splashes" ? "Choose it under Look options → Startup screen (all themes)." : kind === "x360" ? "Choose skins or coverflow layouts in Xbox 360 Theme options." : `Choose it in the ${KIND_HINT[kind] ?? ""} theme's Theme options${kind === "wiiu" ? " (Wii U themes also need your own menu files)" : ""}.`;
+
+function matchesThemeWallpaper(settings:Settings,file:string) {
+  const ref=slotRef("wallpaper",settings);
+  return ref ? ref==="@wp/"+file : settings.wallpapers[settings.theme]===file;
+}
 
 export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onKindChange, installedOnly=false }: { inputRef: MutableRefObject<InputHandler | null>; initialKind?: string; authoredContent?: ReactNode; installedOnly?:boolean; onKindChange?:(kind:string)=>void }) {
   const resourceRevision=useResourceRevision();
+  const settings = useSettings();
   const [kinds, setKinds] = useState<Kinds>({kinds:Object.entries(KIND_HINT).map(([id,label])=>({id,label,dir:"skins/"+id,exts:[],sources:[]})),sources:{},notBuilt:[]});
   const [catalogError,setCatalogError]=useState("");
   const catalogRequest=useRef(0),catalogBusy=useRef(false);
@@ -159,8 +165,22 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     if (message) detailRef.current?.querySelector('.dht-files-message')?.scrollIntoView?.({block:"nearest"});
   }, [message]);
 
-  const applyBackground=(file:string)=>{
+  const toggleThemeWallpaper=(file:string)=>{
     const settings=getSettings();
+    if(matchesThemeWallpaper(settings,file)){
+      const look=activeTheme(settings)?.id;
+      updateSettings(p=>{
+        const wallpapers={...p.wallpapers};
+        if(wallpapers[p.theme]===file)delete wallpapers[p.theme];
+        if(!look||p.mix[look]?.wallpaper!=="@wp/"+file)return {wallpapers};
+        const slots={...p.mix[look]};
+        delete slots.wallpaper;
+        return {wallpapers,mix:{...p.mix,[look]:slots}};
+      });
+      resourcesChangedOnClose();
+      setMessage({ok:true,text:"Removed from the current theme’s background."});
+      return;
+    }
     if(!layoutCaps(settings)?.background){setMessage({text:"This theme does not support a background override. Choose another theme to apply this wallpaper."});return;}
     setMix(activeTheme(settings)?.id??(settings.activeTheme||settings.theme),"wallpaper","@wp/"+file);
     updateSettings(p=>({wallpapers:p.theme==="frame"?p.wallpapers:{...p.wallpapers,[p.theme]:file},gameArt:false}));
@@ -168,7 +188,7 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     setMessage({ok:true,text:"Applied to this theme’s background."});
   };
   const applyInstalled=()=>{if(!current)return;const id=current.id,s=getSettings();const themes:Record<string,string>={p3t:'ps3',ps4:'ps4',psp:'psp',vita:'vita',x360:'x360',xbox:'xbox',wii:'wii','3ds':'n3ds',switch:'switch',wiiu:'wiiu'};
-    if(staticBackground){applyBackground(id);return;}
+    if(staticBackground){toggleThemeWallpaper(id);return;}
     if(kind==='splashes'){updateSettings({startupSplash:id});closeMarketplace();return;}
     if(kind==='wiiflow'){updateSettings({theme:'frame',activeTheme:id});closeMarketplace();return;}
     const patch:any={theme:themes[kind],activeTheme:''};if(kind==='p3t')patch.xmb={...s.xmb,p3t:id};else if(kind==='psp')patch.xmb={...s.xmb,psp:id};else if(kind==='vita')patch.vita={...s.vita,skin:id};else if(kind==='x360')patch.x360={...s.x360,...(id.toLowerCase().endsWith('.cfljson')?{coverflow:id}:{skin:id})};else patch[({ps4:'ps4Skin',xbox:'xboxSkin',wii:'wiiSkin','3ds':'n3dsSkin',switch:'switchTheme',wiiu:'wiiuTheme'} as Record<string,string>)[kind]]=id;
@@ -213,9 +233,22 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     } catch (e) { if (alive.current) setMessage({ text: String(e) }); }
     finally { downloadPending.current=false; preparingBase.current=false; if (alive.current) { setBusy(false); setConfirm(null); } }
   };
-  // detail buttons: one per file (or one Download), then "Source page"
-  const actions = installedOnly?1:(current?.externalLinks?.length ?? 0) + (fileList ?? []).length + 1;
+  const staticFile = staticBackground && fileList?.[0]
+    ? installedOnly ? current?.id : savedFiles[savedKey(fileList[0])]
+    : undefined;
+  const onSteamHome = !!staticFile && settings.steamHomeWallpaper === staticFile;
+  const themeWallpaperAction = staticFile && matchesThemeWallpaper(settings,staticFile)
+    ? "Remove from the current theme"
+    : "Use as theme wallpaper";
+  const steamHomeAction = (current?.externalLinks?.length ?? 0) + (fileList?.length ?? 0);
+  const sourcePageAction = steamHomeAction + Number(!!staticFile);
+  const actions = sourcePageAction + Number(!installedOnly);
   const pressAction = (i: number) => {
+    if (staticFile && i === steamHomeAction) {
+      updateSettings({steamHomeWallpaper:onSteamHome?"":staticFile});
+      setMessage({ok:true,text:onSteamHome?"Steam Home artwork restored.":"Set as the wallpaper for the original Steam Home."});
+      return;
+    }
     const links = current?.externalLinks ?? [];
     if (i < links.length) { openUrl(links[i]); return; }
     i -= links.length;
@@ -224,7 +257,7 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     if(installedOnly){applyInstalled();return;}
     const saved = savedFiles[savedKey(list[i])];
     if (saved) {
-      if(staticBackground){applyBackground(saved);return;}
+      if(staticBackground){toggleThemeWallpaper(saved);return;}
       if (kind === "wii" && downloadSource === "wiithemer") {
         updateSettings({theme:"wii",activeTheme:"",wiiSkin:saved,wiiSkinMember:"",wiiSkinBase:""});
         closeMarketplace();
@@ -355,13 +388,14 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
               const useSaved = saved && (staticBackground||kind === "wii" && downloadSource === "wiithemer");
               return <div key={f.name || i} className="dht-files-action" data-confirm={asking}>
                 <button className="dht-files-dl" data-active={zone === "detail" && action === buttonIndex} disabled={busy||!installedOnly&&saved&&!useSaved} onClick={() => { setZone("detail"); setAction(buttonIndex); pressAction(buttonIndex); }}>
-                  {installedOnly||useSaved?(staticBackground?"Use as theme wallpaper":kind==="splashes"?"Use startup screen":"Use theme"):saved?(kind==="splashes"?"✓ Saved · available in Startup screens":"✓ Saved · available in Theme options"):busy && asking ? `${progress?.percent ?? 0}% · ${progress?.message || "Downloading…"}` : asking ? `Confirm download · A` : `↓ ${fileList.length > 1 || downloadSource === "archive" ? f.name.split("/").pop() : "Download"}${f.size ? ` · ${mb(f.size)}` : ""}`}
+                  {installedOnly||useSaved?(staticBackground?themeWallpaperAction:kind==="splashes"?"Use startup screen":"Use theme"):saved?(kind==="splashes"?"✓ Saved · available in Startup screens":"✓ Saved · available in Theme options"):busy && asking ? `${progress?.percent ?? 0}% · ${progress?.message || "Downloading…"}` : asking ? `Confirm download · A` : `↓ ${fileList.length > 1 || downloadSource === "archive" ? f.name.split("/").pop() : "Download"}${f.size ? ` · ${mb(f.size)}` : ""}`}
                 </button>
                 {asking && !busy && <p className="dht-files-confirm" role="alertdialog">Download {downloadSource === "archive" ? `“${f.name.split("/").pop()}”` : staticBackground?"this wallpaper":"this theme"} from {downloadSourceInfo?.name} into <b>{kindInfo?.dir}/</b>? {downloadSource === "archive" ? "It was uploaded by an archive.org user and is not checked by ThemeHub. " : downloadSource === "ps3pro" || downloadSource === "shenron0" ? "It comes from a public GitHub collection and is not checked by ThemeHub. " : ""}A confirms · B cancels.</p>}
               </div>;
             })}
             {!fileList.length && !current.externalOnly && <p className="dht-files-note">No {kindInfo?.exts.join(" / ")} files in this item.</p>}
-            {!installedOnly&&<button className="dht-files-page" data-active={zone === "detail" && action === fileList.length + (current.externalLinks?.length ?? 0)} onClick={() => openUrl(current.page)}>Source page ↗</button>}
+            {staticFile&&<button disabled={busy} aria-pressed={onSteamHome} data-active={zone==="detail"&&action===steamHomeAction} onClick={()=>{setZone("detail");setAction(steamHomeAction);pressAction(steamHomeAction);}}>{onSteamHome?"Restore Steam default":"Use on Steam Home"}</button>}
+            {!installedOnly&&<button className="dht-files-page" data-active={zone === "detail" && action === sourcePageAction} onClick={() => openUrl(current.page)}>Source page ↗</button>}
           </div>}
           <p className="dht-files-credit">{downloadSourceInfo?.credit}</p>
         </> : <div className="dht-files-note">{loading ? "Loading…" : staticBackground?"Choose a wallpaper to preview it.":"Choose a theme to see it here."}</div>}

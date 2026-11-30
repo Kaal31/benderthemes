@@ -372,20 +372,23 @@ export function collectionMenu(theme: ThemeId, page: "home" | "library" = "home"
     } };
 }
 
-// entries every theme's menu has that are not the theme's own: they move behind "Global settings"
+// Shared entries are presented in a consistent order across theme menus.
 const GLOBAL_ENTRY = /^(presets|home|steam home|hub|background music · all themes|reset theme settings|delete theme)$/i;
 // entries that only reopened these same settings
 const SETTINGS_ENTRY = /^(home screen settings|home settings|theme options|theme settings)$/i;
 const baseLabel = (l: string) => l.split(":")[0].trim().toLowerCase();
-/** The options menu (△ / Y), the same on every theme: the theme's own entries (game actions, its
- *  unique settings), then Presets / Steam Home / Reset / Delete, then its options, then "Global settings"
- *  with everything shared by all themes. */
+/** Keep contextual actions first and fold the shared theme controls into one submenu. */
 export function optionsMenu(items: MenuItem[]): MenuItem[] {
   const own = items.filter((i) => !GLOBAL_ENTRY.test(i.label) && !SETTINGS_ENTRY.test(i.label));
   const moved = items.filter((i) => GLOBAL_ENTRY.test(i.label)).map((i) => (/^home$/i.test(i.label) ? { ...i, label: "Steam Home" } : i));
   const seen = new Set(own.map((i) => baseLabel(i.label)));
-  const themeOwn = themeSettingsItems().filter((i) => !seen.has(baseLabel(i.label)));
-  return [...own, ...essentialItems(moved), ...themeOwn, { label: "Global settings", sub: globalSettingsItems }];
+  const [presets, ...shortcuts] = essentialItems(moved);
+  return [
+    ...own,
+    { label: "Theme settings", sub: () => [presets, ...themeSettingsItems().filter((i) => !seen.has(baseLabel(i.label)))] },
+    ...shortcuts,
+    { label: "Global settings", sub: globalSettingsItems },
+  ];
 }
 
 /** State machine for the theme's own options menu (△ / Y). Each theme draws it in its own style. */

@@ -1,4 +1,5 @@
 import {startupIntroEnabled,hubStartupEnabled} from "./startupPreferences";
+import {selectedIntroFile} from './introIdentity';
 // Console themes have an intro. Themes with a boot sequence of their own (Wii U logo, PS1 start-up screens, a PSP/PS3
 // theme file's boot intro, see bootIntro.tsx) play it when they first mount; this file adds a locally bundled
 // video startup for the others. The generic Hub reveal remains the fallback for
@@ -51,6 +52,7 @@ export function playThemeIntro(theme: string, opts: { fresh?: boolean; switched?
       listeners.forEach(listener => listener());
       return;
     }
+    if (selectedIntroFile(s)) return;
     if (!isConsoleTheme(theme) && !CONSOLE_STARTUPS[theme]) return;
     if(!CONSOLE_STARTUPS[theme]&&!hasOwnIntro(s,theme)&&!hubStartupEnabled(s))return;
     if(["old-big-picture","old-beta-big-picture"].includes(theme)&&!themeResourcesReady(theme))return;
@@ -137,7 +139,6 @@ function Reveal({ theme, onDone }: { theme: string; onDone: () => void }) {
   };
   useEffect(() => {
     if (!motion) { onDone(); return; }
-    if (theme === "ps2") timers.current.push(setTimeout(finish,7600));
     if (!CONSOLE_STARTUPS[theme]) {
       try { playSound("open"); } catch { /* no sound */ }
       timers.current.push(setTimeout(finish,2300));
@@ -147,7 +148,7 @@ function Reveal({ theme, onDone }: { theme: string; onDone: () => void }) {
     return () => { off(); timers.current.forEach(clearTimeout); };
   }, []);
   if (!motion) return null;
-  if (theme === "ps2") return <Ps2Startup leaving={leaving} finish={finish}/>;
+  if (theme === "ps2") return <RecordedConsoleStartup theme={theme} leaving={leaving} finish={finish} fallback={<Ps2Startup leaving={leaving} finish={finish}/>}/>;
   if (CONSOLE_STARTUPS[theme]) return <RecordedConsoleStartup theme={theme} leaving={leaving} finish={finish}/>;
   const st = hubStyle(theme, s.x360?.style);
   const name = THEMES.find((t) => t.id === theme)?.name ?? "";
