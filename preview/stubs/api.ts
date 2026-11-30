@@ -205,6 +205,7 @@ const backend: Record<string, (...a: any[]) => any> = {
   console_artwork_status: () => ({packs:[],busy:false,percent:0}),
   console_artwork_install: async (theme:string) => {const w=window as any;(w.__consoleArtInstallCalls??=[]).push(theme);await w.__consoleArtInstallGate;if(w.__consoleArtFailure)return {success:false,error:"Preview stock artwork unavailable"};w.__consoleArtInstalled=true;return {success:true};},
   get_assets: (n: string) => new Set(['x360-convection-font','x360-blades-original','x360-kinect-dash','x360-metro-dash','x360-nxe-dash','xbox-original','xmb-ps3','xmb-ps3-native','xmb-psp-native','wiiu-native-ui']).has(n)&&!(window as any).__consoleArtInstalled&&!new URLSearchParams(previewLocation().search).has('consoleArt')?{}:(window as any).__testAssets?.[n] ?? {},
+  feisar_ship_models: (folder: string) => (window as any).__testFeisarShipFolders?.[folder] ?? [],
   list_wallpapers: () => ({ dir: "~/homebrew/data/DeckHomeThemes/wallpapers", files: Object.keys((window as any).__testWalls??{}) }),
   get_wallpaper: (name:string) => (window as any).__testWalls?.[name]??null,
   get_x360_cabinet_wallpaper: (id:string) => /^[a-z0-9_]+$/i.test(id)?{background:`../out/import-fixtures/x360-cabinet/${id}.jpg`}:{error:"Unknown wallpaper"},

@@ -1330,6 +1330,26 @@
       "defaultConsole": true,
       "frameTheme": "gameamp",
       "codeOnly": true
+    },
+    {
+      "id": "feisar-home",
+      "name": "Feisar Home artwork",
+      "version": "1.0.0",
+      "theme": null,
+      "frameTheme": "feisar-home",
+      "optionalArtwork": true,
+      "description": "Optional high-resolution hangar artwork for Feisar Home.",
+      "minPluginVersion": "1.10.8",
+      "size": 338246,
+      "resources": [
+        "assets/frame-themes/feisar-home/airship.png",
+        "assets/frame-themes/feisar-home/frame.png",
+        "assets/frame-themes/feisar-home/plate.jpg",
+        "assets/frame-themes/feisar-home/towers.png"
+      ],
+      "unpackedSize": 345538,
+      "sha256": "588044284bed785e64faba7704475e946b3f15e6db4daf4b2286058cbbbfbdb2",
+      "url": "https://github.com/Kaal31/deckthemes-assets/releases/download/feisar-home-v1.0.0/ThemeAssets-feisar-home-v1.0.0.zip"
     }
   ],
   "gallery": {

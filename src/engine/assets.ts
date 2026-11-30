@@ -36,6 +36,7 @@ export const LAYOUT_SLOTS: Record<ThemeId, LayoutCaps> = {
   "old-beta-big-picture": caps(true, true, true),
   "old-big-picture": caps(true, true, true),
 
+  "feisar-home": caps(false, false, false),
   reading:caps(false,true,false,[],{gameArt:false,tint:false}),
   onyx: caps(false, true, false),
   silver: caps(false, true, false),

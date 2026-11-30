@@ -138,6 +138,16 @@
       "unpackedBytes": 2731893,
       "files": 1,
       "url": "https://gitflic.ru/project/spon4ik67/themehubconsoleassets/release/05b18c1d-4919-4461-90d8-42fee69fc69d/b9118f72-9ef9-4a08-bc64-f6728ba7ef19/download"
+    },
+    {
+      "id": "feisar-ships",
+      "name": "Feisar Home optional ship models",
+      "file": "feisar-ships-v1.zip",
+      "sha256": "2303ebd3851e42e3d47f9641aafe304ae95ef77dc6a69a4dbe1d597f9b22ab6c",
+      "bytes": 13412575,
+      "unpackedBytes": 28368924,
+      "files": 20,
+      "url": "https://gitflic.ru/project/spon4ik67/themehubconsoleassets/release/05b18c1d-4919-4461-90d8-42fee69fc69d/1efbff52-9c3c-4f23-8a1e-57250ba4fc67/download"
     }
   ]
 }

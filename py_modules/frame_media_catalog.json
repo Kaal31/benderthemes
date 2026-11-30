@@ -83,5 +83,15 @@
       "assets/vapors.png"
     ],
     "version": "1.0.0"
+  },
+  "feisar-home": {
+    "pack": "feisar-home",
+    "files": [
+      "airship.png",
+      "frame.png",
+      "plate.jpg",
+      "towers.png"
+    ],
+    "version": "1.0.0"
   }
 }

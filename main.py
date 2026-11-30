@@ -1209,7 +1209,7 @@ def _list_videos():
 
 
 WEB_EXT = {".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml",
-           ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf", ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif"}
+           ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf", ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif", ".glb": "model/gltf-binary"}
 AUDIO_EXT = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".flac": "audio/flac", ".m4a": "audio/mp4", ".opus": "audio/ogg"}
 
 
@@ -1615,6 +1615,7 @@ class Plugin:
     async def theme_catalog(self, refresh: bool = False):
         import theme_store
         result = await asyncio.to_thread(theme_store.catalog, bool(refresh))
+        result["themes"] = [pack for pack in result["themes"] if not pack.get("optionalArtwork")]
         gallery = await asyncio.to_thread(theme_store.gallery)
         # art: every theme in the gallery, also the built-in ones without a pack (Wii, iiSU), keyed by theme id
         art = {}
@@ -1981,6 +1982,38 @@ class Plugin:
         os.makedirs(d, exist_ok=True)
         files = sorted(n for n in set(os.listdir(d)) | set(_resource_names("wallpapers")) if n.lower().endswith(IMAGE_EXT + WALLPAPER_VIDEO_EXT))
         return {"dir": d, "files": files}
+
+    async def feisar_ship_models(self, folder: str):
+        import hashlib
+        from feisar_ships import discover
+        if folder == "@downloaded":
+            import console_artwork
+            folder = console_artwork.resource_dir("feisar-ships")
+            if folder is None:
+                return []
+            folder = str(folder)
+        files = await asyncio.to_thread(discover, folder)
+        if not files or not await _ensure_server():
+            return []
+        urls = []
+        for path in files:
+            identity = hashlib.sha256(os.fsencode(path)).hexdigest()[:12]
+            stem = re.sub(r"[^a-zA-Z0-9_-]", "-", path.stem)[:80]
+            ident = f"fh-{identity}-{stem}.glb"
+            _vi.files[ident] = str(path)
+            urls.append(_vi.url("f/" + ident))
+        return urls
+
+    async def feisar_install_ships(self):
+        import console_artwork
+        if not console_artwork.spec("feisar-ships"):
+            return {"success": False, "error": "The ship pack is unavailable."}
+        result = await asyncio.to_thread(console_artwork.install, "feisar-ships", True)
+        if not result.get("success"):
+            return {"success": False, "error": result.get("error", "Ship download failed.")}
+        models = await self.feisar_ship_models("@downloaded")
+        return {"success": bool(models), "count": len(models),
+                **({"error": "The installed pack has no readable ship models."} if not models else {})}
 
     async def get_wallpaper(self, name: str):
         p = _user_resource(_wall_dir(), name, "wallpapers")
@@ -2499,6 +2532,20 @@ class Plugin:
         return {"url": f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"}
 
     async def get_assets(self, name: str):
+        if name == "feisar-home":
+            import frame_media
+
+            def feisar_artwork():
+                frame_media.ensure(name)
+                assets = {}
+                for file in frame_media.catalog()[name]["files"]:
+                    path = frame_media.resolve(name, file)
+                    if path:
+                        with open(path, "rb") as image:
+                            assets[os.path.splitext(file)[0]] = _data_url(image.read(), _mime(file))
+                return assets
+
+            return await asyncio.to_thread(feisar_artwork)
         if name == "x360-convection-font":
             import console_font
             font = console_font.font_path()

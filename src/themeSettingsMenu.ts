@@ -1,6 +1,9 @@
 import {ARTWORK_MODES,artworkMode,setArtworkMode,openSquareArtwork} from './squareArtwork';
 import {loadLibrary} from './library';
 import {switchPresets} from './presets';
+import {Navigation} from "@decky/ui";
+import {downloadShipPack,selectShipFolder} from "./themes/feisar/assets";
+import {updateSettings as updateFeisarSettings} from "./themes/feisar/settings";
 import {callable, toaster} from '@decky/api';
 import {cabinetWallpapers} from "./x360Cabinet";
 import {consoleArtworkItems} from './consoleArtwork';
@@ -563,7 +566,13 @@ export function themeSettingsItems(): MenuItem[] {
     choice("Community page",[{id:"ribbon",name:"Beta friends ribbon (default)"},{id:"classic",name:"Classic friends grid"}],()=>(S().frameData['old-beta-big-picture'] as {communityPage?:string}|undefined)?.communityPage??'ribbon',communityPage=>updateSettings(p=>({frameData:{...p.frameData,'old-beta-big-picture':{...(p.frameData['old-beta-big-picture'] as Record<string,unknown>??{}),communityPage}}}))),
     choice("Sheet size and amount",[{id:"reference",name:"Compact reference stack (default)"},{id:"large",name:"Larger stack (previous size)"}],()=>(S().frameData['old-beta-big-picture'] as {sheetLayout?:string}|undefined)?.sheetLayout??'reference',sheetLayout=>updateSettings(p=>({frameData:{...p.frameData,'old-beta-big-picture':{...(p.frameData['old-beta-big-picture'] as Record<string,unknown>??{}),sheetLayout}}}))),
   ]:[];
-  return [...betaOptions,group("Customize", customizeItems), group("Screensaver", () => [
+  const feisarOptions = S().theme === "feisar-home" ? [group("Optional ship models", () => [
+    {label:"Download ship pack from GitFlic", action:() => void downloadShipPack()},
+    {label:"Open ship model source", action:() => Navigation.NavigateToSteamWeb("https://drive.google.com/drive/folders/1ExYSuVcPshMF8fjB12IUl_n35T2fmFx7")},
+    {label:"Choose converted GLB folder", action:() => void selectShipFolder()},
+    {label:"Disconnect ship models", action:() => updateFeisarSettings({shipFolder:""})},
+  ])] : [];
+  return [...betaOptions,...feisarOptions,group("Customize", customizeItems), group("Screensaver", () => [
     choice("Mode", [{id:"steam" as const,name:"Steam default"},{id:"custom" as const,name:"This theme’s media"},{id:"disabled" as const,name:"Disabled for this theme"}],()=>saverOptions().mode,mode=>updateSaver({mode})),
     {label:"Add photo, GIF or video",action:()=>void addSaverMedia()},
     {get label(){return "Media ("+saverOptions().media.length+")";},sub:()=>saverOptions().media.map((file,i)=>({label:"Remove "+(i+1)+": "+(saverOptions().labels?.[file]??file.slice(-8)),action:()=>updateSaver({media:saverOptions().media.filter(x=>x!==file)})}))},
