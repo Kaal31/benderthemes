@@ -167,11 +167,12 @@ export function SwitchHome() {
   const boundedSlots=gameSlots.some(slot=>slot?.Visible===false)&&
     gameSlots.filter(slot=>slot?.Visible!==false&&slot?.Position).length>=2&&
     gameSlots.every(slot=>slot?.Visible===false||!!slot?.Position);
-  // Layouts with a fixed number of slots often draw their frames into the
-  // wallpaper. Keep the coordinates and picture in one 16:9 space.
-  const fitAuthoredHome=boundedSlots&&view==="home"&&!wall&&!!parts0.background;
-  const W=fitAuthoredHome?Math.min(stageWidth,stageHeight*16/9):stageWidth;
-  const H=fitAuthoredHome?W*9/16:stageHeight;
+  // All imported Home panes share the firmware's 16:9 coordinate space.
+  // Extending individual anchors to the Deck height separates text/glyphs
+  // from their imported picture panes and wallpaper backings.
+  const fitImportedHome=!!conversion&&view==="home";
+  const W=fitImportedHome?Math.min(stageWidth,stageHeight*16/9):stageWidth;
+  const H=fitImportedHome?W*9/16:stageHeight;
   const order:Record<string,number>={N_GameRoot:3,N_System:4,L_ChildLock:5,N_Balloon:6,N_MyPage:7,L_Hud:8,L_BalloonCtrl:9,...conversion?.paneOrder?.["RdtBase.bflyt"]},bgOrder=conversion?.paneOrder?.["BgNml.bflyt"]??{};
   const rawEffects = conversion?.effects ?? {};
   // A replacement wallpaper is not the imported texture atlas. Do not apply
@@ -392,7 +393,7 @@ export function SwitchHome() {
   const texture=wall?undefined:effects.background?.texture;
   const backgroundImage=useSwitchMirroredImage(parts.background,texture?.mirrorX,texture?.mirrorY);
   const bg: CSSProperties = parts.background
-    ? { backgroundImage: `url(${backgroundImage})`, backgroundSize: wall?wallpaperSize:fitAuthoredHome?"100% 100%":"cover", backgroundRepeat:"no-repeat", backgroundPosition: "center",...(texture?{backgroundPosition:"center",backgroundSize:`${(texture.mirrorX?200:100)/texture.scaleX}% ${(texture.mirrorY?200:100)/texture.scaleY}%`,backgroundRepeat:`${texture.repeatX?"repeat":"no-repeat"} ${texture.repeatY?"repeat":"no-repeat"}`,imageRendering:texture.nearest?"pixelated":"auto"}:{}),...(!wall?{...effectStyle(effects.backgroundContainer),...paneStyle(effects.background)}:{}) }
+    ? { backgroundImage: `url(${backgroundImage})`, backgroundSize: wall?wallpaperSize:fitImportedHome?"100% 100%":"cover", backgroundRepeat:"no-repeat", backgroundPosition: "center",...(texture?{backgroundPosition:"center",backgroundSize:`${(texture.mirrorX?200:100)/texture.scaleX}% ${(texture.mirrorY?200:100)/texture.scaleY}%`,backgroundRepeat:`${texture.repeatX?"repeat":"no-repeat"} ${texture.repeatY?"repeat":"no-repeat"}`,imageRendering:texture.nearest?"pixelated":"auto"}:{}),...(!wall?{...effectStyle(effects.backgroundContainer),...paneStyle(effects.background)}:{}) }
     : { background: effects.backgroundPanel&&effects.backgroundPanel.Visible!==false?panelColor(effects.backgroundPanel):dark?"#2d2d2d":"var(--dht-switch-bg, linear-gradient(#ececec,#dcdcdc))" };
 
   const childLockLayer=effects.childLock?.Visible!==false&&(effects.childLock||Object.keys(effects).some(key=>key.startsWith("childLock:")))&&<SwitchChildLock backingBehindGames={conversion?.childLockBackingBehindGames??false} effects={effects} animations={conversion?.animations??[]} dark={dark} animate={animationOn} modern={!!panes.L_BtnSplay} scale={k} rootY={0} onActivate={()=>menu.open([{label:"Steam settings",action:()=>openSteam("settings")},{label:"Close"}],"Parental controls",{page:true,body:<SwitchDialogContent {...dialogShared} file="DCntPclOnOff" text="Manage parental controls in Steam settings."/>})}/>;
@@ -408,8 +409,8 @@ export function SwitchHome() {
       <SwitchNativeContext.Provider value={runtimeConversion}><Stage background="#e6e6e6">
         <style>{CSS}</style>
         {effects.cursor && <style>{`.dht-switch-focus{box-sizing:border-box;border-style:solid;animation:none!important;border-color:${nxColor(effects.cursorGlow?.white??effects.cursor.white,"#19bcc4")}!important;border-width:calc(${effects.cursor.borderWidth??3}px * var(--dht-switch-focus-unit,1))!important;border-radius:calc(${effects.cursor.radius??0}px * var(--dht-switch-focus-unit,1));box-shadow:${cursorShadow??`0 0 ${effects.cursor.shadow??0}px ${nxColor(effects.cursorGlow?.white,effects.cursor.white?nxColor(effects.cursor.white):"#19bcc4")}`}!important;${effects.cursor.borderDraw===false?"border:none!important;":""}}`}</style>}
-        {fitAuthoredHome&&<div aria-hidden style={{position:"absolute",inset:0,background:`url(${parts.background}) center/cover`,filter:"blur(18px) brightness(.8)",transform:"scale(1.04)"}}/>}
-        <div ref={element=>{rootRef.current=element;captureSource.current=element;referenceRoot.current=element;}} className="dht-switch-root" data-system-graphics={systemGraphics} data-standard={!conversion} data-standard-skin={!skin?standardSkin:undefined} data-motion={s.animations} data-resume-generation={resume} style={fitAuthoredHome?{position:"absolute",left:(stageWidth-W)/2,top:(stageHeight-H)/2,width:W,height:H,overflow:"hidden"}:{position:"absolute",inset:0}}>
+        {fitImportedHome&&parts.background&&<div aria-hidden style={{position:"absolute",inset:0,background:`url(${parts.background}) center/cover`,filter:"blur(18px) brightness(.8)",transform:"scale(1.04)"}}/>}
+        <div ref={element=>{rootRef.current=element;captureSource.current=element;referenceRoot.current=element;}} className="dht-switch-root" data-system-graphics={systemGraphics} data-standard={!conversion} data-standard-skin={!skin?standardSkin:undefined} data-motion={s.animations} data-resume-generation={resume} style={fitImportedHome?{position:"absolute",left:(stageWidth-W)/2,top:(stageHeight-H)/2,width:W,height:H,overflow:"hidden"}:{position:"absolute",inset:0}}>
         {!wall&&parts.background&&effects.backgroundContainer?.Visible===false&&<div className="dht-switch-wallpaper-backdrop" style={{position:"absolute",inset:0,backgroundImage:`url(${parts.background})`,backgroundSize:"cover",backgroundPosition:"center"}}/>}
         <div ref={bgRef} className="dht-switch-bg" data-raster-mode={bgRaster?'viewport':undefined} data-converted={!!conversion?.converted} data-dht-from-skin={parts.background ? "" : undefined} data-view={view} style={{ position: "absolute", inset: 0, ...bg,...(tiledBackground?{transform:"none",backgroundImage:undefined}:{}),zIndex:bgOrder.exelixBG }} >{tiledBackground&&backgroundImage&&tiledTexture&&<SwitchTiledBackground source={backgroundImage} width={W} height={H} texture={tiledTexture} animations={tiledMotion} enabled={animationOn}/>}</div>
         <WallpaperVideo src={wall} style={{zIndex:bgOrder.exelixBG+.1,objectFit:wallpaperFit==="cover"?"cover":wallpaperFit==="contain"?"contain":"fill"}}/>{!wall&&effects.backgroundPanel && (effects.backgroundPanel.Position||effects.backgroundPanel.Size) && effects.backgroundPanel.Visible!==false && <div className="dht-switch-background-panel" style={{position:"absolute",pointerEvents:"none",left:W/2+(effects.backgroundPanel.Position?.X??0)*k-(effects.backgroundPanel.Size?.X??1280)*k/2,top:H/2-(effects.backgroundPanel.Position?.Y??0)*k-(effects.backgroundPanel.Size?.Y??720)*k/2,width:(effects.backgroundPanel.Size?.X??1280)*k,height:(effects.backgroundPanel.Size?.Y??720)*k,background:panelColor(effects.backgroundPanel),zIndex:bgOrder.P_Bg_00,...paneStyle(effects.backgroundPanel)}}/>}

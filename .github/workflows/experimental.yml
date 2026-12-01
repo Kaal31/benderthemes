@@ -81,6 +81,7 @@ jobs:
       - run: node tests/verify-stock-artwork-preparation.mjs
       - run: node tests/verify-xbox-skin-install.mjs
       - run: node tests/verify-avatar-low-storage.mjs
+      - run: node tests/verify-avatar-prop-framing.mjs
       - run: node tests/verify-nxe-capsule-setting.mjs
       - run: node tests/verify-hub-resource-progress.mjs
       - run: node tests/verify-theme-recovery.mjs
@@ -132,6 +133,7 @@ jobs:
       - run: node tests/verify-native-theme-regressions.mjs
       - run: node tests/verify-theme-artwork-hub.mjs
       - run: node tests/verify-screensaver-settings-ui.mjs
+      - run: node tests/verify-game-filter-settings.mjs
       - run: node tests/verify-hero-scaling.mjs
       - run: node tests/verify-n3ds-split.mjs
       - run: node tests/verify-achievement-unlocks.mjs

@@ -4,6 +4,7 @@ import {createAvatar,disposeAvatar,applyBodyScale,setLightingMode,setFaceHalves,
 import {loadIrradiance,connectPipeline,culling} from './avatar-lighting.js';
 import {AvatarPipeline,applySiteBlending,siteSides} from './avatar-pipeline.js';
 import {loadAnimationIndex,Motion,applyPose} from './avatar-anim.js';
+import {perspectivePadding} from './avatar-framing.js';
 export {equip} from './avatar-state.js';
 
 export async function load(base) {
@@ -34,7 +35,32 @@ export async function mount(host,base,{framing='editor'}={}) {
   renderer.domElement.onpointermove=event=>{if(!drag||drag.id!==event.pointerId)return;yaw+=(event.clientX-drag.x)*.012;drag.x=event.clientX;if(avatar)avatar.rotation.y=yaw;};
   renderer.domElement.onpointerup=renderer.domElement.onpointercancel=()=>{drag=null;};
   renderer.domElement.style.touchAction='none';
-  let bounds,feet=[],lastShadow=0;
+  let bounds,feet=[],lastShadow=0,fitMeshes=[],fitKey=null;
+  const fitPoint=new THREE.Vector3();
+  // Expand only when needed, and retain that distance through a prop animation.
+  // Repeatedly tightening the camera as a prop moves would make the avatar pulse.
+  const fitSilhouette=(force=false)=>{
+    if(!avatar||!bounds)return;
+    const r=host.getBoundingClientRect();if(!r.width||!r.height)return;
+    let left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);
+    for(let el=host.parentElement;el;el=el.parentElement){
+      if(/hidden|clip|auto|scroll/.test(getComputedStyle(el).overflowX)){
+        const clip=el.getBoundingClientRect();left=Math.max(left,clip.left);right=Math.min(right,clip.right);
+      }
+    }
+    if(right-left<16)return;
+    const key=[avatar.userData.props?.propT??0,yaw,left,right,r.left,r.width].join('|');
+    if(!force&&key===fitKey)return;fitKey=key;
+    camera.updateMatrixWorld(true);avatar.updateMatrixWorld(true);avatar.userData.skeleton?.update();
+    const tan=Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
+    const limits={left:Math.max(.01,1-2*(left-r.left+6)/r.width),right:Math.max(.01,2*(right-r.left-6)/r.width-1)};
+    let extra=0;
+    for(const {mesh,used} of fitMeshes)for(const i of used){
+      mesh.getVertexPosition(i,fitPoint);fitPoint.applyMatrix4(mesh.matrixWorld).applyMatrix4(camera.matrixWorldInverse);
+      extra=Math.max(extra,perspectivePadding(fitPoint,tan,camera.aspect,limits));
+    }
+    if(extra>0){camera.translateZ(extra);camera.updateMatrixWorld(true);}
+  };
   const footBox=new THREE.Box3(),point=new THREE.Vector3(),projected=new THREE.Vector3();
   const updateFloorShadow=()=>{
     if(!bounds||!avatar)return;
@@ -53,11 +79,11 @@ export async function mount(host,base,{framing='editor'}={}) {
     // Dashboard hosts add vertical overscan; compensate to preserve body size.
     const fill=framing==='editor'?.84:framing==='nxe-editor'?.9:.86;
     const vertical=size.y/(2*tan*fill);
-    // The Social portrait prioritises full-body height; a bind-pose arm span must not shrink it.
+    // Keep the usual full-body height, then retreat only if the posed silhouette needs it.
     const distance=(framing!=='editor'?vertical:Math.max(vertical,size.x/(2*tan*camera.aspect*.9)))+size.z*.5;
     const target=center.clone();
     if(framing!=='editor'&&framing!=='nxe-editor')target.y-=size.y*.035;
-    camera.position.set(target.x,target.y,target.z-distance);camera.lookAt(target);
+    camera.position.set(target.x,target.y,target.z-distance);camera.lookAt(target);fitKey=null;fitSilhouette(true);
   };
   const resize=()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);pipeline.setSize(width*renderer.getPixelRatio(),height*renderer.getPixelRatio());frame();};
   const observer=new ResizeObserver(resize);observer.observe(host);resize();
@@ -67,7 +93,7 @@ export async function mount(host,base,{framing='editor'}={}) {
     motion=await new Motion(animations).ready();
     const response=await runtimeFetch('data/ssao-poisson-512x32-rg8snorm.bin');if(response.ok)pipeline.setPoisson(await response.arrayBuffer());
   } catch(error) {dispose();throw error;}
-  renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min((now-last)/1000,.05);last=now;if(disposed||document.hidden)return;if(avatar){motion.update(dt);applyPose(avatar,motion.pose);setExpression(avatar,motion.expression);}pipeline.setAvatar(avatar);pipeline.render(scene,camera);if(now-lastShadow>80){lastShadow=now;updateFloorShadow();}});
+  renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min((now-last)/1000,.05);last=now;if(disposed||document.hidden)return;if(avatar){motion.update(dt);applyPose(avatar,motion.pose);setExpression(avatar,motion.expression);fitSilhouette();}pipeline.setAvatar(avatar);pipeline.render(scene,camera);if(now-lastShadow>80){lastShadow=now;updateFloorShadow();}});
   return {
     async show(result,desc,rig) {
       const ticket=++sequence;const next=await createAvatar(result,desc,rig);
@@ -82,10 +108,11 @@ export async function mount(host,base,{framing='editor'}={}) {
       }});
       pipeline.setAvatar(next);
       // Only rendered triangles count: source buffers also contain unused vertices.
-      const box=new THREE.Box3(),vertex=new THREE.Vector3();
+      const box=new THREE.Box3(),vertex=new THREE.Vector3();fitMeshes=[];
       next.traverseVisible(object=>{if(!object.isMesh)return;
         const geometry=object.geometry,index=geometry.index;
         const used=index?new Set(index.array):Array.from({length:geometry.attributes.position.count},(_,i)=>i);
+        fitMeshes.push({mesh:object,used});
         for(const i of used){object.getVertexPosition(i,vertex);vertex.applyMatrix4(object.matrixWorld);box.expandByPoint(vertex);}
       });
       const size=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());

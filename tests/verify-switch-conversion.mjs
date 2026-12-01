@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';import {chromium} from 'playwright';import {startPreviewServer} from '../preview/server.mjs';import {readFileSync} from 'node:fs';import {build} from 'esbuild';
 const compiled=await build({entryPoints:['src/themes/switchConversion.ts'],bundle:true,write:false,format:'esm'});const helpers=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 assert.equal(helpers.sampleTrack({property:5,interpolation:'hermite',keys:[{frame:0,value:0,slope:0},{frame:60,value:360,slope:0}]},30),180);
-const conversion={version:1,converted:8,warnings:['Unmapped pane: test'],effects:{"dock:album":{white:[255,0,0,255]},cursor:{borderWidth:7,radius:4,shadow:10,white:[255,255,0,255]},footerLine:{Visible:false},wifi:{Rotation:{Z:47}},gameArt:{radius:5,corners:{ColorTL:[255,0,0,255],ColorTR:[0,255,0,255],ColorBL:[0,0,255,255],ColorBR:[255,255,255,255]}}},panes:{'game:P_IconGame':{Size:{X:256,Y:384}},N_System:{Position:{X:-570,Y:0}},L_BtnNoti:{Visible:false},L_BtnShop:{Visible:false},L_BtnPvr:{Position:{Y:120}},L_BtnCtrl:{Position:{Y:40}},L_BtnSet:{Position:{Y:-40}},L_BtnPow:{Position:{Y:-120}}},animations:[{pane:'background',event:'enter',frames:120,loop:true,tracks:[{property:5,interpolation:'hermite',keys:[{frame:0,value:0,slope:3},{frame:120,value:360,slope:3}]}]}]};
+const conversion={version:1,converted:8,warnings:['Unmapped pane: test'],effects:{"dock:album":{white:[255,0,0,255]},cursor:{borderWidth:7,radius:4,shadow:10,white:[255,255,0,255]},footerLine:{Visible:false},wifi:{Rotation:{Z:47}},gameArt:{radius:5,corners:{ColorTL:[255,0,0,255],ColorTR:[0,255,0,255],ColorBL:[0,0,255,255],ColorBR:[255,255,255,255]}}},panes:{'game:P_IconGame':{Size:{X:256,Y:384}},N_System:{Position:{X:-570,Y:0},Size:{X:80,Y:400}},L_BtnNoti:{Visible:false},L_BtnShop:{Visible:false},L_BtnPvr:{Position:{X:0,Y:120}},L_BtnCtrl:{Position:{X:0,Y:40}},L_BtnSet:{Position:{X:0,Y:-40}},L_BtnPow:{Position:{X:0,Y:-120}}},animations:[{pane:'background',event:'enter',frames:120,loop:true,tracks:[{property:5,interpolation:'hermite',keys:[{frame:0,value:0,slope:3},{frame:120,value:360,slope:3}]}]}]};
 const image='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="#263947"/><circle cx="900" cy="400" r="100" fill="#f59e0b"/></svg>');
 const synthetic={name:'Converted fixture',author:'Test',file:'Test.nxtheme',screens:{home:{background:image,conversion}},icons:{album:'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="44" height="38"><rect width="44" height="38" fill="white"/></svg>')}};
 const real=process.argv[2]?JSON.parse(readFileSync(process.argv[2],'utf8')):null;
@@ -10,11 +10,11 @@ const tile=await p.locator('.dht-switch-tile').first().boundingBox();assert(Math
 const bg=p.locator('.dht-switch-bg');assert(await bg.evaluate(el=>el.getAnimations().length)>0);
 const before=await bg.evaluate(el=>getComputedStyle(el).transform);await p.waitForTimeout(150);assert.notEqual(await bg.evaluate(el=>getComputedStyle(el).transform),before);
 if (!real) {
- const border=await p.locator('.dht-switch-tile .dht-switch-focus').first().evaluate(el=>{const s=getComputedStyle(el);return {width:s.borderTopWidth,color:s.borderTopColor,radius:s.borderRadius};});
+ const border=await p.locator('.dht-switch-tile [data-native-focus]').first().evaluate(el=>{const mask=getComputedStyle(el.lastElementChild).maskImage;return decodeURIComponent(mask);});
  const screenshot=await p.locator('.dht-switch-dock-item[data-name="Album"] [data-widget-pane="P_Pict_00"] .dht-nx-material').screenshot();
  const pixel=await p.evaluate(async data=>{const blob=await (await fetch('data:image/png;base64,'+data)).blob(),bitmap=await createImageBitmap(blob),canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);const result=[...ctx.getImageData(Math.floor(canvas.width/2),Math.floor(canvas.height/2),1,1).data];bitmap.close();return result;},screenshot.toString('base64'));
  assert(pixel[0]>240&&pixel[1]<15&&pixel[2]<15,'Material shader must recolor white glyph to red: '+pixel);
- assert.equal(border.width,'7px');assert.equal(border.color,'rgb(255, 255, 0)');assert.equal(border.radius,'4px');
+ assert.match(border,/stroke-width="7"/);assert.match(border,/rx="0.5"/);
  assert.equal(await p.locator('.dht-switch-footer').evaluate(el=>getComputedStyle(el).borderTopStyle),'none');
  assert(await p.locator('.dht-nx-material feImage').count()>0);
  const material=await build({entryPoints:['src/themes/SwitchMaterial.tsx'],bundle:true,write:false,format:'esm'});
@@ -29,7 +29,7 @@ if (!real) {
  assert.deepEqual([...pixels.slice(0,4)],[255,0,0,255]);assert.deepEqual([...pixels.slice(16,20)],[128,128,128,255]);assert.deepEqual([...pixels.slice(-4)],[255,255,255,255]);
 }
 await p.keyboard.press('ArrowDown');assert.equal(await p.locator('.dht-switch-dock-item[data-selected="true"]').getAttribute('data-name'),'Album');
-await p.keyboard.press('ArrowRight');assert.equal(await p.locator('.dht-switch-dock-item[data-selected="true"]').getAttribute('data-name'),'Controllers');
+await p.keyboard.press('ArrowDown');assert.equal(await p.locator('.dht-switch-dock-item[data-selected="true"]').getAttribute('data-name'),'Controllers');
 await p.keyboard.press('Escape');await p.keyboard.press('y');
 const details=p.getByText(`Import details (${skin.screens.home.conversion.warnings.length} unsupported)`,{exact:true});
 assert.equal(await details.count(),0,'Import diagnostics belong in Theme settings');
