@@ -100,11 +100,9 @@ export function Ps5Home() {
       ...(g ? [
         { label: "Play", action: () => api.launch(g) },
         { label: "Game Details", action: () => api.details(g) },
-        { label: "Game Options", sub: () => [
-          { label: "Steam game options", action: () => api.nativeMenu(g) },
-          gameBackgroundPicker.item(g),
-          { label: "Watch Trailer", action: () => api.playTrailer(g) },
-        ] },
+        { label: "Game Options", action: () => api.nativeMenu(g) },
+        gameBackgroundPicker.item(g),
+        { label: "Watch Trailer", action: () => api.playTrailer(g) },
       ] : []),
       { label: "Steam Home", action: api.showSteamHome },
     ], g?.name);

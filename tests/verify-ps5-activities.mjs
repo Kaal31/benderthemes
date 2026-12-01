@@ -20,7 +20,7 @@ try {
     const rows = page.locator(".dht-menu-item > span:first-child");
     const item = text => page.locator(".dht-menu-item").filter({has:page.getByText(text,{exact:true})});
     await rows.first().waitFor();
-    assert.deepEqual(await rows.allTextContents(), ["Play", "Game Details", "Game Options", "Theme settings", "Steam Home", "Media", "Global settings"]);
+    assert.deepEqual(await rows.allTextContents(), ["Play", "Game Details", "Game Options", "Steam Home", "Media", "Theme settings"]);
     if (height === 800) {
       mkdirSync("out/theme-previews/pages",{recursive:true});
       await page.locator("[data-dht-root]").screenshot({path:"out/theme-previews/pages/ps5-compact-options.png"});
@@ -28,22 +28,24 @@ try {
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    assert.deepEqual(await rows.allTextContents(), ["Steam game options", "Assign background", "Watch Trailer"]);
+    assert.deepEqual(await rows.allTextContents(), ["Steam Game Options", "Assign background", "Watch Trailer"]);
     await item("Assign background").click();
     await page.getByRole("dialog",{name:"Assign game background"}).waitFor();
     await page.keyboard.press("Escape");
     await page.keyboard.press("y");
     await item("Theme settings").click();
-    assert.deepEqual(await rows.allTextContents(), ["Presets", "Customize", "Screensaver", "Advanced"]);
+    assert.deepEqual(await rows.allTextContents(), ["Theme", "Customize", "Global settings"]);
     await page.keyboard.press("Escape");
     await item("Media").click();
-    assert.deepEqual(await rows.allTextContents(), ["Music player", "Music playback", "Captures"]);
+    assert.deepEqual(await rows.allTextContents(), ["Music player", "Captures"]);
     await page.keyboard.press("Escape");
+    await item("Theme settings").click();
     await item("Global settings").click();
+    await item("Defaults").click();
     await item("Look · all themes").click();
     await item("Clock and date").click();
     await item("24-hour clock").waitFor();
-    for (let i = 0; i < 4; i++) await page.keyboard.press("Escape");
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Escape");
     assert.equal(await rows.count(),0);
     assert.equal(await page.locator(".dht-ps5-card").count(), 3);
     assert.equal(await page.locator(".dht-ps5-card").first().evaluate(element => element.style.width), "300px");

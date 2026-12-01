@@ -44,12 +44,12 @@ import {ProfileAvatar} from "../ProfileAvatar";
 // A .nxtheme (see switchThemes.ts) supplies the wallpaper, optional wallpapers for "All Software" and
 // "Settings", and the round button pictures; each part has its own toggle in Theme options.
 import { CSSProperties, useEffect, useState, useRef, useMemo } from "react";
-import { GameArt, Icon, IconName, themeMenu, useHome, useMenu, useRemembered } from "../common";
+import { GameArt, Icon, IconName, useHome, useMenu, useRemembered } from "../common";
 import { clamp, spatial, Press, Stage, ThemeRoot, useStage } from "../input";
 import { Game, openSteam, SteamPlace } from "../library";
-import { showTitle, THEMES, themeFx } from "../settings";
+import { showTitle, themeFx } from "../settings";
 import { playSound, useBattery, useClock, useWallpaper } from "../steam";
-import { themeSettingsItems } from "../themeSettingsMenu";
+import { registerThemeSettingsExtras, themeSettingsItems } from "../themeSettingsMenu";
 import { switchParts, useSwitchSkin } from "../switchThemes";
 import { useReportFocus } from "../focus";
 
@@ -268,13 +268,13 @@ export function SwitchHome() {
   const dialogShared={effects,animations:conversion?.animations??[],modern:!!panes.L_BtnSplay,dark,enabled:animationOn};
   const showInformation=()=>g&&menu.open([{label:"Steam details",action:()=>api.details(g)},{label:"Close"}],g.name,{page:true,body:<SwitchDialogContent {...dialogShared} file="DCntImageText" text={g.name} image={<GameArt g={g} kind="portrait" style={{width:'100%',height:'100%'}}/>}/>});
   const showSaves=()=>g&&menu.open([{label:"Close"}],"Save data",{page:true,body:<SwitchDialogContent {...dialogShared} file="DCntSelectSaveData" text="Manage saves in Steam" saveData={{cloud:{label:"Steam Cloud settings",available:hostStatus.cloud===true,onActivate:()=>openSteam("settings")},local:{label:"Local game options",available:true,onActivate:()=>api.nativeMenu(g)}}}/>});
-  const options = () => menu.open([
-    ...(conversion ? [{label:`Import details (${conversion.warnings.length} unsupported)`,sub:()=>[
+  useEffect(() => registerThemeSettingsExtras("switch", conversion ? [{settingsSection:"theme",label:`Import details (${conversion.warnings.length} unsupported)`,sub:()=>[
       {label:`${conversion.converted} converted operations`,disabled:true},
       ...(conversion.warnings.length?[{label:'Unsupported properties',sub:()=>conversion.warnings.map(w=>({label:w,disabled:true}))}]:[]),
       ...((conversion.notes?.length??0)?[{label:'Source layout notes',sub:()=>conversion.notes!.map(w=>({label:w,disabled:true}))}]:[]),
       ...((conversion.resourceWarnings?.length??0)?[{label:'Menu resource issues',sub:()=>conversion.resourceWarnings!.map(w=>({label:w,disabled:true}))}]:[]),
-    ]}] : []),
+    ]}] : []), [conversion]);
+  const options = () => menu.open([
     ...(g ? [{ label: "Start", action: () => launchGame(g) }, { label: "Information", action:showInformation },{label:"Save data",action:showSaves}, { label: "Game Options", action: () => api.nativeMenu(g) }] : []),
     ...(skin?.screens.lock?.background ? [{ label: "Lock screen", action: () => setView("lock") }] : []),
     { label: "Home", action: api.showSteamHome },
@@ -283,7 +283,7 @@ export function SwitchHome() {
   const runDockAction = (i: number) => {
     const d = dock[i]; playSound("select");setPressed(true);setTimeout(()=>setPressed(false),180);
     if (d.action === "album") api.openMedia();
-    else if (d.action === "settings") { setView("set"); menu.open([...themeSettingsItems(), { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) }, { label: "Home Screen Settings", action: api.openSettings }], "Settings", { page: true }); }
+    else if (d.action === "settings") { setView("set"); menu.open(themeSettingsItems(), "Settings", { page: true }); }
     else if (d.place) openSteam(d.place);
   };
 

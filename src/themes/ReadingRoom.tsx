@@ -66,7 +66,7 @@ export function ReadingRoomHome() {
   row.addEventListener("wheel",wheel,{passive:false});return()=>row.removeEventListener("wheel",wheel);
  },[]);
  const steamHome=()=>{updateSettings({enabled:false});Navigation.CloseSideMenus();Navigation.Navigate("/library/home");};
- const presets=()=>menu.open(themeMenu(),"Choose your atmosphere");
+ const presets=()=>menu.open(themeMenu(),"Choose your atmosphere",{page:true});
  const items:{label:string;icon:IconName;run:()=>void}[]=[
  {label:"Library",icon:"library",run:()=>openSteam("library")},
  {label:"Recently played",icon:"game",run:()=>setZone("games")},

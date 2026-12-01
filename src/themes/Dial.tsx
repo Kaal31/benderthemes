@@ -1,10 +1,10 @@
 import {BackgroundMedia} from "../WallpaperMedia";
 // Alien Dial: sculpted metal, a luminous hourglass core and a reflected carousel.
 import { CSSProperties, useEffect, useRef, useState } from "react";
-import { BatteryGlyph, GameArt, Icon, MenuItem, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
+import { BatteryGlyph, GameArt, Icon, MenuItem, MenuView, useHome, useMenu, useRemembered } from "../common";
 import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { Game, openAchievements, openSteam } from "../library";
-import { showTitle, THEMES, updateDial, getSettings, DialMotion } from "../settings";
+import { showTitle } from "../settings";
 import { fmtTime, playSound, useBattery, useClock, useSteamStatus, useWallpaper } from "../steam";
 import { DialMechanism, DialScenery, Hourglass } from "./dialArtwork";
 import { DIAL_CSS } from "./dialStyles";
@@ -33,7 +33,7 @@ export function DialHome() {
   const [turn, setTurn] = useState(0);
   const [browsed,setBrowsed] = useState(false);
   // All housings share the same live core and activation cycle. A new skin starts idle.
-  useEffect(() => {setBrowsed(false);}, [s.dial.look]);
+  useEffect(() => {setBrowsed(false);}, [s.dial.look, s.dial.activation]);
   const active = s.dial.activation === "always" || (s.dial.activation === "on-browse" && browsed);
   const motions = s.dial.motions ?? (s.dial.motion === "none" ? [] : [s.dial.motion]);
   const slowMorph = motions.includes("rhombus-slow");
@@ -99,21 +99,7 @@ export function DialHome() {
   ];
   const options = () => {
     const common: MenuItem[] = [
-      { label: "Dial skin", sub: () => ([["classic","Original"],["chrome","Classic chrome"],["crimson","Crimson reactor"],["arctic","Arctic ceramic"]] as const).map(([look,label]) => ({label,checked:getSettings().dial.look===look,action:()=>updateDial({look})})) },
-      { label: "Switch animation", sub: () => ([
-        ["rhombus","Hourglass → Rhombus (video)"],["rhombus-slow","Slower morph (650 ms hold)"],["rotate","Rotate"],["pulse","Pulse"],["hologram","Hologram lift"],["none","None"],
-      ] as [DialMotion,string][]).map(([motion,label]) => ({label,checked:motion === "none" ? motions.length === 0 : motions.includes(motion),action:()=>{const d=getSettings().dial;const selected=d.motions ?? (d.motion === "none" ? [] : [d.motion]);updateDial({motions:motion === "none" ? [] : selected.includes(motion) ? selected.filter(m=>m!==motion) : [...selected.filter(m => motion === "rhombus" ? m !== "rhombus-slow" : motion === "rhombus-slow" ? m !== "rhombus" : true),motion]});}})) },
-      { label: "Dial activation", sub: () => ([
-        ["on-browse","Activate when browsing"],["always","Always activated"],["off","Keep idle appearance"],
-      ] as const).map(([activation,label]) => ({label,checked:getSettings().dial.activation===activation,action:()=>{setBrowsed(false);updateDial({activation});}})) },
-      { label: "Floating cover", sub: () => [true,false].map(floatingCover => ({label:floatingCover?"On":"Off",checked:getSettings().dial.floatingCover===floatingCover,action:()=>updateDial({floatingCover})})) },
-      { label: "Hologram light", sub: () => [true,false].map(projectionLight => ({label:projectionLight?"On":"Off",checked:getSettings().dial.projectionLight===projectionLight,action:()=>updateDial({projectionLight})})) },
-      { label: "Reflections", sub: () => [true,false].map(reflections => ({label:reflections?"On":"Off",checked:getSettings().dial.reflections===reflections,action:()=>updateDial({reflections})})) },
-      { label: "Dial sound effects", sub: () => ([
-        ["reference","Sounds from your video"],["pack","AudioLoader / Steam sounds"],["off","Off"],
-      ] as const).map(([sound,label]) => ({label,checked:getSettings().dial.sound===sound,action:()=>updateDial({sound})})) },
       { label: "Library", action: () => openSteam("library") },
-      { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
       { label: "Screenshots", action: api.openMedia },
       { label: "Home Screen Settings", action: api.openSettings },
       { label: "Home", action: api.showSteamHome },

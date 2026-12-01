@@ -12,10 +12,10 @@ import {BackgroundMedia} from "../WallpaperMedia";
 // (n3dsLayout, see settings.ts); games nobody placed fill the first free cells in library order.
 import { ConfirmModal, showModal, TextField } from "@decky/ui";
 import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
-import { GameArt, MenuItem, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
+import { GameArt, MenuItem, MenuView, useHome, useMenu, useRemembered } from "../common";
 import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { Game, openSteam, SteamPlace, fmtPlaytime } from "../library";
-import { cleanN3dsLayout, N3dsCell, N3dsFolder, N3dsLayout, N3DS_FOLDER_ITEMS, N3DS_MAX_FOLDERS, N3DS_SLOTS, showTitle, THEMES, updateSettings } from "../settings";
+import { cleanN3dsLayout, N3dsCell, N3dsFolder, N3dsLayout, N3DS_FOLDER_ITEMS, N3DS_MAX_FOLDERS, N3DS_SLOTS, showTitle, updateSettings } from "../settings";
 import { fmtDate, fmtTime, playSound, useBattery, useClock, useWallpaper } from "../steam";
 import { themeSettingsItems } from "../themeSettingsMenu";
 import { N3dsScreen, useN3dsLook } from "../skins";
@@ -538,7 +538,7 @@ export function N3dsHome() {
     const t = TABS.find((x) => x.id === id);
     if (!t) return;
     if (t.action === "album") api.openMedia();
-    else if (t.action === "settings") menu.open([...themeSettingsItems(), { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) }, { label: "Home Screen Settings", action: api.openSettings }], "HOME Menu Settings", { page: true });
+    else if (t.action === "settings") menu.open(themeSettingsItems(), "HOME Menu Settings", { page: true });
     else if (t.place) openSteam(t.place);
   };
   const tabs: string[] = arranging ? ["done", ...(inFolder ? ["back"] : []), "big", "small"] : inFolder ? ["back", "big", "small"] : [...TABS.map((t) => t.id), "big", "small"];
@@ -577,7 +577,7 @@ export function N3dsHome() {
     items.push(
       { label: "Arrange icons and badges", action: () => startArrange(false) },
       { label: "Place badges", action: () => startArrange(true) },
-      { label: `Grid size: ${rows} row${rows > 1 ? "s" : ""}`, sub: gridSizeItems },
+      { settingsSection:"screen", label: `Grid size: ${rows} row${rows > 1 ? "s" : ""}`, sub: gridSizeItems },
       { label: "Power", action: () => openSteam("power") },
       { label: "Home", action: api.showSteamHome },
     );

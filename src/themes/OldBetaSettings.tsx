@@ -1,13 +1,13 @@
 import {themeActiveElement,nativeControlFocusCSS} from '../nativeThemeFocus';
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {MenuItem,useHome} from '../common';
-import {essentialItems,globalSettingsItems,themeSettingsItems} from '../themeSettingsMenu';
+import {themeSettingsItems} from '../themeSettingsMenu';
 import {pushModalInput,Press} from '../input';
 
 type Level={title:string;items:MenuItem[];index:number};
 export function OldBetaSettings({onExit,onReturnStart}:{onExit:()=>void;onReturnStart:()=>void}){
  const api=useHome(),root=useRef<HTMLDivElement>(null),handler=useRef<(p:Press)=>boolean>(()=>true),animations=useRef<Animation[]>([]),closing=useRef(false);
- const [levels,setLevels]=useState<Level[]>(()=>[{title:'Old Beta Big Picture options',items:[...essentialItems([],api.showSteamHome),...themeSettingsItems(),{label:'Global settings',sub:globalSettingsItems}],index:0}]);
+ const [levels,setLevels]=useState<Level[]>(()=>[{title:'Old Beta Big Picture options',items:[...themeSettingsItems(),{label:"Steam Home",action:api.showSteamHome}],index:0}]);
  const level=levels[levels.length-1];
  const motion=()=>api.settings.animations&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
  const animate=(node:HTMLElement,frames:Keyframe[],duration=400,done?:()=>void)=>{if(!motion()){done?.();return;}const a=node.animate(frames,{duration,easing:'cubic-bezier(.22,.61,.36,1)',fill:'forwards'});animations.current.push(a);a.finished.then(()=>{done?.();a.cancel();}).catch(()=>{});};

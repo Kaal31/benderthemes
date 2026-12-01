@@ -1,3 +1,4 @@
+import {registerThemeSettingsExtras} from "../themeSettingsMenu";
 import {BackgroundMedia} from "../WallpaperMedia";
 import { GameHero } from "../common";
 import {ProfileAvatar} from "../ProfileAvatar";
@@ -6,7 +7,7 @@ import {ProfileAvatar} from "../ProfileAvatar";
 // its background art fades in behind the row.
 import { CSSProperties, useEffect, useState } from "react";
 import { AnimCanvas } from "../canvas";
-import { GameArt, Icon, IconName, MenuItem, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
+import { GameArt, Icon, IconName, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
 import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { fmtLastPlayed, fmtPlaytime, Game, openSteam, SteamPlace } from "../library";
 import { showTitle, THEMES, themeFx, updateSettings } from "../settings";
@@ -128,26 +129,29 @@ export function Ps4Home() {
     else menu.open(themeMenu(s.theme, api.switchTheme, THEMES), "Presets", { page: true });
   };
 
-  const options = () => {
-    const extra: MenuItem[] = [
-      ...(skin ? [{ label: "Imported theme readability", sub: () => [
-        { label: "Enhanced contrast", checked: enhancedReadability, action: () => setReadability("enhanced") },
-        { label: "Original theme colours", checked: !enhancedReadability, action: () => setReadability("native") },
-      ] }] : []),
-      ...(skin?.errors.length || skin?.musicNeedsDecoder ? [{ label: "Theme import details", sub: () => [
-        ...(skin.errors ?? []).map((label) => ({ label, action: () => {} })),
-        ...(skin.musicNeedsDecoder ? [{ label: "Theme music requires the music decoder", action: api.openSettings }] : []),
-      ] }] : []),
-      { label: "Game backgrounds", sub: () => [
+  useEffect(() => registerThemeSettingsExtras("ps4", [
+      { settingsSection:"screen", label:"Game backgrounds", sub: () => [
         {label:"On",checked:s.ps4GameBackgrounds,action:()=>updateSettings({ps4GameBackgrounds:true})},
         {label:"Off · Library background",checked:!s.ps4GameBackgrounds,action:()=>updateSettings({ps4GameBackgrounds:false})},
       ] },
-      { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
-      { label: "Home Screen Settings", action: api.openSettings },
-      { label: "Home", action: api.showSteamHome },
-    ];
-    menu.open(g ? [{ label: "Start", action: () => api.launch(g) }, { label: "Watch Trailer", action: () => api.playTrailer(g) }, { label: "Information", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
-  };
+      ...(skin ? [{ settingsSection:"screen" as const, label: "Imported theme readability", sub: () => [
+        { label: "Enhanced contrast", checked: enhancedReadability, action: () => setReadability("enhanced") },
+        { label: "Original theme colours", checked: !enhancedReadability, action: () => setReadability("native") },
+      ] }] : []),
+      ...(skin?.errors.length || skin?.musicNeedsDecoder ? [{ settingsSection:"theme" as const, label: "Theme import details", sub: () => [
+        ...(skin.errors ?? []).map((label) => ({ label, disabled:true })),
+        ...(skin.musicNeedsDecoder ? [{ label: "Theme music requires the music decoder", action: api.openSettings }] : []),
+      ] }] : []),
+  ]), [skin, enhancedReadability, s.ps4GameBackgrounds]);
+  const options = () => menu.open([
+    ...(g ? [
+      { label: "Start", action: () => api.launch(g) },
+      { label: "Information", action: () => api.details(g) },
+      { label: "Game Options", action: () => api.nativeMenu(g) },
+      { label: "Watch Trailer", action: () => api.playTrailer(g) },
+    ] : []),
+    { label: "Steam Home", action: api.showSteamHome },
+  ], g?.name);
 
   const onInput = (p: Press): boolean => {
     if (menu.handle(p)) return true;

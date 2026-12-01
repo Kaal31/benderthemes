@@ -31,14 +31,19 @@ if (!real) {
 await p.keyboard.press('ArrowDown');assert.equal(await p.locator('.dht-switch-dock-item[data-selected="true"]').getAttribute('data-name'),'Album');
 await p.keyboard.press('ArrowRight');assert.equal(await p.locator('.dht-switch-dock-item[data-selected="true"]').getAttribute('data-name'),'Controllers');
 await p.keyboard.press('Escape');await p.keyboard.press('y');
-const details=p.getByText(`Import details (${skin.screens.home.conversion.warnings.length} unsupported)`,{exact:true});assert.equal(await details.count(),1);
+const details=p.getByText(`Import details (${skin.screens.home.conversion.warnings.length} unsupported)`,{exact:true});
+assert.equal(await details.count(),0,'Import diagnostics belong in Theme settings');
+await p.keyboard.press('ArrowUp');
+await p.keyboard.press('Enter');
+await p.keyboard.press('Enter');
+await details.waitFor();
 if(!real){
  assert.equal(await p.getByText('Unmapped pane: test',{exact:true}).count(),0,'Diagnostics must not crowd game actions');
  await p.getByRole('button',{name:`Import details (${skin.screens.home.conversion.warnings.length} unsupported)`,exact:true}).click();await p.getByRole('button',{name:'Unsupported properties',exact:true}).click();
  assert.equal(await p.getByText('Unmapped pane: test',{exact:true}).count(),1,'Full diagnostics must remain accessible');
  await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 }
-await p.keyboard.press('Escape');
+await p.keyboard.press('Escape');await p.keyboard.press('Escape');await p.keyboard.press('Escape');
 await p.evaluate(()=>window.__updateTheme({animations:false}));await p.waitForTimeout(200);assert.equal(await bg.evaluate(el=>el.getAnimations().length),0);
 await p.evaluate(()=>{const s=window.__getThemeSettings();window.__updateTheme({styles:{...s.styles,switch:{...s.styles?.switch,consoleConversion:false}}});});await p.waitForTimeout(200);const square=await p.locator('.dht-switch-tile').first().boundingBox();assert(Math.abs(square.width-square.height)<1);
 await p.evaluate(()=>{const s=window.__getThemeSettings();window.__updateTheme({animations:true,styles:{...s.styles,switch:{...s.styles?.switch,consoleConversion:true}}});});await p.waitForTimeout(300);

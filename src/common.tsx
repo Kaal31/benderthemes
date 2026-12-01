@@ -13,7 +13,7 @@ import type { LocalVideo } from "./media";
 import { playSound } from "./steam";
 import { CaseArt, CASE_THEMES } from "./CaseArt";
 import { getSettings, updateSettings, Settings, ThemeId } from "./settings";
-import { essentialItems, globalSettingsItems, presetItems, themeSettingsItems } from "./themeSettingsMenu";
+import { mediaMenuItem, presetItems, themeSettingsItems } from "./themeSettingsMenu";
 import { style as themeStyle } from "./engine/themeStyles";
 import { iconUrl } from "./engine/registry";
 
@@ -331,6 +331,7 @@ export function BatteryGlyph({ level, charging, color = "#fff", w = 30 }: { leve
 
 // ───────────── in-theme options menu ─────────────
 export interface MenuItem {
+  settingsSection?: "theme" | "screen";
   label: string;
   action?: () => void; // runs and closes the menu
   sub?: () => MenuItem[]; // opens a nested menu
@@ -372,23 +373,20 @@ export function collectionMenu(theme: ThemeId, page: "home" | "library" = "home"
     } };
 }
 
-// Shared entries are presented in a consistent order across theme menus.
-const GLOBAL_ENTRY = /^(presets|home|steam home|hub|background music · all themes|reset theme settings|delete theme)$/i;
-// entries that only reopened these same settings
-const SETTINGS_ENTRY = /^(home screen settings|home settings|theme options|theme settings)$/i;
-const baseLabel = (l: string) => l.split(":")[0].trim().toLowerCase();
-/** Keep contextual actions first and fold the shared theme controls into one submenu. */
+// Keep contextual actions and a single entry into the shared settings tree.
+const SETTINGS_ALIAS = /^(presets|home screen settings|home settings|theme options|theme settings|global settings|reset theme settings|delete theme)$/i;
+const SECONDARY_GAME_ACTION = /^(watch trailer|assign background|achievements|save data)$/i;
 export function optionsMenu(items: MenuItem[]): MenuItem[] {
-  const own = items.filter((i) => !GLOBAL_ENTRY.test(i.label) && !SETTINGS_ENTRY.test(i.label));
-  const moved = items.filter((i) => GLOBAL_ENTRY.test(i.label)).map((i) => (/^home$/i.test(i.label) ? { ...i, label: "Steam Home" } : i));
-  const seen = new Set(own.map((i) => baseLabel(i.label)));
-  const [presets, ...shortcuts] = essentialItems(moved);
-  return [
-    ...own,
-    { label: "Theme settings", sub: () => [presets, ...themeSettingsItems().filter((i) => !seen.has(baseLabel(i.label)))] },
-    ...shortcuts,
-    { label: "Global settings", sub: globalSettingsItems },
-  ];
+  const own = items.filter(item => !SETTINGS_ALIAS.test(item.label) && !item.settingsSection);
+  const native = own.find(item => /^(steam )?game options$/i.test(item.label) && item.action && !item.sub);
+  const secondary = native ? own.filter(item => SECONDARY_GAME_ACTION.test(item.label)) : [];
+  const context = secondary.length ? own.filter(item => !secondary.includes(item)).map(item =>
+    item === native ? {
+      label: "Game Options",
+      sub: () => [{...item, label:"Steam Game Options"}, ...secondary],
+    } : item,
+  ) : own;
+  return [...context, mediaMenuItem(), {label:"Theme settings", sub:themeSettingsItems}];
 }
 
 /** State machine for the theme's own options menu (△ / Y). Each theme draws it in its own style. */

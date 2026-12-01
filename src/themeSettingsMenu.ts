@@ -12,9 +12,7 @@ import { saverOptions, updateSaver, addSaverMedia, previewSaver } from "./themeS
 import { achievementPopupStatus, achievementPopupsBlocked, previewAchievementPopup } from "./achievementPopups";
 import {customProfilePicture,setProfilePicture,uploadProfilePicture} from "./profilePicture";
 import { importPs4Downloads } from "./ps4Imports";
-// Every option that belongs to one theme, as an in-theme menu (△ / Y → Theme options, and the
-// themes' own "Home Screen Settings" entries). Quick Access keeps only the options shared by all
-// themes, plus Reset and Delete theme.
+// Shared settings tree for themed Home and contextual menus.
 import { openDestination } from "./destinations";
 import { musicPlaybackItems } from "./musicPlayer";
 import { protonDbEnabled, protonDbThemeKey } from "./badges";
@@ -28,7 +26,7 @@ import { openSteam } from "./library";
 import { CASE_THEMES } from "./CaseArt";
 import { MONTH_NAMES, PS3_MONTHS } from "./color";
 import { cleanN3dsLayout, N3DS_LAYOUT, N3DS_SLOTS, storeSectionOn } from "./settings";
-import { FOOTER_MODES, FX_DEFAULT, MAX_USER_PRESETS, getRawSettings, setThemeOption, StandardKey, getSettings, pspFile, resetAllSettings, resetThemeSettings, Settings, SMOOTH_LEVELS, updateDial, themeFx, ThemeFx, ThemeId, THEMES, TITLE_MODES, updateSettings, updateThemeFx, updateVita, VITA_LOOKS, X360_STYLES } from "./settings";
+import { FOOTER_MODES, FX_DEFAULT, MAX_USER_PRESETS, getRawSettings, setThemeOption, StandardKey, getSettings, pspFile, resetAllSettings, resetThemeSettings, Settings, SMOOTH_LEVELS, updateDial, DialMotion, themeFx, ThemeFx, ThemeId, THEMES, TITLE_MODES, updateSettings, updateThemeFx, updateVita, VITA_LOOKS, X360_STYLES } from "./settings";
 import { listWallpapers, refreshPacks } from "./steam";
 import { cachedP3tSkin, cachedPspSkin, installMusicDecoder, listSkins, loadPspSkin, loadVitaSkin, musicDecoderStatus } from "./skins";
 import { ART_EDGES, BUBBLE_STYLES } from "./themes/vitaBubble";
@@ -38,7 +36,7 @@ import { playBootIntro } from "./bootIntro";
 import { activeTheme, allIcons, allThemes } from "./engine/registry";
 import { ICON_SPOTS } from "./engine/manifest";
 import { customizeControls, nameOf, refreshCustomizeLists, SlotControl } from "./customize";
-import { LAYOUT_SLOTS, layoutCaps } from "./engine/assets";
+import { layoutCaps } from "./engine/assets";
 import { PAGES } from "./engine/pages";
 import { importSwitchResources, importSwitchThemeFile, listSwitchThemes, switchFxKey } from "./switchThemes";
 import { listWiiuThemes, importWiiuFiles } from "./wiiuThemes";
@@ -393,11 +391,6 @@ function lookOptionItems(th: ThemeId): MenuItem[] {
   const items: MenuItem[] = [...consoleArtworkItems(th)];
   items.push(toggle("Startup intro",()=>S().themeStartupIntros?.[S().activeTheme||th]!==false,v=>updateSettings(p=>({themeStartupIntros:{...p.themeStartupIntros,[S().activeTheme||th]:v}}))));
   items.push(group('Startup video for this skin',introVideoItems));
-  items.push(choice("Startup screen (all themes)", [
-    { id: "", name: "Theme default" },
-    ...lists.splashes.map(id => ({ id, name: id.replace(/\.bmp$/i, "") })),
-  ], () => S().startupSplash, startupSplash => updateSettings({ startupSplash }),
-  undefined, "Find more in Theme Hub → Discover → Startup screens."));
   if (th === "vita") items.push(...vitaItems("look"));
   if (th === "ps3" || th === "psp") items.push(...xmbItems(th, "look"));
   if (th === "x360") items.push(
@@ -421,6 +414,9 @@ function lookOptionItems(th: ThemeId): MenuItem[] {
   if (th === "dial") {
     const d = () => S().dial;
     items.push(
+      { label: "Switch animation", sub: () => ([
+        ["rhombus","Hourglass → Rhombus (video)"],["rhombus-slow","Slower morph (650 ms hold)"],["rotate","Rotate"],["pulse","Pulse"],["hologram","Hologram lift"],["none","None"],
+      ] as [DialMotion,string][]).map(([motion,label]) => ({label,checked:motion === "none" ? (d().motions ?? [d().motion]).filter(m=>m!=="none").length === 0 : (d().motions ?? [d().motion]).includes(motion),action:()=>{const d=getSettings().dial;const selected=d.motions ?? (d.motion === "none" ? [] : [d.motion]);updateDial({motions:motion === "none" ? [] : selected.includes(motion) ? selected.filter(m=>m!==motion) : [...selected.filter(m => motion === "rhombus" ? m !== "rhombus-slow" : motion === "rhombus-slow" ? m !== "rhombus" : true),motion]});}})) },
       choice("Dial skin", [{ id: "classic", name: "Original" }, { id: "chrome", name: "Classic chrome" }, { id: "crimson", name: "Crimson reactor" }, { id: "arctic", name: "Arctic ceramic" }], () => d().look, (v) => updateDial({ look: v as any })),
       choice("Dial activation", [{ id: "on-browse", name: "Activate when browsing" }, { id: "always", name: "Always activated" }, { id: "off", name: "Keep idle appearance" }], () => d().activation, (v) => updateDial({ activation: v as any })),
       onOff("Floating cover", () => d().floatingCover, (v) => updateDial({ floatingCover: v })),
@@ -429,11 +425,6 @@ function lookOptionItems(th: ThemeId): MenuItem[] {
       choice("Dial sound effects", [{ id: "reference", name: "Sounds from your video" }, { id: "pack", name: "AudioLoader / Steam sounds" }, { id: "off", name: "Off" }], () => d().sound, (v) => updateDial({ sound: v as any })),
     );
   }
-  items.push(group("Achievements", () => [
-    toggle("ThemeHub achievement popups", () => S().achievementPopups !== false, (v) => updateSettings({ achievementPopups: v })),
-    { label: achievementPopupStatus(), disabled: true },
-    { label: "Preview achievement popup", disabled: achievementPopupsBlocked() || S().achievementPopups === false, action: previewAchievementPopup },
-  ]));
   const own = THEME_STYLES[th];
   if (own?.length) items.push(...styleItems(th, own));
   return items;
@@ -473,20 +464,26 @@ function gameCubeSaved(settings: Settings): Record<string, unknown> {
   const data = settings.frameData.gamecube;
   return data && typeof data === "object" && !Array.isArray(data) ? data as Record<string, unknown> : {};
 }
-export function customizeItems(): MenuItem[] {
+function customizeSections(): Record<"screen" | "games" | "audio", MenuItem[]> {
   refreshThemeLists();
   const th = S().theme;
-  const file = th === "frame" ? [] : themeFileItems(th);
   const own = lookOptionItems(th);
   const controls=customizeControls().filter(c=>c.id!=="file");
-  const pageBackgrounds=controls.filter(c=>c.id.startsWith("wallpaper:"));
-  return [
-    group("Profile picture",()=>[
-      {label:"Upload custom picture…",action:uploadProfilePicture},
-      {label:"Use Steam / theme default picture",action:()=>setProfilePicture(undefined)},
-    ]),
-    ...(pageBackgrounds.length || activeTheme(S())?.id.startsWith("wiiflow-") ? [group("Background",()=>[
-      ...pageBackgrounds.map(slotItem),
+  const backgrounds = controls.filter(c=>c.id==="wallpaper" || c.id.startsWith("wallpaper:"));
+  const other = controls.filter(c=>!backgrounds.includes(c));
+  const caps = layoutCaps(S());
+  const [clock, background, sound, games] = standardItems(th);
+  const ownBackground = own.find(item => item.label === "Background");
+  const screen: MenuItem[] = [
+    clock,
+    ...(nativeSettings.get(th) ?? []).filter(item => item.settingsSection === "screen"),
+    group("Background",()=>[
+      ...backgrounds.map(slotItem),
+      ...(ownBackground?.sub?.() ?? []),
+      ...background.sub!().filter(item => !backgrounds.length ||
+        !(caps.brightness && item.label.startsWith("Brightness:")) &&
+        !(caps.tint && item.label.startsWith("Colour:")) &&
+        !(caps.gameArt && item.label.startsWith("Game art behind the menu:"))),
       ...(activeTheme(S())?.id.startsWith("wiiflow-") ? [choice("Fit", [{id:"original",name:"Original"},{id:"extend",name:"Blurred fill"},{id:"fill",name:"Fill"}],
         () => (S().frameData[activeTheme(S())!.id] as {backgroundFit?:string}|undefined)?.backgroundFit ?? (activeTheme(S())?.id.startsWith("wiiflow-")?"fill":"original"),
         (value) => {const id=activeTheme(S())!.id;updateSettings(p=>({frameData:{...p.frameData,[id]:{...(p.frameData[id] as Record<string,unknown> ?? {}),backgroundFit:value}}}));}),
@@ -495,17 +492,24 @@ export function customizeItems(): MenuItem[] {
           value=>{const id=activeTheme(S())!.id;updateSettings(p=>({frameData:{...p.frameData,[id]:{...(p.frameData[id] as Record<string,unknown>??{}),artworkMapping:value}}}));}),
         toggle("Extend interface with Fill",()=> (S().frameData[activeTheme(S())!.id] as {extendInterface?:boolean}|undefined)?.extendInterface!==false,
           value=>{const id=activeTheme(S())!.id;updateSettings(p=>({frameData:{...p.frameData,[id]:{...(p.frameData[id] as Record<string,unknown> ?? {}),extendInterface:value}}}));})] : []),
-    ])] : []),
+    ]),
     ...(th === "santa-express" ? [group("Appearance", () => [
       toggle("Show game title", () => (S().frameData["santa-express"] as {showGameTitle?:boolean}|undefined)?.showGameTitle === true,
         visible => updateSettings(p => ({frameData:{...p.frameData,"santa-express":{...(p.frameData["santa-express"] as Record<string,unknown>??{}),showGameTitle:visible}}}))),
     ])] : []),
-    ...controls.filter(c=>!c.id.startsWith("wallpaper:")).map(slotItem),
-    ...(file.length ? [group("Theme file", () => themeFileItems(S().theme))] : []),
-    ...(own.length ? [group("Look options", () => lookOptionItems(S().theme))] : []),
-    group(own.some((i) => i.label === "Library") ? "Games shown" : "Library", () => [
-      { ...collectionMenu(th), label: "Home games" },
-      { ...collectionMenu(th, "library"), label: "Library games" },
+    ...other.filter(c=>!["sounds","music"].includes(c.id)).map(slotItem),
+    ...own.filter(item=>item !== ownBackground && !["Dial sound effects","Player follows focus","Wait for hand swipe","Grid size"].includes(item.label.split(":")[0])),
+    ...(th !== "frame" ? [group("Pages", pageItems)] : []),
+    group("Store sections", () => (["themes", "plugins"] as const).map(k => toggle(k === "themes" ? "Themes (packs and theme files)" : "Plugins (Spotlight)", () => storeSectionOn(S(), th, k), v => updateSettings(p => ({storeSections:{...p.storeSections,[th]:{...p.storeSections?.[th],[k]:v}}}))))),
+    group("Screensaver", screensaverItems),
+    ...(layoutCaps(S()).icons && !other.some(c=>c.id==="icons") ? [group("Icons one by one", iconItems)] : []),
+    ...(th !== "psp" && (S().bootIntro || S().gameBoot) ? [group("PSP intro and game start video", () => pspClipItems(""))] : []),
+  ];
+  const gameOptions: MenuItem[] = [
+      group("Collections", () => [
+        { ...collectionMenu(th), label: "Home games" },
+        { ...collectionMenu(th, "library"), label: "Library games" },
+      ]),
       ...(activeTheme(S())?.id.startsWith("wiiflow-") ? [toggle("Extend coverflow with Fill",()=> (S().frameData[activeTheme(S())!.id] as {extendCoverflow?:boolean}|undefined)?.extendCoverflow!==false,
         value=>{const id=activeTheme(S())!.id;updateSettings(p=>({frameData:{...p.frameData,[id]:{...(p.frameData[id] as Record<string,unknown> ?? {}),extendCoverflow:value}}}));})] : []),
       ...(activeTheme(S())?.id.startsWith("wiiflow-") ? [toggle("Continue cover pattern with Fill",()=> (S().frameData[activeTheme(S())!.id] as {continueCoverPattern?:boolean}|undefined)?.continueCoverPattern===true,
@@ -536,35 +540,43 @@ export function customizeItems(): MenuItem[] {
         updateSettings((p) => ({ frameData: { ...p.frameData, [id]: { ...(p.frameData[id] as Record<string, unknown> ?? {}), hideCoverTitle: !visible } } }));
       })] : []),
       toggle("ProtonDB badges (this theme)", () => protonDbEnabled(S()), (v) => updateSettings((p) => ({ protondbThemes: { ...p.protondbThemes, [protonDbThemeKey(S())]: v } }))),
-      choice("Game artwork · this theme",ARTWORK_MODES,()=>artworkMode(),setArtworkMode),
+      group("Game artwork", () => [
+        choice("Artwork source",ARTWORK_MODES,()=>artworkMode(),setArtworkMode),
       ...(th === "x360" && S().x360.style === "nxe" ? [choice("NXE game artwork", [{id:"wide",name:"Wide (default)"},{id:"capsule",name:"Capsule (portrait)"}], () => S().x360.nxeGameArtwork ?? "wide", nxeGameArtwork => updateSettings(p => ({x360:{...p.x360,nxeGameArtwork:nxeGameArtwork as "wide"|"capsule"}})), undefined, "Choose wide cards or full portrait capsules on the NXE dashboard. Game titles are controlled separately.")] : []),
-      group("Per-game square artwork · this theme",()=>loadLibrary('all','alpha',9999).games.map(game=>({label:game.name,action:()=>openSquareArtwork(game)}))),
+      group("Per-game square artwork",()=>loadLibrary('all','alpha',9999).games.map(game=>({label:game.name,action:()=>openSquareArtwork(game)}))),
+      ...(CASE_THEMES.includes(th) ? [choice("Cover style", [{ id: "flat", name: "Flat" }, { id: "case3d", name: "3D case" }], () => S().coverStyles?.[th] ?? "flat", (v) => updateSettings((p) => ({ coverStyles: { ...p.coverStyles, [th]: v as "flat" | "case3d" } })))] : []),
+      ]),
       choice("Icon size", [75, 85, 100, 110].map((v) => ({ id: v, name: `${v}%${v === 100 ? " · default" : ""}` })), () => S().iconSizes?.[th] ?? 100, (v) => updateSettings((p) => ({ iconSizes: { ...p.iconSizes, [th]: v } }))),
       ...(USES.titles.includes(th) ? [choice("Game titles", TITLE_MODES, () => S().titles[th] ?? "show", (v) => updateSettings((p) => ({ titles: { ...p.titles, [th]: v } })))] : []),
       ...(th === "frame" && activeTheme(S())?.id === "gamecube" ? [choice("Game titles", [{ id: "show", name: "Show" }, { id: "hide", name: "Hide" }], () => gameCubeSaved(S()).showGameTitle === false ? "hide" : "show", (value) => updateSettings((p) => ({ frameData: { ...p.frameData, gamecube: { ...gameCubeSaved(p), showGameTitle: value !== "hide" } } })))] : []),
-      ...(CASE_THEMES.includes(th) ? [choice("Cover style", [{ id: "flat", name: "Flat" }, { id: "case3d", name: "3D case" }], () => S().coverStyles?.[th] ?? "flat", (v) => updateSettings((p) => ({ coverStyles: { ...p.coverStyles, [th]: v as "flat" | "case3d" } })))] : []),
-    ]),
-    // the themed store's optional sections (src/storeSections.tsx), per theme, hidden by default
-    group("Store sections", () => (["themes", "plugins"] as const).map((k) => toggle(k === "themes" ? "Themes (packs and theme files)" : "Plugins (Spotlight)", () => storeSectionOn(S(), th, k), (v) => updateSettings((p) => ({ storeSections: { ...p.storeSections, [th]: { ...p.storeSections?.[th], [k]: v } } }))))),
-    ...(th !== "frame" ? [group("Pages", pageItems)] : []),
+
+      ...own.filter(item=>["Player follows focus","Wait for hand swipe","Grid size"].includes(item.label.split(":")[0])),
+      ...games.sub!(),
   ];
+  return {
+    screen,
+    games: gameOptions,
+    audio: [...other.filter(c=>["sounds","music"].includes(c.id)).map(slotItem),
+      ...own.filter(item=>item.label.startsWith("Dial sound effects")), ...sound.sub!()],
+  };
 }
 
-/** Advanced: this look's own values of the standard options, single icons, PSP clips in use elsewhere, reset / delete. */
-export function advancedItems(): MenuItem[] {
-  const th = S().theme;
+export function customizeItems(): MenuItem[] {
   return [
-    group("Standard options (this look's own values)", () => standardItems(th)),
-    ...(LAYOUT_SLOTS[th]?.icons ? [group("Icons one by one", iconItems)] : []),
-    // a PSP theme's boot intro / game-start clip stays in use on other themes: it can be turned off from any of them
-    ...(th !== "psp" && (S().bootIntro || S().gameBoot) ? [group("PSP intro and game start video", () => pspClipItems(""))] : []),
-    resetGroup(),
+    group("Screen", () => customizeSections().screen),
+    group("Games", () => customizeSections().games),
+    group("Audio", () => customizeSections().audio),
   ];
 }
 
-/** The current theme's entries after Presets and the shared destinations: Customize and Advanced. */
-export function themeSettingsItems(): MenuItem[] {
-  refreshThemeLists();
+const nativeSettings = new Map<ThemeId, MenuItem[]>();
+export function registerThemeSettingsExtras(theme: ThemeId, items: MenuItem[]) {
+  nativeSettings.set(theme, items);
+  return () => { if (nativeSettings.get(theme) === items) nativeSettings.delete(theme); };
+}
+
+function manageThemeItems(): MenuItem[] {
+  const th = S().theme;
   const betaOptions=S().theme==='old-beta-big-picture'?[
     choice("Community page",[{id:"ribbon",name:"Beta friends ribbon (default)"},{id:"classic",name:"Classic friends grid"}],()=>(S().frameData['old-beta-big-picture'] as {communityPage?:string}|undefined)?.communityPage??'ribbon',communityPage=>updateSettings(p=>({frameData:{...p.frameData,'old-beta-big-picture':{...(p.frameData['old-beta-big-picture'] as Record<string,unknown>??{}),communityPage}}}))),
     choice("Sheet size and amount",[{id:"reference",name:"Compact reference stack (default)"},{id:"large",name:"Larger stack (previous size)"}],()=>(S().frameData['old-beta-big-picture'] as {sheetLayout?:string}|undefined)?.sheetLayout??'reference',sheetLayout=>updateSettings(p=>({frameData:{...p.frameData,'old-beta-big-picture':{...(p.frameData['old-beta-big-picture'] as Record<string,unknown>??{}),sheetLayout}}}))),
@@ -575,8 +587,33 @@ export function themeSettingsItems(): MenuItem[] {
     {label:"Choose converted GLB folder", action:() => void selectShipFolder()},
     {label:"Disconnect ship models", action:() => updateFeisarSettings({shipFolder:""})},
   ])] : [];
-  return [...betaOptions,...feisarOptions,group("Customize", customizeItems), group("Screensaver", () => [
+  const presets = presetItems();
+  return [
+    ...presets.filter(item=>item.settingsSection !== "theme"),
+    ...betaOptions,
+    ...feisarOptions,
+    ...(th === "frame" ? [] : themeFileItems(th)),
+    ...(nativeSettings.get(th) ?? []).filter(item=>item.settingsSection === "theme"),
+    group("Reset or delete", () => [
+      ...presets.filter(item=>item.settingsSection === "theme"),
+      {label:"Use all-theme values for theme overrides", action:() => updateSettings(p=>({themeOptions:{...p.themeOptions,[th]:{}}}))},
+      ...resetGroup().sub!(),
+    ]),
+  ];
+}
+
+export function themeSettingsItems(): MenuItem[] {
+  return [
+    group("Theme", manageThemeItems),
+    group("Customize", customizeItems),
+    group("Global settings", globalSettingsItems),
+  ];
+}
+
+function screensaverItems(): MenuItem[] {
+  return [
     choice("Mode", [{id:"steam" as const,name:"Steam default"},{id:"custom" as const,name:"This theme’s media"},{id:"disabled" as const,name:"Disabled for this theme"}],()=>saverOptions().mode,mode=>updateSaver({mode})),
+    ...(saverOptions().mode === "custom" ? [
     {label:"Add photo, GIF or video",action:()=>void addSaverMedia()},
     {get label(){return "Media ("+saverOptions().media.length+")";},sub:()=>saverOptions().media.map((file,i)=>({label:"Remove "+(i+1)+": "+(saverOptions().labels?.[file]??file.slice(-8)),action:()=>updateSaver({media:saverOptions().media.filter(x=>x!==file)})}))},
     choice("Slide duration", [5,10,15,30,60].map(id=>({id,name:id+" seconds"})),()=>saverOptions().duration,duration=>updateSaver({duration})),
@@ -584,8 +621,9 @@ export function themeSettingsItems(): MenuItem[] {
     choice("Framing",[{id:"contain" as const,name:"Fit whole image"},{id:"cover" as const,name:"Fill screen"}],()=>saverOptions().fit,fit=>updateSaver({fit})),
     choice("Transition",[{id:"fade" as const,name:"Fade"},{id:"none" as const,name:"None"}],()=>saverOptions().transition,transition=>updateSaver({transition})),
     {label:"Preview",action:()=>void previewSaver(),get disabled(){return S().screensaversDisabled===true||saverOptions().mode==="disabled"||!saverOptions().media.length;}},
-    {label:"Global disable in Quick Access overrides this theme",disabled:true},
-  ]), group("Advanced", advancedItems)];
+    ] : []),
+    ...(S().screensaversDisabled ? [{label:"Screensavers are disabled for all themes",disabled:true}] : []),
+  ];
 }
 
 /**
@@ -718,28 +756,17 @@ export function presetItems(): MenuItem[] {
       : { label: `${MAX_USER_PRESETS} saved presets is the most · delete one first`, disabled: true },
     { label: `Rename ${name}`, action: rename },
     ...(p?.origin === "saved"
-      ? [confirm(`Delete ${name}`, "Delete this saved preset", () => deleteUserPreset(cur))]
-      : p?.user ? [confirm(`Reset ${name}`, "Forget this preset's changes", () => deleteUserPreset(cur))] : []),
+      ? [{...confirm(`Delete ${name}`, "Delete this saved preset", () => deleteUserPreset(cur)), settingsSection: "theme" as const}]
+      : p?.user ? [{...confirm(`Reset ${name}`, "Forget this preset's changes", () => deleteUserPreset(cur)), settingsSection: "theme" as const}] : []),
   ];
 }
 
 // ── options shared by every theme (the same as in Steam's Quick Access) ──
-/** Shared menu entries for presets, Steam Home, and media.
- *  `moved`: the theme's own entries of this kind (its Presets / Steam Home), used as they are (its Presets list
- *  gets the save entries too). Reset and Delete are in resetGroup(), near the end of the menu. */
-export function essentialItems(moved: MenuItem[] = [], steamHome?: () => void): MenuItem[] {
-  const has = (re: RegExp) => moved.some((m) => re.test(m.label));
-  return [
-    // one Presets entry for every theme (a theme's own Presets entry is replaced by it: presets work the same everywhere)
-    { label: "Presets", sub: presetItems },
-    ...moved.filter((m) => !/^presets$/i.test(m.label)),
-    ...(!has(/^steam home$/i) && steamHome ? [{ label: "Steam Home", action: steamHome }] : []),
-    group("Media", () => [
-      { label: "Music player", action: () => void openDestination({ place: "music" }) },
-      group("Music playback", musicPlaybackItems),
-      { label: "Captures", action: () => void openDestination({ place: "media" }) },
-    ]),
-  ];
+export function mediaMenuItem(): MenuItem {
+  return group("Media", () => [
+    {label:"Music player", action:() => void openDestination({place:"music"})},
+    {label:"Captures", action:() => void openDestination({place:"media"})},
+  ]);
 }
 
 /** Reset and Delete, together in one entry near the end of every theme's options menu. */
@@ -750,13 +777,12 @@ export function resetGroup(): MenuItem {
   return group("Reset or delete", () => [
     ...(THEME_STYLES[th]?.length ? [{ label: `Put back ${name}'s own options`, action: () => updateSettings((p) => ({ styles: { ...p.styles, [th]: {} } })) }] : []),
     confirm(`Reset ${name} settings`, "Reset this theme's settings to defaults", () => resetThemeSettings(th)),
-    confirm("Reset all settings", "Every setting of every theme back to defaults", () => resetAllSettings()),
     confirm(`Delete ${name}`, "Delete its resources and return to Steam Home", deleteCurrentTheme),
   ]);
 }
 
 /** Settings that are not the theme's own: behind "Global settings" in every theme's options. */
-export function globalSettingsItems(): MenuItem[] {
+function globalDefaults(): MenuItem[] {
   return [
     group("Game launch and theme rotation",()=>[
       toggle("Return to themed Home after games",()=>S().returnToThemeAfterGame!==false,value=>updateSettings({returnToThemeAfterGame:value})),
@@ -772,10 +798,6 @@ export function globalSettingsItems(): MenuItem[] {
       choice("Ⓐ on a game", [{ id: "theme", name: "Like the console" }, { id: "launch", name: "Launch right away" }, { id: "details", name: "Steam's game page" }], () => getRawSettings().aAction, (v) => updateSettings({ aAction: v as any })),
     ]),
     group("Look · all themes", () => [
-      group("Profile picture · all themes",()=>[
-        {label:"Upload custom picture…",action:uploadProfilePicture},
-        {get label(){return customProfilePicture()?"Use Steam / theme default picture":"Steam / theme default picture (active)";},action:()=>setProfilePicture(undefined)},
-      ]),
       toggle("TV mode", () => S().tvMode, (v) => updateSettings({ tvMode: v })),
       toggle("Shortcut buttons the console never had", () => !!S().shortcutButtons, (v) => updateSettings({ shortcutButtons: v })),
       group("Clock and date", () => [
@@ -799,12 +821,42 @@ export function globalSettingsItems(): MenuItem[] {
     group("Sound · all themes", () => [
       toggle("Background music", () => S().backgroundMusic !== false, (v) => updateSettings({ backgroundMusic: v })),
         toggle("ThemeDeck music for focused games", () => S().themeDeckFocusMusic !== false, (v) => updateSettings({ themeDeckFocusMusic: v })),
-      toggle("Navigation sounds", () => S().sounds, (v) => updateSettings({ sounds: v })),
+      toggle("Navigation sounds", () => getRawSettings().sounds, (v) => updateSettings({ sounds: v })),
+      group("Music playback", musicPlaybackItems),
       choice("Sound volume", [0, 20, 40, 60, 80, 100].map((v) => ({ id: v, name: `${v}%` })), () => Math.round(S().sfxVolume / 20) * 20, (v) => updateSettings({ sfxVolume: v })),
       choice("Music volume", [0, 20, 40, 60, 80, 100].map((v) => ({ id: v, name: `${v}%` })), () => Math.round(S().musicVolume / 20) * 20, (v) => updateSettings({ musicVolume: v })),
     ]),
-    { label: "Hub", action: () => openMarketplace(undefined, { from: S().theme }) },
-    { label: "Steam Quick Access", action: () => openSteam("qam") },
+  ];
+}
+
+export function globalSettingsItems(): MenuItem[] {
+  return [
+    group("Profile picture · all themes",()=>[
+      {label:"Upload custom picture…",action:uploadProfilePicture},
+      {get label(){return customProfilePicture()?"Use Steam / theme default picture":"Steam / theme default picture (active)";},action:()=>setProfilePicture(undefined)},
+    ]),
+    group("Defaults",globalDefaults),
+    group("Integration",()=>[
+      choice("Startup screen (all themes)", [
+        { id: "", name: "Theme default" },
+        ...lists.splashes.map(id => ({ id, name: id.replace(/\.bmp$/i, "") })),
+      ], () => S().startupSplash, startupSplash => updateSettings({ startupSplash }),
+      undefined, "Find more in Theme Hub → Discover → Startup screens."),
+    ]),
+    group("Notifications",()=>[
+      toggle("ThemeHub achievement popups", () => S().achievementPopups !== false, achievementPopups => updateSettings({achievementPopups})),
+      {label:achievementPopupStatus(),disabled:true},
+      {label:"Preview achievement popup",disabled:achievementPopupsBlocked() || S().achievementPopups === false,action:previewAchievementPopup},
+      toggle("Firmware update notifications",()=>S().firmwareNotifications!==false,firmwareNotifications=>updateSettings({firmwareNotifications})),
+    ]),
+    group("Screensavers",()=>[
+      toggle("Disable screensavers for all themes",()=>S().screensaversDisabled===true,screensaversDisabled=>updateSettings({screensaversDisabled})),
+    ]),
+    group("Recovery",()=>[
+      {label:"Hub",action:()=>openMarketplace(undefined,{from:S().theme})},
+      {label:"Steam Quick Access", action:() => openSteam("qam")},
+      group("Reset all settings",()=>[{label:"Every setting of every theme back to defaults",action:resetAllSettings},{label:"Cancel",action:()=>{}}]),
+    ]),
   ];
 }
 

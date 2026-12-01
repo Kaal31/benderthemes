@@ -13,9 +13,8 @@ import {CoverWrapPanel} from './CoverWrapPanel';
 import {AuroraCoverflow,AURORA_FALLBACK_LAYOUT,AURORA_GHOSTS_REFERENCE_LAYOUT,AURORA_STOCK_REFERENCE_LAYOUT} from './AuroraCoverflow';
 import {CSSProperties,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Euler,Quaternion} from 'three';
-import {GameArt,MenuView,themeMenu,useHome,useMenu} from '../common';
+import {GameArt,MenuView,useHome,useMenu} from '../common';
 import {Press,Stage,ThemeRoot,useStage} from '../input';
-import {THEMES} from '../settings';
 import {openSteam} from '../library';
 import type {Game} from '../library';
 import type {X360Skin} from '../skins';
@@ -55,8 +54,7 @@ export function X360ImportedScene({skin}:{skin:X360Skin&XuiSceneSkin}){
  const [artworkGame,setArtworkGame]=useState<Game|null>(null),artworkInput=useRef<((p:Press)=>boolean)|null>(null);
  const openOptions=()=>menu.open([
   ...(selectedGame?[{label:'Cover artwork',action:()=>setArtworkGame(selectedGame)}]:[]),
-  ...themeMenu(api.settings.theme,api.switchTheme,THEMES)
- ],'Theme options');
+ ], selectedGame?.name ?? 'Options');
  const updateAuroraGames=useCallback((games:Game[])=>{setFilteredGames(games);setGameIndex(0)},[]);
  const flowSkin=useMemo(()=>({...skin,coverflow:skin.coverflow??(skin.family==='aurora'&&/^call of duty ghost(?:s)?$/i.test(skin.name)?AURORA_GHOSTS_REFERENCE_LAYOUT:skin.family==='aurora'&&skin.backgroundDigest==='00fb92c438220fdff411ada9aa8edb479c67676a1eec805f52cd7a62c168bec4'&&/^(default|avatar)$/i.test(skin.name)?AURORA_STOCK_REFERENCE_LAYOUT:AURORA_FALLBACK_LAYOUT)}),[skin]);
  const flowSelection=useCallback((_game:Game|undefined,index:number)=>setGameIndex(index),[]);
