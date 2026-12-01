@@ -6,9 +6,9 @@ try{const p=await browser.newPage({viewport:{width:1304,height:930}}),errors=[];
  await p.evaluate(()=>window.__updateTheme({theme:'ios6',activeTheme:'ios6',animations:false}));const home=p.locator('[data-react-theme=ios6],[data-native-theme=ios6]');await home.waitFor();
  async function swap(from,to,releaseOutside){
   await from.waitFor({state:'visible'});await to.waitFor({state:'visible'});
-  const a=await from.boundingBox();assert.ok(a,'Drag source must have a visible bounding box');
+  await from.hover(); // Wait for layout and verify that the pointer actually hits this icon.
   const item=await from.elementHandle(),parent=await to.evaluateHandle(el=>el.parentElement);
-  await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
+  await p.mouse.down();
   try{
    // A library/settings refresh must not replace the icon during its long press.
    await p.evaluate(()=>{window.__getThemeLibrary().games[0].name+=' ';window.__updateTheme(s=>({clock24:!s.clock24}));});
@@ -19,6 +19,9 @@ try{const p=await browser.newPage({viewport:{width:1304,height:930}}),errors=[];
    await p.mouse.move(b.x+b.width/2,b.y+b.height/2);
    await p.waitForFunction(({item,parent})=>item.parentElement===parent,{item,parent});
    if(releaseOutside)await p.mouse.move(5,5);
+  }catch(error){
+   console.error('Native drag failure',await item.evaluate(el=>({key:el.dataset.layoutKey,connected:el.isConnected,classes:el.className,parent:el.parentElement?.tagName,rect:el.getBoundingClientRect().toJSON(),hit:(()=>{const r=el.getBoundingClientRect(),root=el.getRootNode();return root.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML?.slice(0,700);})()})));
+   throw error;
   }finally{await p.mouse.up();}
  }
  for(const releaseOutside of [false,true]){
