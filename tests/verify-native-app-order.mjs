@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {launch} from './browser.mjs';import {startPreviewServer} from '../preview/server.mjs';
 const {server,url}=await startPreviewServer(),browser=await launch();
 try{const p=await browser.newPage({viewport:{width:1304,height:930}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?theme=onyx&still=1');await p.locator('[data-dht-root]').waitFor();
+ if(process.env.DRAG_CPU_RATE){const cdp=await p.context().newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.DRAG_CPU_RATE)});}
  await p.evaluate(()=>window.__updateTheme({theme:'ios6',activeTheme:'ios6',animations:false}));const home=p.locator('[data-react-theme=ios6],[data-native-theme=ios6]');await home.waitFor();
  async function swap(from,to){
   await from.waitFor({state:'visible'});await to.waitFor({state:'visible'});
@@ -10,8 +11,12 @@ try{const p=await browser.newPage({viewport:{width:1304,height:930}}),errors=[];
   try{
    // Confirm React applied the long-press state; timers/rendering can be delayed on CI.
    await p.waitForFunction(element=>element.classList.contains('repositioning')||element.style.opacity==='0.4',await from.elementHandle());
+   const item=await from.elementHandle(),parent=await to.evaluateHandle(el=>el.parentElement);
    const b=await to.boundingBox();assert.ok(b,'Drop target must remain visible after the long press');
-   await p.mouse.move(b.x+b.width/2,b.y+b.height/2,{steps:3});
+   // Intermediate samples can reorder the Home grid before reaching the dock.
+   // Move directly to the drop target and observe the swap before releasing.
+   await p.mouse.move(b.x+b.width/2,b.y+b.height/2);
+   await p.waitForFunction(({item,parent})=>item.parentElement===parent,{item,parent});
   }finally{await p.mouse.up();}
  }
  const first=home.locator('#apps .game-app').first(),dock=home.locator('footer [data-layout-key="nav:library"]');const key=await first.getAttribute('data-layout-key');
