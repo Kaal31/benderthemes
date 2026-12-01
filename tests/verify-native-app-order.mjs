@@ -7,11 +7,12 @@ try{const p=await browser.newPage({viewport:{width:1304,height:930}}),errors=[];
  async function swap(from,to,releaseOutside){
   await from.waitFor({state:'visible'});await to.waitFor({state:'visible'});
   const a=await from.boundingBox();assert.ok(a,'Drag source must have a visible bounding box');
+  const item=await from.elementHandle(),parent=await to.evaluateHandle(el=>el.parentElement);
   await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
   try{
-   // Confirm React applied the long-press state; timers/rendering can be delayed on CI.
-   await p.waitForFunction(element=>element.classList.contains('repositioning')||element.style.opacity==='0.4',await from.elementHandle());
-   const item=await from.elementHandle(),parent=await to.evaluateHandle(el=>el.parentElement);
+   // A library/settings refresh must not replace the icon during its long press.
+   await p.evaluate(()=>{window.__getThemeLibrary().games[0].name+=' ';window.__updateTheme(s=>({clock24:!s.clock24}));});
+   await p.waitForFunction(element=>element.isConnected&&element.classList.contains('repositioning'),item);
    const b=await to.boundingBox();assert.ok(b,'Drop target must remain visible after the long press');
    // Intermediate samples can reorder the Home grid before reaching the dock.
    // Move directly to the drop target and observe the swap before releasing.
