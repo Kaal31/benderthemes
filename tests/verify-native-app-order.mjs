@@ -20,8 +20,10 @@ try{const p=await browser.newPage({viewport:{width:1304,height:930}}),errors=[];
   }finally{await p.mouse.up();}
  }
  const first=home.locator('#apps .game-app').first(),dock=home.locator('footer [data-layout-key="nav:library"]');const key=await first.getAttribute('data-layout-key');
- await swap(first,dock);await home.locator(`footer [data-layout-key="${key}"]`).waitFor();assert.ok((await p.evaluate(()=>window.__getThemeSettings().frameData.ios6)).dockOrder.includes(key));
+ await swap(first,dock);await home.locator(`footer [data-layout-key="${key}"]`).waitFor();
+ await p.waitForFunction(key=>window.__getThemeSettings().frameData.ios6?.dockOrder?.includes(key),key);
  await swap(home.locator(`footer [data-layout-key="${key}"]`),home.locator('#apps [data-layout-key="nav:library"]'));await home.locator('footer [data-layout-key="nav:library"]').waitFor();assert.equal(await home.locator(`#apps [data-layout-key="${key}"]`).count(),1);
+ await p.waitForFunction(key=>{const order=window.__getThemeSettings().frameData.ios6?.dockOrder;return order?.includes('nav:library')&&!order.includes(key);},key);
  await p.evaluate(()=>window.__updateTheme({theme:'frame',activeTheme:'blue-glass'}));await p.locator('[data-react-theme=blue-glass],[data-native-theme=blue-glass]').waitFor();await p.evaluate(()=>window.__updateTheme({theme:'ios6',activeTheme:'ios6'}));await home.waitFor();assert.equal(await home.locator('footer [data-layout-key="nav:library"]').count(),1);
  assert.deepEqual(errors,[]);console.log('PASS native app/dock long-press swap, saved order and remount');
 }finally{await browser.close();server.closeAllConnections();server.close();}
