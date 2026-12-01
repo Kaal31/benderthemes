@@ -75,6 +75,7 @@ jobs:
         env:
           SKIP_THEME_PACK_BUILD: '1'
       - run: node tests/verify-performance-ui.mjs
+      - run: node tests/verify-native-app-order.mjs
       - run: node tests/verify-onboarding-download.mjs
       - run: node tests/verify-onboarding-theme-packs.mjs
       - run: node tests/verify-hub-catalog-layout.mjs
@@ -100,7 +101,6 @@ jobs:
       - run: node tests/verify-native-controller-ownership.mjs
       - run: node tests/verify-gamecube-native.mjs
       - run: node tests/verify-mii-controller.mjs
-      - run: node tests/verify-native-app-order.mjs
       - run: node tests/verify-plaza-post-frequency.mjs
       - run: node tests/verify-background-playback.mjs
       - run: node tests/verify-built-in-background-clips.mjs

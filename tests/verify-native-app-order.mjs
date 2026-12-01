@@ -4,7 +4,7 @@ const {server,url}=await startPreviewServer(),browser=await launch();
 try{const p=await browser.newPage({viewport:{width:1304,height:930}}),errors=[];p.on('pageerror',e=>errors.push(e.message));await p.goto(url+'?theme=onyx&still=1');await p.locator('[data-dht-root]').waitFor();
  if(process.env.DRAG_CPU_RATE){const cdp=await p.context().newCDPSession(p);await cdp.send('Emulation.setCPUThrottlingRate',{rate:Number(process.env.DRAG_CPU_RATE)});}
  await p.evaluate(()=>window.__updateTheme({theme:'ios6',activeTheme:'ios6',animations:false}));const home=p.locator('[data-react-theme=ios6],[data-native-theme=ios6]');await home.waitFor();
- async function swap(from,to){
+ async function swap(from,to,releaseOutside){
   await from.waitFor({state:'visible'});await to.waitFor({state:'visible'});
   const a=await from.boundingBox();assert.ok(a,'Drag source must have a visible bounding box');
   await p.mouse.move(a.x+a.width/2,a.y+a.height/2);await p.mouse.down();
@@ -17,13 +17,16 @@ try{const p=await browser.newPage({viewport:{width:1304,height:930}}),errors=[];
    // Move directly to the drop target and observe the swap before releasing.
    await p.mouse.move(b.x+b.width/2,b.y+b.height/2);
    await p.waitForFunction(({item,parent})=>item.parentElement===parent,{item,parent});
+   if(releaseOutside)await p.mouse.move(5,5);
   }finally{await p.mouse.up();}
  }
+ for(const releaseOutside of [false,true]){
  const first=home.locator('#apps .game-app').first(),dock=home.locator('footer [data-layout-key="nav:library"]');const key=await first.getAttribute('data-layout-key');
- await swap(first,dock);await home.locator(`footer [data-layout-key="${key}"]`).waitFor();
+ await swap(first,dock,releaseOutside);await home.locator(`footer [data-layout-key="${key}"]`).waitFor();
  await p.waitForFunction(key=>window.__getThemeSettings().frameData.ios6?.dockOrder?.includes(key),key);
- await swap(home.locator(`footer [data-layout-key="${key}"]`),home.locator('#apps [data-layout-key="nav:library"]'));await home.locator('footer [data-layout-key="nav:library"]').waitFor();assert.equal(await home.locator(`#apps [data-layout-key="${key}"]`).count(),1);
+ await swap(home.locator(`footer [data-layout-key="${key}"]`),home.locator('#apps [data-layout-key="nav:library"]'),releaseOutside);await home.locator('footer [data-layout-key="nav:library"]').waitFor();assert.equal(await home.locator(`#apps [data-layout-key="${key}"]`).count(),1);
  await p.waitForFunction(key=>{const order=window.__getThemeSettings().frameData.ios6?.dockOrder;return order?.includes('nav:library')&&!order.includes(key);},key);
  await p.evaluate(()=>window.__updateTheme({theme:'frame',activeTheme:'blue-glass'}));await p.locator('[data-react-theme=blue-glass],[data-native-theme=blue-glass]').waitFor();await p.evaluate(()=>window.__updateTheme({theme:'ios6',activeTheme:'ios6'}));await home.waitFor();assert.equal(await home.locator('footer [data-layout-key="nav:library"]').count(),1);
+ }
  assert.deepEqual(errors,[]);console.log('PASS native app/dock long-press swap, saved order and remount');
 }finally{await browser.close();server.closeAllConnections();server.close();}
