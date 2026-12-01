@@ -9,8 +9,10 @@ try{
  await page.waitForFunction(()=>!!window.__openThemeSettings);
  const open=async()=>{
   await page.evaluate(()=>window.__openThemeSettings());
-  await page.getByText('Customize',{exact:true}).click();
-  await page.getByText('Library',{exact:true}).last().click();
+  const menu=page.locator('.dht-menu');
+  await menu.getByText('Customize',{exact:true}).click();
+  await menu.getByText('Games',{exact:true}).click();
+  await menu.getByText('Game artwork',{exact:true}).click();
  };
  await open();
  await page.getByText('NXE game artwork: Wide (default)',{exact:true}).click();
