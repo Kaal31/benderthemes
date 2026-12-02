@@ -279,7 +279,8 @@ function ControllerTest() {
 }
 
 function App() {
-  const edgeToEdge = themedPreview === "ios6" || params.get("embed") === "1";
+  const daisyPreview = initialTheme === "old-beta-big-picture" && params.has("daisy");
+  const edgeToEdge = themedPreview === "ios6" || params.get("embed") === "1" || daisyPreview;
   const s = useSettings();
   const presets = usePresets();
   const marketplace = useMarketplace();
@@ -329,7 +330,7 @@ function App() {
         {(s.theme === 'old-big-picture'||s.theme === 'old-beta-big-picture') && <div aria-label="Preview controller" style={{display:'flex',gap:5}}>{([[9,'↑'],[10,'↓'],[11,'←'],[12,'→'],[1,'A'],[2,'B'],[3,'X'],[4,'Y']] as const).map(([button,label])=><button key={button} aria-label={`Controller ${label}`} onPointerDown={e=>e.preventDefault()} onClick={()=>window.dispatchEvent(new CustomEvent('preview-controller-input',{detail:button}))}>{label}</button>)}</div>}
         <span style={{ opacity: 0.65, marginLeft: 10 }}>Arrows = D-pad · Enter = Ⓐ · Esc = Ⓑ · X · Y = △/Options · M = ≡ · Q/E = L1/R1 · Z/C = L2/R2 (presets). Old Big Picture: LB = Web · RB = Chat · Select Library to enter.</span>
       </div>
-      {(s.theme==='old-big-picture'||s.theme==='old-beta-big-picture')&&<ControllerTest/>}
+      {!daisyPreview&&(s.theme==='old-big-picture'||s.theme==='old-beta-big-picture')&&<ControllerTest/>}
       <div style={{ position: "relative", width: size.w, height: size.h, margin: edgeToEdge ? "0" : "0 12px", transform: "translateZ(0)", overflow: "hidden", borderRadius: edgeToEdge ? 0 : 10, boxShadow: "0 10px 40px #000" }}>
         {s.enabled || marketplace.opened ? <ThemedHome standalone /> : <div style={{ padding: 70, background: "#162331", height: "100%", boxSizing: "border-box" }}><h1>Steam Home restored</h1><p>The deleted theme is hidden. Open Hub to download it again.</p><button onClick={() => openMarketplace()}>Open Hub</button></div>}
       </div>
@@ -398,3 +399,29 @@ createRoot(document.getElementById("root")!).render(<App />);
 (window as any).__openSquareArtwork=(appid:number)=>{const game=loadLibraryPreview('all','recent',9999).byId.get(appid);if(game)openSquareArtwork(game)};
 (window as any).__startLaunchPortal=startLaunchPortal;
 (window as any).__startGameReturn=()=>startGameSessionReturn(()=>window.dispatchEvent(new Event('themehub-game-return')));
+
+if (initialTheme === "old-beta-big-picture" && params.has("daisy")) {
+  let openedLibrary = false, openedGames = false;
+  const openKeyboard = () => {
+    const search = document.querySelector<HTMLButtonElement>('.dht-oldbeta button[aria-label="Search games"]');
+    if (search) {
+      observer.disconnect();
+      search.click();
+    } else if (!openedGames) {
+      const games = document.querySelector<HTMLButtonElement>('.dht-oldbeta .beta-view-all');
+      if (games) {
+        openedGames = true;
+        games.click();
+      } else if (!openedLibrary) {
+        const library = document.querySelector<HTMLButtonElement>('.dht-oldbeta[data-mode="sheet"] .beta-categories button[data-category="1"]');
+        if (library) {
+          openedLibrary = true;
+          library.click();
+        }
+      }
+    }
+  };
+  const observer = new MutationObserver(openKeyboard);
+  observer.observe(document.body, {childList:true, subtree:true});
+  openKeyboard();
+}

@@ -24,3 +24,35 @@ if (q.get("loader")) {
 document.body.innerHTML = `<div id="kbwrap" style="position:fixed;left:0;right:0;bottom:0">${keyboardHtml({ focus: q.get("focus") ?? "g", touched: q.get("touched") ?? undefined, toggled: q.get("toggled") ?? undefined })}</div>`;
 seedSettings({ enabled: true, theme: (q.get("theme") ?? "ps3") as any, keyboardSkin: !q.get("off"), x360: { style: (q.get("x360") as any) ?? "metro", guideSide: "right" } } as any);
 startKeyboardSkins();
+
+if (q.has("interactive")) {
+  document.body.insertAdjacentHTML("afterbegin", '<main style="padding:32px;color:#dcecf5;font:18px Segoe UI,sans-serif"><label>Try the keyboard <input aria-label="Try the keyboard" autocomplete="off" style="margin-left:12px;padding:8px;font:inherit"></label></main>');
+  const input = document.querySelector<HTMLInputElement>("main input")!;
+  const hitArea = `.${FALLBACK_CLASSES.KeyboardKeyHitArea}`;
+  let shift = false, caps = false;
+  document.querySelector("#kbwrap")?.addEventListener("click", event => {
+    const key = (event.target as Element).closest(hitArea)?.querySelector<HTMLElement>("[data-key]");
+    if (!key) return;
+    const label = key.dataset.key!;
+    if (label === "Shift" || label === "CapsLock") {
+      if (label === "Shift") shift = !shift;
+      else caps = !caps;
+      key.classList.toggle(FALLBACK_CLASSES.ToggleOn, label === "Shift" ? shift : caps);
+      return;
+    }
+    input.focus();
+    const {selectionStart, selectionEnd} = input;
+    const start = selectionStart ?? input.value.length, end = selectionEnd ?? start;
+    if (label === "Backspace") input.setRangeText("", start === end ? Math.max(0,start-1) : start, end, "end");
+    else if (label === "ArrowLeft" || label === "ArrowRight") {
+      const caret = Math.min(input.value.length, Math.max(0, start + (label === "ArrowLeft" ? -1 : 1)));
+      input.setSelectionRange(caret, caret);
+    } else if (label.length === 1) {
+      const shifted = key.querySelector(`.${FALLBACK_CLASSES.ShiftedLabel}`)?.textContent;
+      const character = /^[a-z]$/.test(label) ? shift !== caps ? label.toUpperCase() : label : shift && shifted ? shifted : label;
+      input.setRangeText(character, start, end, "end");
+      shift = false;
+      document.querySelectorAll(`[data-key="Shift"]`).forEach(key => key.classList.remove(FALLBACK_CLASSES.ToggleOn));
+    }
+  });
+}

@@ -58,7 +58,7 @@ export function keyboardClasses(): { classes: KbClasses; from: "steam" | "fallba
 }
 
 // ───────────── the skins ─────────────
-export type KbLook = "wii" | "wiiu" | "switch" | "n3ds" | "ps1" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "vita" | "xbox" | "x360" | "x360blades" | "iisu" | "aero" | "minecraft" | "neutral" | "onyx" | "silver" | "aero2" | "dial" | "castle" | "republic" | "nazarick" | "pain" | "frame";
+export type KbLook = "wii" | "wiiu" | "switch" | "n3ds" | "ps1" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "vita" | "xbox" | "x360" | "x360blades" | "iisu" | "aero" | "minecraft" | "neutral" | "onyx" | "silver" | "aero2" | "dial" | "castle" | "republic" | "nazarick" | "pain" | "frame" | "old-big-picture";
 interface Skin {
   name: string;
   /** What the skin is based on (shown in the handoff notes / preview sheet). */
@@ -87,6 +87,20 @@ const SONY = `"SST", "SST Roman", "Segoe UI", "Helvetica Neue", Arial, sans-seri
 const NINTENDO = `"Rodin NTLG", "FOT-Rodin Pro", "Arial Rounded MT Bold", "Nunito", Arial, sans-serif`;
 
 export const SKINS: Record<KbLook, Skin> = {
+  "old-big-picture": {
+    name: "Old Big Picture", ref: "Classic blue Steam keyboard with touchscreen contact rings",
+    font: '"Motiva Sans", "Segoe UI", sans-serif', panel: "#102838",
+    panelEdge: "inset 0 1px 0 #487689", radius: "2px",
+    key: "#1b4258", keyText: "#c8dae3", keyShift: "#8caebe",
+    keyShadow: "inset 0 1px #48768b68, inset 0 -1px #091e2b",
+    fn: "#214c64", fnText: "#cfdee6", enter: "#365d42", enterText: "#e2f0df",
+    focus: "#2a607a", focusText: "#f2fbff", focusShadow: "inset 0 0 0 1px #75aec4",
+    press: "#2e657e", pressText: "#f2fbff", toggle: "#407a91", toggleText: "#fff",
+    extra: (S, c) => `
+      ${S} .${c.KeyboardKey}[data-dht-kb-contact],${S} .${c.KeyboardExtendedKey}[data-dht-kb-contact]{position:relative;z-index:5;overflow:visible}
+      ${S} [data-dht-kb-contact]::before{content:"";position:absolute;pointer-events:none;left:var(--dht-contact-x);top:var(--dht-contact-y);width:32px;height:32px;transform:translate(-50%,-50%);border-radius:50%;border:1px solid #49dfff;background:radial-gradient(circle at 42% 35%,#22a9cb20 24%,#24c4f050 74%,#35d4fb85);box-shadow:inset 0 0 4px #7ae5ff7a,0 0 7px #16b8f06b;z-index:6}
+    `,
+  },
   ps3: {
     name: "PS3", ref: "PS3 XMB on-screen keyboard (Internet Connection Settings, WPA key): silver keys, coloured function keys, white focus glow",
     font: `var(--dht-xmb-font, ${SONY})`, panel: "linear-gradient(180deg,#8e9094 0%,#6b6d71 6%,#5a5c60 100%)", panelEdge: "inset 0 3px 0 #3a3b3e",
@@ -343,6 +357,7 @@ export function keyboardLookFor(s: Pick<Settings, "enabled" | "theme" | "x360"> 
       return s.theme;
     case "x360": return s.x360?.style === "blades" ? "x360blades" : "x360";
     case "aero": return "aero";
+    case "old-big-picture": return "old-big-picture";
     default: return "neutral";
   }
 }
@@ -481,10 +496,70 @@ export function cssLoaderStylesKeyboard(doc: Document, c: KbClasses): boolean {
   return false;
 }
 
+const touchFeedback = new Map<Document, () => void>();
+function stopTouchFeedback(doc: Document) {
+  touchFeedback.get(doc)?.();
+  touchFeedback.delete(doc);
+}
+
+function startTouchFeedback(doc: Document, c: KbClasses) {
+  if (touchFeedback.has(doc)) return;
+  const keyboard = `.${c.Keyboard}.DefaultTheme`;
+  const keySelector = `.${c.KeyboardKey},.${c.KeyboardExtendedKey}`;
+  const contacts = new Map<number, HTMLElement | null>();
+  const clearKey = (key: HTMLElement | null | undefined) => {
+    if (!key || [...contacts.values()].includes(key)) return;
+    key.removeAttribute("data-dht-kb-contact");
+    key.style.removeProperty("--dht-contact-x");
+    key.style.removeProperty("--dht-contact-y");
+  };
+  const move = (event: PointerEvent) => {
+    const hit = doc.elementFromPoint(event.clientX, event.clientY);
+    const candidate = hit?.closest<HTMLElement>(keySelector) ??
+      hit?.closest(`.${c.KeyboardKeyHitArea}`)?.querySelector<HTMLElement>(keySelector);
+    const key = candidate?.closest(keyboard) ? candidate : null;
+    const previous = contacts.get(event.pointerId);
+    contacts.set(event.pointerId, key);
+    if (previous !== key) clearKey(previous);
+    if (!key) return;
+    const rect = key.getBoundingClientRect();
+    key.style.setProperty("--dht-contact-x", `${(event.clientX - rect.left) / Math.max(1, rect.width) * 100}%`);
+    key.style.setProperty("--dht-contact-y", `${(event.clientY - rect.top) / Math.max(1, rect.height) * 100}%`);
+    key.setAttribute("data-dht-kb-contact", "");
+  };
+  const down = (event: PointerEvent) => {
+    if ((event.pointerType === "touch" || (event.pointerType === "mouse" && event.button === 0)) &&
+        (event.target as Element | null)?.closest?.(keyboard)) move(event);
+  };
+  const drag = (event: PointerEvent) => {
+    if (contacts.has(event.pointerId)) move(event);
+  };
+  const end = (event: PointerEvent) => {
+    const key = contacts.get(event.pointerId);
+    contacts.delete(event.pointerId);
+    clearKey(key);
+  };
+  const reset = () => {
+    const keys = [...contacts.values()];
+    contacts.clear();
+    keys.forEach(clearKey);
+  };
+  const events = {pointerdown:down, pointermove:drag, pointerup:end, pointercancel:end, lostpointercapture:end};
+  for (const [name, listener] of Object.entries(events)) doc.addEventListener(name, listener as EventListener, true);
+  doc.defaultView?.addEventListener("blur", reset);
+  touchFeedback.set(doc, () => {
+    for (const [name, listener] of Object.entries(events)) doc.removeEventListener(name, listener as EventListener, true);
+    doc.defaultView?.removeEventListener("blur", reset);
+    reset();
+  });
+}
+
 function apply(doc: Document, css: string | null, look: KbLook | null, c: KbClasses) {
   const html = doc.documentElement;
   let el = doc.getElementById(STYLE_ID) as HTMLStyleElement | null;
   const yieldTo = css && cssLoaderStylesKeyboard(doc, c) ? "css-loader" : "";
+  if (css && !yieldTo && look === "old-big-picture") startTouchFeedback(doc, c);
+  else stopTouchFeedback(doc);
   if (!css || yieldTo) {
     if (el) recordKeyboardEvent({ event: "skin-removed" });
     el?.remove();
@@ -549,6 +624,7 @@ export function startKeyboardSkins(): () => void {
     clearInterval(iv);
     for (const doc of [...touched, ...steamDocuments()]) {
       try {
+        stopTouchFeedback(doc);
         doc.getElementById(STYLE_ID)?.remove();
         doc.documentElement.removeAttribute("data-dht-kb");
         doc.documentElement.removeAttribute("data-dht-kb-yield");

@@ -30,8 +30,15 @@ export function OldBetaKeyboard({value,onChange,onDone,onSubmit,label='Enter tex
  useEffect(()=>{let frame=0,stickWasActive=false;const poll=()=>{const pad=stick();if(pad){setSector((Math.round((Math.atan2(pad.axes[1],pad.axes[0])+Math.PI/2)/(Math.PI/4))+8)%8);setArmed(true);stickWasActive=true;}else if(stickWasActive){setArmed(false);stickWasActive=false;}frame=requestAnimationFrame(poll);};frame=requestAnimationFrame(poll);return()=>cancelAnimationFrame(frame);},[]);
  return <div className="beta-keyboard-overlay" role="dialog" aria-modal="true" aria-label="Daisy wheel keyboard">
   <input ref={input} className="beta-keyboard-text" aria-label={label} value={value} onChange={e=>onChange(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();onSubmit();}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();onDone();}}}/>
-  <div className="beta-daisy" aria-label="Letter groups">{groups.map((group,i)=><div key={i} className="beta-daisy-group" data-selected={armed&&sector===i} style={{left:(50+34*Math.sin(i*Math.PI/4))+'%',top:(50-34*Math.cos(i*Math.PI/4))+'%'}} onMouseEnter={()=>{setSector(i);setArmed(true);}}>{[...group].map((letter,j)=><button key={j} data-face={['X','Y','B','A'][j]} aria-label={'Type '+letter} onClick={()=>insert(letter)}>{letter}</button>)}</div>)}<button className="beta-daisy-stick" onClick={()=>setArmed(false)} aria-label="Release letter group">LS</button></div>
-  <div className="beta-keyboard-hints"><button onClick={backspace}><b>LB</b> BACKSPACE</button><span>✚ MOVE CURSOR</span><button onClick={()=>insert(' ')}>SPACE <b>RB</b></button><button onClick={()=>setCaps(v=>!v)}><b>LT</b> {caps?'LOWERCASE':'CAPS'}</button><button onClick={()=>setArmed(false)}>◀ RELEASE GROUP</button><button onClick={()=>setNumeric(v=>!v)}>{numeric?'LETTERS':'NUMBERS'} <b>RT</b></button></div>
+  <div className="beta-daisy" aria-label="Letter groups">
+   {groups.map((group,i)=><div key={i} className="beta-daisy-group" data-selected={armed&&sector===i}
+     style={{left:(50+31*Math.sin(i*Math.PI/4))+'%',top:(50-31*Math.cos(i*Math.PI/4))+'%'}}>
+     <span className="beta-daisy-petal" style={{rotate:`${i*45}deg`}} aria-hidden="true"/>
+     {[...group].map((letter,j)=><button key={j} data-face={['X','Y','B','A'][j]} aria-label={'Type '+letter} onClick={()=>insert(letter)}>{letter}</button>)}
+   </div>)}
+   <button className="beta-daisy-stick" onClick={()=>setArmed(false)} aria-label="Release letter group">LS</button>
+  </div>
+  <div className="beta-keyboard-hints"><button onClick={backspace}><b>LB</b> BACKSPACE</button><span>✚ MOVE CURSOR</span><button onClick={()=>insert(' ')}>SPACE <b>RB</b></button><button onClick={()=>setCaps(v=>!v)}><b>LT</b> {caps?'LOWERCASE':'CAPS'}</button><span>LS SELECT GROUP</span><button onClick={()=>setNumeric(v=>!v)}>{numeric?'LETTERS':'NUMBERS'} <b>RT</b></button></div>
   <div className="beta-keyboard-done"><button onClick={onSubmit}><b>A</b> SUBMIT</button><button onClick={onDone}><b>B</b> DONE</button></div>
  </div>;
 }
