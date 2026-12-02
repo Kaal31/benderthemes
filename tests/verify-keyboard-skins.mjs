@@ -12,7 +12,7 @@ const out = process.env.KB_SHOTS || "out/kb-shots";
 mkdirSync(out, { recursive: true });
 const base = pathToFileURL(resolve("preview/keyboard.html")).href;
 const LOOKS = [["wii"], ["wiiu"], ["switch"], ["n3ds"], ["ps1"], ["ps2"], ["ps3"], ["psp"], ["ps4"], ["ps5"], ["vita"], ["xbox"], ["x360", "metro"], ["x360", "blades"], ["iisu"], ["aero"], ["minecraft"], ["castle"], ["onyx"], ["silver"], ["aero2"], ["dial"], ["republic"], ["nazarick"], ["pain"], ["frame"]];
-LOOKS.push(["old-big-picture"]);
+LOOKS.push(["old-big-picture"], ["feisar-home"]);
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];

@@ -58,7 +58,7 @@ export function keyboardClasses(): { classes: KbClasses; from: "steam" | "fallba
 }
 
 // ───────────── the skins ─────────────
-export type KbLook = "wii" | "wiiu" | "switch" | "n3ds" | "ps1" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "vita" | "xbox" | "x360" | "x360blades" | "iisu" | "aero" | "minecraft" | "neutral" | "onyx" | "silver" | "aero2" | "dial" | "castle" | "republic" | "nazarick" | "pain" | "frame" | "old-big-picture";
+export type KbLook = "wii" | "wiiu" | "switch" | "n3ds" | "ps1" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "vita" | "xbox" | "x360" | "x360blades" | "iisu" | "aero" | "minecraft" | "neutral" | "onyx" | "silver" | "aero2" | "dial" | "castle" | "republic" | "nazarick" | "pain" | "frame" | "old-big-picture" | "feisar-home";
 interface Skin {
   name: string;
   /** What the skin is based on (shown in the handoff notes / preview sheet). */
@@ -87,6 +87,40 @@ const SONY = `"SST", "SST Roman", "Segoe UI", "Helvetica Neue", Arial, sans-seri
 const NINTENDO = `"Rodin NTLG", "FOT-Rodin Pro", "Arial Rounded MT Bold", "Nunito", Arial, sans-serif`;
 
 export const SKINS: Record<KbLook, Skin> = {
+  "feisar-home": {
+    name: "Feisar Home", ref: "Feisar Home's lightweight panels, angled controls and red selection",
+    font: '"Montserrat", "Segoe UI", Arial, sans-serif',
+    panel: "linear-gradient(112deg,#e0e3ec,#e9ebf2 67%,#d9dde9)",
+    panelEdge: "0 -8px 24px #25274025",
+    radius: "0",
+    key: "#f9faff",
+    keyText: "#2a2c48", keyShift: "#454b66",
+    fn: "#edf0f8", fnText: "#343855",
+    space: "#f4f6fc", spaceText: "#343855",
+    enter: "#33365a", enterText: "#fff",
+    focus: "#ad152e", focusImg: "linear-gradient(112deg,transparent 83%,#931027 83%)",
+    focusText: "#fff",
+    press: "#801023", pressText: "#fff", toggle: "#3d4164", toggleText: "#fff", glyphs: "dark",
+    extra: (S, c) => `
+      ${S}::before{
+        content:"";position:absolute;top:0;left:0;right:0;height:3px;pointer-events:none;
+        background:linear-gradient(114deg,#b8192f 0 16%,transparent 16.1% 16.7%,#b8192f 16.8% 18%,transparent 18.1% 85%,#7580a4 85.1% 100%)
+      }
+      ${S} .${c.KeyboardKey},${S} .${c.KeyboardExtendedKey}{
+        clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 11px) 100%,0 100%);
+        border:0
+      }
+      ${S} .${c.KeyboardKey}>span:not(.${c.ShiftedLabel}){font-weight:600}
+      ${S} .${c.KeyboardKey}>span.${c.ShiftedLabel}{opacity:.88}
+      ${S} .${c.KeyboardEnter} img,${S} .${c.KeyboardKey}.${c.Touched} img,${S} .${c.KeyboardKey}.${c.ToggleOn} img{filter:none}
+      @media(max-width:900px){
+        ${S} .${c.KeyboardKey}:has(.${c.ActionButtonGlyph}){gap:2px;padding-inline:3px}
+        ${S} .${c.KeyboardKey}:has(.${c.ActionButtonGlyph})>span{font-size:11px;letter-spacing:0}
+        ${S} .${c.KeyboardKey}.${c.KeyboardBackspace}>span{font-size:10px}
+        ${S} .${c.KeyboardKey} .${c.ActionButtonGlyph} img{height:14px}
+      }
+    `,
+  },
   "old-big-picture": {
     name: "Old Big Picture", ref: "Classic blue Steam keyboard with touchscreen contact rings",
     font: '"Motiva Sans", "Segoe UI", sans-serif', panel: "#102838",
@@ -357,7 +391,7 @@ export function keyboardLookFor(s: Pick<Settings, "enabled" | "theme" | "x360"> 
       return s.theme;
     case "x360": return s.x360?.style === "blades" ? "x360blades" : "x360";
     case "aero": return "aero";
-    case "old-big-picture": return "old-big-picture";
+    case "old-big-picture": case "feisar-home": return s.theme;
     default: return "neutral";
   }
 }
