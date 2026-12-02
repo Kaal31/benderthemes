@@ -80,6 +80,7 @@ jobs:
       - run: node tests/verify-feisar-page-preview.mjs
       - run: node tests/verify-feisar-store.mjs
       - run: node tests/verify-feisar-details.mjs
+      - run: node tests/verify-feisar-preview-pages.mjs
       - run: node tests/verify-feisar-ship-materials.mjs
       - run: node tests/verify-onboarding-download.mjs
       - run: node tests/verify-onboarding-theme-packs.mjs

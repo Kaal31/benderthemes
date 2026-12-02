@@ -24,6 +24,16 @@ try{
  assert.equal(await p.locator('.fh-preview-actions').getByRole('button',{name:'Play',exact:true}).count(),1);
  await press('ArrowDown');assert.match(await p.locator('.fh-preview-actions [data-selected=true]').textContent(),/Properties/);
  await p.screenshot({path:'out/feisar-test/library-preview.png'});
+ for(const [label,title] of [['Properties / Steam options','Game options'],['Achievements','Achievements'],['Screenshots','Screenshots']]){
+  await p.locator('.fh-preview-actions').getByRole('button',{name:label,exact:true}).click();
+  const panel=p.getByRole('dialog',{name:new RegExp('^'+title+':')});await panel.waitFor();
+  await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.progress===1);
+  assert.equal((await state()).focus,before.focus,'Subpage keeps the previewed cover selected');
+  const box=await panel.boundingBox(),rootBox=await root.boundingBox();assert(box.x>rootBox.x+rootBox.width*.65,'Subpage stays on the right');
+  await p.screenshot({path:'out/feisar-test/'+title.toLowerCase().replaceAll(' ','-')+'.png'});
+  await press('Escape');await p.getByRole('dialog',{name:/Game preview:/}).waitFor();
+ }
+
  await p.locator('.fh-preview-actions').getByRole('button',{name:'Game details',exact:true}).click();
  const details=p.getByRole('dialog',{name:/Game details:/});await details.waitFor();await details.getByText('Library status',{exact:true}).waitFor();assert.equal(await details.getByText('About this game',{exact:true}).count(),0);
  assert.equal(await p.locator('.fh-preview').count(),0,'Details remain in the Feisar panel');

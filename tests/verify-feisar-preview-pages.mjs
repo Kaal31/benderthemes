@@ -1,0 +1,38 @@
+import {build} from 'esbuild';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {launch} from './browser.mjs';
+import {startPreviewServer} from '../preview/server.mjs';
+mkdirSync('out/feisar-subpages-test',{recursive:true});
+const entry=`import React,{useState}from'react';import{createRoot}from'react-dom/client';import{PreviewPages,PREVIEW_PAGES_CSS}from'./src/themes/feisar/ui/PreviewPages';import{DETAILS_CSS}from'./src/themes/feisar/ui/GameDetails';import{setPreviewStore}from'./src/store';import{setPreviewShots,setPreviewTrailer}from'./src/media';
+const image=color=>'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="'+color+'"/></svg>');
+window.SteamClient={Apps:{GetMyAchievementsForApp:async()=>({rgAchievements:[{strID:'a',strName:'First steps',strDescription:'Start playing',bAchieved:true},{strID:'b',strName:'Explorer',strDescription:'Explore everything',bAchieved:false}]})}};
+setPreviewStore({lists:{},search:()=>[],details:id=>window.denyMedia?null:({id,name:'Test game',short:'',header:'',screenshots:[image('purple')],genres:[],developers:[],publishers:[],platforms:[],free:false,hasTrailer:true})});
+setPreviewShots([{appid:101,url:image('red'),caption:'First screenshot',created:1,w:320,h:180},{appid:101,url:image('blue'),caption:'Second screenshot',created:2,w:320,h:180},{appid:102,url:image('green'),caption:'Another game',created:3,w:320,h:180}]);
+setPreviewTrailer(()=>({name:'Test trailer',thumb:'',mpd:location.origin+'/tests/fixtures/media/feisar-trailer/trailer.mpd'}));
+const game={appid:101,gameid:'101',name:'Test game',lastPlayed:0,playtime:90,installed:true,shortcut:false,kind:'game',overview:{},art:{portrait:[],hero:[],landscape:[],logo:[]},portrait:[],hero:[],wide:[],logo:[]};
+function App(){const [page,setPage]=useState('achievements'),[store,setStore]=useState(false),[shortcut,setShortcut]=useState(false);let handle;window.showPage=(p,s=false,n=false)=>{setPage(p);setStore(s);setShortcut(n);};window.pressPage=b=>handle?.fire(b);return <><style>{DETAILS_CSS+PREVIEW_PAGES_CSS}</style><div style={{position:'relative',width:1672,height:941,background:'#bac3d8'}}>{page&&<PreviewPages ref={r=>handle=r} game={{...game,shortcut}} store={store} page={page} onBack={()=>setPage(null)} onNative={()=>window.nativeCalled=true}/>}</div></>};createRoot(document.getElementById('root')).render(<App/>);`;
+const result=await build({stdin:{contents:entry,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'iife',jsx:'automatic',alias:{'@decky/ui':'./preview/stubs/ui.tsx','@decky/api':'./preview/stubs/api.ts'},define:{'process.env.NODE_ENV':'"production"'}});
+writeFileSync('out/feisar-subpages-test/ui.html','<!doctype html><html><body style="margin:0"><div id="root"></div><script>window.__isThemePreview=true;</script><script>'+result.outputFiles[0].text.replace(/<\/script/g,'<\\/script')+'</script></body></html>');
+const {server,url}=await startPreviewServer(),browser=await launch(['--autoplay-policy=no-user-gesture-required']);
+try{
+ const p=await browser.newPage({viewport:{width:1672,height:941}}),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
+ await p.goto(url.replace('/preview/preview.html','/out/feisar-subpages-test/ui.html'));
+ await p.getByText('1 / 2 unlocked (50%)',{exact:true}).waitFor();assert.equal(await p.locator('.fh-achievements article').count(),2);
+ await p.getByRole('button',{name:'All achievements',exact:true}).click();assert.equal(await p.locator('.fh-achievements article').count(),1);assert.match(await p.locator('.fh-achievements').innerText(),/First steps/);
+ await p.getByRole('button',{name:'Unlocked only',exact:true}).click();assert.match(await p.locator('.fh-achievements').innerText(),/Explorer/);
+ const rect=await p.locator('.fh-preview-page').boundingBox();assert(rect.x>=1150&&rect.x+rect.width<=1672,'Subpages stay inside the right-hand menu space');
+ await p.evaluate(()=>window.showPage('screenshots'));await p.getByAltText('First screenshot').waitFor();assert.equal(await p.getByAltText('Another game').count(),0);
+ await p.evaluate(()=>window.pressPage('right'));await p.getByAltText('Second screenshot').waitFor();
+ await p.evaluate(()=>window.showPage('screenshots',true));await p.getByText(/Steam Store screenshots/).waitFor();
+ await p.evaluate(()=>window.showPage('options'));await p.getByText('Installation',{exact:true}).waitFor();await p.getByRole('button',{name:'Open Steam options',exact:true}).click();assert(await p.evaluate(()=>window.nativeCalled));
+ await p.evaluate(()=>window.showPage('trailer'));await p.getByRole('button',{name:'Pause',exact:true}).waitFor();await p.waitForFunction(()=>document.querySelector('video')?.currentTime>.1);
+ await p.getByRole('button',{name:'Pause',exact:true}).click();await p.waitForFunction(()=>document.querySelector('video').paused);
+ await p.getByRole('button',{name:'Mute',exact:true}).click();assert(await p.locator('video').evaluate(v=>v.muted));
+ await p.getByRole('button',{name:'Play',exact:true}).click();await p.waitForFunction(()=>!document.querySelector('video').paused);
+ await p.getByRole('button',{name:'+10 sec',exact:true}).click();await p.getByRole('button',{name:'-10 sec',exact:true}).click();
+ await p.evaluate(()=>window.pressPage('b'));await p.locator('video').waitFor({state:'detached'});assert.equal(await p.locator('video').count(),0,'Back unmounts and stops the inline trailer');
+ await p.evaluate(()=>{window.denyMedia=true;window.showPage('trailer');});await p.getByRole('alert').filter({hasText:'excluded by your Steam content preferences'}).waitFor();assert.equal(await p.locator('video').count(),0);
+ await p.evaluate(()=>{window.denyMedia=false;window.showPage('achievements',false,true);});await p.getByText(/not available for non-Steam shortcuts/).waitFor();
+ assert.deepEqual(errors,[]);console.log('PASS Feisar right-side achievements/filtering, game-specific screenshots, Store pictures, options, real DASH playback/pause/mute/seek, Back cleanup and preference denial');
+}finally{await browser.close();server.closeAllConnections();server.close();}

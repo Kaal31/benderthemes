@@ -7,7 +7,7 @@ import { ThemeRoot } from "../../../input";
 import { useHome } from "../../../common";
 import { useReportFocus } from "../../../focus";
 import { fmtTime, useSteamStatus, openNativeGameMenu } from "../../../steam";
-import { openSteam, openAchievements } from "../../../library";
+import { openSteam } from "../../../library";
 import { useAssets } from "../../../assets";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as fallbackArt from "../art/art";
@@ -20,6 +20,7 @@ import type { SlabSpec } from "./Slabs";
 import { DESIGN_H, DESIGN_W, Scene3D } from "./Scene3D";
 import { sfx } from "./sfx";
 import {GameDetails,DETAILS_CSS,type DetailsHandle} from "./GameDetails";
+import {PreviewPages,PREVIEW_PAGES_CSS,type PreviewPage} from "./PreviewPages";
 
 const NO_SHIPS: string[] = [];
 /** ms without input before fly-bys may start */
@@ -125,7 +126,9 @@ export function Home() {
   const [pagePreview,setPagePreview]=useState<{id:string;game:Game;store:boolean}|null>(null);
   const [showDetails,setShowDetails]=useState(false);
   const detailsRef=useRef<DetailsHandle>(null);
-  const closePreview=()=>{setShowDetails(false);setPreview(false);setPagePreview(null);};
+  const [subpage,setSubpage]=useState<PreviewPage|null>(null);
+  const subpageRef=useRef<DetailsHandle>(null);
+  const closePreview=()=>{setSubpage(null);setShowDetails(false);setPreview(false);setPagePreview(null);};
   const [page, setPage] = useState<PageId>("home");
   const pageIdx = PAGE_IDS.indexOf(page);
   const pageRef = useRef<PageHandle>(null);
@@ -208,14 +211,15 @@ export function Home() {
   const actions=previewGame?[
     ...(pagePreview?.store?[{label:"View in Steam Store",run:()=>openStore(`https://store.steampowered.com/app/${previewGame.appid}/`)}]:[]),
     ...(!pagePreview?.store||previewGame.installed?[{label:previewGame.installed?"Play":"Install / Play",run:()=>play(sel)}]:[]),
-    ...(ownedPreview?[{label:"Properties / Steam options",run:()=>openNativeGameMenu(previewGame.appid,previewGame.overview,root.current??undefined)}]:[]),
+    ...(ownedPreview?[{label:"Properties / Steam options",run:()=>setSubpage('options')}]:[]),
     {label:"Game details",run:()=>setShowDetails(true)},
-    ...(ownedPreview?[{label:"Achievements",run:()=>openAchievements(previewGame)}]:[]),
-    {label:"Watch trailer",run:()=>api.playTrailer(previewGame)},
-    ...(ownedPreview?[{label:"Screenshots",run:()=>api.openMedia(previewGame.appid)}]:[]),
+    ...(ownedPreview?[{label:"Achievements",run:()=>setSubpage('achievements')}]:[]),
+    ...(!previewGame.shortcut?[{label:"Watch trailer",run:()=>setSubpage('trailer')}]:[]),
+    {label:"Screenshots",run:()=>setSubpage('screenshots')},
   ]:[];
   const fire = (b: Btn) => {
     poke();
+    if(subpage){subpageRef.current?.fire(b);return;}
     if(showDetails){detailsRef.current?.fire(b);return;}
     if (launching) {
       if (b === "b") {clearTimeout(launchTimer.current);setLaunching(false);}
@@ -378,12 +382,13 @@ export function Home() {
             onClosePreview={closePreview} onPreview={(id,game,store=false,details=false)=>{setShowDetails(details);setPagePreview({id,game,store});setAction(0);setPreview(true);sfx("select");}} />
         )}
 
-        {preview&&previewGame&&!showDetails&&<div className="fh-preview" role="dialog" aria-label={'Game preview: '+previewGame.name}>
+        {preview&&previewGame&&!showDetails&&!subpage&&<div className="fh-preview" role="dialog" aria-label={'Game preview: '+previewGame.name}>
           <h1>{previewGame.name}</h1><p>{previewGame.shortcut?"Non-Steam game":previewGame.installed?"Ready to play":pagePreview?.store?"Steam Store":"In your library"}</p>
           <div className="fh-preview-actions">{actions.slice(pagePreview?0:1).map((item,j)=>{const i=j+(pagePreview?0:1);return <button key={item.label} data-selected={action===i} onPointerEnter={()=>setAction(i)} onFocus={()=>setAction(i)} onClick={item.run}>{item.label}</button>;})}</div>
           <button className="fh-preview-back" onClick={()=>{closePreview();poke();}}>B - Back to covers</button>
         </div>}
-        {preview&&previewGame&&showDetails&&<GameDetails ref={detailsRef} game={previewGame} store={!!pagePreview?.store} onBack={()=>setShowDetails(false)} onStore={()=>openStore(`https://store.steampowered.com/app/${previewGame.appid}/`)} onTrailer={()=>api.playTrailer(previewGame)}/>}
+        {preview&&previewGame&&showDetails&&!subpage&&<GameDetails ref={detailsRef} game={previewGame} store={!!pagePreview?.store} onBack={()=>setShowDetails(false)} onStore={()=>openStore(`https://store.steampowered.com/app/${previewGame.appid}/`)} onTrailer={()=>setSubpage('trailer')}/>}
+        {preview&&previewGame&&subpage&&<PreviewPages ref={subpageRef} game={previewGame} store={!!pagePreview?.store} page={subpage} onBack={()=>setSubpage(null)} onNative={()=>openNativeGameMenu(previewGame.appid,previewGame.overview,root.current??undefined)}/>}
         {shipPack.status!=="ready"&&shipPack.status!=="off"&&<div className="fh-model-status" role="status">{shipPack.status==="loading"?"Downloading ship models...":<>Ship models unavailable. <button onClick={shipPack.retry}>Retry download</button></>}</div>}
         {/* folded menu: a slim glass tab on the left edge opens it again */}
         {!flat && (
@@ -438,6 +443,7 @@ export function Home() {
 
 const CSS = `
 ${DETAILS_CSS}
+${PREVIEW_PAGES_CSS}
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap');
 .fh-cover-play{position:absolute;left:0;top:0;z-index:11;transform-origin:0 0;padding:0;border:0;border-radius:44px;background:transparent;cursor:pointer;outline:none}.fh-cover-play[data-selected=true],.fh-cover-play:hover,.fh-cover-play:focus-visible{box-shadow:inset 0 0 0 5px #b8192f,0 0 12px #fff8}.fh-cover-play[hidden]{display:none}
 .fh-preview{z-index:12;left:1240px;top:290px;width:380px;padding:0;animation:fh-actions-in .22s ease-out}@keyframes fh-actions-in{from{opacity:0;translate:30px 0}to{opacity:1;translate:0 0}}
