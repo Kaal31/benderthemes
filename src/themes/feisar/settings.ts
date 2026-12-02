@@ -18,7 +18,7 @@ export interface Settings {
   cardMorph: "blend" | "same" | "swap" | "flip";
   /** cards rest on the floor or hover above it */
   cardStand: "ground" | "hover";
-  /** a ship from the game now and then flies past in front of the cards (optional local model pack) */
+  /** occasional fly-bys from the GitFlic pack, or an optional local GLB folder */
   flyby: boolean;
 }
 
@@ -35,7 +35,7 @@ function savedSettings(frameData: Record<string, unknown>): SavedSettings {
 
 export const getSettings = (): Settings => ({...DEFAULTS,...savedSettings(getHubSettings().frameData)});
 export const useSettings = (): Settings => ({...DEFAULTS,...savedSettings(useHubSettings().frameData)});
-export const useShipFolder = () => savedSettings(useHubSettings().frameData).shipFolder ?? "";
+export const useShipFolder = () => savedSettings(useHubSettings().frameData).shipFolder ?? "@downloaded";
 
 export function updateSettings(patch: SavedSettings) {
   updateHubSettings(p => ({frameData:{...p.frameData,[FEISAR_ID]:{...savedSettings(p.frameData),...patch}}}));

@@ -88,7 +88,7 @@ for (const [name,id] of Object.entries(referenceGames)) {
   const art = {};
   for (const [kind,file] of Object.entries({portrait:"library_600x900.jpg",landscape:"header.jpg",hero:"library_hero.jpg",logo:"logo.png"})) {
     const path = `preview/art/${id}-${file}`;
-    if (existsSync(path)) art[kind] = [`./art/${id}-${file}`];
+    if (existsSync(path)) art[kind] = [`/preview/art/${id}-${file}`];
   }
   referenceArt[name] = art;
 }

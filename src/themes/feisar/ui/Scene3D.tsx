@@ -23,6 +23,11 @@ interface Props {
   /** cards have focus (the big card glows) */
   active: boolean;
   launching: boolean;
+  preview?: boolean;
+  previewSlab?: string;
+  playSelected?: boolean;
+  onPlay?:()=>void;
+  onPlayFocus?:()=>void;
   reflections: boolean;
   fps: number;
   /** canvas height in design pixels (the floor continues below the painted plate on 16:10 screens) */
@@ -106,8 +111,11 @@ function slotAt(p: number): Slot {
 }
 
 // ───────────── images → textures ─────────────
+const imageCache = new Map<string,Promise<HTMLImageElement|null>>();
 function loadImage(srcs: string[]): Promise<HTMLImageElement | null> {
-  return new Promise((resolve) => {
+  const key=srcs.join("|");
+  const cached=imageCache.get(key);if(cached)return cached;
+  const pending=new Promise<HTMLImageElement|null>((resolve) => {
     let i = 0;
     const next = () => {
       if (i >= srcs.length) return resolve(null);
@@ -122,6 +130,8 @@ function loadImage(srcs: string[]): Promise<HTMLImageElement | null> {
     };
     next();
   });
+  imageCache.set(key,pending);if(imageCache.size>80)imageCache.delete(imageCache.keys().next().value!);
+  return pending;
 }
 
 function cover(g: CanvasRenderingContext2D, img: CanvasImageSource & { width: number; height: number }, w: number, h: number) {
@@ -353,6 +363,14 @@ function faceGeometry(w: number, h: number, inset = 0.065 /* the glass border le
   return g;
 }
 
+/** The frame topology is fixed: interpolate its vertices on the GPU, not new extrusions each frame. */
+function cardGeometry(make:(w:number,h:number)=>THREE.BufferGeometry) {
+  const small=make(SMALL.w,SMALL.h),large=make(HERO.w,HERO.h);
+  small.morphAttributes.position=[large.attributes.position.clone()];
+  if(large.attributes.normal)small.morphAttributes.normal=[large.attributes.normal.clone()];
+  large.dispose();return small;
+}
+
 /** fit an image of aspect `ia` onto a face of aspect `fa` (cover) */
 /** fit an image with the framing it has on a face of aspect `finalFa`, without zooming as the face's aspect `fa`
  *  changes: the height of the visible window stays fixed and the face just shows more or less of the sides */
@@ -409,6 +427,8 @@ interface Card {
   /** the big card's face is painted without its logo, because the logo layer carries it */
   wideNoLogo: boolean;
   dead: boolean;
+  parked: boolean;
+  playWidth:number;
 }
 
 // ───────────── floor ─────────────
@@ -729,6 +749,14 @@ class Engine {
   camera = new THREE.PerspectiveCamera(30, DESIGN_W / DESIGN_H, 0.1, 80);
   floor: Reflector | null = null;
   cards = new Map<number, Card>();
+  cardFrame=cardGeometry(frameGeometry);
+  cardFace=cardGeometry(faceGeometry);
+  previewProgress=0;
+  cardCreates=0;
+  playButton=document.createElement("button");
+  private playMatrix=new THREE.Matrix4();
+  private playLocal=new THREE.Matrix4();
+  private playViewport=new THREE.Matrix4();
   glowTex = glowTexture();
   sheenTex = sheenTexture();
   pmrem: THREE.PMREMGenerator;
@@ -758,6 +786,14 @@ class Engine {
     cv.style.left = "0";
     cv.style.top = "0";
     host.appendChild(cv);
+    Object.assign(cv,{feisarStats:()=>({cards:this.cards.size,created:this.cardCreates,cardGeometries:new Set([...this.cards.values()].flatMap(c=>[c.frame.geometry,c.wide.geometry,c.tall.geometry,c.sheen.geometry])).size,geometries:this.renderer.info.memory.geometries,textures:this.renderer.info.memory.textures,preview:this.previewProgress,slabPreview:this.rack.previewState(),visibleLeft:[...this.cards.values()].filter(c=>c.index<this.props.sel&&c.group.visible).map(c=>c.game.appid),menuVisible:this.menuPivot.visible,menuBounds:new THREE.Box3().setFromObject(this.menuPivot).clone(),coverBounds:(()=>{const card=this.cards.get(this.props.games[this.props.sel]?.appid);return card?new THREE.Box3().setFromObject(card.frame):null;})(),rowPosition:this.cards.get(this.props.games[this.props.sel]?.appid)?.pos,selected:this.props.games[this.props.sel]?.appid,position:this.cards.get(this.props.games[this.props.sel]?.appid)?.group.position.toArray(),yaw:this.cards.get(this.props.games[this.props.sel]?.appid)?.group.rotation.y,ships:this.flyby?.activeCount})});
+    this.playButton.type="button";this.playButton.className="fh-cover-play";this.playButton.setAttribute("aria-label","Play");this.playButton.hidden=true;
+    this.playButton.onclick=()=>this.props.onPlay?.();this.playButton.onpointerenter=()=>this.props.onPlayFocus?.();this.playButton.onfocus=()=>this.props.onPlayFocus?.();
+    host.appendChild(this.playButton);
+    Object.assign(cv,{feisarArtwork:()=>[...this.cards.values()].map(c=>{
+      const g=c.wide.geometry,p=g.attributes.position,to=g.morphAttributes.position[0],uv=g.attributes.uv,t=c.wide.morphTargetInfluences?.[0]??0;
+      return {size:c.size,points:Array.from({length:p.count},(_,i)=>[p.getX(i)+(to.getX(i)-p.getX(i))*t,p.getY(i)+(to.getY(i)-p.getY(i))*t,uv.getX(i),uv.getY(i)])};
+    })});
     cv.addEventListener("pointerdown", this.onPointer);
 
     this.camera.position.set(0, 1.2, 0);
@@ -880,7 +916,7 @@ class Engine {
       this.resize();
       this.setReflections(p.reflections);
     } else if (prev.reflections !== p.reflections) this.setReflections(p.reflections);
-    this.sync();
+    if(prev.games!==p.games||prev.sel!==p.sel)this.sync();
   }
 
   /** make sure the cards around the selection exist */
@@ -895,12 +931,16 @@ class Engine {
         c.index = i;
         c.game = g;
         c.dead = false;
+        c.parked = false;
       } else this.addCard(g, i);
     }
     for (const c of this.cards.values()) if (!keep.has(c.game.appid)) c.dead = true;
+    // Keep a bounded warm row when reversing, especially at the last few covers.
+    for(const c of this.cards.values())if(this.cards.size>20&&c.parked)this.removeCard(c);
   }
 
   addCard(game: Game, index: number) {
+    this.cardCreates++;
     const { sel } = this.props;
     // arriving cards start from where they'd come from, so a jump reads as motion along the row
     const start = index - sel > 0 ? Math.min(4.6, index - sel + 1) : Math.max(-1.6, index - sel - 1);
@@ -916,10 +956,11 @@ class Engine {
     const tallMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: false });
     const sheenMat = new THREE.MeshBasicMaterial({ map: this.sheenTex.clone(), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 });
     const glowMat = new THREE.MeshBasicMaterial({ map: this.glowTex, transparent: true, depthWrite: false, opacity: 0.8 });
-    const frame = new THREE.Mesh(undefined, frameMat);
-    const wide = new THREE.Mesh(undefined, wideMat);
-    const tall = new THREE.Mesh(undefined, tallMat);
-    const sheen = new THREE.Mesh(undefined, sheenMat);
+    const frame = new THREE.Mesh(this.cardFrame, frameMat);
+    const face=this.cardFace.clone();
+    const wide = new THREE.Mesh(face, wideMat);
+    const tall = new THREE.Mesh(face, tallMat);
+    const sheen = new THREE.Mesh(face, sheenMat);
     const glow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), glowMat);
     const zf = DEPTH / 2 + BEVEL + 0.002;
     wide.position.z = zf;
@@ -941,14 +982,14 @@ class Engine {
     this.scene.add(group);
     const card: Card = {
       game, index, pos: start, group, frame, frameMat, wide, wideMat, tall, tallMat, sheen, sheenMat, glow, glowMat,
-      size: [0, 0], wideImgs: null, coverTex: null, plainTex: null, launchingDrawn: false, dead: false,
+      size: [0, 0], wideImgs: null, coverTex: null, plainTex: null, launchingDrawn: false, dead: false, parked: false, playWidth:240,
       logo, logoMat, wideNoLogo: this.props.morph === "same",
     };
     this.cards.set(game.appid, card);
     this.shape(card, slotAt(start));
     // art
     Promise.all([loadImage(game.wide), loadImage(game.logo)]).then(([art, logo]) => {
-      if (!this.cards.has(game.appid) || card.dead) return;
+      if (this.disposed || this.cards.get(game.appid)!==card) return;
       card.wideImgs = [art, logo];
       this.paintWide(card, false);
       const p = new THREE.CanvasTexture(composeWide(game, art, null, false, true));
@@ -962,7 +1003,7 @@ class Engine {
       card.logoMat.needsUpdate = true;
     });
     loadImage(game.portrait).then((img) => {
-      if (!this.cards.has(game.appid)) return;
+      if (this.disposed || this.cards.get(game.appid)!==card) return;
       const t = new THREE.Texture(composeTall(game, img));
       t.colorSpace = THREE.SRGBColorSpace;
       t.needsUpdate = true;
@@ -972,7 +1013,9 @@ class Engine {
 
   paintWide(card: Card, launching: boolean) {
     if (!card.wideImgs) return;
-    const t = new THREE.CanvasTexture(composeWide(card.game, card.wideImgs[0], card.wideImgs[1], launching, false, card.wideNoLogo));
+    const canvas=composeWide(card.game, card.wideImgs[0], card.wideImgs[1], launching, false, card.wideNoLogo);
+    const t = new THREE.CanvasTexture(canvas);
+    card.playWidth=canvas.getContext("2d")!.measureText(launching?"LAUNCHING":"PLAY").width+128;
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     card.wideMat.map?.dispose();
@@ -1048,21 +1091,21 @@ class Engine {
   shape(c: Card, s: Slot) {
     if (Math.abs(c.size[0] - s.w) < 0.004 && Math.abs(c.size[1] - s.h) < 0.004) return;
     c.size = [s.w, s.h];
-    c.frame.geometry.dispose();
-    c.wide.geometry.dispose();
-    c.tall.geometry.dispose();
-    c.frame.geometry = frameGeometry(s.w, s.h);
-    const face = faceGeometry(s.w, s.h);
-    c.wide.geometry = face;
-    c.tall.geometry = face;
-    c.sheen.geometry = face;
+    const blend=Math.max(0,Math.min(1,(s.w-SMALL.w)/(HERO.w-SMALL.w)));
+    for(const mesh of [c.frame,c.wide,c.tall,c.sheen])if(mesh.morphTargetInfluences)mesh.morphTargetInfluences[0]=blend;
+    // Vertex positions morph on the GPU, but UVs must follow the current face dimensions.
+    // Keeping the square slot's UVs on the wide slot warps the artwork across its triangles.
+    const g=c.wide.geometry,uv=g.attributes.uv,pos=g.attributes.position,to=g.morphAttributes.position[0];
+    for(let i=0;i<pos.count;i++)uv.setXY(i,
+      (pos.getX(i)+(to.getX(i)-pos.getX(i))*blend)/(s.w-.13)+.5,
+      (pos.getY(i)+(to.getY(i)-pos.getY(i))*blend)/(s.h-.13)+.5);
+    uv.needsUpdate=true;
     // the halo's shape fills ~67% of its texture: size the plane so that shape sits just inside the card's outline
     c.glow.scale.set(s.w * 1.42 + 0.12, s.h * 1.42 + 0.12, 1);
   }
 
   removeCard(c: Card) {
     this.scene.remove(c.group);
-    c.frame.geometry.dispose();
     c.wide.geometry.dispose();
     c.glow.geometry.dispose();
     for (const m of [c.frameMat, c.wideMat, c.sheenMat, c.glowMat]) {
@@ -1086,20 +1129,27 @@ class Engine {
     this.last = ms;
 
     const { sel, active, launching } = this.props;
+    this.previewProgress+=((this.props.preview?1:0)-this.previewProgress)*(1-Math.exp(-dt*10));
+    if(Math.abs(this.previewProgress-(this.props.preview?1:0))<.001)this.previewProgress=this.props.preview?1:0;
     this.away += ((this.props.away ? 1 : 0) - this.away) * (1 - Math.exp(-dt * 8));
     const awayK = this.away < 0.002 ? 0 : this.away;
     const ease = 1 - Math.exp(-dt * 9);
     // preview only: __fhScrub freezes the row part-way through a move to the right (0..1)
     const scrub = (globalThis as any).__fhScrub as number | undefined;
     const morph = this.props.morph;
-    for (const c of [...this.cards.values()]) {
+    for (const c of this.cards.values()) {
+      if(c.parked)continue;
       const target = c.dead ? (c.pos < 0 ? -1.7 : 5.7) : c.index - sel - (scrub ?? 0);
-      c.pos = scrub !== undefined ? target : c.pos + (target - c.pos) * ease;
+      if(!(this.previewProgress>0&&c.index===sel)){
+        c.pos = scrub !== undefined ? target : c.pos + (target - c.pos) * ease;
+        if(Math.abs(c.pos-target)<.001)c.pos=target;
+      }
       if (c.dead && Math.abs(c.pos - target) < 0.05) {
-        this.removeCard(c);
+        c.parked=true;c.group.visible=false;
         continue;
       }
       const s = slotAt(c.pos);
+      const preview=c.index===sel?this.previewProgress:0;
       this.shape(c, s);
       const hero = Math.max(0, 1 - Math.abs(c.pos));
       const isHero = !c.dead && c.index === sel;
@@ -1108,10 +1158,15 @@ class Engine {
       // faded by the time it reaches its slot, so no ghost sliver of it (or its reflection) shows at the right edge
       const last = 3.2 + this.fold;
       const fadeRow = c.pos < -1 ? Math.max(0, 1 + (c.pos + 1) / 0.6) : c.pos > last ? Math.max(0, 1 - (c.pos - last) / 0.55) : 1;
-      const fade = fadeRow * (1 - awayK);
-      c.group.visible = fade > 0.003;
+      const fade = fadeRow * (1 - awayK) * (c.index===sel?1:1-this.previewProgress);
+      // Moving the menu's depth can expose the previous cover before its fade finishes.
+      // Keep that cover (and its reflection) hidden for the complete out-and-back move.
+      const hiddenLeft=c.index<sel&&(!!this.props.preview||this.previewProgress>0);
+      c.group.visible = fade > 0.003 && !hiddenLeft;
       const lift = isHero && launching ? 0.5 : 0;
-      c.group.position.set(s.x - CARD_SHIFT * this.fold - awayK * awayK * 3.2, s.h / 2 + STAND_GAP[this.props.stand], s.z + lift);
+      // Move only in depth: no recentering, lifting, rotation or resizing of the selected slab.
+      c.group.position.set(s.x - CARD_SHIFT * this.fold - awayK * awayK * 3.2,
+        s.h / 2 + STAND_GAP[this.props.stand],s.z + lift + preview*1.5);
       this.morphFace(c, s, hero, fade, morph);
       c.frameMat.opacity = fade * 0.9; // a touch of see-through, so the rim reads as glass
       c.glowMat.opacity = fade * (0.55 + 0.3 * hero * (active ? 1 : 0.7)); // steady: nothing on the cards moves on its own
@@ -1124,19 +1179,42 @@ class Engine {
       else if (!isHero && c.launchingDrawn) this.paintWide(c, false);
       c.frame.userData.index = c.index;
     }
+    for(const c of this.cards.values())if(this.cards.size>20&&c.parked)this.removeCard(c);
     this.updateMenu(dt);
-    this.rack.update(this.props.page ?? "home", this.props.slabs ?? [], dt, CARD_SHIFT * this.fold, STAND_GAP[this.props.stand]);
-    this.flyby.update(dt, ms / 1000, this.props.ships, this.props.idle);
+    this.rack.update(this.props.page ?? "home", this.props.slabs ?? [], dt, CARD_SHIFT * this.fold, STAND_GAP[this.props.stand],this.props.previewSlab);
+    this.flyby.update(dt, ms / 1000, this.props.ships, this.props.idle, !!this.props.preview || this.previewProgress>.01);
     this.fold += ((this.props.folded ? 1 : 0) - this.fold) * (1 - Math.exp(-dt * 7));
     const f = this.fold < 0.001 ? 0 : this.fold > 0.999 ? 1 : this.fold;
     // ease the swing so the panel starts and settles gently
     const e = f * f * (3 - 2 * f);
+    // Preserve the menu's projection by scaling about the camera, while moving its
+    // physical plane behind the cover's entire forward path. No folding or row shift.
+    const menuDepth=this.props.preview||this.previewProgress>0?2.4:1;
+    this.menuPivot.scale.setScalar(menuDepth);
+    this.menuPivot.position.set(HINGE_X*menuDepth,1.2*(1-menuDepth),MENU_Z*menuDepth);
     this.menuPivot.rotation.y = -e * 1.62; // a little past edge-on: nothing of it stays on screen
     this.menuPivot.visible = e < 0.995;
+    this.updatePlayButton();
     this.renderer.render(this.scene, this.camera);
   };
 
+  private updatePlayButton(){
+    const c=this.cards.get(this.props.games[this.props.sel]?.appid),button=this.playButton;
+    button.hidden=this.props.page!=="home"||!this.props.preview||!c?.wideMat.map||this.previewProgress<.05;
+    if(button.hidden||!c)return;
+    const t=c.wideMat.map!,w=c.size[0]-.13,h=c.size[1]-.13;
+    c.group.updateWorldMatrix(true,false);this.camera.updateMatrixWorld();
+    this.playLocal.set(w/(1024*t.repeat.x),0,0,((46/1024-t.offset.x)/t.repeat.x-.5)*w,
+      0,-h/(488*t.repeat.y),0,((1-364/488-t.offset.y)/t.repeat.y-.5)*h,
+      0,0,1,DEPTH/2+BEVEL+.006,0,0,0,1);
+    this.playViewport.set(DESIGN_W/2,0,0,DESIGN_W/2,0,-this.props.height/2,0,this.props.height/2,0,0,1,0,0,0,0,1);
+    this.playMatrix.copy(this.playViewport).multiply(this.camera.projectionMatrix).multiply(this.camera.matrixWorldInverse).multiply(c.group.matrixWorld).multiply(this.playLocal);
+    button.style.width=c.playWidth+"px";button.style.height="84px";button.style.transform=`matrix3d(${this.playMatrix.elements.join(",")})`;
+    button.dataset.selected=String(!!this.props.playSelected);button.disabled=this.props.launching;
+  }
+
   onPointer = (e: PointerEvent) => {
+    if(this.props.preview)return;
     const r = this.renderer.domElement.getBoundingClientRect();
     const x = ((e.clientX - r.left) / r.width) * 2 - 1;
     const y = -((e.clientY - r.top) / r.height) * 2 + 1;
@@ -1157,6 +1235,7 @@ class Engine {
     for (const c of [...this.cards.values()]) this.removeCard(c);
     this.menu.band.geometry.dispose();
     this.menu.disposables.forEach((d) => d.dispose());
+    this.cardFrame.dispose();this.cardFace.dispose();
     this.frosted.dispose();
     this.flyby.dispose();
     this.rack.dispose();
@@ -1166,6 +1245,7 @@ class Engine {
     this.envTex.dispose();
     this.pmrem.dispose();
     this.renderer.dispose();
+    this.playButton.remove();
     this.renderer.domElement.remove();
   }
 }

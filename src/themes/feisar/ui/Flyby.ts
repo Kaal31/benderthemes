@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { sfx } from "./sfx";
+import {shipMaterial} from "./shipMaterials";
 
 // The lanes run parallel to the card row (the cards line up along direction ROW), some metres toward the viewer. At
 // least 2.6 m keeps even the far side of a (4 m) ship in front of the menu panel when it passes it near the end.
@@ -68,25 +69,6 @@ function glowTexture(): THREE.CanvasTexture {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
-}
-
-/** Repaint a ship material as lacquered race paint: the converter gives liveries metalness 0.3, tech parts 0.55
- *  and glow decals an emissive map; all become physical materials with a clearcoat suited to the part. */
-function lacquer(m: any): THREE.Material {
-  if (!m?.isMeshStandardMaterial || m.isMeshPhysicalMaterial) return m;
-  const glass = /glass/i.test(m.name || "");
-  const glow = !!m.emissiveMap;
-  const livery = !glass && !glow && Math.abs(m.metalness - 0.3) < 0.02;
-  const pm = new THREE.MeshPhysicalMaterial({
-    name: m.name, map: m.map, normalMap: m.normalMap, normalScale: m.normalScale, color: m.color, side: m.side,
-    emissive: m.emissive, emissiveMap: m.emissiveMap, emissiveIntensity: glow ? 1.7 : 1,
-    transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest,
-    metalness: livery ? 0.22 : m.metalness, roughness: livery ? 0.3 : glow ? m.roughness : 0.38,
-    clearcoat: glass ? 1 : livery ? 1 : glow ? 0 : 0.4, clearcoatRoughness: livery ? 0.07 : 0.2,
-    specularIntensity: 1, envMapIntensity: livery ? 1.35 : 1.15,
-  });
-  m.dispose();
-  return pm;
 }
 
 /** the soft shadow a hovering ship casts on the hangar floor */
@@ -235,17 +217,9 @@ export class Flyby {
           url,
           (g) => {
             g.scene.traverse((o: any) => {
-              if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map(lacquer) : lacquer(o.material);
+              if (o.isMesh) o.material = Array.isArray(o.material) ? o.material.map((m:THREE.Material)=>shipMaterial(m,this.maxAniso)) : shipMaterial(o.material,this.maxAniso);
               const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : [];
               for (const m of mats) {
-                // sharper liveries at the steep angle we see them from
-                for (const key of ["map", "normalMap", "emissiveMap"]) {
-                  const tex = m[key];
-                  if (tex) {
-                    tex.anisotropy = Math.min(8, this.maxAniso);
-                    tex.needsUpdate = true;
-                  }
-                }
                 if ("envMapIntensity" in m) m.envMapIntensity = 1.2;
                 // canopies: dark tinted glass you can't see into (the models have no pilot or cockpit inside), glossy
                 // enough to catch the hangar's light, with a hint of the team's colour
@@ -256,7 +230,7 @@ export class Flyby {
                   m.opacity = 1;
                   m.depthWrite = true;
                   m.metalness = 0.6;
-                  m.roughness = 0.07;
+                  m.roughness = 0.16;
                   m.envMapIntensity = 1.6;
                   m.needsUpdate = true;
                 }
@@ -278,7 +252,9 @@ export class Flyby {
 
   /** called every frame by the engine. `ships` empty (or fly-bys off) means nothing ever flies; `allowed` is whether
    *  the home has been idle long enough for a new appearance to start */
-  update(dt: number, now: number, ships: string[], allowed: boolean) {
+  get activeCount(){return this.passes.filter(p=>p.holder.visible).length;}
+  update(dt: number, now: number, ships: string[], allowed: boolean, paused=false) {
+    if(paused){for(const p of this.passes)p.holder.visible=false;this.wasAllowed=false;return;}
     this.copied = false;
     this.time += dt;
     const forced = (globalThis as any).__fhFlybyNow; // preview hook: start one right away

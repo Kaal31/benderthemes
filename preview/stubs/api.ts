@@ -211,6 +211,12 @@ const backend: Record<string, (...a: any[]) => any> = {
   read_intro_video: (file:string) => (window as any).__introVideoUrls?.[file]??'',
   import_intro_video: () => ({ok:false,error:'Intro file importing requires Decky. Preview existing videos using the browser fixture.'}),
   feisar_ship_models: (folder: string) => (window as any).__testFeisarShipFolders?.[folder] ?? [],
+  feisar_install_ships: () => {
+    const w=window as any;w.__feisarInstallCalls=(w.__feisarInstallCalls??0)+1;
+    if(w.__feisarInstallError)return {success:false,error:w.__feisarInstallError};
+    w.__testFeisarShipFolders??={};w.__testFeisarShipFolders['@downloaded']=w.__testFeisarDownloadedShips??[];
+    return {success:true,count:w.__testFeisarShipFolders['@downloaded'].length};
+  },
   list_wallpapers: () => ({ dir: "~/homebrew/data/DeckHomeThemes/wallpapers", files: Object.keys((window as any).__testWalls??{}) }),
   get_wallpaper: (name:string) => (window as any).__testWalls?.[name]??null,
   get_x360_cabinet_wallpaper: (id:string) => /^[a-z0-9_]+$/i.test(id)?{background:`../out/import-fixtures/x360-cabinet/${id}.jpg`}:{error:"Unknown wallpaper"},

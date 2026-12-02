@@ -124,6 +124,13 @@ const WHITE = new THREE.Color("#ffffff");
 export class SlabRack {
   private slabs = new Map<string, Slab>();
   private page = "";
+  private previewId: string | undefined;
+  private previewProgress = 0;
+
+  previewState() {
+    const sl=this.previewId?this.slabs.get(this.page+":"+this.previewId):[...this.slabs.values()].find(s=>s.page===this.page&&s.spec.focus&&!s.dying);
+    return {id:this.previewId,focus:sl?.spec.id,progress:this.previewProgress,settled:!!sl&&sl.life>.9999&&Math.abs(sl.s-sl.spec.s)<.0001,position:sl?.group.position.toArray(),scale:sl?.group.scale.x,yaw:sl?.group.rotation.y};
+  }
 
   constructor(private scene: THREE.Scene, private glowTex: THREE.Texture, private geo: SlabGeo) {}
 
@@ -132,7 +139,12 @@ export class SlabRack {
     return [...this.slabs.values()].filter((s) => !s.dying && s.life > 0.5).map((s) => s.frame);
   }
 
-  update(page: string, specs: SlabSpec[], dt: number, shiftX: number, standGap: number) {
+  update(page: string, specs: SlabSpec[], dt: number, shiftX: number, standGap: number, previewId?:string) {
+    if(page!==this.page){this.previewId=undefined;this.previewProgress=0;}
+    if(previewId)this.previewId=previewId;
+    this.previewProgress+=((previewId?1:0)-this.previewProgress)*(1-Math.exp(-dt*10));
+    if(Math.abs(this.previewProgress-(previewId?1:0))<.001)this.previewProgress=previewId?1:0;
+    if(!previewId&&this.previewProgress===0)this.previewId=undefined;
     // a different page: everything on show leaves, the new page's slabs arrive
     if (page !== this.page) {
       for (const s of this.slabs.values()) s.dying = true;
@@ -168,7 +180,9 @@ export class SlabRack {
       // (the right end matches where the home row fades its last card, one card further while the menu is folded)
       const end = 8.4 + (shiftX / 1.2) * 1.4;
       const edge = Math.min(1, Math.max(0, (s - sp.w * 0.25) / 0.6)) * Math.min(1, Math.max(0, (end - (s + sp.w / 2)) / 0.7 + 1));
-      const fade = inK * edge;
+      const chosen=sp.id===this.previewId;
+      const preview=chosen?this.previewProgress:0;
+      const fade = inK * edge * (chosen?1:1-this.previewProgress);
       this.shape(sl, sp.w, sp.h);
       if (sl.drawn !== sp.key && (!sp.imgs?.length || sl.imgs)) this.paint(sl);
       const pa = pathAt(s - sp.w / 2);
@@ -181,11 +195,17 @@ export class SlabRack {
       const nz = Math.cos(p.yaw);
       sl.group.position.set(p.x - shiftX + nx * out, sp.h / 2 + sl.y + standGap + sl.lift * 0.02, p.z + nz * out);
       sl.group.rotation.y = p.yaw;
+      // Move the existing glass cover into the presentation area. Its texture and
+      // orientation stay intact; reversing this interpolation returns it to its slot.
+      sl.group.position.x+=((sp.w>1.2?-.1:-.55)-sl.group.position.x)*preview;
+      sl.group.position.y+=(1.12-sl.group.position.y)*preview;
+      sl.group.position.z+=(-6.7-sl.group.position.z)*preview;
+      sl.group.scale.setScalar(1+(Math.min(2.4,1.66/sp.h,2.8/sp.w)-1)*preview);
       sl.group.visible = fade > 0.004;
       sl.frameMat.opacity = fade * 0.9;
       sl.faceMat.opacity = fade;
       sl.glowMat.color.copy(WHITE).lerp(RED, sl.lift);
-      sl.glowMat.opacity = fade * (0.55 + sl.lift * 0.4);
+      sl.glowMat.opacity = fade * (0.55 + sl.lift * 0.4) * (1-preview*.65);
       sl.frameMat.emissive.setScalar(sl.lift * 0.05);
       sl.frame.userData.slab = sp.id;
     }

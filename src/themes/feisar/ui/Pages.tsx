@@ -3,13 +3,15 @@
 // fly-by lanes in front of the row are exactly as on Home. Every face is painted like a cover: full-bleed art, a big
 // white title on a soft scrim. A page only decides its pieces and the focus; it draws no DOM. Home hands it the d-pad
 // through `fire`, which returns false when the press should go back to the menu.
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useState } from "react";
-import { Friend, Game, openPlace, openStore, readPersonaName, useFriends, useGameActions } from "../host";
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Friend, Game, openPlace, readPersonaName, useFriends } from "../host";
 import { useSteamStatus } from "../../../steam";
 import { Settings, updateSettings, useSettings } from "../settings";
 import { drawIcon, IconPart, MENU } from "./menu";
 import { SlabSpec } from "./Slabs";
 import { sfx } from "./sfx";
+import {fmtPrice,loadStoreLists,loadStoreWishlist,searchStore,storePreferenceKey,storeAccountKey,type StoreItem} from "../../../store";
+import {opensKeyboardOnTap,showSteamKeyboard} from "../../../steamKeyboard";
 
 export type PageId = "home" | "library" | "store" | "friends" | "settings";
 export const PAGE_IDS: PageId[] = ["home", "library", "store", "friends", "settings"];
@@ -25,12 +27,14 @@ interface PageProps {
   onCaption: (text: string) => void;
   onSlabs: (slabs: SlabSpec[]) => void;
   onEdit: (on: boolean) => void;
+  onPreview: (id: string, game: Game, store?: boolean, details?:boolean) => void;
+  onClosePreview: () => void;
 }
 
 /** the button hints along the bottom for each page */
 export const PAGE_HINTS: Record<Exclude<PageId, "home">, [string, string][]> = {
-  library: [["A", "PLAY"], ["Y", "DETAILS"], ["B", "MENU"]],
-  store: [["A", "OPEN"], ["B", "MENU"]],
+  library: [["A", "PREVIEW"], ["Y", "DETAILS"], ["B", "MENU"]],
+  store: [["A", "SELECT"], ["B", "BACK"]],
   friends: [["A", "FRIENDS & CHAT"], ["B", "MENU"]],
   settings: [["A", "CHANGE"], ["B", "MENU"]],
 };
@@ -274,6 +278,7 @@ function follow(off: number, p: Piece | undefined, folded: boolean, pieces: Piec
 function usePage(pieces: Piece[], props: PageProps, first: string) {
   const [focus, setFocus] = useState(first);
   const [off, setOff] = useState(0);
+  const published=useRef("");
   const cur = pieces.find((p) => p.id === focus && p.focusable) ?? pieces.find((p) => p.id === first) ?? pieces.find((p) => p.focusable);
   useEffect(() => {
     if (cur && cur.id !== focus) setFocus(cur.id);
@@ -282,6 +287,9 @@ function usePage(pieces: Piece[], props: PageProps, first: string) {
     setOff((o) => follow(o, cur, props.folded, pieces));
   }, [cur?.id, props.folded, pieces.length]);
   useEffect(() => {
+    const signature=JSON.stringify(pieces.map(p=>[p.id,p.x,p.y,p.w,p.h,p.key,p.imgs,p.id===cur?.id]))+off;
+    if(signature===published.current)return;
+    published.current=signature;
     props.onSlabs(
       pieces.map((p) => ({
         id: p.id, s: p.x + p.w / 2 - off, y: p.y, w: p.w, h: p.h, focus: p.id === cur?.id,
@@ -297,7 +305,7 @@ function usePage(pieces: Piece[], props: PageProps, first: string) {
     sfx("move");
     return true;
   };
-  return { focus: cur?.id, setFocus, move };
+  return { focus: cur?.id, setFocus, move, reset:(id:string)=>{setFocus(id);setOff(0);} };
 }
 /** left off the first column goes back to the menu; any other press that went nowhere is still handled */
 const handled = (moved: boolean, b: PageBtn) => moved || b !== "left";
@@ -307,7 +315,6 @@ const FILTERS = ["ALL", "INSTALLED", "RECENT"] as const;
 const COVER = { w: HALF * (2 / 3), h: HALF };
 
 const LibraryPage = forwardRef<PageHandle, PageProps>(function LibraryPage(props, ref) {
-  const {launch,openDetails}=useGameActions();
   const { games, onCaption } = props;
   const [filter, setFilter] = useState(0);
   const list = useMemo(() => {
@@ -364,8 +371,7 @@ const LibraryPage = forwardRef<PageHandle, PageProps>(function LibraryPage(props
     }
     const gm = list.find((g) => "g" + g.appid === id);
     if (gm) {
-      sfx("launch");
-      launch(gm);
+      props.onPreview(id, gm);
     }
   };
   useImperativeHandle(ref, () => ({
@@ -382,7 +388,7 @@ const LibraryPage = forwardRef<PageHandle, PageProps>(function LibraryPage(props
       }
       if (b === "y" && game) {
         sfx("select");
-        openDetails(game);
+        props.onPreview("g"+game.appid,game,false,true);
         return true;
       }
       return handled(page.move(b), b);
@@ -415,74 +421,89 @@ const STORE: StoreTile[] = [
 
 const StorePage = forwardRef<PageHandle, PageProps>(function StorePage(props, ref) {
   const { games, onCaption } = props;
-  const recent = games.filter((g) => g.appid < 1e9).slice(0, 4);
-  const f = STORE[0];
-  const FEAT_W = 3.0;
-  const TW = 1.15;
-  const pieces: Piece[] = [
-    {
-      id: f.id, x: 0, y: 0, w: FEAT_W, h: FULL, focusable: true, key: f.id,
-      draw: (g, W, H) => {
-        glass(g, W, H, true);
-        glyphAt(g, f.glyph, W, H, 0.36, 0.36, "#fff");
-        title(g, f.title, W * 0.06, H * 0.82, W * 0.075, W * 0.88);
-        small(g, f.sub, W * 0.06, H * 0.82 + W * 0.045, W * 0.026);
-      },
-    },
-  ];
-  STORE.slice(1).forEach((t, i) => {
-    pieces.push({
-      id: t.id, x: FEAT_W + GAP * 1.5 + Math.floor(i / 2) * (TW + GAP), y: i % 2 ? 0 : TOP, w: TW, h: HALF, focusable: true, key: t.id,
-      draw: (g, W, H) => {
-        glass(g, W, H);
-        glyphAt(g, t.glyph, W, H, 0.34, 0.36, CRIMSON);
-        title(g, t.title, W * 0.08, H * 0.8, W * 0.1, W * 0.84, 800, "left", 0.06, INK);
-        small(g, t.sub, W * 0.08, H * 0.8 + W * 0.075, W * 0.045, INK2);
-      },
-    });
-  });
-  const x0 = FEAT_W + GAP * 1.5 + 2 * (TW + GAP) + GAP * 0.5;
-  const RW = HALF * (460 / 215);
-  recent.forEach((gm, i) => {
-    pieces.push({
-      id: "r" + gm.appid, x: x0 + Math.floor(i / 2) * (RW + GAP), y: i % 2 ? 0 : TOP, w: RW, h: HALF, focusable: true, key: "r" + gm.appid,
-      imgs: [[`https://cdn.cloudflare.steamstatic.com/steam/apps/${gm.appid}/header.jpg`, ...gm.wide]],
-      draw: (g, W, H, [img]) => {
-        if (img) coverImg(g, img, 0, 0, W, H);
-        else {
-          keyArt(g, W, H, hashPal(gm.name));
-          title(g, gm.name.toUpperCase(), W * 0.05, H * 0.6, W * 0.06, W * 0.9);
-        }
-        scrim(g, W, H, 0.6, 0.7);
-        small(g, "STORE PAGE", W * 0.05, H * 0.9, W * 0.032, "#fff");
-      },
-    });
-  });
-  const page = usePage(pieces, props, "featured");
-  const label = (id?: string) => STORE.find((t) => t.id === id)?.title ?? recent.find((g) => "r" + g.appid === id)?.name.toUpperCase() ?? "";
-  useEffect(() => onCaption(label(page.focus)), [page.focus]);
-  const act = (id: string) => {
-    sfx("select");
-    const t = STORE.find((x) => x.id === id);
-    if (t) openStore(t.url);
-    else if (id.startsWith("r")) openStore(`https://store.steampowered.com/app/${id.slice(1)}/`);
-  };
-  useImperativeHandle(ref, () => ({
-    fire(b) {
-      if (b === "b") return false;
-      if (b === "a") {
-        if (page.focus) act(page.focus);
-        return true;
-      }
-      return handled(page.move(b), b);
-    },
-    click(id) {
-      if (id === page.focus) act(id);
-      else page.setFocus(id);
-    },
+  const [category,setCategory]=useState<string|null>(null);
+  const [items,setItems]=useState<StoreItem[]>([]);
+  const [busy,setBusy]=useState(true),[error,setError]=useState('');
+  const [revision,setRevision]=useState(0);
+  const preferenceKey=()=>storeAccountKey()+':'+storePreferenceKey();
+  const [preferences,setPreferences]=useState(preferenceKey);
+  const [query,setQuery]=useState(''),[draft,setDraft]=useState(''),[searchOpen,setSearchOpen]=useState(false);
+  const searchBox=useRef<HTMLInputElement>(null);
+  useEffect(()=>{const timer=setInterval(()=>setPreferences(preferenceKey()),1000);return()=>clearInterval(timer);},[]);
+  useEffect(()=>{if(searchOpen)showSteamKeyboard(searchBox.current);},[searchOpen]);
+  useEffect(()=>{
+    let live=true;props.onClosePreview();setBusy(true);setError('');setItems([]);
+    const request=category==='wishlist'?loadStoreWishlist():category==='search'?searchStore(query):loadStoreLists().then(lists=>lists[category??'featured']??[]);
+    request.then(rows=>{if(live)setItems(rows);}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Steam Store could not be loaded. Try again.');}).finally(()=>{if(live)setBusy(false);});
+    return()=>{live=false;};
+  },[category,query,preferences,revision]);
+  const categoryName=category==='featured'?'FEATURED':STORE.find(t=>t.id===category)?.title??'STEAM STORE';
+  const pieces:Piece[]=[];
+  let x0:number;
+  const FEAT_W=3,TW=1.15,RW=HALF*(460/215);
+  if(!category){
+    const f=STORE[0];
+    pieces.push({id:f.id,x:0,y:0,w:FEAT_W,h:FULL,focusable:true,key:f.id,draw:(g,W,H)=>{
+      glass(g,W,H,true);glyphAt(g,f.glyph,W,H,.36,.36,'#fff');title(g,f.title,W*.06,H*.82,W*.075,W*.88);small(g,f.sub,W*.06,H*.82+W*.045,W*.026);
+    }});
+    STORE.slice(1).forEach((t,i)=>pieces.push({id:t.id,x:FEAT_W+GAP*1.5+Math.floor(i/2)*(TW+GAP),y:i%2?0:TOP,w:TW,h:HALF,focusable:true,key:t.id,draw:(g,W,H)=>{
+      glass(g,W,H);glyphAt(g,t.glyph,W,H,.34,.36,CRIMSON);title(g,t.title,W*.08,H*.8,W*.1,W*.84,800,'left',.06,INK);small(g,t.sub,W*.08,H*.8+W*.075,W*.045,INK2);
+    }}));
+    x0=FEAT_W+GAP*1.5+2*(TW+GAP)+GAP*.5;
+  }else{
+    const t=STORE.find(t=>t.id===category)!;
+    pieces.push({id:'category-head',x:0,y:0,w:1.3,h:FULL,focusable:true,key:'category:'+category+query,draw:(g,W,H)=>{
+      glass(g,W,H,true);glyphAt(g,t.glyph,W,H,.34,.25,'#fff');title(g,categoryName,W*.08,H*.5,W*.13,W*.84);small(g,category==='search'?query:'STEAM STORE',W*.08,H*.59,W*.065,'#fff','left',W*.84);pill(g,category==='search'?'SEARCH AGAIN':'BACK TO CATEGORIES',W*.06,H*.78,W*.085,false);
+    }});
+    x0=1.3+GAP*1.5;
+  }
+  items.forEach((item,i)=>pieces.push({
+    id:'r'+item.id,x:x0+Math.floor(i/2)*(RW+GAP),y:i%2?0:TOP,w:RW,h:HALF,focusable:true,
+    key:'store:'+item.id+':'+item.name+':'+item.price+':'+item.discount,imgs:[[item.header,item.capsule]],draw:(g,W,H,[img])=>{
+      if(img)coverImg(g,img,0,0,W,H);else keyArt(g,W,H,hashPal(item.name));
+      scrim(g,W,H,.5,.8);title(g,item.name,W*.05,H*.75,W*.065,W*.9);
+      const price=item.soon?'COMING SOON':item.free?'FREE TO PLAY':fmtPrice(item.price,item.currency);
+      small(g,(item.discount?'-'+item.discount+'%  ':'')+price,W*.05,H*.92,W*.045,'#fff','left',W*.9);
+    }
   }));
-  return null;
+  if(!items.length)pieces.push({id:'store-status',x:x0,y:0,w:3,h:FULL,focusable:!busy,key:'status:'+busy+error+query,draw:(g,W,H)=>{
+    glass(g,W,H);title(g,busy?'LOADING STEAM STORE':error?'STORE UNAVAILABLE':'NO GAMES TO SHOW',W*.08,H*.3,W*.065,W*.84,800,'left',.06,INK);
+    wrap(g,error||(category==='search'&&!query?'Enter a game name to search.':'No games match this category and your account preferences.'),W*.08,H*.45,W*.84,W*.045,W*.065,5,INK2);
+    if(!busy)small(g,error?'A - RETRY':'B - CATEGORIES',W*.08,H*.88,W*.04,CRIMSON);
+  }});
+  const page=usePage(pieces,props,'featured');
+  const back=()=>{setCategory(null);setSearchOpen(false);page.reset(category??'featured');sfx('back');};
+  const enter=(id:string)=>{setCategory(id);page.reset('category-head');if(id==='search'){setDraft(query);setSearchOpen(true);}sfx('select');};
+  const submit=()=>{setQuery(draft.trim());setSearchOpen(false);page.reset('category-head');setRevision(v=>v+1);};
+  const act=(id:string)=>{
+    if(id==='category-head'){if(category==='search'){setDraft(query);setSearchOpen(true);}else back();return;}
+    if(id==='store-status'){setRevision(v=>v+1);return;}
+    if(STORE.some(t=>t.id===id)){enter(id);return;}
+    const item=items.find(it=>'r'+it.id===id);if(!item)return;
+    const owned=games.find(game=>game.appid===item.id);
+    const game=owned??adaptStoreGame(item);
+    props.onPreview(id,game,true);sfx('select');
+  };
+  useEffect(()=>{const item=items.find(it=>'r'+it.id===page.focus);onCaption(item?item.name.toUpperCase():categoryName);},[page.focus,items,categoryName]);
+  useImperativeHandle(ref,()=>({fire(b){
+    if(searchOpen){if(b==='b')setSearchOpen(false);else if(b==='a')showSteamKeyboard(searchBox.current);else if(b==='y')submit();return true;}
+    if(b==='b'){if(category){back();return true;}return false;}
+    if(b==='a'){if(page.focus)act(page.focus);return true;}
+    const moved=page.move(b);if(!moved&&b==='left'&&category){back();return true;}return handled(moved,b);
+  },click(id){if(searchOpen)return;if(id===page.focus)act(id);else page.setFocus(id);}}));
+  return <div data-fh-store-category={category??'landing'} data-fh-store-focus={page.focus} data-fh-store-loading={busy} data-fh-store-count={items.length} data-fh-store-error={error}>
+    {searchOpen&&<form className="fh-store-search" style={{position:'absolute',zIndex:15,left:480,top:250,width:650,padding:28,background:'linear-gradient(120deg,#f6f7fff5,#d7dcedf5)',color:INK}} onSubmit={e=>{e.preventDefault();submit();}}>
+      <h1>Search Steam Store</h1><input ref={searchBox} autoFocus {...opensKeyboardOnTap} aria-label="Search Steam Store" value={draft} onChange={e=>setDraft(e.target.value)} onKeyDown={e=>{e.stopPropagation();if(e.key==='Escape'){e.preventDefault();setSearchOpen(false);}}} style={{width:'100%',boxSizing:'border-box',fontSize:26,padding:14}}/>
+      <button type="submit" style={{fontSize:22,padding:12,marginTop:16}}>Search</button><button type="button" style={{fontSize:22,padding:12,marginLeft:16}} onClick={()=>setSearchOpen(false)}>Back</button><p>A - Keyboard / Y - Search / B - Back</p>
+    </form>}
+  </div>;
 });
+
+function adaptStoreGame(item:StoreItem):Game {
+  const portrait=[`https://cdn.cloudflare.steamstatic.com/steam/apps/${item.id}/library_600x900.jpg`,item.capsule,item.header];
+  return {appid:item.id,gameid:String(item.id),name:item.name,lastPlayed:0,playtime:0,installed:false,shortcut:false,kind:'game',overview:undefined,
+    art:{portrait,hero:[item.header],landscape:[item.header],logo:[]},portrait,hero:[item.header],wide:[item.header,item.capsule],logo:[]};
+}
 
 // ───────────── Friends ─────────────
 const STATE_LABEL: Record<Friend["state"], string> = { ingame: "IN GAME", online: "ONLINE", away: "AWAY", offline: "OFFLINE" };

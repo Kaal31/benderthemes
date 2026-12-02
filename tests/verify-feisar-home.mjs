@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import {launch} from './browser.mjs';
+import {startPreviewServer} from '../preview/server.mjs';
+
+// A self-contained GLB avoids an external asset dependency in CI.
+mkdirSync('out/feisar-test',{recursive:true});
+const binary=Buffer.alloc(36);[-1,0,0,1,0,0,0,.5,3].forEach((v,i)=>binary.writeFloatLE(v,i*4));
+const doc=Buffer.from(JSON.stringify({asset:{version:'2.0'},scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0}}]}],buffers:[{byteLength:36}],bufferViews:[{buffer:0,byteLength:36}],accessors:[{bufferView:0,componentType:5126,count:3,type:'VEC3',min:[-1,0,0],max:[1,.5,3]}]}));
+const json=Buffer.concat([doc,Buffer.alloc((4-doc.length%4)%4,32)]),glb=Buffer.alloc(28+json.length+binary.length);
+glb.write('glTF');glb.writeUInt32LE(2,4);glb.writeUInt32LE(glb.length,8);glb.writeUInt32LE(json.length,12);glb.write('JSON',16);json.copy(glb,20);glb.writeUInt32LE(binary.length,20+json.length);glb.write('BIN\0',24+json.length);binary.copy(glb,28+json.length);
+writeFileSync('out/feisar-test/ship.glb',glb);
+const {server,url}=await startPreviewServer(),browser=await launch();
+try{
+ const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.addInitScript(()=>{window.__testFeisarDownloadedShips=[location.origin+'/out/feisar-test/ship.glb'];});
+ await page.goto(url+'?theme=feisar-home&still=1',{waitUntil:'domcontentloaded'});
+ const canvas=page.locator('.fh-3d canvas');await canvas.waitFor();
+ const stats=()=>canvas.evaluate(el=>el.feisarStats());
+ const checkArtwork=async()=>{for(const face of await canvas.evaluate(el=>el.feisarArtwork()))for(const [x,y,u,v] of face.points){
+  assert(Math.abs(u-(x/(face.size[0]-.13)+.5))<1e-5,'Artwork U must follow the current morphed face');
+  assert(Math.abs(v-(y/(face.size[1]-.13)+.5))<1e-5,'Artwork V must follow the current morphed face');
+ }};
+ await page.waitForFunction(()=>window.__feisarInstallCalls===1);
+ await page.waitForFunction(()=>!document.querySelector('.fh-model-status'));
+ assert.equal(await page.evaluate(()=>window.__getThemeSettings().frameData['feisar-home']?.shipFolder),undefined,'Default ship pack needs no manually assigned folder');
+ await page.waitForTimeout(700);
+ for(let i=0;i<11;i++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(70);}
+ await page.waitForTimeout(700);const end=await stats();
+ for(let i=0;i<3;i++){await page.keyboard.press('ArrowLeft');await page.waitForTimeout(150);}
+ await page.waitForTimeout(700);const reversed=await stats();
+ assert.equal(reversed.created,end.created,'Reversing at the end reuses warm cards and artwork');
+ assert.equal(reversed.cardGeometries,reversed.cards+1,'Shared frame geometry and one reusable UV face per cached card');
+ assert(reversed.cards<=20,'Card cache remains bounded');await checkArtwork();
+ await page.evaluate(()=>{window.__updateTheme({animations:true});window.__fhFlybyNow=true;window.__fhFlybyHold=1;});
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().ships>0);
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().rowPosition===0);
+ const before=await stats();await page.keyboard.press('Enter');
+ await page.getByRole('dialog',{name:/Game preview:/}).waitFor();
+ for(let sample=0;sample<12;sample++){
+   const pose=await stats(),a=pose.coverBounds,b=pose.menuBounds;
+   if(pose.preview>0)assert.deepEqual(pose.visibleLeft,[],'Previous cover must not appear while the selected cover slides forward');
+   assert(a.max.x<b.min.x||a.min.x>b.max.x||a.max.y<b.min.y||a.min.y>b.max.y||a.max.z<b.min.z||a.min.z>b.max.z,'Forward path must not intersect the menu');
+   await page.waitForTimeout(25);
+ }
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().preview===1);
+ const opened=await stats();assert(opened.position[2]>before.position[2]+1,'Selected cover comes toward the viewer');assert.equal(opened.ships,0,'All active fly-bys pause during preview');
+ assert.equal(opened.selected,before.selected);assert.equal(opened.menuVisible,before.menuVisible,'Menu stays visible while the cover moves forward');
+ assert(opened.coverBounds.min.z>opened.menuBounds.max.z,'Entire cover is in front of the visible menu');
+ for(const axis of [0,1])assert(Math.abs(opened.position[axis]-before.position[axis])<.001,'Preview preserves the existing horizontal and vertical placement');
+ assert(Math.abs(opened.yaw-before.yaw)<.001,'Preview preserves the existing angle');
+ assert.equal(await page.locator('.fh-preview-actions button').count(),5);
+ assert.equal(await page.locator('.fh-preview-actions').getByRole('button',{name:'Play',exact:true}).count(),0);
+ await page.getByRole('button',{name:'Play',exact:true}).waitFor();
+ await page.keyboard.press('ArrowDown');assert.match(await page.locator('.fh-preview-actions [data-selected=true]').textContent(),/Properties/);
+ await page.screenshot({path:'out/feisar-test/preview.png',clip:await page.locator('[data-fh-root]').boundingBox()});
+ await page.keyboard.press('Escape');await page.locator('.fh-preview').waitFor({state:'detached'});
+ for(let sample=0;sample<8;sample++){const pose=await stats();if(pose.preview>0)assert.deepEqual(pose.visibleLeft,[],'Previous cover remains hidden while returning');await page.waitForTimeout(25);}
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().preview===0);
+ const returned=await stats();assert.equal(returned.selected,before.selected);for(let i=0;i<3;i++)assert(Math.abs(returned.position[i]-before.position[i])<.04,'Same card returns to the original slot');assert(returned.ships>0,'Paused fly-by resumes after dismissal');assert.equal(returned.menuVisible,before.menuVisible,'Menu returns to its prior state');
+ await page.screenshot({path:'out/feisar-test/home.png',clip:await page.locator('[data-fh-root]').boundingBox()});
+ // Selecting during a scroll must preserve the current pose, rather than recentering it first.
+ await page.evaluate(()=>window.__fhScrub=.35);
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().rowPosition===-.35);
+ const midScroll=await stats();await page.keyboard.press('Enter');
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().preview===1);
+ await checkArtwork();const midPreview=await stats();for(const axis of [0,1])assert(Math.abs(midPreview.position[axis]-midScroll.position[axis])<.001);assert(Math.abs(midPreview.yaw-midScroll.yaw)<.001);
+ await page.keyboard.press('Escape');await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().preview===0);await page.evaluate(()=>delete window.__fhScrub);
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().rowPosition===0);
+ await page.evaluate(()=>{window.__feisarLaunches=[];window.__previewToast=msg=>window.__feisarLaunches.push(msg);});
+ await page.keyboard.press('Enter');await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().preview===1);
+ await page.getByRole('button',{name:'Play',exact:true}).click();
+ await page.waitForFunction(()=>window.__feisarLaunches.some(msg=>msg.includes('Launching')));
+ assert.deepEqual(errors,[]);
+ const failed=await browser.newPage();await failed.addInitScript(()=>window.__feisarInstallError='Test network failure');await failed.goto(url+'?theme=feisar-home&still=1',{waitUntil:'domcontentloaded'});await failed.getByRole('button',{name:'Retry download'}).waitFor();await failed.evaluate(()=>{window.__feisarInstallError='';window.__testFeisarDownloadedShips=[location.origin+'/out/feisar-test/ship.glb'];});await failed.getByRole('button',{name:'Retry download'}).click();await failed.waitForFunction(()=>!document.querySelector('.fh-model-status'));assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),2);
+ console.log('PASS Feisar: automatic ship download/retry, reverse-scroll resource reuse, forward preview, gamepad actions, exact return slot and paused/resumed fly-bys');
+}finally{await browser.close();server.closeAllConnections();server.close();}

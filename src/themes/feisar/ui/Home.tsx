@@ -6,12 +6,12 @@
 import { ThemeRoot } from "../../../input";
 import { useHome } from "../../../common";
 import { useReportFocus } from "../../../focus";
-import { fmtTime, useSteamStatus } from "../../../steam";
-import { openSteam } from "../../../library";
+import { fmtTime, useSteamStatus, openNativeGameMenu } from "../../../steam";
+import { openSteam, openAchievements } from "../../../library";
 import { useAssets } from "../../../assets";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as fallbackArt from "../art/art";
-import { adaptGame, openPlace, useBattery, useClock } from "../host";
+import { adaptGame, openPlace, openStore, type Game, useBattery, useClock } from "../host";
 import { updateSettings, useSettings } from "../settings";
 import { useShips } from "../assets";
 import { MENU } from "./menu";
@@ -19,6 +19,7 @@ import { EDIT_HINTS, PAGE_HINTS, PAGE_IDS, PageHandle, PageId, Pages } from "./P
 import type { SlabSpec } from "./Slabs";
 import { DESIGN_H, DESIGN_W, Scene3D } from "./Scene3D";
 import { sfx } from "./sfx";
+import {GameDetails,DETAILS_CSS,type DetailsHandle} from "./GameDetails";
 
 const NO_SHIPS: string[] = [];
 /** ms without input before fly-bys may start */
@@ -120,6 +121,11 @@ export function Home() {
   const [zone, setZone] = useState<Zone>("cards");
   const [menu, setMenu] = useState(0);
   const [launching, setLaunching] = useState(false);
+  const [preview,setPreview]=useState(false),[action,setAction]=useState(0);
+  const [pagePreview,setPagePreview]=useState<{id:string;game:Game;store:boolean}|null>(null);
+  const [showDetails,setShowDetails]=useState(false);
+  const detailsRef=useRef<DetailsHandle>(null);
+  const closePreview=()=>{setShowDetails(false);setPreview(false);setPagePreview(null);};
   const [page, setPage] = useState<PageId>("home");
   const pageIdx = PAGE_IDS.indexOf(page);
   const pageRef = useRef<PageHandle>(null);
@@ -127,14 +133,15 @@ export function Home() {
   const [slabs, setSlabs] = useState<SlabSpec[]>([]);
   const [editing, setEditing] = useState(false);
   const [flat, setFlat] = useState(false);
-  const shipUrls = useShips();
+  const shipPack = useShips(s.flyby);
+  const shipUrls=shipPack.urls;
   // fly-bys only start once the home has been idle (no buttons, stick, clicks or taps) for IDLE_AFTER ms
   const lastInput = useRef(Date.now());
   const [idle, setIdle] = useState(false);
-  const poke = () => {
+  const poke = useCallback(() => {
     lastInput.current = Date.now();
-    if (idle) setIdle(false);
-  };
+    setIdle(false);
+  },[]);
   useEffect(() => {
     const iv = setInterval(() => setIdle(Date.now() - lastInput.current > IDLE_AFTER), 1000);
     const on = () => poke();
@@ -147,7 +154,7 @@ export function Home() {
       removeEventListener("keydown", on, true);
       removeEventListener("wheel", on, true);
     };
-  });
+  },[poke]);
   const root = useRef<HTMLDivElement>(null);
   const [vp, setVp] = useState({ w: 1280, h: 800 });
   useEffect(() => {
@@ -169,19 +176,14 @@ export function Home() {
   }, [games.length]);
 
   const play = (i: number) => {
-    const g = games[i];
+    const g = pagePreview?.game ?? games[i];
     if (!g || launching) return;
-    api.activate(g, () => {
-      sfx("launch");
-      setLaunching(true);
-      launchTimer.current = setTimeout(() => {
-        setLaunching(false);
-        api.launch(g);
-      }, api.settings.animations ? 900 : 0);
-    });
+    sfx("launch");setLaunching(true);
+    launchTimer.current=setTimeout(()=>{setLaunching(false);closePreview();api.launch(g);},api.settings.animations?350:0);
   };
   // the menu switches between Home (the card row) and the other pages, which open in the hangar beside it
   const choose = (i: number) => {
+    closePreview();
     sfx("select");
     if (flat && i) {
       const destination = PAGE_IDS[i];
@@ -200,10 +202,29 @@ export function Home() {
     sfx("back");
   };
 
+  const openPreview=()=>{if(cur){setAction(0);setPreview(true);sfx("select");}};
+  const previewGame=pagePreview?.game??cur;
+  const ownedPreview=!pagePreview?.store||all.some(game=>game.appid===previewGame?.appid);
+  const actions=previewGame?[
+    ...(pagePreview?.store?[{label:"View in Steam Store",run:()=>openStore(`https://store.steampowered.com/app/${previewGame.appid}/`)}]:[]),
+    ...(!pagePreview?.store||previewGame.installed?[{label:previewGame.installed?"Play":"Install / Play",run:()=>play(sel)}]:[]),
+    ...(ownedPreview?[{label:"Properties / Steam options",run:()=>openNativeGameMenu(previewGame.appid,previewGame.overview,root.current??undefined)}]:[]),
+    {label:"Game details",run:()=>setShowDetails(true)},
+    ...(ownedPreview?[{label:"Achievements",run:()=>openAchievements(previewGame)}]:[]),
+    {label:"Watch trailer",run:()=>api.playTrailer(previewGame)},
+    ...(ownedPreview?[{label:"Screenshots",run:()=>api.openMedia(previewGame.appid)}]:[]),
+  ]:[];
   const fire = (b: Btn) => {
     poke();
+    if(showDetails){detailsRef.current?.fire(b);return;}
     if (launching) {
       if (b === "b") {clearTimeout(launchTimer.current);setLaunching(false);}
+      return;
+    }
+    if(preview){
+      if(b==="b"){closePreview();sfx("back");}
+      else if(b==="up"||b==="down"){setAction(i=>Math.max(0,Math.min(actions.length-1,i+(b==="up"?-1:1))));sfx("move");}
+      else if(b==="a")actions[action]?.run();
       return;
     }
     if (zone === "page") {
@@ -227,7 +248,7 @@ export function Home() {
           setSel(sel + 1);
           sfx("move");
         }
-      } else if (b === "a") play(sel);
+      } else if (b === "a") openPreview();
       else if (b === "y" && cur) {
         sfx("select");
         api.details(cur);
@@ -277,11 +298,11 @@ export function Home() {
       }
       return false;
     }} hints={{a:"Select",b:"Back",y:"Game details",menu:"Theme options"}}>
-    <div ref={root} data-fh-root="" data-fh-page={page} className={"fh-root" + (zone === "menu" ? " menu" : "")}>
+    <div ref={root} data-fh-root="" data-fh-page={page} data-fh-preview={preview} className={"fh-root" + (zone === "menu" ? " menu" : "")}>
       <style>{CSS}</style>
       <div className="fh-stage" style={{ transform: `translateX(-50%) scale(${k})`, height: extH }}>
         <img className="fh-plate" src={plate} draggable={false} />
-        {s.airship && api.settings.animations && (
+        {s.airship && api.settings.animations && !preview && (
           <div className="fh-sky">
             <img className="fh-ship" src={airship} draggable={false} />
           </div>
@@ -298,16 +319,22 @@ export function Home() {
             page={page}
             slabs={slabs}
             onSlab={(id) => {
+              if(preview)return;
               setZone("page");
               pageRef.current?.click(id);
             }}
             launching={launching}
+            preview={preview}
+            previewSlab={pagePreview?.id}
+            playSelected={action===0}
+            onPlay={()=>play(sel)}
+            onPlayFocus={()=>setAction(0)}
             reflections={s.reflections}
             fps={s.smooth ? 60 : 30}
             height={extH}
             scale={Math.min(1.25, k * (devicePixelRatio || 1))}
             onPick={(i) => {
-              if (i === sel) play(i);
+              if (i === sel) openPreview();
               else {
                 setSel(i);
                 setZone("cards");
@@ -321,7 +348,7 @@ export function Home() {
             morph={s.cardMorph}
             stand={s.cardStand}
             ships={s.flyby && api.settings.animations ? shipUrls : NO_SHIPS}
-            idle={idle && page === "home"}
+            idle={idle && page === "home" && !preview}
             onMenu={(i) => {
               setMenu(i);
               choose(i);
@@ -330,8 +357,9 @@ export function Home() {
         ) : (
           <div className="fh-flat" style={{ top: 0, height: extH }}>
             {games.slice(sel, sel + 4).map((g, i) => (
-              <img key={g.appid} src={i ? g.portrait[0] : g.hero[0]} className={i ? "small" : "big"} onClick={() => (i ? setSel(sel + i) : play(sel))} />
+              <img key={g.appid} src={i ? g.portrait[0] : g.hero[0]} className={i ? "small" : "big"} onClick={() => (i ? setSel(sel + i) : openPreview())} />
             ))}
+            {preview&&cur&&<button aria-label="Play" className="fh-flat-play" data-selected={action===0} onPointerEnter={()=>setAction(0)} onClick={()=>play(sel)}>▶ PLAY</button>}
           </div>
         )}
         {flat && (
@@ -346,9 +374,17 @@ export function Home() {
         )}
 
         {!flat && (
-          <Pages ref={pageRef} page={page} games={all} folded={s.menuFolded} onCaption={setPageCaption} onSlabs={setSlabs} onEdit={setEditing} />
+          <Pages ref={pageRef} page={page} games={all} folded={s.menuFolded} onCaption={setPageCaption} onSlabs={setSlabs} onEdit={setEditing}
+            onClosePreview={closePreview} onPreview={(id,game,store=false,details=false)=>{setShowDetails(details);setPagePreview({id,game,store});setAction(0);setPreview(true);sfx("select");}} />
         )}
 
+        {preview&&previewGame&&!showDetails&&<div className="fh-preview" role="dialog" aria-label={'Game preview: '+previewGame.name}>
+          <h1>{previewGame.name}</h1><p>{previewGame.shortcut?"Non-Steam game":previewGame.installed?"Ready to play":pagePreview?.store?"Steam Store":"In your library"}</p>
+          <div className="fh-preview-actions">{actions.slice(pagePreview?0:1).map((item,j)=>{const i=j+(pagePreview?0:1);return <button key={item.label} data-selected={action===i} onPointerEnter={()=>setAction(i)} onFocus={()=>setAction(i)} onClick={item.run}>{item.label}</button>;})}</div>
+          <button className="fh-preview-back" onClick={()=>{closePreview();poke();}}>B - Back to covers</button>
+        </div>}
+        {preview&&previewGame&&showDetails&&<GameDetails ref={detailsRef} game={previewGame} store={!!pagePreview?.store} onBack={()=>setShowDetails(false)} onStore={()=>openStore(`https://store.steampowered.com/app/${previewGame.appid}/`)} onTrailer={()=>api.playTrailer(previewGame)}/>}
+        {shipPack.status!=="ready"&&shipPack.status!=="off"&&<div className="fh-model-status" role="status">{shipPack.status==="loading"?"Downloading ship models...":<>Ship models unavailable. <button onClick={shipPack.retry}>Retry download</button></>}</div>}
         {/* folded menu: a slim glass tab on the left edge opens it again */}
         {!flat && (
           <div
@@ -383,10 +419,10 @@ export function Home() {
       <div className="fh-hints" style={{ transform: `scale(${k})` }}>
         <div className="fh-hintbar">
           {zone === "page" && page !== "home" ? (
-            (editing ? EDIT_HINTS : PAGE_HINTS[page]).map(([k, l]) => <span key={l}><i className={k.length > 1 ? "w" : ""}>{k}</i>{l}</span>)
+            (preview ? [["A",launching?"LAUNCHING":"SELECT"],["B","BACK"]] : editing ? EDIT_HINTS : PAGE_HINTS[page]).map(([k, l]) => <span key={l}><i className={k.length > 1 ? "w" : ""}>{k}</i>{l}</span>)
           ) : (
             <>
-              <span><i>A</i>{zone === "cards" ? (launching ? "LAUNCHING" : "PLAY") : "SELECT"}</span>
+              <span><i>A</i>{zone === "cards" ? (launching ? "LAUNCHING" : preview ? "SELECT" : "PREVIEW") : "SELECT"}</span>
               <span><i>B</i>BACK</span>
               {zone === "menu" && <span><i>◀</i>FOLD</span>}
               {zone === "cards" && cur && <span><i>Y</i>DETAILS</span>}
@@ -401,7 +437,13 @@ export function Home() {
 }
 
 const CSS = `
+${DETAILS_CSS}
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap');
+.fh-cover-play{position:absolute;left:0;top:0;z-index:11;transform-origin:0 0;padding:0;border:0;border-radius:44px;background:transparent;cursor:pointer;outline:none}.fh-cover-play[data-selected=true],.fh-cover-play:hover,.fh-cover-play:focus-visible{box-shadow:inset 0 0 0 5px #b8192f,0 0 12px #fff8}.fh-cover-play[hidden]{display:none}
+.fh-preview{z-index:12;left:1240px;top:290px;width:380px;padding:0;animation:fh-actions-in .22s ease-out}@keyframes fh-actions-in{from{opacity:0;translate:30px 0}to{opacity:1;translate:0 0}}
+.fh-preview h1{margin:0;font-size:24px;line-height:1.15;text-shadow:0 1px 2px #fff}.fh-preview p{font-size:16px;opacity:.7}
+.fh-preview-actions{display:grid;gap:8px}.fh-preview button{font-size:18px;font-weight:600;font-family:inherit;padding:12px 18px;border-radius:0;border:1px solid #fff9;background:linear-gradient(120deg,#f6f7ffe8,#d7dceddd);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);color:var(--ink);text-align:left;cursor:pointer}
+.fh-preview-actions button[data-selected=true]{background:linear-gradient(100deg,#a8132b,#c7243f);color:white;box-shadow:0 4px 14px #b8192f28}.fh-preview-back{margin-top:18px}.fh-model-status{z-index:10;left:30px;bottom:90px;font-size:16px;background:#eef0f6dd;padding:8px 12px;border-radius:7px}.fh-model-status button{font:inherit;background:transparent;border:0;color:#b8192f;cursor:pointer}
 .fh-root{position:absolute;inset:0;overflow:hidden;background:#c4c3db;user-select:none;z-index:1;--ink:#3f4260;--panel:#eef0f6;--red:#b8192f;
   font-family:'Montserrat','Segoe UI',Arial,sans-serif;color:var(--ink)}
 .fh-stage{position:absolute;left:50%;top:0;width:${DESIGN_W}px;transform-origin:50% 0;background:#c4c3db} /* the extended floor's own colour, for screens taller than 16:10 */
@@ -448,6 +490,7 @@ const CSS = `
 .fh-flat img{border-radius:12px;box-shadow:0 0 0 6px #fff,0 10px 30px #2a2f5544}
 .fh-flat .big{height:380px;width:620px;object-fit:cover}
 .fh-flat .small{height:240px;width:200px;object-fit:cover}
+.fh-flat-play{position:absolute;left:410px;top:calc(50% + 110px);padding:14px 30px;border:0;border-radius:40px;font:700 24px inherit;background:#f6f7fc;color:#2a2c48;cursor:pointer}.fh-flat-play[data-selected=true]{outline:3px solid #b8192f}
 .fh-hints{position:absolute;left:0;bottom:0;transform-origin:0 100%}
 .fh-hintbar{height:79px;width:${DESIGN_W}px;display:flex;align-items:center;gap:52px;padding-left:56px;box-sizing:border-box;
   background:linear-gradient(180deg,rgba(250,251,255,.62),rgba(236,238,247,.74));

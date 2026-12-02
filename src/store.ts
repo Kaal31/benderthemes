@@ -4,6 +4,12 @@
 // Steam's own store page, which every item links to.
 import { fetchNoCors } from "@decky/api";
 import {filterStoreContent,storeContentPreferenceKey} from "./storeContentPreferences";
+export function storeAccountKey():string {
+  const g=globalThis as any,u=g.App?.m_CurrentUser??g.currentUser??g.loginStore?.m_CurrentUser;
+  const raw=u?.strSteamID??u?.steamid??u?.steamID;
+  const id=typeof raw==="string"?raw:raw?.ConvertTo64BitString?.();
+  return typeof id==="string"&&/^765\d{14}$/.test(id)?id:"";
+}
 export const storePreferenceKey=()=>preview?"preview":storeContentPreferenceKey();
 
 export interface StoreItem {
@@ -140,6 +146,37 @@ export async function searchStore(q: string): Promise<StoreItem[]> {
     );
   });
   return filterStoreContent(results);
+}
+
+/** The signed-in account's wishlist, with the same visibility checks as store lists. */
+export async function loadStoreWishlist(): Promise<StoreItem[]> {
+  if(preview)return preview.lists.wishlist??[];
+  const account=storeAccountKey();
+  if(!/^765\d{14}$/.test(account))throw Error("Steam account is still loading. Try again in a moment.");
+  const ids=await cached(`wishlist:${account}`,60_000,async()=>{
+    const data=await getJson(`https://api.steampowered.com/IWishlistService/GetWishlist/v1/?steamid=${account}`);
+    const entries=data?.response?.items;
+    if(!Array.isArray(entries))throw Error("Steam could not read this wishlist. Check its privacy settings or open it in Steam.");
+    return [...new Set<number>(entries.map((entry:any)=>Number(entry.appid)).filter((id:number)=>Number.isSafeInteger(id)&&id>0))];
+  });
+  const visible=await filterStoreContent(ids.map(id=>({id})));
+  const country=await (globalThis as any).SteamClient?.User?.GetIPCountry?.();
+  if(typeof country!=="string"||!/^[a-z]{2}$/i.test(country))throw Error("Steam's Store country is unavailable. Open Steam's Store and try again.");
+  const items:StoreItem[]=[];
+  for(let offset=0;offset<visible.length;offset+=50){
+    const batch=visible.slice(offset,offset+50);
+    const input={ids:batch.map(({id})=>({appid:id})),context:{language:"english",country_code:country.toUpperCase()},data_request:{include_basic_info:true,include_best_purchase_option:true}};
+    const data=await getJson("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json="+encodeURIComponent(JSON.stringify(input)));
+    if(!Array.isArray(data?.response?.store_items))throw Error("Steam wishlist details are temporarily unavailable. Try again.");
+    for(const row of data.response.store_items){
+      const id=Number(row.appid??row.id);
+      if(row.success!==1||!batch.some(it=>it.id===id)||!row.name)continue;
+      const offer=row.best_purchase_option;
+      items.push({id,name:row.name,header:headerOf(id),capsule:headerOf(id),free:row.is_free,price:offer?.final_price_in_cents!==undefined?Number(offer.final_price_in_cents):undefined,original:offer?.original_price_in_cents!==undefined?Number(offer.original_price_in_cents):undefined,discount:offer?.discount_pct,currency:offer?.user_currency});
+    }
+  }
+  // Recheck in case the account changed its preferences while details loaded.
+  return filterStoreContent(items);
 }
 
 export async function loadStoreDetails(id: number): Promise<StoreDetails | null> {
