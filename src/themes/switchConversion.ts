@@ -110,9 +110,26 @@ export function paneMotionGroups(animations:SwitchAnimation[],alphaProperty='opa
  })}));
 }
 
+const motionIndex = new WeakMap<SwitchAnimation[], Map<string, SwitchAnimation[]>>();
+const noPaneMotion: SwitchAnimation[] = [];
+export function switchPaneAnimations(animations: SwitchAnimation[], pane: string): SwitchAnimation[] {
+ let index = motionIndex.get(animations);
+ if (!index) {
+  index = new Map();
+  for (const animation of animations) {
+   const group = index.get(animation.pane);
+   if (group) group.push(animation);
+   else index.set(animation.pane, [animation]);
+  }
+  motionIndex.set(animations, index);
+ }
+ return index.get(pane) ?? noPaneMotion;
+}
+
 export function useSwitchPaneMotion(animations:SwitchAnimation[],pane:string,events:string[],enabled:boolean,base:SwitchPane={},unitX=1,unitY=1,relativePosition=false,playbackKey:string|number="",raster?:SwitchBackgroundRaster,alphaProperty='opacity'){
  const ref=useRef<HTMLDivElement>(null),players=useRef(new Map<string,()=>void>()),geometry=JSON.stringify(base),rasterGeometry=JSON.stringify(raster);
- const selected=animations.filter(a=>a.pane===pane&&events.includes(a.event));
+ const paneAnimations=switchPaneAnimations(animations,pane);
+ const selected=paneAnimations.filter(a=>events.includes(a.event));
  const motionBinding=JSON.stringify(selected);
  useLayoutEffect(()=>{
   const el=ref.current;if(!el)return;
@@ -121,7 +138,7 @@ export function useSwitchPaneMotion(animations:SwitchAnimation[],pane:string,eve
    registerMotionProperty('--dht-nx-border-width','<length>','0px');
   }
   registerMotionProperty('--dht-nx-shadow-volume','<number>','1');
-  for(const animation of animations)if(animation.pane===pane)for(const track of animation.tracks)if(track.property>=32&&track.property<48||track.property>=64&&track.property<72)registerMotionProperty('--dht-nx-color-'+track.property,'<number>','255');
+  for(const animation of paneAnimations)for(const track of animation.tracks)if(track.property>=32&&track.property<48||track.property>=64&&track.property<72)registerMotionProperty('--dht-nx-color-'+track.property,'<number>','255');
   const groups=paneMotionGroups(selected,alphaProperty,raster);
   const bindings=groups.map(group=>({...group,key:JSON.stringify([group,geometry,unitX,unitY,relativePosition,playbackKey,rasterGeometry,alphaProperty,enabled])}));
   const keep=new Set(bindings.map(group=>group.key));

@@ -5,7 +5,7 @@ import type {CSSProperties,ReactNode} from 'react';
 import type {SwitchEffect,SwitchAnimation} from '../switchThemes';
 import type {SwitchScenePane} from './switchSceneTypes';
 import {mergeSceneEffect,scenePaneLayout} from './switchSceneLayout';
-import {useSwitchPaneMotion} from './switchConversion';
+import {switchPaneAnimations,useSwitchPaneMotion} from './switchConversion';
 import {SwitchTextureMotionContext} from './switchTextureMotion';
 export type SceneRender=(node:SwitchScenePane,effect:SwitchEffect,path:SwitchScenePane[])=>{content?:ReactNode;style?:CSSProperties;offset?:[string,string];hidden?:boolean;alphaMask?:boolean;partEvents?:string[];replacePart?:boolean;className?:string;attrs?:Record<string,string|number|boolean>};
 type Props={list:SwitchScenePane[];effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];dark:boolean;events:string[];enabled:boolean;render:SceneRender;root?:string;kind?:'widget'|'scene';parts?:Record<string,SwitchScenePane[]>;depth?:number;order?:Record<string,number>;materials?:Record<string,SwitchEffect>;parentAlpha?:string;path?:SwitchScenePane[]};
@@ -35,7 +35,8 @@ function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
  const paintStyle:CSSProperties={position:'absolute',inset:0,boxSizing:'border-box',borderRadius:style.borderRadius,overflow:node.type==='pic1'&&(layout.effect.radius??0)>0?'hidden':undefined,opacity:paintAlpha};
  // Picture masks cast a silhouette shadow. A CSS box shadow would expose the
  // transparent quad around every glyph as a rectangular outline.
- const volumeMotion=animations.some(a=>a.pane===node.slot&&events.includes(a.event)&&a.tracks.some(t=>t.property===25));
+ const activeTracks=switchPaneAnimations(animations,node.slot).filter(a=>events.includes(a.event)).flatMap(a=>a.tracks);
+ const volumeMotion=activeTracks.some(t=>t.property===25);
  const nativeShadow=layout.effect.shadowFunction!==undefined||volumeMotion;
  if(nativeShadow)style.boxShadow='none';
  (style as Record<string,unknown>)['--dht-nx-shadow-volume']=layout.effect.shadowOpacity??1;
@@ -57,8 +58,8 @@ function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
   if(paintStyle.border){paintStyle.border='none';paintStyle.borderWidth=0;}
  }
  const childProps={...props,path,parentAlpha:nativeAlpha?paintAlpha:props.parentAlpha};
- const textureChannels=animations.filter(a=>a.pane===node.slot&&events.includes(a.event)).flatMap(a=>a.tracks).reduce((bits,t)=>bits|(t.property===19?1:t.property===20?2:t.property===22?4:t.property===23?8:t.property===24?16:0),0);
- const colorTracks=animations.filter(a=>a.pane===node.slot&&events.includes(a.event)).flatMap(a=>a.tracks),vertexMask=colorTracks.reduce((bits,t)=>bits|(t.property>=32&&t.property<48?1<<(t.property-32):0),0),materialMask=colorTracks.reduce((bits,t)=>bits|(t.property>=64&&t.property<72?1<<(t.property-64):0),0);
+ const textureChannels=activeTracks.reduce((bits,t)=>bits|(t.property===19?1:t.property===20?2:t.property===22?4:t.property===23?8:t.property===24?16:0),0);
+ const vertexMask=activeTracks.reduce((bits,t)=>bits|(t.property>=32&&t.property<48?1<<(t.property-32):0),0),materialMask=activeTracks.reduce((bits,t)=>bits|(t.property>=64&&t.property<72?1<<(t.property-64):0),0);
  const backgroundColor=paintStyle.background||paintStyle.backgroundColor||style.background||style.backgroundColor;
  const background=!!(vertexMask||materialMask)&&!!backgroundColor&&backgroundColor!=='transparent';
  if(background){paintStyle.background='transparent';delete paintStyle.backgroundColor;delete style.background;delete style.backgroundColor;}

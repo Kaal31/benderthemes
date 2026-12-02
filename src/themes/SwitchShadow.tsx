@@ -2,6 +2,10 @@ import {useId,useLayoutEffect,useRef} from 'react';
 import type {SwitchEffect} from '../switchThemes';
 import {switchShadowAlpha} from './switchShadowKernel';
 
+const shadowRasters = new Map<string, ImageData>();
+const rasterBudget = 8 * 1024 * 1024;
+let rasterBytes = 0;
+
 /** Analytic native shadow pass. Its alpha follows the pane's paint alpha,
  * independently of the pane's content and its descendants. */
 export function SwitchShadow({effect,alpha,animated=false,motionKey='',volumeProperty,silhouette=false}:{effect:SwitchEffect;alpha?:string;animated?:boolean;motionKey?:string;volumeProperty?:string;silhouette?:boolean}){
@@ -31,14 +35,18 @@ export function SwitchShadow({effect,alpha,animated=false,motionKey='',volumePro
   const parent=host.current,target=canvas.current;if(!parent||!target)return;
   const context=target.getContext('2d');if(!context)return;
   let previous='';
-  const paint=()=>{
-   const width=parent.clientWidth,height=parent.clientHeight,size=effect.shadow??0;
+  const observer=new ResizeObserver(([{contentRect}])=>{
+   const width=Math.round(contentRect.width),height=Math.round(contentRect.height),size=effect.shadow??0;
    const key=[width,height].join();if(key===previous)return;previous=key;
    if(width<=0||height<=0||size<=0){target.width=target.height=1;return;}
    const fullWidth=width+size*2,fullHeight=height+size*2,density=Math.min(1,1024/fullWidth,1024/fullHeight);
    target.width=Math.max(1,Math.ceil(fullWidth*density));target.height=Math.max(1,Math.ceil(fullHeight*density));
    const rasterWidth=target.width,rasterHeight=target.height;
-   const image=context.createImageData(rasterWidth,rasterHeight),color=effect.shadowColor??[0,0,0,136];
+   const rasterKey=key+'|'+signature;
+   let image=shadowRasters.get(rasterKey);
+   if(!image){
+   image=context.createImageData(rasterWidth,rasterHeight);
+   const color=effect.shadowColor??[0,0,0,136];
    const radius=effect.radius??0,fn=effect.shadowFunction??0;
    // The kernel is symmetric. The pixels deep inside the pane are clear,
    // and away from the corners each straight edge has one alpha per row.
@@ -62,11 +70,19 @@ export function SwitchShadow({effect,alpha,animated=false,motionKey='',volumePro
      }
     }
    }
+   while(rasterBytes+image.data.byteLength>rasterBudget){
+    const oldest=shadowRasters.keys().next().value!;
+    rasterBytes-=shadowRasters.get(oldest)!.data.byteLength;
+    shadowRasters.delete(oldest);
+   }
+   shadowRasters.set(rasterKey,image);
+   rasterBytes+=image.data.byteLength;
+   }
    context.putImageData(image,0,0);
    const angle=effect.shadowAngle??0,distance=effect.shadowDistance??0;
    Object.assign(target.style,{left:`${-size+Math.cos(angle)*distance}px`,top:`${-size+Math.sin(angle)*distance}px`,width:`${fullWidth}px`,height:`${fullHeight}px`});
-  };
-  const observer=new ResizeObserver(paint);observer.observe(parent);paint();return()=>observer.disconnect();
+  });
+  observer.observe(parent);return()=>observer.disconnect();
  },[signature]);
  if(effect.shadowDraw===false||!effect.shadow)return null;
  return <span ref={host} data-nx-shadow-function={effect.shadowFunction??0} style={{position:'absolute',inset:0,pointerEvents:'none',opacity:alpha}}><svg width="0" height="0" aria-hidden="true" style={{position:'absolute'}}><defs><filter id={filterId} colorInterpolationFilters="sRGB"><feComponentTransfer><feFuncA ref={volume} type="linear" slope={effect.shadowOpacity??1}/></feComponentTransfer></filter></defs></svg><canvas ref={canvas} aria-hidden="true" style={{position:'absolute',pointerEvents:'none',filter:`url(#${filterId})`}}/></span>;

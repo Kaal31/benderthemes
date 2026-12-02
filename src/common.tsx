@@ -55,6 +55,11 @@ export function GameFilterButton({page="home"}:{page?:"home"|"library"}) {
 }
 
 // ───────────── images ─────────────
+const loadedArtSources = new Map<string, number>();
+export function preferredArtSource(srcs: string[]): string | undefined {
+  return srcs[loadedArtSources.get(JSON.stringify(srcs)) ?? 0];
+}
+
 /** <img> that walks through candidate URLs until one loads; shows `fallback` when none do. */
 export function Img({
   srcs,
@@ -63,6 +68,7 @@ export function Img({
   fallback,
   fit = "cover",
   position,
+  rememberSource = false,
 }: {
   srcs: string[];
   style?: CSSProperties;
@@ -70,17 +76,30 @@ export function Img({
   fallback?: ReactNode;
   fit?: "cover" | "contain";
   position?: string;
+  rememberSource?: boolean;
 }) {
-  const [i, setI] = useState(0);
-  const key = srcs.join("|");
-  useEffect(() => setI(0), [key]);
+  const key = rememberSource ? JSON.stringify(srcs) : srcs.join("|");
+  const preferred = rememberSource ? loadedArtSources.get(key) ?? 0 : 0;
+  const [attempt, setAttempt] = useState({ key, i: preferred, retry: false });
+  if (attempt.key !== key) setAttempt({key, i:preferred, retry:false});
+  const {i, retry} = attempt.key === key ? attempt : {i: preferred, retry: false};
   if (i >= srcs.length) return <>{fallback !== undefined ? fallback : <div className={className} style={{ ...style, background: "linear-gradient(135deg,#2a3346,#151b26)" }} />}</>;
   return (
     <img
       className={className}
       src={srcs[i]}
       draggable={false}
-      onError={() => setI((x) => x + 1)}
+      onLoad={rememberSource ? () => {
+        loadedArtSources.delete(key);
+        loadedArtSources.set(key, i);
+        if (loadedArtSources.size > 256) loadedArtSources.delete(loadedArtSources.keys().next().value!);
+      } : undefined}
+      onError={() => {
+        if (preferred === i && i > 0 && !retry) {
+          loadedArtSources.delete(key);
+          setAttempt({key, i:0, retry:true});
+        } else setAttempt({key, i:i+1, retry});
+      }}
       style={{ objectFit: fit, objectPosition: position, display: "block", ...style }}
     />
   );
@@ -126,6 +145,7 @@ function BaseGameArt({
   fit,
   flat = false,
   logoFallback = null,
+  rememberSource = false,
 }: {
   logoFallback?: ReactNode;
   raw?: boolean; // internal artwork composition: avoid applying a tile mode recursively
@@ -135,13 +155,20 @@ function BaseGameArt({
   style?: CSSProperties;
   position?: string;
   fit?: "cover" | "contain";
+  rememberSource?: boolean;
 }) {
   const home = useContext(HomeCtx);
-  const srcs = kind === "landscape" ? [...g.art.landscape, ...g.art.portrait] : kind === "portrait" ? [...g.art.portrait, ...g.art.landscape] : g.art[kind];
+  const srcs = gameArtSources(g,kind);
   const casing = !flat && kind === "portrait" && home && CASE_THEMES.includes(home.settings.theme) && home.settings.coverStyles?.[home.settings.theme] === "case3d";
-  const image = <Img srcs={srcs} style={casing ? {width:"100%",height:"100%"} : style} position={position} fit={fit} fallback={kind === "logo" ? logoFallback : <NameArt name={g.name} style={casing ? {width:"100%",height:"100%"} : style} />} />;
+  const image = <Img srcs={srcs} rememberSource={rememberSource} style={casing ? {width:"100%",height:"100%"} : style} position={position} fit={fit} fallback={kind === "logo" ? logoFallback : <NameArt name={g.name} style={casing ? {width:"100%",height:"100%"} : style} />} />;
   const bar = kind === "portrait" || kind === "landscape" ? <DownloadBar appid={g.appid} /> : null;
   return casing ? <CaseArt name={g.name} theme={home.settings.theme} style={style} motion={home.settings.animations}>{image}{bar}</CaseArt> : <>{image}{bar}</>;
+}
+
+export function gameArtSources(game: Game, kind: keyof Game["art"]): string[] {
+  if (kind === "landscape") return [...game.art.landscape, ...game.art.portrait];
+  if (kind === "portrait") return [...game.art.portrait, ...game.art.landscape];
+  return game.art[kind];
 }
 
 /** Per-theme square artwork affects game tiles, never hero/logo requests. */

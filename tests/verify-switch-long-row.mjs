@@ -5,6 +5,9 @@ const {server,url}=await startPreviewServer(),browser=await launch();
 try{
  for(const grid of [false,true]){
   const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];page.setDefaultTimeout(15000);page.on('pageerror',e=>errors.push(e.message));
+  await page.route(/^https?:\/\/(?!127\.0\.0\.1|localhost)/,route=>route.request().resourceType()==='image'
+   ?route.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="256" height="384"><rect width="256" height="384" fill="#174b73"/></svg>'})
+   :route.abort());
   await page.addInitScript(grid=>{
    // The gallery page assigns its own titles before mounting. Keep this
    // stress-test library intact so the test actually navigates thirty games.
@@ -15,6 +18,16 @@ try{
   await page.goto(url.replace('preview.html',process.env.SWITCH_PREVIEW??'preview.html')+'?theme=switch&embed=1&still=1');
   await page.waitForFunction(()=>!!window.__updateTheme);await page.evaluate(()=>window.__updateTheme({switchTheme:'long-row.nxtheme',bootIntro:false,animations:false}));
   await page.locator('.dht-switch-game-root').first().waitFor();console.log('Loaded '+(grid?'grid':'row')+' with '+await page.locator('.dht-switch-tile').count()+' rendered tiles');
+  if(!grid){
+   const track=page.locator('.dht-switch-imported-track');
+   const retained=page.locator('.dht-switch-tile[data-name="Long library game 5"]');
+   const tile=await retained.elementHandle();
+   const initialLeft=await tile.evaluate(el=>el.style.left);
+   for(let i=0;i<4;i++)await page.keyboard.press('ArrowRight');
+   assert.match(await track.evaluate(el=>el.style.transform),/^translate3d\(-[1-9]/);
+   assert.equal(await tile.evaluate((el,left)=>el.isConnected&&el.style.left===left,initialLeft),true);
+   for(let i=0;i<4;i++)await page.keyboard.press('ArrowLeft');
+  }
   for(const animations of [false,true]){
    await page.evaluate(animations=>window.__updateTheme({animations}),animations);
    const last=grid?29:30;

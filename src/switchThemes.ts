@@ -60,7 +60,9 @@ export function useSwitchSkin(): SwitchSkin | null {
     loadSwitchSkin(name).then((r) => { if (alive) setSkin(r); }).catch(() => alive && setSkin(null));
     return () => { alive = false; };
   }, [name, rev]);
-  return skin && skin.file === name ? skin : null; // not the previous theme's skin while the new one loads
+  // Keep the current scene coherent while the next package is read. A cached
+  // package can replace it immediately, and a failed read clears it.
+  return name ? skinLoader.peek(name) ?? skin : null;
 }
 
 /** What a screen shows for the current toggles. "Theme wallpaper" off = built-in look; "Other screens' wallpapers" off =

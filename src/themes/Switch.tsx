@@ -9,7 +9,6 @@ import {flushSync} from 'react-dom';
 import {SwitchAppletCapture,SwitchCapturedFrame} from './SwitchAppletCapture';
 import {SwitchDialogContent} from './SwitchDialogContent';
 import {useSteamStatus} from '../steam';
-import {SwitchNativeFocus} from "./SwitchNativeFocus";
 import {SwitchEmptyLibrary} from './SwitchEmptyLibrary';
 import {useDownloads} from '../downloads';
 import {SWITCH_RUNTIME_MOTION} from './switchRuntimeDefaults';
@@ -28,7 +27,7 @@ import {SwitchLauncherTree} from "./SwitchLauncherTree";
 import {SwitchProfile} from "./SwitchProfile";
 import {SwitchControllerNotice} from "./SwitchControllerNotice";
 import {SwitchHudTree} from "./SwitchHudTree";
-import {SwitchGameMotion,SwitchMotionPane} from "./SwitchGameMotion";
+import {SwitchTileArtwork,SwitchMotionPane,useSwitchCoverPreload} from "./SwitchGameMotion";
 import {SwitchChildLock} from "./SwitchChildLock";
 import {SwitchNumber,SwitchClock,SwitchNetwork} from "./SwitchHud";
 import {SwitchLauncher} from "./SwitchLauncher";
@@ -50,7 +49,7 @@ import { Game, openSteam, SteamPlace } from "../library";
 import { showTitle, themeFx } from "../settings";
 import { playSound, useBattery, useClock, useWallpaper } from "../steam";
 import { registerThemeSettingsExtras, themeSettingsItems } from "../themeSettingsMenu";
-import { switchParts, useSwitchSkin } from "../switchThemes";
+import { switchFxKey, switchParts, useSwitchSkin } from "../switchThemes";
 import { useReportFocus } from "../focus";
 
 type Dock = { id: string; label: string; icon: IconName; art?: string; place?: SteamPlace; action?: "settings" | "album" };
@@ -107,6 +106,8 @@ const DOCK_COLOR: Record<string, string> = { news: "#e8423f", shop: "#f5a623", a
 const CSS = `.dht-switch-focus{box-shadow:inset 0 0 0 3px var(--dht-switch-accent,#00c3e3),inset 0 0 0 6px #fff,inset 0 0 0 7px var(--dht-switch-accent,#00c3e3);animation:dhtSwitchPulse 1.3s ease-in-out infinite alternate;pointer-events:none}
 @keyframes dhtSwitchPulse{from{opacity:.82}to{opacity:1}}
 .dht-switch-standard-track,.dht-switch-library-track{transition:transform 280ms cubic-bezier(.22,1,.36,1);will-change:transform}
+.dht-switch-imported-track[data-motion="true"]{transition:transform 160ms ease-out;will-change:transform}
+@media(prefers-reduced-motion:reduce){.dht-switch-imported-track[data-motion="true"]{transition:none}}
 .dht-switch-standard-focus{transition:transform 280ms cubic-bezier(.22,1,.36,1),width 220ms ease,height 220ms ease,border-radius 220ms ease;will-change:transform;pointer-events:none}
 .dht-switch-standard-caption{animation:dhtSwitchCaption 160ms ease-out both}
 .dht-switch-apps[data-entering="true"]>.dht-switch-tile{animation:dhtSwitchLibraryReveal 320ms cubic-bezier(.22,1,.36,1) both}
@@ -155,13 +156,16 @@ export function SwitchHome() {
   const parts0 = switchParts(skin, view);
   const parts = wall ? { ...parts0, background: wall, brightness: undefined, own: false } : parts0;
   const conversion = themeStyle<boolean>(s,"switch","consoleConversion") ? skin?.screens.home?.conversion : undefined;
-  const secondary=themeStyle<boolean>(s,"switch","consoleConversion")&&themeFx(s,`switch:${s.switchTheme??""}`).visuals&&view!=="home"?skin?.screens[view]?.conversion:undefined;
-  const secondaryEnabled=s.animations&&themeFx(s,`switch:${s.switchTheme??""}`).sceneAnim;
+  const skinEffects=themeFx(s,switchFxKey(skin?.file??""));
+  const secondary=themeStyle<boolean>(s,"switch","consoleConversion")&&skinEffects.visuals&&view!=="home"?skin?.screens[view]?.conversion:undefined;
+  const secondaryEnabled=s.animations&&skinEffects.sceneAnim;
   const referenceRoot=useSwitchReferenceHints(skin?.screens.home?.preview,conversion);
   const systemGraphics=themeStyle<string>(s,"switch","systemGraphics");
   const runtimeConversion=useMemo(()=>systemGraphics==='builtin'&&conversion?{...conversion,nativePictures:{},nativeTextures:{},nativeFonts:{}}:conversion,[conversion,systemGraphics]);
   const firmwareProfile=themeStyle<SwitchFirmwareProfile>(s,"switch","firmwareLayout");
-  const panes = conversion?firmwarePanes(conversion.panes,firmwareProfile,conversion.targetFirmware,conversion.hideOnlineButton):{};
+  const panes = useMemo(() => conversion
+    ? firmwarePanes(conversion.panes,firmwareProfile,conversion.targetFirmware,conversion.hideOnlineButton)
+    : {}, [conversion,firmwareProfile]);
   const slots=Array.from({length:13},(_,i)=>panes[`N_Icon_${String(i).padStart(2,"0")}`]);
   const gameSlots=slots.slice(0,12);
   const boundedSlots=gameSlots.some(slot=>slot?.Visible===false)&&
@@ -202,7 +206,7 @@ export function SwitchHome() {
   const bgRaster=backgroundRaster(wall?[]:conversion?.animations??[],backgroundEffects.background,backgroundEffects.backgroundContainer,W,H);
   const bgRef=useSwitchPaneMotion(wall||tiledBackground?[]:conversion?.animations??[],"background",[menu.isOpen?"exit":"enter",...(resume>0?["resume"]:[])],animationOn,backgroundEffects.backgroundContainer,1,1,false,resume,bgRaster);
   const footerRef=useSwitchPaneMotion(conversion?.animations??[],"footer",[launch?"exit":menu.isOpen?"exit":"enter"],animationOn,rawEffects.footer,1,1,true);
-  const luma = useLuma(parts.background, parts.brightness);
+  const luma = useLuma(conversion ? null : parts.background, parts.brightness);
   const colorMode=themeStyle<string>(s,"switch","firmwareColors");
   const standardSkin=themeStyle<string>(s,"switch","standardSkin");
   const dark = !skin ? standardSkin==="black" : colorMode==="dark" || (colorMode!=="light" && (conversion?true:parts.background ? (luma ?? 0.5) < 0.55 : false));
@@ -358,12 +362,13 @@ export function SwitchHome() {
     return {width:(i===n?160:iconPane?.Size?.X??262)*sx*gameScale.X*k,height:(i===n?160:iconPane?.Size?.Y??262)*sy*gameScale.Y*k};
   };
   const T=dimensions(cur).width,tileHeight=dimensions(cur).height;
+  useSwitchCoverPreload(games, !!conversion && view === "home", fixedSlots ? pageStart : cur, fixedSlots ? pageSize : 0, T > tileHeight * 1.1);
   const F=conversion?T:T*276/262;
   const gameCenterX=(640+(panes.N_GameRoot?.Position?.X??0)+(panes.N_Game?.Position?.X??0)*(panes.N_GameRoot?.Scale?.X??1))*k;
   const startX=explicitSlots?gameCenterX+(slots[0]?.Position?.X??0)*gameScale.X*k-T/2:100*k;
   const pitch=explicitSlots?((slots[1]?.Position?.X??(slots[0]?.Position?.X??0)+266)-(slots[0]?.Position?.X??0))*gameScale.X*k:conversion?dimensions(0).width+4*k:280*k;
-  // Fixed slots keep selection growth from pushing neighboring covers. Only the
-  // standard row scrolls as a single composited track; imported layouts keep their geometry.
+  // Fixed layouts page in place. Continuous rows pan together, keeping their
+  // authored tile coordinates and hit areas on the same composited layer.
   const scroll=fixedSlots?0:Math.max(0,cur-3)*pitch;
   const centerY=H/2-((panes.N_Game?.Position?.Y??0)*(panes.N_GameRoot?.Scale?.Y??1)+(panes.N_GameRoot?.Position?.Y??0))*k;
   const gameBounds={width:(panes.N_Game?.Size?.X??10)*gameScale.X*k,height:(panes.N_Game?.Size?.Y??10)*gameScale.Y*k};
@@ -409,7 +414,7 @@ export function SwitchHome() {
       <SwitchNativeContext.Provider value={runtimeConversion}><Stage background="#e6e6e6">
         <style>{CSS}</style>
         {effects.cursor && <style>{`.dht-switch-focus{box-sizing:border-box;border-style:solid;animation:none!important;border-color:${nxColor(effects.cursorGlow?.white??effects.cursor.white,"#19bcc4")}!important;border-width:calc(${effects.cursor.borderWidth??3}px * var(--dht-switch-focus-unit,1))!important;border-radius:calc(${effects.cursor.radius??0}px * var(--dht-switch-focus-unit,1));box-shadow:${cursorShadow??`0 0 ${effects.cursor.shadow??0}px ${nxColor(effects.cursorGlow?.white,effects.cursor.white?nxColor(effects.cursor.white):"#19bcc4")}`}!important;${effects.cursor.borderDraw===false?"border:none!important;":""}}`}</style>}
-        {fitImportedHome&&parts.background&&<div aria-hidden style={{position:"absolute",inset:0,background:`url(${parts.background}) center/cover`,filter:"blur(18px) brightness(.8)",transform:"scale(1.04)"}}/>}
+        {fitImportedHome&&(W<stageWidth||H<stageHeight)&&parts.background&&<div aria-hidden style={{position:"absolute",inset:0,background:`url(${parts.background}) center/cover`,filter:"blur(18px) brightness(.8)",transform:"scale(1.04)"}}/>}
         <div ref={element=>{rootRef.current=element;captureSource.current=element;referenceRoot.current=element;}} className="dht-switch-root" data-system-graphics={systemGraphics} data-standard={!conversion} data-standard-skin={!skin?standardSkin:undefined} data-motion={s.animations} data-resume-generation={resume} style={fitImportedHome?{position:"absolute",left:(stageWidth-W)/2,top:(stageHeight-H)/2,width:W,height:H,overflow:"hidden"}:{position:"absolute",inset:0}}>
         {!wall&&parts.background&&effects.backgroundContainer?.Visible===false&&<div className="dht-switch-wallpaper-backdrop" style={{position:"absolute",inset:0,backgroundImage:`url(${parts.background})`,backgroundSize:"cover",backgroundPosition:"center"}}/>}
         <div ref={bgRef} className="dht-switch-bg" data-raster-mode={bgRaster?'viewport':undefined} data-converted={!!conversion?.converted} data-dht-from-skin={parts.background ? "" : undefined} data-view={view} style={{ position: "absolute", inset: 0, ...bg,...(tiledBackground?{transform:"none",backgroundImage:undefined}:{}),zIndex:bgOrder.exelixBG }} >{tiledBackground&&backgroundImage&&tiledTexture&&<SwitchTiledBackground source={backgroundImage} width={W} height={H} texture={tiledTexture} animations={tiledMotion} enabled={animationOn}/>}</div>
@@ -473,7 +478,8 @@ export function SwitchHome() {
           </div>
         ) : <>
           <div ref={refreshRef} className="dht-switch-game-stack" style={{position:"absolute",left:gameCenterX-gameBounds.width/2,top:centerY-gameBounds.height/2,width:gameBounds.width,height:gameBounds.height,transformOrigin:'50% 50%',zIndex:order.N_GameRoot??0,pointerEvents:"none"}}>
-          <div className={conversion?"dht-switch-game-canvas":"dht-switch-game-canvas dht-switch-standard-track"} style={{transform:conversion?undefined:`translate3d(${-scroll}px,0,0)`,position:'absolute',left:gameBounds.width/2-gameCenterX,top:gameBounds.height/2-centerY,width:W,height:H}}>
+          <div className={conversion?fixedSlots?"dht-switch-game-canvas":"dht-switch-game-canvas dht-switch-imported-track":"dht-switch-game-canvas dht-switch-standard-track"}
+            data-motion={animationOn} style={{transform:fixedSlots?undefined:`translate3d(${-scroll}px,0,0)`,position:'absolute',left:gameBounds.width/2-gameCenterX,top:gameBounds.height/2-centerY,width:W,height:H}}>
           {Array.from({ length: n + 1 }, (_, i) => i).filter((i) => fixedSlots ? (i===n?(!grid||!!launcherSlot?.Position)&&launcherSlot?.Visible!==false:i>=pageStart&&i<pageStart+pageSize&&i<n) : (i===n&&explicitSlots || i >= cur - 4 && i <= cur + 8) && slotFor(i)?.Visible!==false).map((i) => {
             const hit=i===n?effects.allSoftwareHit:effects.gameHit;
             const on = i === cur, dim=dimensions(i), artRadius=(effects.gameArt?.radius??0)*dim.width/(iconPane?.Size?.X??262), size = dim.width, height = dim.height, game = games[i];
@@ -481,12 +487,11 @@ export function SwitchHome() {
             const downloadProgress=download?(download.completed?undefined:Math.max(0,download.progress)*100):game?.overview?.percent_downloaded>0&&game.overview.percent_downloaded<100?game.overview.percent_downloaded:undefined;
             return <div key={i < n ? game.appid : "all"} className="dht-switch-tile" data-selected={on && row === "tiles"} data-name={label(i)}
               onPointerDown={()=>setPointerPressed(true)} onPointerUp={()=>setPointerPressed(false)} onPointerCancel={()=>setPointerPressed(false)} onPointerLeave={()=>setPointerPressed(false)} onClick={() => { if(swipe.current?.dragged){swipe.current=null;return;} setRow("tiles"); if (on) { if (game) activateGame(game); else openLibrary(); } else { setSel(i); playSound("move"); } }}
-              style={{ position: "absolute", left: tileX(i)+(conversion?0:scroll), top: tileTop(i), width: size, height, transform:!conversion&&on&&row==="tiles"?`scale(${276/262})`:undefined, ...paneStyle(panes["game:RootPane"]?.Rotation ? {Rotation:panes["game:RootPane"].Rotation}:undefined), transition: conversion?"left 160ms ease-out, width 140ms, height 140ms, top 140ms":"transform 180ms cubic-bezier(.22,1,.36,1)", background: game||conversion ? "transparent" : dark?"#383838":"linear-gradient(145deg,#f5f5f5,#cfcfcf)", overflow: conversion||hit?"visible":"hidden",pointerEvents:hit?"none":"auto",borderRadius:game?artRadius:"50%",zIndex:i===n&&(size>W||height>H)?-1:on&&row==="tiles"?1:0 }}>
-              {game&&conversion ? <SwitchGameMotion animations={conversion.animations} effects={effects} nativePanes={conversion.nativePanes} nativeAnimations={conversion.nativeAnimations} nativeMaterials={conversion.nativeMaterials} modern={!!panes.L_BtnSplay} dark={dark} active={on&&row==="tiles"} enabled={animationOn} unitX={size/(iconPane?.Size?.X??256)} unitY={height/(iconPane?.Size?.Y??256)} touch={pointerPressed||pressed} running={!!game.overview?.running} launching={!!launch&&on} downloadProgress={downloadProgress} installable={!game.installed}
-                focus={<SwitchNativeFocus effects={effects} modern={!!panes.L_BtnSplay} dark={dark} width={effects.gameFocus?.Size?.X??iconPane?.Size?.X??256} height={effects.gameFocus?.Size?.Y??iconPane?.Size?.Y??256}/>}
-              >
-                <GameArt g={game} kind={size>height*1.1?"landscape":"portrait"} position="50% 22%" style={{width:"100%",height:"100%"}}/>
-              </SwitchGameMotion> : <div style={{width:"100%",height:"100%",overflow:conversion?"visible":"hidden",borderRadius:game?artRadius:"50%"}}>
+              style={{ position: "absolute", left: tileX(i)+scroll, top: tileTop(i), width: size, height, transform:!conversion&&on&&row==="tiles"?`scale(${276/262})`:undefined, ...paneStyle(panes["game:RootPane"]?.Rotation ? {Rotation:panes["game:RootPane"].Rotation}:undefined), transition: conversion?"left 160ms ease-out, width 140ms, height 140ms, top 140ms":"transform 180ms cubic-bezier(.22,1,.36,1)", background: game||conversion ? "transparent" : dark?"#383838":"linear-gradient(145deg,#f5f5f5,#cfcfcf)", overflow: conversion||hit?"visible":"hidden",pointerEvents:hit?"none":"auto",borderRadius:game?artRadius:"50%",zIndex:i===n&&(size>W||height>H)?-1:on&&row==="tiles"?1:0 }}>
+              {game&&conversion ? <SwitchTileArtwork game={game} width={size} height={height}
+                effects={effects} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn}
+                active={on&&row==="tiles"} touch={on&&row==="tiles"&&(pointerPressed||pressed)}
+                launching={!!launch&&on} downloadProgress={downloadProgress}/> : <div style={{width:"100%",height:"100%",overflow:conversion?"visible":"hidden",borderRadius:game?artRadius:"50%"}}>
                 {game?<GameArt g={game} kind="portrait" position="50% 22%" style={{width:"100%",height:"100%"}}/>:conversion?<SwitchMotionPane animations={conversion.animations} pane="scenePane:L_BtnFlc" events={resume>0?["resume"]:[]} playbackKey={resume} enabled={animationOn} relativePosition effect={{Position:effects.allSoftwareRoot?.Position}}><SwitchLauncherTree effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} active={on&&row==="tiles"} pressed={pressed||pointerPressed} size={size} height={height} onActivate={openLibrary}/></SwitchMotionPane>:<SwitchLauncher effects={effects} size={size} dark={dark}/> }
               </div>}
               {conversion&&game&&on&&row==="tiles"&&showTitle(s,"switch",true)&&<SwitchGameTitle conversion={conversion} effects={effects} title={game.name} running={!!game.overview?.running} dark={dark} modern={!!panes.L_BtnSplay} enabled={animationOn} unitX={size/(iconPane?.Size?.X??256)} unitY={height/(iconPane?.Size?.Y??256)}/>}
