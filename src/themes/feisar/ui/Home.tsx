@@ -21,6 +21,7 @@ import { DESIGN_H, DESIGN_W, Scene3D } from "./Scene3D";
 import { sfx } from "./sfx";
 import {GameDetails,DETAILS_CSS,type DetailsHandle} from "./GameDetails";
 import {PreviewPages,PREVIEW_PAGES_CSS,type PreviewPage} from "./PreviewPages";
+import {PreviewIcon} from "./PreviewChrome";
 
 const NO_SHIPS: string[] = [];
 /** ms without input before fly-bys may start */
@@ -383,9 +384,9 @@ export function Home() {
         )}
 
         {preview&&previewGame&&!showDetails&&!subpage&&<div className="fh-preview" role="dialog" aria-label={'Game preview: '+previewGame.name}>
-          <h1>{previewGame.name}</h1><p>{previewGame.shortcut?"Non-Steam game":previewGame.installed?"Ready to play":pagePreview?.store?"Steam Store":"In your library"}</p>
-          <div className="fh-preview-actions">{actions.slice(pagePreview?0:1).map((item,j)=>{const i=j+(pagePreview?0:1);return <button key={item.label} data-selected={action===i} onPointerEnter={()=>setAction(i)} onFocus={()=>setAction(i)} onClick={item.run}>{item.label}</button>;})}</div>
-          <button className="fh-preview-back" onClick={()=>{closePreview();poke();}}>B - Back to covers</button>
+          <header><span className="fh-details-eyebrow">{pagePreview?.store?"STEAM STORE":"GAME LIBRARY"}</span><h1>{previewGame.name}</h1></header>
+          <div className="fh-preview-actions">{actions.slice(pagePreview?0:1).map((item,j)=>{const i=j+(pagePreview?0:1);return <button key={item.label} aria-label={item.label} data-primary={i===0} data-selected={action===i} onPointerEnter={()=>setAction(i)} onFocus={()=>setAction(i)} onClick={item.run}><PreviewIcon name={item.label}/><span>{item.label==="Properties / Steam options"?"Game options":item.label}</span><span className="fh-action-chevron" aria-hidden="true">›</span></button>;})}</div>
+          <footer><button className="fh-preview-back" onClick={()=>{closePreview();poke();}}><span className="fh-back-key">B</span>Back to covers</button><span className="fh-panel-mark" aria-hidden="true">FEISAR</span></footer>
         </div>}
         {preview&&previewGame&&showDetails&&!subpage&&<GameDetails ref={detailsRef} game={previewGame} store={!!pagePreview?.store} onBack={()=>setShowDetails(false)} onStore={()=>openStore(`https://store.steampowered.com/app/${previewGame.appid}/`)} onTrailer={()=>setSubpage('trailer')}/>}
         {preview&&previewGame&&subpage&&<PreviewPages ref={subpageRef} game={previewGame} store={!!pagePreview?.store} page={subpage} onBack={()=>setSubpage(null)} onNative={()=>openNativeGameMenu(previewGame.appid,previewGame.overview,root.current??undefined)}/>}
@@ -446,10 +447,7 @@ ${DETAILS_CSS}
 ${PREVIEW_PAGES_CSS}
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap');
 .fh-cover-play{position:absolute;left:0;top:0;z-index:11;transform-origin:0 0;padding:0;border:0;border-radius:44px;background:transparent;cursor:pointer;outline:none}.fh-cover-play[data-selected=true],.fh-cover-play:hover,.fh-cover-play:focus-visible{box-shadow:inset 0 0 0 5px #b8192f,0 0 12px #fff8}.fh-cover-play[hidden]{display:none}
-.fh-preview{z-index:12;left:1240px;top:290px;width:380px;padding:0;animation:fh-actions-in .22s ease-out}@keyframes fh-actions-in{from{opacity:0;translate:30px 0}to{opacity:1;translate:0 0}}
-.fh-preview h1{margin:0;font-size:24px;line-height:1.15;text-shadow:0 1px 2px #fff}.fh-preview p{font-size:16px;opacity:.7}
-.fh-preview-actions{display:grid;gap:8px}.fh-preview button{font-size:18px;font-weight:600;font-family:inherit;padding:12px 18px;border-radius:0;border:1px solid #fff9;background:linear-gradient(120deg,#f6f7ffe8,#d7dceddd);clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);color:var(--ink);text-align:left;cursor:pointer}
-.fh-preview-actions button[data-selected=true]{background:linear-gradient(100deg,#a8132b,#c7243f);color:white;box-shadow:0 4px 14px #b8192f28}.fh-preview-back{margin-top:18px}.fh-model-status{z-index:10;left:30px;bottom:90px;font-size:16px;background:#eef0f6dd;padding:8px 12px;border-radius:7px}.fh-model-status button{font:inherit;background:transparent;border:0;color:#b8192f;cursor:pointer}
+.fh-model-status{z-index:10;left:30px;bottom:90px;font-size:16px;background:#eef0f6dd;padding:8px 12px;border-radius:7px}.fh-model-status button{font:inherit;background:transparent;border:0;color:#b8192f;cursor:pointer}
 .fh-root{position:absolute;inset:0;overflow:hidden;background:#c4c3db;user-select:none;z-index:1;--ink:#3f4260;--panel:#eef0f6;--red:#b8192f;
   font-family:'Montserrat','Segoe UI',Arial,sans-serif;color:var(--ink)}
 .fh-stage{position:absolute;left:50%;top:0;width:${DESIGN_W}px;transform-origin:50% 0;background:#c4c3db} /* the extended floor's own colour, for screens taller than 16:10 */

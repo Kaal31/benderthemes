@@ -53,7 +53,7 @@ try{
  assert.equal(await page.locator('.fh-preview-actions button').count(),4);
  assert.equal(await page.locator('.fh-preview-actions').getByRole('button',{name:'Play',exact:true}).count(),0);
  await page.getByRole('button',{name:'Play',exact:true}).waitFor();
- await page.keyboard.press('ArrowDown');assert.match(await page.locator('.fh-preview-actions [data-selected=true]').textContent(),/Properties/);
+ await page.keyboard.press('ArrowDown');assert.match(await page.locator('.fh-preview-actions [data-selected=true]').textContent(),/Game options/);
  await page.screenshot({path:'out/feisar-test/preview.png',clip:await page.locator('[data-fh-root]').boundingBox()});
  await page.keyboard.press('Escape');await page.locator('.fh-preview').waitFor({state:'detached'});
  for(let sample=0;sample<8;sample++){const pose=await stats();if(pose.preview>0)assert.deepEqual(pose.visibleLeft,[],'Previous cover remains hidden while returning');await page.waitForTimeout(25);}

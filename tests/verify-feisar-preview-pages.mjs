@@ -23,7 +23,7 @@ try{
  await p.getByRole('button',{name:'Unlocked only',exact:true}).click();assert.match(await p.locator('.fh-achievements').innerText(),/Explorer/);
  const rect=await p.locator('.fh-preview-page').boundingBox();assert(rect.x>=1150&&rect.x+rect.width<=1672,'Subpages stay inside the right-hand menu space');
  await p.evaluate(()=>window.showPage('screenshots'));await p.getByAltText('First screenshot').waitFor();assert.equal(await p.getByAltText('Another game').count(),0);
- await p.evaluate(()=>window.pressPage('right'));await p.getByAltText('Second screenshot').waitFor();
+ await p.evaluate(()=>window.pressPage('left'));await p.waitForTimeout(50);await p.evaluate(()=>window.pressPage('right'));await p.getByAltText('Second screenshot').waitFor();
  await p.evaluate(()=>window.showPage('screenshots',true));await p.getByText(/Steam Store screenshots/).waitFor();
  await p.evaluate(()=>window.showPage('options'));await p.getByText('Installation',{exact:true}).waitFor();await p.getByRole('button',{name:'Open Steam options',exact:true}).click();assert(await p.evaluate(()=>window.nativeCalled));
  await p.evaluate(()=>window.showPage('trailer'));await p.getByRole('button',{name:'Pause',exact:true}).waitFor();await p.waitForFunction(()=>document.querySelector('video')?.currentTime>.1);
