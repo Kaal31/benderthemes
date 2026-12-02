@@ -12,7 +12,7 @@ export const GameDetails=forwardRef<DetailsHandle,Props>(function GameDetails({g
   if(!game.shortcut)loadStoreDetails(game.appid).then(value=>{if(live){setData(value);if(!value)setError('Details are unavailable or excluded by your Steam content preferences.');}}).catch(e=>{if(live)setError(e instanceof Error?e.message:'Steam details could not be loaded.');}).finally(()=>{if(live)setBusy(false);});
   return()=>{live=false;};
  },[game.appid,game.shortcut,revision]);
- const actions=[...(error?[{label:'Retry',run:()=>setRevision(v=>v+1)}]:[]),...(!game.shortcut?[{label:'View in Steam Store',run:onStore}]:[]),...(data?.hasTrailer?[{label:'Watch trailer',run:onTrailer}]:[]),{label:'Back to cover',run:onBack}];
+ const actions=[...(error?[{label:'Retry',run:()=>setRevision(v=>v+1)}]:[]),...(!game.shortcut?[{label:'View in Steam Store',run:onStore}]:[]),...(store&&data?.hasTrailer?[{label:'Watch trailer',run:onTrailer}]:[]),{label:'Back to cover',run:onBack}];
  useImperativeHandle(ref,()=>({fire(button){
   if(button==='b'){onBack();return;}
   if(button==='left'){setSelected(-1);return;}

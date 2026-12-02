@@ -21,7 +21,7 @@ try{
  await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.progress===1);
  const opened=await state();assert.equal(opened.focus,before.focus);assert(opened.scale>1.8);assert(opened.position[2]>before.position[2]);assert(Math.abs(opened.yaw-before.yaw)<.001);
  assert.equal(await p.locator('.fh-cover-play:visible').count(),0);
- assert.equal(await p.locator('.fh-preview-actions').getByRole('button',{name:'Play',exact:true}).count(),1);
+ assert.equal(await p.locator('.fh-preview-actions').getByRole('button',{name:'Play',exact:true}).count(),1);assert.equal(await p.locator('.fh-preview-actions').getByRole('button',{name:'Watch trailer',exact:true}).count(),0);
  await press('ArrowDown');assert.match(await p.locator('.fh-preview-actions [data-selected=true]').textContent(),/Properties/);
  await p.screenshot({path:'out/feisar-test/library-preview.png'});
  for(const [label,title] of [['Properties / Steam options','Game options'],['Achievements','Achievements'],['Screenshots','Screenshots']]){

@@ -214,7 +214,7 @@ export function Home() {
     ...(ownedPreview?[{label:"Properties / Steam options",run:()=>setSubpage('options')}]:[]),
     {label:"Game details",run:()=>setShowDetails(true)},
     ...(ownedPreview?[{label:"Achievements",run:()=>setSubpage('achievements')}]:[]),
-    ...(!previewGame.shortcut?[{label:"Watch trailer",run:()=>setSubpage('trailer')}]:[]),
+    ...(pagePreview?.store&&!previewGame.shortcut?[{label:"Watch trailer",run:()=>setSubpage('trailer')}]:[]),
     {label:"Screenshots",run:()=>setSubpage('screenshots')},
   ]:[];
   const fire = (b: Btn) => {

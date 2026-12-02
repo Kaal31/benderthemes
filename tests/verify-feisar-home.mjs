@@ -50,7 +50,7 @@ try{
  assert(opened.coverBounds.min.z>opened.menuBounds.max.z,'Entire cover is in front of the visible menu');
  for(const axis of [0,1])assert(Math.abs(opened.position[axis]-before.position[axis])<.001,'Preview preserves the existing horizontal and vertical placement');
  assert(Math.abs(opened.yaw-before.yaw)<.001,'Preview preserves the existing angle');
- assert.equal(await page.locator('.fh-preview-actions button').count(),5);
+ assert.equal(await page.locator('.fh-preview-actions button').count(),4);
  assert.equal(await page.locator('.fh-preview-actions').getByRole('button',{name:'Play',exact:true}).count(),0);
  await page.getByRole('button',{name:'Play',exact:true}).waitFor();
  await page.keyboard.press('ArrowDown');assert.match(await page.locator('.fh-preview-actions [data-selected=true]').textContent(),/Properties/);
