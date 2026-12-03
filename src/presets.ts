@@ -114,6 +114,7 @@ export function getPresets(s: Settings = getSettings()): Preset[] {
   const out: Preset[] = [];
   const stored = new Map(s.userPresets.map((u) => [u.id, u]));
   for (const t of allThemes(s)) {
+    if(s.hiddenThemeIds?.includes(t.id))continue;
     const company = t.company ?? "Community";
     const base = { look: t.id, theme: t.layout, company, dataTheme: t.id };
     const def = stored.get(t.id);
@@ -209,7 +210,11 @@ export function applyPreset(p: Preset) {
       const out: any = {};
       for (const k of Object.keys(patch)) out[k] = (clean as any)[k];
       if (out.vita) out.vita = { ...out.vita, folders: cur.vita.folders, order: cur.vita.order }; // the Vita's folders are the user's library
-      return { ...out, userPresets, userPreset: target.id, enabled: true };
+      const rows=consoleRows(getPresets({...cur,userPresets}));
+      const before=rows.find(row=>row.presets.some(p=>p.id===currentPresetId(cur)));
+      const after=rows.find(row=>row.presets.some(p=>p.id===target.id));
+      const consolePresets={...cur.consolePresets,...(before?{[before.key]:currentPresetId(cur)}:{}),...(after?{[after.key]:target.id}:{})};
+      return { ...out, userPresets, userPreset: target.id, consolePresets, enabled: true };
     });
   } finally {
     applying = false;

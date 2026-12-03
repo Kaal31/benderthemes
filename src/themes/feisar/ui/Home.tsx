@@ -218,7 +218,7 @@ export function Home() {
     ...(pagePreview?.store&&!previewGame.shortcut?[{label:"Watch trailer",run:()=>setSubpage('trailer')}]:[]),
     {label:"Screenshots",run:()=>setSubpage('screenshots')},
   ]:[];
-  const fire = (b: Btn) => {
+  const fire = (b: Btn, repeat=false) => {
     poke();
     if(subpage){subpageRef.current?.fire(b);return;}
     if(showDetails){detailsRef.current?.fire(b);return;}
@@ -242,6 +242,7 @@ export function Home() {
           setSel(sel - 1);
           sfx("move");
         } else {
+          if(repeat)return;
           // past the first card: into the menu, unfolding it from the left wall if it was folded away
           if (s.menuFolded) updateSettings({ menuFolded: false });
           setZone("menu");
@@ -269,6 +270,7 @@ export function Home() {
       }
     } else {
       if (b === "left") {
+        if(repeat)return;
         // fold the menu shut into the left wall; the cards take over its space
         updateSettings({ menuFolded: true });
         setZone(page === "home" ? "cards" : "page");
@@ -298,7 +300,7 @@ export function Home() {
       if (p.btn === "menu" && !p.repeat) {api.openSettings(); return true;}
       switch (p.btn) {
         case "up": case "down": case "left": case "right": case "a": case "b": case "y":
-          if (!p.repeat || !["a","b","y"].includes(p.btn)) fire(p.btn);
+          if (!p.repeat || !["a","b","y"].includes(p.btn)) fire(p.btn,!!p.repeat);
           return true;
       }
       return false;

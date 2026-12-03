@@ -120,12 +120,12 @@ export function SwitchGameMotion({children,animations,effects,nativePanes,native
    if(node.name==='P_IconGame')return {attrs,content:<div data-switch-game-art="" style={{position:'absolute',inset:0,overflow:'hidden',borderRadius:effect.radius??0}}><SwitchMaterial surfaceStyle={false} effect={{...effect,Size:undefined,Position:undefined,Scale:undefined,Rotation:undefined,radius:undefined}}>{children}</SwitchMaterial></div>};
    if(node.name==='P_BtnBase'||node.name==='P_Blank') {
     const blank=node.name==='P_Blank';
-    return {attrs,content:blank&&!ready&&title?<NameArt name={title} style={{width:'100%',height:'100%',borderRadius:'inherit'}}/>:undefined,
+    return {attrs,hidden:blank&&ready,content:blank&&!ready&&title?<NameArt name={title} style={{width:'100%',height:'100%',borderRadius:'inherit'}}/>:undefined,
      style:{background:blank&&ready?'transparent':blank?panelColor(effect):`var(--dht-reference-game-backing, ${panelColor(effect)})`,
       borderRadius:nativePanes?.RdtBtnIconGame?.[node.name]?.radius??effects.gameArt?.radius??effect.radius}};
    }
    if(node.name==='UF_Cursor')return {attrs,hidden:!active,content:<div style={{position:'absolute',inset:0,...effectStyle(effects.cursorRoot)}}>{focus}</div>};
-   if(node.name==='P_InnerCursor')return {attrs,hidden:!active,style:{border:'1px solid #fff6'}};
+   if(node.name==='P_InnerCursor')return {attrs,hidden:!active||effect.Visible===false};
    if(node.name==='P_BtnDecideKey'||node.name==='P_BtnTouch'||node.name==='P_EffectDecide')return {attrs,hidden:!active||!touch,style:{background:'#fff3'}};
    if(node.name.startsWith('P_Account_'))return {attrs,hidden:!running||node.name!=='P_Account_00',content:running&&node.name==='P_Account_00'?<ProfileAvatar size={50}/>:undefined};
    const picture=native?.nativePictures?.RdtBtnIconGame?.[node.name];

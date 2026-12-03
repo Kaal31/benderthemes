@@ -9,18 +9,20 @@ const replayListeners=new Set<(url:string)=>void>();
 export const replayIntroVideo=(url:string)=>replayListeners.forEach(listener=>listener(url));
 
 export function VideoIntro({ url, identity='' }: { url: string | null | undefined; identity?:string }) {
-  const [show, setShow] = useState<string | null>(null);
-  useEffect(()=>{replayListeners.add(setShow);return()=>{replayListeners.delete(setShow);};},[]);
+  const [show, setShow] = useState<{url:string;identity:string} | null>(null);
+  const previousIdentity=useRef(identity);
+  useEffect(()=>{const replay=(value:string)=>setShow({url:value,identity});replayListeners.add(replay);return()=>{replayListeners.delete(replay);};},[identity]);
   useEffect(() => {
     const key=JSON.stringify([identity,url]);
+    if(previousIdentity.current!==identity){for(const old of played)if(JSON.parse(old)[0]===identity)played.delete(old);previousIdentity.current=identity;}
     setShow(null);
     if (url && !played.has(key)) {
       played.add(key);
-      setShow(url);
+      setShow({url,identity});
     }
   }, [url,identity]);
-  if (!show) return null;
-  return <Player key={JSON.stringify([identity,show])} url={show} onDone={() => setShow(null)} />;
+  if (!show||show.identity!==identity) return null;
+  return <Player key={JSON.stringify([identity,show.url])} url={show.url} onDone={() => setShow(null)} />;
 }
 
 function Player({ url, onDone }: { url: string; onDone: () => void }) {

@@ -16,9 +16,9 @@ const stubs={
 const result=await build({stdin:{contents:`
  import React from 'react';import{createRoot}from'react-dom/client';
  import{introVideoItems,refreshIntroVideos,useImportedIntro}from'./src/introVideoLibrary';
- import{introSkinKey}from'./src/introIdentity';import{VideoIntro}from'./src/engine/VideoIntro';
+ import{introSkinKey,selectedIntroFile}from'./src/introIdentity';import{VideoIntro}from'./src/engine/VideoIntro';
  const root=createRoot(document.getElementById('root'));
- window.settings={theme:'switch',switchTheme:'forest',vita:{look:''},x360:{style:'metro'},sfxVolume:80};window.logs=[];window.notices=[];window.items=introVideoItems;window.key=introSkinKey;
+ window.settings={theme:'switch',switchTheme:'forest',vita:{look:''},x360:{style:'metro'},sfxVolume:80};window.logs=[];window.notices=[];window.items=introVideoItems;window.key=introSkinKey;window.selectedIntroFile=selectedIntroFile;
  function Preview(){const s=window.settings,url=useImportedIntro(s);return <VideoIntro identity={introSkinKey(s)} url={url}/>;}
  window.draw=()=>root.render(<Preview/>);window.refresh=refreshIntroVideos;window.stop=()=>root.unmount();
  `,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'iife',plugins:[{name:'fixture',setup(b){b.onResolve({filter:/.*/},a=>a.path in stubs?{path:a.path,namespace:'fixture'}:null);b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:stubs[a.path],loader:'tsx',resolveDir:process.cwd()}));}}]});
@@ -45,5 +45,9 @@ try{
  // Exercise the real console-file identity mapping, including nested skin paths.
  const keys=await p.evaluate(()=>['psp','ps3','ps4','vita','switch','wii','wiiu','n3ds','xbox','x360'].map(theme=>{const a={theme,vita:{skin:'one'},xmb:{psp:'one',p3t:'one'},x360:{style:'metro',skin:'one'},switchTheme:'one',wiiuTheme:'one',ps4Skin:'one',wiiSkin:'one',n3dsSkin:'one',xboxSkin:'one'},b=JSON.parse(JSON.stringify(a));b.vita.skin=b.xmb.psp=b.xmb.p3t=b.x360.skin=b.switchTheme=b.wiiuTheme=b.ps4Skin=b.wiiSkin=b.n3dsSkin=b.xboxSkin='two';return [theme,window.key(a)!==window.key(b)];}));
  assert.ok(keys.every(([,different])=>different),JSON.stringify(keys));
+ await p.evaluate(()=>{window.settings.switchTheme='';window.draw();});await p.locator('video').waitFor({state:'detached'});
+ await p.evaluate(()=>{window.settings.switchTheme='forest';window.draw();});await p.waitForFunction(()=>document.querySelector('video')?.currentTime>.1);
+ console.log('PASS leaving an imported skin stops its intro immediately; returning plays that skin intro again');
+ const fallback=await p.evaluate(()=>{const s={...window.settings,switchTheme:'skin-without-intro',skinIntroVideos:{[JSON.stringify(['switch',''])]:'b'.repeat(24)+'.webm'}};const base=window.selectedIntroFile(s);s.skinIntroVideos[window.key(s)]='c'.repeat(24)+'.webm';return [base,window.selectedIntroFile(s)];});assert.deepEqual(fallback,['b'.repeat(24)+'.webm','c'.repeat(24)+'.webm'],'Skin intro overrides console intro; absent skin intro keeps console intro');
  await p.evaluate(()=>window.stop());assert.deepEqual(errors,[]);console.log('PASS Steam Deck Repo import action and skin isolation for all 10 console importers');
 }finally{await browser.close();server.closeAllConnections();server.close();}

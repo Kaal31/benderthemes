@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useMemo } from "react";
 import type { CSSProperties } from "react";
 import type { SwitchAnimation, SwitchEffect, SwitchPane, SwitchTrack } from "../switchThemes";
 const registeredAlphaProperties=new Set<string>();
@@ -129,8 +129,9 @@ export function switchPaneAnimations(animations: SwitchAnimation[], pane: string
 export function useSwitchPaneMotion(animations:SwitchAnimation[],pane:string,events:string[],enabled:boolean,base:SwitchPane={},unitX=1,unitY=1,relativePosition=false,playbackKey:string|number="",raster?:SwitchBackgroundRaster,alphaProperty='opacity'){
  const ref=useRef<HTMLDivElement>(null),players=useRef(new Map<string,()=>void>()),geometry=JSON.stringify(base),rasterGeometry=JSON.stringify(raster);
  const paneAnimations=switchPaneAnimations(animations,pane);
- const selected=paneAnimations.filter(a=>events.includes(a.event));
- const motionBinding=JSON.stringify(selected);
+ const eventKey=events.join('|');
+ const selected=useMemo(()=>paneAnimations.filter(a=>events.includes(a.event)),[paneAnimations,eventKey]);
+ const motionBinding=useMemo(()=>JSON.stringify(selected),[selected]);
  useLayoutEffect(()=>{
   const el=ref.current;if(!el)return;
   if(alphaProperty.startsWith('--')){

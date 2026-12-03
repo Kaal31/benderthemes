@@ -19,7 +19,7 @@ export function SwitchProfile({effects,animations,modern,dark,enabled,label,onAc
   <SwitchWidgetTree file="RdtBtnMyPage" {...{effects,animations,modern,dark,enabled,parts}} events={[active?'active':'inactive',...(active?['focus']:[]),...(pressed?['decide','touch']:[])]} render={(node,effect,path)=>{
    if(node.name==='P_PictBase')return {style:{borderRadius:effect.radius??30,overflow:'hidden'},content:<SwitchMaterial surfaceStyle={false} effect={{...effect,white:[255,255,255,255],black:[0,0,0,0],corners:undefined}} textureMotion><ProfileAvatar size={node.size[0]}/></SwitchMaterial>};
    if(node.name==='B_Hit')return {style:{pointerEvents:'auto'},content:<button aria-label={label} onFocus={()=>setFocused(true)} onBlur={()=>setFocused(false)} onPointerDown={()=>setPressed(true)} onPointerUp={()=>setPressed(false)} onClick={onActivate} style={{width:'100%',height:'100%',background:'transparent',border:0}}/>};
-   if(node.name==='N_Num')return {hidden:count===undefined||count===0};
+   if(node.name==='N_Num')return {hidden:!active||count===undefined||count===0,attrs:{'aria-label':`${count??0} friends online`}};
    if(node.name.startsWith('L_Num_')){const digit=digits[Number(node.name.slice(-2))];return {hidden:digit===' ',style:{visibility:effect.Visible===false?'hidden':'inherit'}};}
    if(node.name==='P_GTNum_00'){
     const instance=[...path].reverse().find(p=>p.name.startsWith('L_Num_')),digit=digits[Number(instance?.name.slice(-2)??0)]??' ',picture=native?.nativePictures?.GTNumM?.P_GTNum_00;

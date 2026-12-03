@@ -26,6 +26,10 @@ try{
  await page.waitForFunction(()=>!document.querySelector('.fh-model-status'));
  assert.equal(await page.evaluate(()=>window.__getThemeSettings().frameData['feisar-home']?.shipFolder),undefined,'Default ship pack needs no manually assigned folder');
  await page.waitForTimeout(700);
+ // Holding Left at the first cover may enter the menu once, never fold/unfold it repeatedly.
+ await page.keyboard.down('ArrowLeft');for(let i=0;i<5;i++)await page.keyboard.down('ArrowLeft');await page.keyboard.up('ArrowLeft');
+ assert.equal(await page.evaluate(()=>window.__getThemeSettings().frameData['feisar-home']?.menuFolded??false),false,'Held Left must not fold the menu after entering it');
+ await page.keyboard.press('ArrowRight');
  for(let i=0;i<11;i++){await page.keyboard.press('ArrowRight');await page.waitForTimeout(70);}
  await page.waitForTimeout(700);const end=await stats();
  for(let i=0;i<3;i++){await page.keyboard.press('ArrowLeft');await page.waitForTimeout(150);}

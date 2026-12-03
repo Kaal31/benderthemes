@@ -8,7 +8,8 @@ import {composeSwitchAnimations} from './switchAnimationFiles';
 import type {SwitchScenePane} from './switchSceneTypes';
 export const SwitchNativeContext=createContext<SwitchConversion|undefined>(undefined);
 export type WidgetRender=SceneRender;
-export function SwitchWidgetTree({file,modern,effects,animations,dark,events,enabled,render,parts,runtime={},rootSize,root}:{file:string;modern:boolean;effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];dark:boolean;events:string[];enabled:boolean;render:WidgetRender;parts?:Record<string,SwitchScenePane[]>;runtime?:Record<string,SwitchEffect>;rootSize?:number[];root?:string}){
+const EMPTY_RUNTIME:Record<string,SwitchEffect>={};
+export function SwitchWidgetTree({file,modern,effects,animations,dark,events,enabled,render,parts,runtime=EMPTY_RUNTIME,rootSize,root}:{file:string;modern:boolean;effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];dark:boolean;events:string[];enabled:boolean;render:WidgetRender;parts?:Record<string,SwitchScenePane[]>;runtime?:Record<string,SwitchEffect>;rootSize?:number[];root?:string}){
  const profile=modern?'modern':'classic',list=WIDGET_DEFAULTS[profile][file];
  const native=useContext(SwitchNativeContext);
  const patches=useMemo(()=>{

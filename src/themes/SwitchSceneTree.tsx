@@ -9,10 +9,19 @@ import {switchPaneAnimations,useSwitchPaneMotion} from './switchConversion';
 import {SwitchTextureMotionContext} from './switchTextureMotion';
 export type SceneRender=(node:SwitchScenePane,effect:SwitchEffect,path:SwitchScenePane[])=>{content?:ReactNode;style?:CSSProperties;offset?:[string,string];hidden?:boolean;alphaMask?:boolean;partEvents?:string[];replacePart?:boolean;className?:string;attrs?:Record<string,string|number|boolean>};
 type Props={list:SwitchScenePane[];effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];dark:boolean;events:string[];enabled:boolean;render:SceneRender;root?:string;kind?:'widget'|'scene';parts?:Record<string,SwitchScenePane[]>;depth?:number;order?:Record<string,number>;materials?:Record<string,SwitchEffect>;parentAlpha?:string;path?:SwitchScenePane[]};
+const sceneIndexes=new WeakMap<SwitchScenePane[],Map<Record<string,number>|undefined,{byName:Map<string,SwitchScenePane>;children:Map<string,SwitchScenePane[]>}>>();
+function sceneIndex(list:SwitchScenePane[],order?:Record<string,number>){
+ let versions=sceneIndexes.get(list);if(!versions){versions=new Map();sceneIndexes.set(list,versions);}
+ let index=versions.get(order);if(index)return index;
+ const byName=new Map(list.map(node=>[node.name,node])),children=new Map<string,SwitchScenePane[]>(),positions=new Map(list.map((node,i)=>[node,i]));
+ for(const node of list)if(node.parent){const siblings=children.get(node.parent)??[];siblings.push(node);children.set(node.parent,siblings);}
+ for(const siblings of children.values())siblings.sort((a,b)=>(order?.[a.name]??positions.get(a)!)-(order?.[b.name]??positions.get(b)!));
+ index={byName,children};if(versions.size>=4)versions.clear();versions.set(order,index);return index;
+}
 function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
  const {list,effects,animations,dark,events,enabled,render,kind='scene',parts,depth=0,order,materials}=props;
  const path=[...(props.path??[]),node];
- const parent=list.find(p=>p.name===node.parent),materialNode=node.material&&materials?.[node.material]?{...node,effect:mergeSceneEffect(node.effect,materials[node.material])}:node,layout=scenePaneLayout(materialNode,parent,effects[node.slot],parent?effects[parent.slot]:undefined,dark),custom=render(node,layout.effect,path);
+ const index=sceneIndex(list,order),parent=node.parent?index.byName.get(node.parent):undefined,materialNode=node.material&&materials?.[node.material]?{...node,effect:mergeSceneEffect(node.effect,materials[node.material])}:node,layout=scenePaneLayout(materialNode,parent,effects[node.slot],parent?effects[parent.slot]:undefined,dark),custom=render(node,layout.effect,path);
  const alphaVariable='--nx-alpha-'+useId().replace(/[^a-zA-Z0-9]/g,'').toLowerCase(),nativeAlpha=node.influenceAlpha!==undefined;
  // Nintendo panes can opt out of their parent's alpha. CSS group opacity cannot
  // express that: an opaque child cannot undo a composited transparent ancestor.
@@ -26,7 +35,7 @@ function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
  }):partSource;
  const partEffects=part&&node.partOverrides?{...effects,...Object.fromEntries(part.filter(child=>node.partOverrides?.[child.name]?.geometry).map(child=>[child.slot,mergeSceneEffect(effects[child.slot],node.partOverrides?.[child.name]?.geometry)]))}:effects;
  const magnify=node.partMagnify??[1,1],partSize=layout.size.map((value,i)=>magnify[i]!==0?value/magnify[i]:value);
- const children=list.filter(p=>p.parent===node.name).sort((a,b)=>(order?.[a.name]??list.indexOf(a))-(order?.[b.name]??list.indexOf(b)));
+ const children=index.children.get(node.name)??[];
  const style:CSSProperties={...layout.style,...(custom.style?.marginLeft!==undefined||custom.style?.marginTop!==undefined?{translate:'none'}:{}),...custom.style,...(custom.hidden?{display:'none'}:{})};
  if(custom.offset)style.translate=`calc(${-layout.pivot.x}% + ${custom.offset[0]}) calc(${-layout.pivot.y}% + ${custom.offset[1]})`;
  // The native rounded-quad shader keeps circular corners when its quad is

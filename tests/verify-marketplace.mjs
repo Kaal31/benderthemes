@@ -51,9 +51,9 @@ try {
   await page.locator('.dht-menu').getByText('Theme', {exact:true}).click();
   await page.locator('.dht-menu').getByText('Reset or delete', {exact:true}).click(); // grouped since the options-menu cleanup
   await page.locator('.dht-menu').getByText(/^Delete Block/).click();
-  await page.getByText('Delete its resources and return to Steam Home', {exact:true}).click();
-  await page.getByRole('heading',{name:'Steam Home restored'}).waitFor();
-  await page.getByRole('button', {name:'Open Hub',exact:true}).click();
+  await page.getByText('Delete its resources and switch to another installed theme', {exact:true}).click();
+  await page.waitForFunction(()=>window.__getThemeSettings().enabled&&window.__getThemeSettings().theme!=='minecraft');
+  await page.getByRole('button', {name:'Hub',exact:true}).first().click();
   await page.locator('.market-card').filter({hasText:'Minecraft'}).click();
   assert.match(await page.locator('.market-primary').textContent(), /Download theme/);
   await page.locator('.market-primary').click();

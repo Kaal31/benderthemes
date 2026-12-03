@@ -249,7 +249,10 @@ export interface Settings {
   userPresets: UserPreset[];
   /** The preset in use (any preset id); "" = the one the look and theme file on screen give. */
   userPreset: string;
+  /** Last applied skin/preset per console, restored by vertical theme switching. */
+  consolePresets?: Record<string,string>;
   hiddenThemes?: ThemeId[];
+  hiddenThemeIds?: string[];
   dismissedFirmware?: string;
   achievementPopups?: boolean;
   firmwareNotifications?: boolean;
@@ -629,6 +632,8 @@ function merge(saved: any): Settings {
   s.hubStartupSeen = typeof saved?.hubStartupSeen === "boolean" ? saved.hubStartupSeen : saved?.onboardingDone !== false;
   s.themeStartupIntros = Object.fromEntries(Object.entries(saved?.themeStartupIntros??{}).filter(([k,v])=>k.length<128&&typeof v==="boolean"));
   s.skinIntroVideos = Object.fromEntries(Object.entries(saved?.skinIntroVideos??{}).filter(([k,v])=>k.length<1024&&typeof v==="string"&&/^[a-f0-9]{24}\.(webm|mp4|m4v)$/.test(v)));
+  s.consolePresets=Object.fromEntries(Object.entries(saved?.consolePresets??{}).filter(([k,v])=>k.length<160&&typeof v==='string'&&v.length<1024));
+  s.hiddenThemeIds=Array.isArray(saved?.hiddenThemeIds)?saved.hiddenThemeIds.filter((id:unknown):id is string=>typeof id==='string'&&id.length<160):[];
   if (typeof s.gameBoot !== "string" || s.gameBoot.length > 300) s.gameBoot = "";
   s.xmb.pspAccurate = s.xmb.pspAccurate === true;
   // the old on/off switch: on stays the console's size; off (also the old default) becomes Auto, so theme files line up with their art

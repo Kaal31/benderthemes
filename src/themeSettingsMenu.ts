@@ -777,7 +777,7 @@ export function resetGroup(): MenuItem {
   return group("Reset or delete", () => [
     ...(THEME_STYLES[th]?.length ? [{ label: `Put back ${name}'s own options`, action: () => updateSettings((p) => ({ styles: { ...p.styles, [th]: {} } })) }] : []),
     confirm(`Reset ${name} settings`, "Reset this theme's settings to defaults", () => resetThemeSettings(th)),
-    confirm(`Delete ${name}`, "Delete its resources and return to Steam Home", deleteCurrentTheme),
+    confirm(`Delete ${name}`, "Delete its resources and switch to another installed theme", deleteCurrentTheme),
   ]);
 }
 

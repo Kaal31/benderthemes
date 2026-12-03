@@ -16,7 +16,7 @@ import { playThemeIntro } from "./themeIntro";
 import { closeMarketplace, resourcesChanged, useResourceRevision } from "./marketplaceState";
 import { playSound } from "./steam";
 import { ensurePackInstalled, PackProgress, ThemeArt, themeCatalog, themeDownloadProgress } from "./themePacks";
-import { deleteTheme } from "./themeActions";
+import { deleteTheme,prepareThemeRemoval } from "./themeActions";
 import { HubLogo } from "./hubLogo";
 import { BUILT_IN_THEMES, refreshInventory } from "./presets";
 import { bonusThemeFeatures, BONUS_FEATURE_LABELS } from "./bonusThemeFeatures";
@@ -94,7 +94,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
   const alive = useRef(true);
   const listRef = useRef<HTMLDivElement>(null);
   const installedOnly = tab === "yours";
-  const filtered = packs.filter(p => !!p.theme && (!p.community || installedOnly) && (!installedOnly || !!p.installedVersion || (!!p.builtIn && !s.hiddenThemes?.includes(p.theme))));
+  const filtered = packs.filter(p => !!p.theme && (!p.community || installedOnly) && (!installedOnly || !s.hiddenThemeIds?.includes(p.localThemeId??p.id)&&(!s.hiddenThemes?.includes(p.theme) || !!p.localThemeId || !!p.community) && (!!p.installedVersion || !!p.builtIn)));
   const current = filtered[Math.min(selected, Math.max(0, filtered.length - 1))];
   const isActive = (p: ThemePack) => s.enabled && !!p.installedVersion && (p.localThemeId ? p.localThemeId === s.activeTheme : p.community ? p.community.themeId === s.activeTheme : (!s.activeTheme || s.activeTheme === p.theme) && p.theme === s.theme);
   const load = async (refresh = false) => {
@@ -158,6 +158,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
           themeId = result.themeId ?? themeId;
         }
         await refreshThemes();
+        updateSettings(s=>({hiddenThemeIds:(s.hiddenThemeIds??[]).filter(id=>id!==themeId)}));
         const preset = getPresets().find(p => p.dataTheme === themeId && p.origin === "default");
         if (!preset) throw new Error("Theme could not be loaded. Check its manifest.");
         applyPreset(preset); invalidateCommunityUpdates(); closeMarketplace(); resourcesChanged();
@@ -175,11 +176,13 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
     setBusy(true);
     try {
       if (current.community) {
+        const activateNext=await prepareThemeRemoval(current.theme,current.community.themeId);
         const result = await communityPackage(current.community.repo, current.community.id, "remove");
         if (!result.ok) throw new Error(result.error || "Uninstall failed");
+        activateNext();
         await refreshThemes(); invalidateCommunityUpdates(); await load(); setMessage("Theme uninstalled."); return;
       }
-      await deleteTheme(current.theme, current.localThemeId ? current.id : undefined, current.localThemeId);
+      await deleteTheme(current.theme, current.localThemeId ? current.id : undefined, current.localThemeId,true);
       await load(); void reloadInventory(); setMessage("Theme deleted and hidden. You can download it again anytime.");
     } catch (e) { if (alive.current) setMessage(String(e)); }
     finally { if (alive.current) setBusy(false); }
@@ -228,7 +231,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
     }
     return true;
   }), []);
-  const installed = packs.filter(p => p.installedVersion && p.theme).length;
+  const installed = packs.filter(p => p.installedVersion && p.theme&&!s.hiddenThemeIds?.includes(p.localThemeId??p.id)&&(!s.hiddenThemes?.includes(p.theme)||!!p.localThemeId||!!p.community)).length;
   const count: Record<Tab, number | undefined> = { discover: undefined, yours: installed, community: communityUpdates.updateCount || undefined, spotlight: undefined };
   const showRefresh=tab === "discover"&&discoverKind==="authored" || tab === "yours";
   const styleName = styleOptions.find(o => o.id === styleChoice)?.name ?? "Auto";
@@ -253,7 +256,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
       <div className="dht-hub-detail-actions">
         <button className="market-primary dht-hub-primary" disabled={busy || loading || !current.compatible || (isActive(current) && upToDate(current))} onClick={() => void activate()}>{busy ? `${progress?.percent || 0}% · ${progress?.message || "Preparing…"}` : !current.compatible ? "Coming soon" : isActive(current) && upToDate(current) ? "Active" : upToDate(current) ? "Activate theme" : current.installedVersion ? "Update theme" : extrasMissing(current) ? "Download extras & activate" : "Download theme"}<kbd>A</kbd></button>
         {busy && <progress max={100} value={progress?.percent || 0} />}
-        {(current.installedVersion || current.builtIn) && <button className="market-remove dht-hub-remove" disabled={busy || isActive(current)} onClick={() => void deletePack()}>Delete theme</button>}
+        {(current.installedVersion || current.builtIn) && <button className="market-remove dht-hub-remove" disabled={busy} onClick={() => void deletePack()}>Delete theme</button>}
         <small>Updates activate immediately. Your settings are kept.</small>
       </div>
     </>}</aside></main>;

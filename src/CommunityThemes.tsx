@@ -4,9 +4,10 @@ import { Navigation } from "@decky/ui";
 import { MutableRefObject, useEffect, useRef, useState } from "react";
 import type { InputHandler } from "./input";
 import { refreshThemes } from "./engine/registry";
-import { applyPreset, currentLook, getPresets } from "./presets";
+import { applyPreset, getPresets } from "./presets";
 import { closeMarketplace, resourcesChangedOnClose } from "./marketplaceState";
-import { updateSettings } from "./settings";
+import { getSettings } from "./settings";
+import {prepareThemeRemoval} from './themeActions';
 import { opensKeyboardOnTap, showSteamKeyboard } from "./steamKeyboard";
 import { checkCommunityUpdates, invalidateCommunityUpdates, useCommunityUpdates } from "./communityUpdates";
 
@@ -62,11 +63,11 @@ export function CommunityThemes({ inputRef }: { inputRef: MutableRefObject<Input
     if (alive.current) { setSources(r.sources ?? []); if (action === "add") setRepo(""); }
   });
   const manageTheme = (source: Source, theme: Theme, action: string) => run(async () => {
-    const wasActive = theme.themeId === currentLook();
+    const activateNext=action==='remove'&&theme.themeId?await prepareThemeRemoval(getSettings().theme,theme.themeId):()=>{};
     const r = await packageAction(source.repo, theme.id, action);
     if (!r.ok) throw new Error(r.error || "Theme request failed");
+    activateNext();
     await refreshThemes(); resourcesChangedOnClose();
-    if (action === "remove" && wasActive) updateSettings({ enabled: false });
     await reload();
     invalidateCommunityUpdates();
     if (alive.current) setMessage(action === "remove" ? "Theme uninstalled. Your saved settings are kept." : action === "rollback" ? "Previous version restored." : "Installed. Choose Use theme to activate it.");

@@ -1,5 +1,5 @@
 // Hold L2 / R2 + direction on the home: a quick theme switcher.
-//   L2 / R2 + up/down     the previous / next console (its own default look): Wii, Wii U, Switch, 3DS, PS1 … Xbox 360,
+//   L2 / R2 + up/down     the previous / next console (its last selected skin): Wii, Wii U, Switch, 3DS, PS1 … Xbox 360,
 //                    then the bonus looks, then installed themes.
 //   L2 / R2 + left/right  that console's looks: its default, its other built-in looks (Xbox 360 eras, Vita Sakura),
 //                    its theme files (.p3t, .ptf, .nxtheme, .utheme, …) and the user's saved presets based on it.
@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from "react";
 import { setL1Switcher, SwitchAxis } from "./input";
 import { applyPreset, ConsoleRow, consoleRows, currentPresetId, switcherPosition, variantLabel } from "./presets";
 import { playSound } from "./steam";
+import {getSettings} from './settings';
 
 /** Stepping pauses this long before the look under the cursor is loaded. */
 export const APPLY_MS = 350;
@@ -35,7 +36,7 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
   const avail = useRef(available);
   avail.current = available;
   const [hud, setHud] = useState<HudState | null>(null);
-  const st = useRef({ rows: null as ConsoleRow[] | null, r: 0, v: 0, applyT: 0 as any, hintT: 0 as any, hideT: 0 as any, pending: false });
+  const st = useRef({ rows: null as ConsoleRow[] | null, r: 0, v: 0, picks:{} as Record<string,string>, applyT: 0 as any, hintT: 0 as any, hideT: 0 as any, pending: false });
 
   useEffect(() => {
     const s = st.current;
@@ -45,6 +46,8 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
       const pos = switcherPosition(rows, currentPresetId()) ?? [0, 0];
       s.rows = rows;
       [s.r, s.v] = pos;
+      s.picks={...getSettings().consolePresets};
+      if(rows[s.r]?.presets[s.v])s.picks[rows[s.r].key]=rows[s.r].presets[s.v].id;
       s.pending = false;
     };
     const apply = () => {
@@ -71,8 +74,9 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
         const rows = s.rows!;
         if (!rows.length) return;
         if (axis === "console") {
+          if(rows[s.r]?.presets[s.v])s.picks[rows[s.r].key]=rows[s.r].presets[s.v].id;
           s.r = wrap(s.r + dir, rows.length);
-          s.v = 0; // a console's own default look
+          s.v = Math.max(0,rows[s.r].presets.findIndex(p=>p.id===s.picks[rows[s.r].key]));
         } else s.v = wrap(s.v + dir, rows[s.r].presets.length);
         const target = rows[s.r].presets[s.v];
         s.pending = !!target && target.id !== currentPresetId();

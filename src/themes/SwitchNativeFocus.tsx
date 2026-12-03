@@ -16,6 +16,6 @@ export function SwitchNativeFocus({effects,modern,dark,width,height}:{effects:Re
  const outline=`data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><rect x="${stroke/2}" y="${stroke/2}" width="${width-stroke}" height="${height-stroke}" rx="${Math.max(0,radius-stroke/2)}" fill="none" stroke="white" stroke-width="${stroke}"/></svg>`)}`;
  return <div data-native-focus="" style={{position:'absolute',left:'50%',top:'50%',translate:'-50% -50%',width,height,pointerEvents:'none'}}>
   <SwitchFocusShadow {...{effects,modern,dark}}/>
-  {effect.Visible!==false&&<div style={{position:'absolute',inset:0,maskImage:`url("${outline}")`,maskSize:'100% 100%'}}><SwitchMaterial surfaceStyle={false} effect={{...effect,borderWidth:undefined,shadow:undefined,radius:undefined}}><span style={{display:'block',width:'100%',height:'100%',background:'white'}}/></SwitchMaterial></div>}
+  {effect.Visible!==false&&effect.borderDraw!==false&&<div style={{position:'absolute',inset:0,maskImage:`url("${outline}")`,maskSize:'100% 100%'}}><SwitchMaterial surfaceStyle={false} effect={{...effect,borderWidth:undefined,shadow:undefined,radius:undefined}}><span style={{display:'block',width:'100%',height:'100%',background:'white'}}/></SwitchMaterial></div>}
  </div>;
 }
