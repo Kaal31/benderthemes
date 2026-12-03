@@ -16,6 +16,7 @@ import { Badges } from "../badges";
 import { fmtTime, playSound, useBattery, useClock, useWallpaper } from "../steam";
 import { styleOf } from "../engine/themeStyles";
 import { useReportFocus } from "../focus";
+import {Ps5Logo} from './Ps5Logo';
 
 // Welcome-hub style wallpaper colours (shown behind non-game tiles, or always with "Wallpaper colour").
 const WALLS: Record<string, string> = {
@@ -291,15 +292,5 @@ export function Ps5Home() {
 function GameArtLogo({ g }: { g: Game }) {
   const [failed, setFailed] = useState(false);
   if (failed || !g.art.logo.length) return <div className="dht-ps5-game-title" style={{ color: "#fff", fontSize: g.name.length > 38 ? 34 : 40, fontWeight: 500, letterSpacing: "-.025em", lineHeight: 1.2, textShadow: "0 2px 8px rgba(0,0,0,.8)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{g.name}</div>;
-  return <LogoImg srcs={g.art.logo} onAllFailed={() => setFailed(true)} />;
-}
-function LogoImg({ srcs, onAllFailed }: { srcs: string[]; onAllFailed: () => void }) {
-  const [i, setI] = useState(0);
-  return (
-    <img
-      src={srcs[i]}
-      className="dht-ps5-game-logo" alt="" style={{ width: "100%", height: "100%", objectFit: "contain", objectPosition: "left bottom", filter: "drop-shadow(0 4px 14px rgba(0,0,0,0.7))" }}
-      onError={() => (i + 1 < srcs.length ? setI(i + 1) : onAllFailed())}
-    />
-  );
+  return <Ps5Logo srcs={g.art.logo} onAllFailed={() => setFailed(true)} />;
 }

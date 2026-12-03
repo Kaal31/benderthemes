@@ -6,11 +6,11 @@ import {ensureThemeAudio} from "./audioDownloads";
 import {refreshThemes} from "./engine/registry";
 import {refreshPacks} from "./steam";
 import {logInfo} from './diag';
+import {defaultIntroVideo} from './defaultIntroVideo';
 
 export type ResourceProgress={percent:number;message:string};
 const ensureMedia=callable<[string],{success:boolean;error?:string}>("ensure_frame_media");
 const ensureConsoleArtwork=callable<[string],{success:boolean;error?:string}>("console_artwork_install");
-const ensureIntro=callable<[string,boolean],{ok:boolean;error?:string}>("default_intro_video");
 const key=(id:string)=>id==="old-beta-big-picture"?"old-big-picture":id;
 const ready=new Set<string>();
 const readyListeners=new Set<()=>void>();
@@ -47,7 +47,7 @@ export async function prepareThemeResources(id:string,onProgress?:(p:ResourcePro
    // source must not stop an otherwise usable theme from installing.
    if(getSettings().themeStartupIntros?.[id]!==false){
     report({percent:96,message:'Downloading theme startup video…'});
-    try{const intro=await ensureIntro(id,true);if(!intro?.ok)logInfo(`Default intro (${id}): ${intro?.error??'source unavailable'}`);}catch(error){logInfo(`Default intro (${id}): ${String(error)}`);}
+    try{const intro=await defaultIntroVideo(id,true);if(!intro?.ok)logInfo(`Default intro (${id}): ${intro?.error??'source unavailable'}`);}catch(error){logInfo(`Default intro (${id}): ${String(error)}`);}
    }
    report({percent:98,message:'Preparing theme…'});
    await Promise.all([refreshThemes(),refreshPacks()]);

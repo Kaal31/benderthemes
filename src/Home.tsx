@@ -4,6 +4,7 @@ import { gameChoice } from "./gameFilters";
 import {startupIntroEnabled} from "./startupPreferences";
 import {useImportedIntro} from './introVideoLibrary';
 import {introSkinKey,selectedIntroFile} from './introIdentity';
+import {defaultIntroVideo} from './defaultIntroVideo';
 import {WiiFlowDownloadsWatcher} from "./wiiflowDownloads";
 import {ThemeLoadingScreen} from "./ThemeLoadingScreen";
 import { IOS6Home } from "./themes/IOS6";
@@ -239,9 +240,17 @@ function VerifiedThemedHome({ standalone }: { standalone?: boolean }) {
       return()=>{alive=false;};
     }
     if ((settings.theme === "frame" || settings.theme === "native")) { setState("ready"); return; }
-    inventory().then(installed => {
+    inventory().then(async installed => {
       if (!alive) return;
       const ready = !!installed[settings.theme];
+      // Existing installations may predate the external intro catalog. Resolve
+      // PSP/360 media under the normal theme loading screen before playback's
+      // shorter watchdog starts; a failed optional intro never blocks the home.
+      if(ready&&(settings.theme==='psp'||settings.theme==='x360')&&startupIntroEnabled(settings)&&!(settings.theme==='psp'&&settings.bootIntro)&&!settings.startupSplash&&!selectedIntroFile(settings)&&!slotUrl('bootVideo',settings)){
+        const intro=await defaultIntroVideo(settings.theme,true);
+        if(!intro.ok)logInfo(`Default intro preparation (${settings.theme}): ${intro.error??'source unavailable'}`);
+        if(!alive)return;
+      }
       setState(ready ? "ready" : "missing");
       logInfo(`[theme-availability] theme=${settings.theme} installed=${ready}`);
       if (!ready) openMarketplace(settings.theme, { from: settings.theme });

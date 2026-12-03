@@ -4,8 +4,7 @@ import {ConsoleStartup,CONSOLE_STARTUPS} from "./consoleStartup";
 import {bundledThemeFileUrl} from "./engine/registry";
 import {IntroVideoPlayer} from './engine/IntroVideoPlayer';
 import {logInfo} from './diag';
-import {callable} from '@decky/api';
-const defaultIntro=callable<[string,boolean],{ok:boolean;url?:string|null;error?:string}>('default_intro_video');
+import {defaultIntroVideo} from './defaultIntroVideo';
 /** Console clips are local; Old Big Picture's original clip arrives with its verified media pack. */
 export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:string;leaving:boolean;finish:()=>void;fallback?:ReactNode}){
  const [url,setUrl]=useState<string|null|undefined>(undefined);
@@ -32,7 +31,8 @@ export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:st
    }
    // The Hub normally prepares this first. Existing installations recover on
    // first playback; once cached, intros also work offline.
-   const remote=await defaultIntro(theme,true).catch(error=>({ok:false,url:null,error:String(error)}));
+   const cached=await defaultIntroVideo(theme,false);
+   const remote=cached.url?cached:await defaultIntroVideo(theme,true);
    if(!remote.ok)logInfo(`Default intro (${theme}): ${remote.error??'source unavailable'}`);
    return [remote.url,assets[theme+'.webm'],assets[theme],assets[theme+'.mp4']];
   })();
