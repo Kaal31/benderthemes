@@ -1,8 +1,8 @@
 {
   "sourceBranch": "experimental",
   "sourceCommit": "852aa5a8a1eb9e8e30ecd96fa11fece6c0817295",
-  "themeCount": 33,
-  "recordingCount": 37,
+  "themeCount": 34,
+  "recordingCount": 38,
   "sampleData": true,
   "recordings": [
     {
@@ -490,6 +490,19 @@
       "durationMs": 3120,
       "bytes": 973864,
       "sha256": "4a18feb06a11b11bf959c0a440a9efb3f0e6a4fc0f295116c6481f8271ec668d"
+    },
+    {
+      "id": "feisar-home",
+      "name": "Feisar Home",
+      "theme": "feisar-home",
+      "group": "Authored",
+      "file": "feisar-home.gif",
+      "width": 640,
+      "height": 400,
+      "frames": 61,
+      "durationMs": 5080,
+      "bytes": 1119786,
+      "sha256": "7a874e8600aae4bc77188817d72bb4ce9d69c57af18a3f9438f6901a56431466"
     }
   ],
   "sourceWorkingTree": true,
