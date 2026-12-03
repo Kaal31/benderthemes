@@ -65,6 +65,7 @@ import { StoreView } from "./storeView";
 import { pushModalInput, ThemeRoot, setGlobalInput, StageHost } from "./input";
 import { ThemeSwitcher } from "./themeSwitcher";
 import { keyboardInset } from "./keyboardSkins";
+import { RetrovisionHome } from "./themes/retrovision/Home";
 import { VitaHome } from "./themes/Vita";
 import { Ps3Home, PspHome } from "./themes/Xmb";
 import { Ps4Home } from "./themes/Ps4";
@@ -100,6 +101,7 @@ const THEME_COMPONENTS: Record<ThemeId, () => ReactNode> = {
   "old-beta-big-picture": () => <NativeMediaGate id="old-big-picture"><OldBetaBigPictureHome /></NativeMediaGate>,
   "old-big-picture": () => <NativeMediaGate id="old-big-picture"><OldBigPictureHome /></NativeMediaGate>,
 
+  retrovision: () => <RetrovisionHome/>,
   "feisar-home": () => <FeisarHome/>,
   reading:()=> <ReadingRoomHome/>,
   native: () => <NativeLayout />,
@@ -228,7 +230,7 @@ function VerifiedThemedHome({ standalone }: { standalone?: boolean }) {
     let alive = true;
     setState("checking");
     const shipped=activeTheme(settings);
-    if((settings.theme === "feisar-home" || settings.theme === "reading" || settings.theme === "old-big-picture" || settings.theme === "old-beta-big-picture")){setState("ready");return;}
+    if((settings.theme === "retrovision" || settings.theme === "feisar-home" || settings.theme === "reading" || settings.theme === "old-big-picture" || settings.theme === "old-beta-big-picture")){setState("ready");return;}
     if(shipped?.source==="bundled"){
       void inventory().then(async installed=>{
         if(!installed[shipped.id]){if(alive){setState("missing");openMarketplace("frame",{from:"frame"});}return;}

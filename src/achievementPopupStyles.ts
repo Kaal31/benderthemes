@@ -15,6 +15,7 @@ export const POPUP_STYLES: Record<ThemeId, PopupStyle> = {
  "old-beta-big-picture":{name:"Old Beta Big Picture",accent:"#62c9e3",background:"#12334d",color:"#c4e9f4",radius:2,badgeRadius:"2px",border:"1px solid #448ca9"},
  "old-big-picture":{name:"Old Big Picture",accent:"#62c9e3",background:"#12334d",color:"#c4e9f4",radius:2,badgeRadius:"2px",border:"1px solid #448ca9"},
 
+  retrovision:{name:"Retrovision",accent:"#e7b067",background:"#211842",color:"#f2e8ff",radius:4,badgeRadius:"3px",border:"1px solid #71639c",font:"monospace"},
   "feisar-home":{name:"Feisar Home",accent:"#b8192f",background:"#eef0f6",color:"#3f4260",radius:10,badgeRadius:"6px",border:"1px solid #ffffff"},
   reading:{name:"Reading Room",accent:"#65734d",background:"linear-gradient(120deg,#efdcb9,#dfc39a)",color:"#443725",radius:6,badgeRadius:"50%",border:"1px solid #f8e6c4",font:"Georgia,serif"},
   ps1: { name: "PS1", accent: "#b42125", background: "linear-gradient(#e3dfd4,#ada99d)", color: "#262421", radius: 2, badgeRadius: "0", border: "3px ridge #e9e4da", font: "monospace", layout: "desktop", pattern: "repeating-linear-gradient(0deg,#00000009 0 1px,transparent 1px 3px)" },

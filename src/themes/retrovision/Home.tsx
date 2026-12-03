@@ -1,0 +1,133 @@
+import { Navigation } from "@decky/ui";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { GameArt, useHome } from "../../common";
+import { ThemeRoot } from "../../input";
+import { openSteam } from "../../library";
+import { updateSettings as saveHubSettings } from "../../settings";
+import { adaptGame } from "./host";
+import { listenForOutputVolume } from "./volumeButtons";
+import { pushPad } from "./pad";
+import { World } from "./scene/world";
+import { MIX_ROWS, onSettings, readAudioMix, updateSettings } from "./settings";
+
+declare const SteamClient: any;
+
+export function RetrovisionHome() {
+  const api = useHome();
+  const current = useRef(api);
+  current.current = api;
+  const games = api.lib.games;
+  const tapeGames = useMemo(() => games.map(adaptGame), [games]);
+  const currentTapes = useRef(tapeGames);
+  currentTapes.current = tapeGames;
+  const stage = useRef<HTMLDivElement>(null);
+  const room = useRef<World | null>(null);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [title, setTitle] = useState("");
+  const [mode, setMode] = useState("cable");
+  const [selected, setSelected] = useState(0);
+
+  useEffect(() => {
+    const host = stage.current;
+    if (!host) return;
+    let mix = readAudioMix(current.current.settings.frameData.retrovision);
+    updateSettings({ ...mix, sounds: current.current.settings.sounds });
+    let world: World;
+    try {
+      world = new World(host.ownerDocument, host, {
+        games: () => currentTapes.current,
+        launch: game => {
+          const item = current.current.library.byId.get(game.appid);
+          if (item) current.current.launch(item);
+        },
+        details: game => {
+          const item = current.current.library.byId.get(game.appid);
+          if (item) current.current.details(item);
+        },
+        nav: (page, url) => {
+          if (page === "cable" && url) { Navigation.NavigateToSteamWeb(url); return; }
+          if (page === "settings") current.current.openSettings();
+          else if (page === "screenshots") current.current.openMedia();
+          else if (page === "library" || page === "store" || page === "friends" || page === "downloads" || page === "power") openSteam(page);
+        },
+        frontmost: () => !current.current.busy,
+        onState: setMode,
+        onReady: () => setReady(true),
+        onFocus: game => setTitle(game?.name ?? ""),
+        button: button => {
+          if (button === "eject") world.ejectTape();
+          else if (button !== "menu") world.press(button as Parameters<World["press"]>[0]);
+        },
+      });
+    } catch (error) {
+      console.warn("Retrovision room could not start", error);
+      host.replaceChildren();
+      setFailed(true);
+      return;
+    }
+    room.current = world;
+    const stopSaving = onSettings(settings => {
+      const next = readAudioMix(settings);
+      if (MIX_ROWS.every(({ key }) => next[key] === mix[key])) return;
+      mix = next;
+      saveHubSettings(previous => ({
+        frameData: { ...previous.frameData, retrovision: next },
+      }));
+    });
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const device = typeof SteamClient === "undefined" ? undefined : SteamClient.Input;
+      const subscription = device?.RegisterForControllerStateChanges?.(pushPad);
+      unsubscribe = () => subscription?.unregister?.();
+    } catch (error) {
+      console.warn("Retrovision raw controller input unavailable", error);
+    }
+    const volume = typeof SteamClient === "undefined" ? undefined : SteamClient.System?.Audio;
+    const stopVolume = listenForOutputVolume(volume, value => world.showOutputVolume(value));
+    return () => {
+      room.current = null;
+      stopVolume();
+      stopSaving();
+      try { unsubscribe?.(); } finally { world.dispose(); }
+    };
+  }, []);
+
+  useEffect(() => {
+    updateSettings({ sounds: api.settings.sounds });
+  }, [api.settings.sounds]);
+
+  const index = Math.min(selected, Math.max(0, games.length - 1));
+  const game = games[index];
+  return <ThemeRoot style={{position:"absolute",inset:0,background:"#100e24"}} onInput={({btn}) => {
+    if (api.busy) return false;
+    if (btn === "menu") { api.openSettings(); return true; }
+    if (room.current) { room.current.press(btn); return true; }
+    if (btn === "left" || btn === "right") {
+      setSelected(Math.max(0, Math.min(games.length - 1, index + (btn === "right" ? 1 : -1))));
+      return true;
+    }
+    if (game && btn === "a") { api.activate(game, () => api.launch(game)); return true; }
+    if (game && btn === "y") { api.details(game); return true; }
+    return false;
+  }}>
+    {!failed && <div ref={stage} data-retrovision-room="" data-retrovision-ready={ready} data-retrovision-state={mode} style={{position:"absolute",inset:0,overflow:"hidden",touchAction:"none"}}
+      onPointerMove={event => room.current?.hover(event.clientX, event.clientY)}
+      onClick={event => room.current?.tap(event.clientX, event.clientY)}
+      onContextMenu={event => { event.preventDefault(); room.current?.press("b"); }}/>}
+    {!ready && !failed && <div role="status" style={{position:"absolute",inset:0,display:"grid",placeItems:"center",background:"#100e24",color:"#ede4ff",font:"600 15px monospace"}}>Starting Retrovision…</div>}
+    {failed && <div style={{padding:"5vh 6vw",color:"#f1e8ff",fontFamily:"monospace"}}>
+      <h1>Retrovision</h1>
+      <p>3D room unavailable</p>
+      {game ? <button type="button" onClick={() => api.activate(game, () => api.launch(game))}
+        style={{color:"inherit",background:"#29213e",padding:12,border:"1px solid #ab93c9"}}>
+        <GameArt g={game} kind="portrait" style={{width:124,height:186}}/>
+        {game.name}
+      </button> : <p>Your library is empty.</p>}
+    </div>}
+    <footer style={{position:"absolute",left:0,right:0,bottom:0,display:"flex",justifyContent:"space-between",padding:"12px 22px",background:"#090618d9",color:"#ede4ff",font:"600 13px monospace",pointerEvents:"none"}}>
+      <span>{title || "RETROVISION"}</span>
+      <span>{failed ? "← → Browse · A Play · Y Details" : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Volume · B Eject" : "↑ ↓ Choose · A Select · B Eject" : "↓ Browse tapes · A Select · L1 R1 Angle · L2 Lamp"}</span>
+    </footer>
+  </ThemeRoot>;
+}

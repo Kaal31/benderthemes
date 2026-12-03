@@ -2944,6 +2944,19 @@ class Plugin:
         signature = track.pop("signature")
         return {**track, "url": f"http://127.0.0.1:{_vi.port}/{_vi.token}/td/{appid}/{signature}"}
 
+    async def retrovision_channels(self):
+        import retrovision_cable
+        return await retrovision_cable.lineup()
+
+    async def retrovision_signal(self, token, channel, mode, volume, paused, since, meter):
+        import retrovision_cable
+        return await retrovision_cable.heartbeat(token, channel, mode, volume, paused, since, meter)
+
+    async def retrovision_stop(self, token):
+        import retrovision_cable
+        if isinstance(token, str):
+            await retrovision_cable.stop(token)
+
     async def list_music(self):
         if not await _ensure_server():
             return {"ok": False, "albums": []}
@@ -3023,6 +3036,8 @@ class Plugin:
             decky.logger.warning(f"could not link sounds: {e}")
 
     async def _unload(self):
+        import retrovision_cable
+        await retrovision_cable.stop()
         import wallpaper_workshop
         wallpaper_workshop.cancel()
         task = getattr(self, "_community_updates", None)
