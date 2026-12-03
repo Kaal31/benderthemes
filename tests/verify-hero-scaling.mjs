@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
-import {pathToFileURL} from 'node:url';
-import {resolve} from 'node:path';
-const previewUrl=pathToFileURL(resolve('preview/preview.html')).href;
-import {chromium} from 'playwright';
-const browser=await chromium.launch();
+import {launch} from './browser.mjs';
+import {startPreviewServer} from '../preview/server.mjs';
+const {server,url:previewUrl}=await startPreviewServer();
+const browser=await launch();
+try{
 const errors=[];
 for(const theme of ['ps4','ps5','ps3','psp','vita']){
  const page=await browser.newPage({viewport:{width:1304,height:960}});
@@ -18,7 +18,7 @@ for(const theme of ['ps4','ps5','ps3','psp','vita']){
   await page.evaluate(({theme,mode})=>{const s=window.__getThemeSettings();window.__updateTheme({styles:{...s.styles,[theme]:{...s.styles?.[theme],heroScaling:mode}}});},{theme,mode});
   await page.waitForTimeout(200);
   const result=await page.locator('.dht-game-hero').evaluate(async el=>{
-   const imgs=[...el.querySelectorAll('img')];const fg=imgs.at(-1);await fg.decode().catch(()=>{});
+   const imgs=[...el.querySelectorAll('img')];const fg=imgs.at(-1);if(!fg)throw Error('Hero foreground image is missing');await fg.decode();
    const cs=getComputedStyle(fg),r=fg.getBoundingClientRect();
    const scale=Math.min(r.width/fg.naturalWidth,r.height/fg.naturalHeight);
    return {mode:el.dataset.scaling,count:imgs.length,fit:cs.objectFit,transform:cs.transform,width:r.width,height:r.height,iw:fg.naturalWidth,ih:fg.naturalHeight,fullWidth:fg.naturalWidth*scale,fullHeight:fg.naturalHeight*scale,backdrop:imgs.length>1?getComputedStyle(imgs[0]).filter:''};
@@ -53,4 +53,4 @@ for (const h of [720,960]) {
 const p=await browser.newPage();await p.goto(`${previewUrl}?theme=ps5&still=1`);
 assert(await p.evaluate(()=>['ps4','ps5','ps3','psp','vita'].every(t=>window.__themeStyles[t].some(o=>o.key==='heroScaling'))));
 assert(await p.evaluate(()=>!window.__themeStyles.switch?.some(o=>o.key==='heroScaling')));
-assert.deepEqual(errors,[]);console.log('PASS options registered only for relevant layouts; no browser errors');await browser.close();
+assert.deepEqual(errors,[]);console.log('PASS options registered only for relevant layouts; no browser errors');}finally{await browser.close();server.closeAllConnections();server.close();}
