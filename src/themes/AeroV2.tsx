@@ -1,3 +1,4 @@
+import { t as localText } from "../i18n";
 import {WallpaperVideo} from "../WallpaperMedia";
 // Aero (bonus): Frutiger-Aero "Steam Deck" desktop. This is the ChatGPT remake
 // the user made from the 1.5 build, ported back into the source: blue glass
@@ -444,7 +445,7 @@ export function AeroV2Home() {
             <div className="aero-profile">
               <div className="aero-avatar">{st.avatar ? <img src={st.avatar} /> : glyph("person", 72, true)}</div>
               <div>
-                <small>Welcome Back!</small>
+                <small>{localText("welcomeBack")}</small>
                 <strong title={api.user}>{api.user}</strong>
                 <span>
                   <i className="aero-dot" style={{ background: st.online ? "#8aff13" : "#a6b3c0" }} />
@@ -491,9 +492,9 @@ export function AeroV2Home() {
                   </>
                 ) : (
                   <div className="aero-empty">
-                    <strong>Your next adventure awaits</strong>
-                    <span>No games in this library view.</span>
-                    <button onClick={api.openSettings}>Library settings</button>
+                    <strong>{localText("adventureAwaits")}</strong>
+                    <span>{localText("noGamesInView")}</span>
+                    <button onClick={api.openSettings}>{localText("librarySettings")}</button>
                   </div>
                 )}
                 {heroGame && (
@@ -501,7 +502,7 @@ export function AeroV2Home() {
                     <div className="aero-play-group" data-focus={zone === "hero"}>
                       <button className="dht-aero-play" aria-label={`Play ${heroGame.name}`} data-focus={zone === "hero" && hsel === 0} data-selected={zone === "hero" && hsel === 0} onClick={() => api.launch(heroGame)}>
                         <Icon name="play" size={29} color="#092968" />
-                        <b>Play</b>
+                        <b>{localText("play")}</b>
                       </button>
                       <button aria-label="Game options" data-focus={zone === "hero" && hsel === 1} onClick={() => api.nativeMenu(heroGame)}>
                         ▾
@@ -532,9 +533,9 @@ export function AeroV2Home() {
               <section className="aero-continue">
                 <div className="aero-section-title">
                   {glyph("pad", 30)}
-                  <h2>Continue Playing</h2>
+                  <h2>{localText("continuePlaying")}</h2>
                   <button onClick={() => go("all")}>
-                    See All <b>›</b>
+                    {localText("seeAll")}<b>›</b>
                   </button>
                 </div>
                 <div className="aero-games">{games.slice(first, first + 6).map((g, j) => tile(g, first + j))}</div>
@@ -544,11 +545,11 @@ export function AeroV2Home() {
             <section className="aero-library dht-aero-all">
               <div className="aero-section-title">
                 {glyph("db", 32)}
-                <h2>Game Library</h2><GameFilterButton page="library"/>
+                <h2>{localText("destLibrary")}</h2><GameFilterButton page="library"/>
                 <span>{games.length} games</span>
               </div>
               <div className="aero-grid">{games.slice(gridStart, gridStart + 12).map((g, j) => tile(g, gridStart + j, true))}</div>
-              {!games.length && <div className="aero-empty">No games in this library view.</div>}
+              {!games.length && <div className="aero-empty">{localText("noGamesInView")}</div>}
             </section>
           )}
 

@@ -1,3 +1,4 @@
+import { t as localText } from "../i18n";
 import {BackgroundMedia} from "../WallpaperMedia";
 // Nintendo 3DS HOME Menu: the top screen (wallpaper, status bar, the selected software) above the bottom
 // screen (tab strip, the icon grid with folders and badges, side arrows, scroll handle and the Open bar), both
@@ -822,7 +823,7 @@ export function N3dsHome() {
             <span data-rows={rows}>{rows} row{rows > 1 ? "s" : ""}</span>
             <span className="dht-n3ds-rows-plus" onClick={(ev) => (ev.stopPropagation(), setRows(rows + 1))} style={{ width: 15, height: 15, borderRadius: "50%", background: "#fff", display: "inline-flex", alignItems: "center", justifyContent: "center", cursor: "pointer", fontWeight: 800 }}>+</span>
           </div>
-          <span className="dht-n3ds-done" onClick={(ev) => (ev.stopPropagation(), endArrange())} style={{ marginLeft: 3, padding: "2px 9px", borderRadius: 10, background: `linear-gradient(${cur},${curDark})`, color: "#fff", fontWeight: 800, fontSize: side ? 10.5 : 12, cursor: "pointer", boxShadow: "0 1px 2px #0003" }}>Done</span>
+          <span className="dht-n3ds-done" onClick={(ev) => (ev.stopPropagation(), endArrange())} style={{ marginLeft: 3, padding: "2px 9px", borderRadius: 10, background: `linear-gradient(${cur},${curDark})`, color: "#fff", fontWeight: 800, fontSize: side ? 10.5 : 12, cursor: "pointer", boxShadow: "0 1px 2px #0003" }}>{localText("done")}</span>
         </div>
         {side && (
           <div style={{ display: "flex", alignItems: "center", gap: 2, padding: "1px 4px", fontSize: 10, fontWeight: 800 }}>

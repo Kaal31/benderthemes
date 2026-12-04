@@ -1,3 +1,4 @@
+import { localizeLabel } from "../../../i18n";
 // What the TV shows, painted on a 640×480 canvas that the CRT shader puts on the glass.
 // Screens: the cable channel's own idle card (behind spelunkr's browser view, or instead of it), the tape's preview with
 // its menu (Play / Game Info / Eject), the PLAY card while a game starts, and the TV's input menu on top of any of them.
@@ -280,7 +281,7 @@ export class Osd {
         g.fillRect(36, y - 19, 250, 38);
         tri(g, 48, y, 9);
       }
-      osdText(g, m, 76, y, 28, "left", i === s.item ? "#fff" : "#c9cdf5");
+      osdText(g, localizeLabel(m), 76, y, 28, "left", i === s.item ? "#fff" : "#c9cdf5");
     });
     if (game) {
       const info = [game.mins ? `${(game.mins / 60).toFixed(game.mins < 600 ? 1 : 0)} h played` : "Never played", game.installed ? "" : "Not installed"].filter(Boolean).join("  ·  ");
@@ -332,8 +333,8 @@ export class Osd {
     const g = this.g;
     g.fillStyle = "#21134a";
     g.fillRect(0, 0, TV_W, TV_H);
-    osdText(g, "VCR SETUP", 52, 55, 38, "left", "#fff");
-    osdText(g, "AUDIO LEVELS", 54, 92, 22, "left", "#ffd48c");
+    osdText(g, localizeLabel("VCR SETUP"), 52, 55, 38, "left", "#fff");
+    osdText(g, localizeLabel("AUDIO LEVELS"), 54, 92, 22, "left", "#ffd48c");
     MIX_ROWS.forEach(({ key, label, max }, index) => {
       const y = MIX_TOP + index * MIX_ROW_HEIGHT;
       const level = settings[key] / max;
@@ -341,7 +342,7 @@ export class Osd {
         g.fillStyle = "#4c3883";
         g.fillRect(42, y - MIX_ROW_HEIGHT / 2 + 1, 554, MIX_ROW_HEIGHT - 2);
       }
-      osdText(g, label, 62, y, 24, "left", "#fff");
+      osdText(g, localizeLabel(label), 62, y, 24, "left", "#fff");
       g.fillStyle = "#120b2e";
       g.fillRect(MIX_X, y - 6, MIX_WIDTH, 12);
       g.fillStyle = "#ffbd71";
@@ -354,10 +355,10 @@ export class Osd {
         g.fillStyle = "#4c3883";
         g.fillRect(42, y - SETUP_TOGGLE_HEIGHT / 2 + 1, 554, SETUP_TOGGLE_HEIGHT - 2);
       }
-      osdText(g, label, 62, y, 21, "left", "#fff");
-      osdText(g, settings[key] ? "ON" : "OFF", 580, y, 22, "right", settings[key] ? "#ffbd71" : "#dbc9ff");
+      osdText(g, localizeLabel(label), 62, y, 21, "left", "#fff");
+      osdText(g, localizeLabel(settings[key] ? "ON" : "OFF"), 580, y, 22, "right", settings[key] ? "#ffbd71" : "#dbc9ff");
     });
-    osdText(g, "↑↓ SELECT   ←→ ADJUST   A TOGGLE   B EJECT", 320, 440, 17, "center", "#dbc9ff");
+    osdText(g, localizeLabel("↑↓ SELECT   ←→ ADJUST   A TOGGLE   B EJECT"), 320, 440, 17, "center", "#dbc9ff");
     this.glow = { r: 0.5, g: 0.38, b: 0.84, k: 0.62 };
   }
 

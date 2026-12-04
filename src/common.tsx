@@ -1,3 +1,4 @@
+import { localizeLabel, t } from "./i18n";
 import {useContinueBackground,ContinueBackgroundLayer} from "./continueBackgrounds";
 import {artworkMode,artworkThemeKey,useSquareArtwork} from './squareArtwork';
 import {WiiuGameIcon} from './themes/WiiuGameIcon';
@@ -707,11 +708,11 @@ export function MenuView({
       <style>{'.dht-menu[data-settings-menu="true"],.dht-menu[data-settings-menu="true"] *{font-family:var(--dht-settings-font,"Segoe UI"),Arial,sans-serif!important;text-transform:none!important;letter-spacing:normal!important}'}</style>
       <div className="dht-settings-heading" style={{color:appearance?.text?.color??st.title?.color??st.item(false).color,flexShrink:0,padding:"10px 14px 14px",borderBottom:"1px solid currentColor"}}>
         <div style={{fontSize:14,opacity:.75,marginBottom:8}}>
-          {menu.stack.filter(level=>level.settingsMenu).map(level=>level.title??"Theme settings").join(" › ")}
+          {menu.stack.filter(level=>level.settingsMenu).map(level=>localizeLabel(level.title??"Theme settings")).join(" › ")}
         </div>
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,fontSize:24}}>
-          <span role="heading" aria-level={2}>{top.title??"Theme settings"}</span>
-          <button onClick={()=>menu.handle({btn:"b",repeat:false})} style={{font:"inherit",fontSize:16,color:"inherit",background:"transparent",border:"1px solid currentColor",borderRadius:6,padding:"5px 12px"}}>← Back</button>
+          <span role="heading" aria-level={2}>{localizeLabel(top.title??"Theme settings")}</span>
+          <button onClick={()=>menu.handle({btn:"b",repeat:false})} style={{font:"inherit",fontSize:16,color:"inherit",background:"transparent",border:"1px solid currentColor",borderRadius:6,padding:"5px 12px"}}>← {t("back")}</button>
         </div>
       </div>
       <div className="dht-settings-scroll" ref={scroller} onScroll={e=>{top.scrollTop=e.currentTarget.scrollTop;}} style={{overflowY:"auto",minHeight:0,overscrollBehavior:"contain",padding:"8px 4px",scrollbarWidth:"none"}}>
@@ -733,9 +734,9 @@ export function MenuView({
           <div style={{ position: "absolute", inset: 0, zIndex: -1, background: "#000", opacity: art?.panel ? 0.95 : 0.6, ...(art?.panel ? { WebkitMaskImage: `url("${art.panel}")`, maskImage: `url("${art.panel}")`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" } : {}) }} />
           <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 2, zIndex: -1, background: "linear-gradient(#fff0,#ffffffd0 15%,#ffffffd0 85%,#fff0)", boxShadow: "0 0 6px #fff8" }} />
         </>}
-        {((settingsMenu ? settingsBody : renderBody)??(({header,title,items}:{header:ReactNode;title:ReactNode;items:ReactNode})=><>{header}{title}{items}</>))({header:<>{appearance?.header}{appearance?.decoration}</>,title:top.title && (renderTitle?renderTitle(top.title):<div style={st.title}>{top.title}</div>),items:top.items.map((it, i) => (
+        {((settingsMenu ? settingsBody : renderBody)??(({header,title,items}:{header:ReactNode;title:ReactNode;items:ReactNode})=><>{header}{title}{items}</>))({header:<>{appearance?.header}{appearance?.decoration}</>,title:top.title && (renderTitle?renderTitle(localizeLabel(top.title)):<div style={st.title}>{localizeLabel(top.title)}</div>),items:top.items.map((it, i) => (
           <div key={i} className="dht-menu-item" role="button" aria-disabled={it.disabled || undefined} data-selected={i === top.sel} onPointerDown={()=>setTouchIndex(i)} onPointerUp={()=>setTouchIndex(null)} onPointerCancel={()=>setTouchIndex(null)} onPointerLeave={()=>setTouchIndex(null)} onClick={() => menu.clickItem(i)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, ...st.item(i === top.sel, it.disabled),...appearance?.optionBase,...appearance?.item,...(i===top.sel?appearance?.selectedItem:{}),...(i===touchIndex?appearance?.touchItem:{}),...(settingsMenu?{width:"100%",maxWidth:"100%",fontSize:20,lineHeight:1.35,padding:"12px 16px",minHeight:46,boxSizing:"border-box" as const,flexShrink:0}:{}) }}>
-            {renderItem && !settingsMenu?renderItem(it,i===top.sel,i===touchIndex):<><span style={{...appearance?.text,minWidth:0,overflowWrap:"anywhere"}}>{it.value!==undefined?it.label.split(":")[0]:it.label}{it.scope&&<small style={{display:"block",fontSize:13,opacity:.75}}>{it.scope}</small>}{it.description&&<small style={{display:"block",fontSize:13,opacity:.75}}>{it.description}</small>}</span>{it.value!==undefined&&it.control?.kind!=="text"&&<span style={{marginLeft:"auto",textAlign:"right",fontSize:16,maxWidth:"48%"}}>{it.value}</span>}
+            {renderItem && !settingsMenu?renderItem(it,i===top.sel,i===touchIndex):<><span style={{...appearance?.text,minWidth:0,overflowWrap:"anywhere"}}>{localizeLabel(it.value!==undefined?it.label.split(":")[0]:it.label)}{it.scope&&<small style={{display:"block",fontSize:13,opacity:.75}}>{localizeLabel(it.scope)}</small>}{it.description&&<small style={{display:"block",fontSize:13,opacity:.75}}>{localizeLabel(it.description)}</small>}</span>{it.value!==undefined&&it.control?.kind!=="text"&&<span style={{marginLeft:"auto",textAlign:"right",fontSize:16,maxWidth:"48%"}}>{localizeLabel(String(it.value))}</span>}
             {settingsMenu&&it.control?.kind==="text"&&<input aria-label={it.label} key={it.label} defaultValue={it.control.get()} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()} onBlur={e=>{if(it.control?.kind==="text")it.control.set(e.currentTarget.value);}} style={{width:"45%",minWidth:0,padding:8,font:"inherit",fontSize:17}}/>}
             <span style={{ opacity: 0.8 }}>{it.checked !== undefined ? it.checked ? "✓" : "○" : it.sub ? "›" : ""}</span></>}
           </div>

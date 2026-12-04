@@ -1,3 +1,4 @@
+import { t as localText } from "./i18n";
 // First-run flow, shown once (setting `onboardingDone`, false only on a fresh install; updates keep it true).
 // Welcome → pick a theme (the page takes on the highlighted theme's look) → done. Finishing selects the theme and plays
 // its intro (its own boot sequence when it has one, else the generic reveal of themeIntro.tsx).
@@ -69,7 +70,7 @@ export function Onboarding() {
   const key = previewTheme === "x360" ? hubThemeKey(previewTheme, s.x360?.style) : previewTheme;
   const go = () => {if(!installing.current){if(step<2)setStep(step+1);else void finish(true);}};
   return (
-    <div className="dht-onboarding" data-hub-theme={key} data-step={step} data-motion={s.animations} role="dialog" aria-modal="true" aria-label="Welcome">
+    <div className="dht-onboarding" data-hub-theme={key} data-step={step} data-motion={s.animations} role="dialog" aria-modal="true" aria-label={localText("obWelcomeAria")}>
       {error&&<div role="alert" style={{position:"absolute",top:20,zIndex:5,color:"#ffc7c7"}}>{error}</div>}
       <style>{hubVarsCss()}{HUB_DECO_CSS}{ONBOARDING_CSS}</style>
       <div className="dht-hub-deco" data-deco={shown.deco} aria-hidden="true" />
@@ -77,13 +78,13 @@ export function Onboarding() {
       {step === 0 && <section className="dht-ob-card dht-ob-welcome">
         <HubLogo className="dht-ob-logo" />
         <span className="dht-ob-eyebrow">DECK HOME THEMES</span>
-        <h1>Welcome home</h1>
-        <p>Turn your Steam Deck into a console of your choice. Pick a look, and your home comes with its menus, sounds and intro.</p>
-        <button className="dht-ob-primary" onClick={go}>Get started</button>
-        <small>Ⓐ Continue · Ⓑ Skip setup</small>
+        <h1>{localText("obWelcomeTitle")}</h1>
+        <p>{localText("obWelcomeDesc")}</p>
+        <button className="dht-ob-primary" onClick={go}>{localText("obGetStarted")}</button>
+        <small>{localText("obWelcomePrompt")}</small>
       </section>}
       {step === 1 && <section className="dht-ob-pick">
-        <header><span className="dht-ob-eyebrow">STEP 2 OF 3</span><h1>Pick your theme</h1></header>
+        <header><span className="dht-ob-eyebrow">{localText("obStep2Of3")}</span><h1>{localText("obPickThemeTitle")}</h1></header>
         <div className="dht-ob-body">
           <div className="dht-ob-list" ref={listRef}>
             {CHOICES.map((t, i) => <button key={t.id} className="dht-ob-item" data-selected={i === sel} onClick={() => (i === sel ? setStep(2) : setSel(i))} onFocus={() => setSel(i)}>
@@ -98,23 +99,23 @@ export function Onboarding() {
                   <Img srcs={game.art.portrait} className="dht-ob-game-cover" fit="contain" fallback={<div className="dht-ob-game-fallback">{game.name}</div>} />
                 </div>) : <><i /><i /><i /><i /></>}</div>
             </div>
-            {sampleGames.length > 0 && <small className="dht-ob-library-note">Cover examples from your library</small>}
+            {sampleGames.length > 0 && <small className="dht-ob-library-note">{localText("obCoverExamples")}</small>}
             <h2>{chosen.name}</h2>
             <p>{chosen.blurb}</p>
             <small>{installed && !isInstalled(chosen.id) ? "Downloads when you confirm. Other themes stay in the Hub." : "Already downloaded. You can change it later from the Hub."}</small>
             <button className="dht-ob-primary" onClick={() => setStep(2)}>Choose {chosen.name}</button>
           </div>
         </div>
-        <footer>Ⓐ Choose · Ⓑ Back · ↑ ↓ Browse</footer>
+        <footer>{localText("obPickFooter")}</footer>
       </section>}
       {step === 2 && <section className="dht-ob-card dht-ob-done">
-        <span className="dht-ob-eyebrow">ALL SET</span>
+        <span className="dht-ob-eyebrow">{localText("obAllSetEyebrow")}</span>
         <h1>{chosen.name}</h1>
         <p>{shown.tagline}</p>
         <p className="dht-ob-sub">{installed && !isInstalled(chosen.id) ? "Only this theme will download before its home opens. Other themes stay available in the Hub." : "Your home opens with its own intro. Press any button to skip it."}</p>
         <button className="dht-ob-primary" disabled={busy} onClick={() => void finish(true)}>{busy ? progress : installed && !isInstalled(chosen.id) ? `Download ${chosen.name} & start` : "Start"}</button>
-        <small>Later on the home: hold L1 + ▲▼ to change console, L1 + ◀▶ for its other looks and theme files.</small>
-        <small>Ⓐ Start · Ⓑ Back</small>
+        <small>{localText("obLaterHint")}</small>
+        <small>{localText("obStartBackPrompt")}</small>
       </section>}
     </div>
   );

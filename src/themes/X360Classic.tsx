@@ -1,3 +1,4 @@
+import { t as localText } from "../i18n";
 import {bladesSmallFallback} from "./xboxFallbackArtwork";
 import {useConvectionFont} from './convectionFont';
 import {BladesPages,BladesPage} from "./BladesPages";
@@ -234,7 +235,7 @@ export function BladesHome() {
               <div style={{fontSize:24,fontWeight:600,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{api.user}</div>
               <div style={{display:"flex",alignItems:"center",gap:14,marginTop:6}}>
                 {customProfilePicture()||pickedPic||a.avatar?<img src={customProfilePicture()??pickedPic??a.avatar} alt="" style={{width:58,height:58,objectFit:"contain",border:"2px solid #a58555",background:"#726f60"}}/>:<Icon name="user" size={52} color="#776648"/>}
-                <div style={{flex:1,minWidth:0,fontSize:19,lineHeight:1.16}}><div style={{display:"flex",justifyContent:"space-between"}}><span>Games</span><span>{api.library.games.length}</span></div><div style={{display:"flex",justifyContent:"space-between"}}><span>Friends online</span><span>{st.friendsOnline??"—"}</span></div><div style={{display:"flex",justifyContent:"space-between"}}><span>Notifications</span><span>{st.notifications??"—"}</span></div></div>
+                <div style={{flex:1,minWidth:0,fontSize:19,lineHeight:1.16}}><div style={{display:"flex",justifyContent:"space-between"}}><span>Games</span><span>{api.library.games.length}</span></div><div style={{display:"flex",justifyContent:"space-between"}}><span>{localText("friendsOnline")}</span><span>{st.friendsOnline??"—"}</span></div><div style={{display:"flex",justifyContent:"space-between"}}><span>{localText("notifications")}</span><span>{st.notifications??"—"}</span></div></div>
               </div>
             </div>
             {list.slice(firstRow,firstRow+visibleRows).map((e,k)=>{
@@ -246,12 +247,12 @@ export function BladesHome() {
             })}
             {b.id==="live" && <button className="dht-blades-hub" data-selected={bannerSelected} aria-pressed={bannerSelected} onClick={()=>{setSels(m=>({...m,[b.id]:bannerIndex}));playSound("select");openMarketplace("x360",{from:"x360"});}} style={{position:"absolute",left:38,top:H*.355+3*rowH+15,width:column-4,height:H*.14,border:0,backgroundImage:`url("${bladesThemeHubBanner}")`,backgroundSize:"100% 100%",backgroundColor:"transparent",color:"#cfe692",fontSize:34,textShadow:"0 2px #463825"}} aria-label="Theme Hub"/>}
             <div style={{position:"absolute",left:column+65,right:32,top:H*.18}}>
-              {b.id==="live"&&!bannerSelected&&!discSelected?<><div style={{textAlign:"center",fontSize:44,lineHeight:.85,color:"#71824b",textShadow:"1px 2px #a88652"}}>XBOX<br/><span style={{color:"#ac652d",letterSpacing:5}}>LIVE</span></div><div style={{fontSize:25,lineHeight:1.25,marginTop:40}}>Friends. Games. Community.<br/>Stay connected with your Steam friends and discover what to play next.</div></>:cur?.game?<><GameArt g={cur.game} kind="hero" style={{width:"100%",height:H*.3,objectFit:"cover",border:"2px solid #716b4277"}}/><div style={{fontSize:25,marginTop:18}}>{cur.game.name}</div><div style={{fontSize:20,marginTop:8}}>Last played {fmtLastPlayed(cur.game.lastPlayed)}</div></>:<><Icon name={cur?.icon??"folder"} size={88} color="#ffffff99"/><div style={{fontSize:30,marginTop:25}}>{cur?.label}</div><div style={{fontSize:23,marginTop:14,lineHeight:1.2}}>{cur?.sub}</div></>}
+              {b.id==="live"&&!bannerSelected&&!discSelected?<><div style={{textAlign:"center",fontSize:44,lineHeight:.85,color:"#71824b",textShadow:"1px 2px #a88652"}}>XBOX<br/><span style={{color:"#ac652d",letterSpacing:5}}>LIVE</span></div><div style={{fontSize:25,lineHeight:1.25,marginTop:40}}>{localText("x360LiveTagline")}<br/>{localText("x360LiveDesc")}</div></>:cur?.game?<><GameArt g={cur.game} kind="hero" style={{width:"100%",height:H*.3,objectFit:"cover",border:"2px solid #716b4277"}}/><div style={{fontSize:25,marginTop:18}}>{cur.game.name}</div><div style={{fontSize:20,marginTop:8}}>Last played {fmtLastPlayed(cur.game.lastPlayed)}</div></>:<><Icon name={cur?.icon??"folder"} size={88} color="#ffffff99"/><div style={{fontSize:30,marginTop:25}}>{cur?.label}</div><div style={{fontSize:23,marginTop:14,lineHeight:1.2}}>{cur?.sub}</div></>}
             </div>
             <button className="dht-blades-disc" data-selected={discSelected} aria-pressed={discSelected} onClick={()=>{if(recent[0]){setSels(m=>({...m,[b.id]:discIndex}));playSound("launch");api.launch(recent[0]);}}} disabled={!recent[0]} style={{position:"absolute",left:20,right:20,bottom:H*.17,height:H*71/576,border:0,backgroundImage:texture(discSelected?"dvdtray-focus":"dvdtray-nofocus"),backgroundSize:"100% 100%",backgroundColor:"transparent",display:"flex",alignItems:"center",gap:16,padding:"0 58px",fontSize:23,textAlign:"left"}}><span style={{width:26}}/>{recent[0]?.name??"No game selected"}</button>
             
-            <div style={{position:"absolute",left:42,bottom:H*.065,display:"flex",alignItems:"center",gap:8,fontSize:22,color:"#f0e9d9",textShadow:"0 1px #705933"}}><Btn img={original["button-y"]??a.y} letter="Y" color="#e9c31d"/> Options</div>
-            <div style={{position:"absolute",right:36,bottom:H*.065,display:"flex",alignItems:"center",gap:9,fontSize:22,color:"#f0e9d9",textShadow:"0 1px #705933"}}>Select <Btn img={original["button-a"]??a.a} letter="A" color="#3fb83f"/></div>
+            <div style={{position:"absolute",left:42,bottom:H*.065,display:"flex",alignItems:"center",gap:8,fontSize:22,color:"#f0e9d9",textShadow:"0 1px #705933"}}><Btn img={original["button-y"]??a.y} letter="Y" color="#e9c31d"/> {localText("options")}</div>
+            <div style={{position:"absolute",right:36,bottom:H*.065,display:"flex",alignItems:"center",gap:9,fontSize:22,color:"#f0e9d9",textShadow:"0 1px #705933"}}>{localText("select")}<Btn img={original["button-a"]??a.a} letter="A" color="#3fb83f"/></div>
             </div>
           </div>
         </div>

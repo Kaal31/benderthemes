@@ -1,3 +1,4 @@
+import { t as localText } from "./i18n";
 import {SquareArtworkPanel} from './SquareArtworkPanel';
 import {launchPortalActive} from './launchPortal';
 import { gameChoice } from "./gameFilters";
@@ -274,9 +275,9 @@ function VerifiedThemedHome({ standalone }: { standalone?: boolean }) {
     }}>
     <div style={{textAlign:"center",maxWidth:520,padding:32}}>
       <h2>{state === "checking" ? "Checking theme files…" : state === "error" ? "Couldn’t check theme files" : "Download this theme to continue"}</h2>
-      {state === "missing" && <p>The theme’s artwork and resources haven’t been installed yet.</p>}
+      {state === "missing" && <p>{localText("themeResourcesNotInstalled")}</p>}
       {state !== "checking" && <button onClick={() => state === "missing" ? openMarketplace(settings.theme, {from:settings.theme}) : setRetry(n=>n+1)}>{state === "missing" ? "Open theme downloads" : "Try again"}</button>}
-      <button onClick={showNativeSteamHome}>Steam Home</button>
+      <button onClick={showNativeSteamHome}>{localText("steamHome")}</button>
     </div>
     {market.opened && <Marketplace requested={market.requested} from={market.from} />}
     </ThemeRoot>
@@ -527,7 +528,7 @@ function ThemeRecovery({onRetry}:{onRetry:()=>void}){
  }} hints={{a:"Theme Hub",b:"Steam Home"}}>
  <section data-theme-recovery="" role="alert" style={{position:"absolute",inset:0,display:"grid",placeContent:"center",gap:16,padding:48,background:"#111827",color:"white",fontFamily:"Segoe UI,Arial",fontSize:18}}>
  <h2>This theme could not load</h2><p>Choose another theme in the Hub, or retry this one.</p>
- <div style={{display:"flex",gap:12}}><button onClick={()=>openMarketplace()}>Open Theme Hub</button><button onClick={onRetry}>Retry theme</button><button onClick={showNativeSteamHome}>Steam Home</button></div>
+ <div style={{display:"flex",gap:12}}><button onClick={()=>openMarketplace()}>Open Theme Hub</button><button onClick={onRetry}>Retry theme</button><button onClick={showNativeSteamHome}>{localText("steamHome")}</button></div>
  <small style={{color:"#f99",overflowWrap:"anywhere"}}>{diag.lastError}</small>
  </section></ThemeRoot>;
 }

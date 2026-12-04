@@ -1,3 +1,4 @@
+import { t as localText } from "../i18n";
 import {artworkMode,artworkThemeKey,useSquareArtwork} from '../squareArtwork';
 import {WiiuGameIcon} from './WiiuGameIcon';
 import {useSettings as useArtworkSettings} from '../settings';
@@ -318,20 +319,20 @@ function LiveArea({ game, focus, closing, art, peel = 0, onTap }: { game: Game; 
         <div className="dht-livearea-gate" data-selected={focus === "start"} onClick={() => onTap?.("start")} style={{ width: 560, height: 262, borderRadius: 16, overflow: "hidden", position: "relative", ...ring(focus === "start") }}>
           <GameArt g={game} kind="landscape" style={{ width: "100%", height: "100%" }} />
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 64, background: "linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.75))", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ color: "#fff", fontSize: 30, fontWeight: 700, letterSpacing: 1, textShadow: "0 2px 6px #000" }}>Start</span>
+            <span style={{ color: "#fff", fontSize: 30, fontWeight: 700, letterSpacing: 1, textShadow: "0 2px 6px #000" }}>{localText("start")}</span>
           </div>
         </div>
       </div>
       {/* info card */}
       <div className="dht-livearea-info" style={{ position: "absolute", left: 40, top: H * 0.3, width: 380, padding: "18px 22px", borderRadius: 14, background: "rgba(255,255,255,0.88)", color: "#1c2433", fontSize: 19, lineHeight: 1.7, boxShadow: "0 8px 22px rgba(0,0,0,0.35)" }}>
         <div>
-          <b>Play time:</b> {fmtPlaytime(game.playtime, game.lastPlayed, true)}
+          <b>{localText("playTimeLabel")}</b> {fmtPlaytime(game.playtime, game.lastPlayed, true)}
         </div>
         <div>
-          <b>Last played:</b> {fmtLastPlayed(game.lastPlayed)}
+          <b>{localText("lastPlayedLabel")}</b> {fmtLastPlayed(game.lastPlayed)}
         </div>
         <div>
-          <b>Status:</b> {game.shortcut ? "Non-Steam game" : game.installed ? "Installed" : "Not installed"}
+          <b>{localText("statusLabel")}</b> {game.shortcut ? "Non-Steam game" : game.installed ? "Installed" : "Not installed"}
         </div>
         <Badges g={game} size={15} light style={{ marginTop: 8 }} />
       </div>
@@ -351,7 +352,7 @@ function LiveArea({ game, focus, closing, art, peel = 0, onTap }: { game: Game; 
       </div>
       {/* page-curl corner */}
       <div style={{ position: "absolute", right: 0, top: 0, width: 0, height: 0, borderStyle: "solid", borderWidth: "0 86px 86px 0", borderColor: "transparent rgba(235,240,248,0.95) transparent transparent", filter: "drop-shadow(-4px 4px 6px rgba(0,0,0,0.4))" }} />
-      <div style={{ position: "absolute", right: 10, top: 92, color: "#fff", fontSize: 14, opacity: 0.85, textShadow: "0 1px 3px #000" }}>Ⓑ / drag to peel</div>
+      <div style={{ position: "absolute", right: 10, top: 92, color: "#fff", fontSize: 14, opacity: 0.85, textShadow: "0 1px 3px #000" }}>{localText("dragToPeel")}</div>
     </div>
   );
 }
@@ -440,7 +441,7 @@ function askName(title: string, initial: string, done: (name: string) => void) {
   try {
     showModal(
       <ConfirmModal strTitle={title} strOKButtonText="OK" onOK={() => done(value.trim() || initial)}>
-        <TextField label="Folder name" defaultValue={initial} onChange={(e: any) => (value = e?.target?.value ?? value)} />
+        <TextField label={localText("folderNameLabel")} defaultValue={initial} onChange={(e: any) => (value = e?.target?.value ?? value)} />
       </ConfirmModal>,
     );
   } catch {
@@ -1045,10 +1046,10 @@ export function VitaHome() {
             <div style={{ position: "absolute", inset: 0, transition: "transform 260ms ease-out", transform: drag ? `translateY(${drag * 0.55}px)` : undefined }}>{renderPages(folderList, cur, false)}</div>
             <button className="dht-vita-folder-back" aria-label="Close folder" onPointerDown={e=>{e.preventDefault();e.stopPropagation();}} onPointerUp={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();closeFolder();}} style={{position:"absolute",left:-46,bottom:-44,width:138,height:138,borderRadius:"50%",border:"2px solid rgba(184,231,255,.55)",background:"linear-gradient(150deg,rgba(133,192,223,.9),rgba(18,66,103,.95))",boxShadow:"inset 0 2px 5px #d6f5ff66",color:"white",padding:"0 0 26px 28px",cursor:"pointer",zIndex:10}}><svg width="45" height="40" viewBox="0 0 45 40"><path d="M18 7 5 19l13 11v-8h10c10 0 12 8 4 13 17-5 14-22-3-22H18Z" fill="currentColor" stroke="#d5eafa" strokeWidth="1"/></svg></button>
             <PageDots page={page} pages={pages} target={swipeTarget} />
-            {folderList.length === 0 && <div style={{ position: "absolute", left: 0, right: 0, top: H / 2, textAlign: "center", color: "#fff", opacity: 0.8, fontSize: 20 }}>This folder is empty. Use △ → Add to Folder on a game.</div>}
+            {folderList.length === 0 && <div style={{ position: "absolute", left: 0, right: 0, top: H / 2, textAlign: "center", color: "#fff", opacity: 0.8, fontSize: 20 }}>{localText("folderEmptyHint")}</div>}
           </div>
         )}
-        {moving && <div style={{ position: "absolute", left: 0, right: 0, bottom: 60, textAlign: "center", color: "#fff", fontSize: 18, textShadow: "0 1px 4px #000" }}>Move the bubble with the D-pad or tap where it should go · Ⓐ or tap it to finish</div>}
+        {moving && <div style={{ position: "absolute", left: 0, right: 0, bottom: 60, textAlign: "center", color: "#fff", fontSize: 18, textShadow: "0 1px 4px #000" }}>{localText("moveBubbleHint")}</div>}
         {live && (
           <div style={{position:"absolute",inset:0,zIndex:30,opacity:openingBubble ? 0 : 1,transition:"opacity 180ms ease-out"}}>
           <LiveArea

@@ -1,3 +1,4 @@
+import { t as localText } from "./i18n";
 import {trackThemeGame,forgetThemeGame} from './gameSessionReturn';
 import { useEffect, useState } from "react";
 import { Navigation } from "@decky/ui";
@@ -134,7 +135,7 @@ function LaunchScreen({value,settings}:{value:LaunchState;settings:Settings}) {
       <h1 style={{fontSize:32}}>{value.game.name}</h1>
       {!value.failed && <div className="dht-launch-loader"><i/><i/><i/><i/></div>}
       <p style={{fontSize:22}}>{value.message}</p>
-      {value.waitingUI && <p>Complete Steam’s launch prompt to continue.</p>}
+      {value.waitingUI && <p>{localText("completeLaunchPrompt")}</p>}
       <button onClick={dismissLaunch} style={{background:"#151a20",color:"white",border:"1px solid #9ba6b5",borderRadius:8,padding:"12px 24px",fontSize:18}}>B · Return home</button>
     </div>
     <style>{LAUNCH_CSS}</style>

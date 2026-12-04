@@ -1,3 +1,4 @@
+import { localizeLabel, t as localText } from "./i18n";
 import {reportError} from "./diag";
 import {CreatorCredit} from "./CreatorCredit";
 import {activeTheme,allThemes,refreshThemes,setMix,slotRef} from "./engine/registry";
@@ -330,25 +331,25 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
   };
   const moreCard = selected >= items.length && more;
   const notBuilt = useMemo(() => (kinds?.notBuilt ?? []).filter(n => n.kinds.includes(kind)), [kinds, kind]);
-  return <section className="dht-files" data-discover={authoredContent?true:undefined} aria-label={authoredContent?"Discover catalog":"Theme files"}>
+  return <section className="dht-files" data-discover={authoredContent?true:undefined} aria-label={localizeLabel(authoredContent?"Discover catalog":"Theme files")}>
     <style>{FILES_CSS}</style>
     {catalogError&&<p role="alert" style={{margin:0,padding:"6px 20px",fontSize:12}}>{catalogError} <button disabled={catalogLoading} aria-busy={catalogLoading} style={{minWidth:130}} onClick={reloadKinds}>{catalogLoading?"Retrying sources…":"Retry sources (X)"}</button></p>}
     <div className="dht-files-bar">
-      <div className="dht-files-kinds" role="tablist" aria-label={authoredContent?"Discover categories":"Theme file categories"} data-focused={zone === "kinds"}>
+      <div className="dht-files-kinds" role="tablist" aria-label={localizeLabel(authoredContent?"Discover categories":"Theme file categories")} data-focused={zone === "kinds"}>
         <span className="dht-files-glyph" aria-hidden="true">L2</span>
-        <div ref={categoryScroll} className="dht-files-kind-scroll">{kindList.map(k => <button key={k.id} role="tab" aria-selected={k.id === kind} data-active={k.id === kind} onClick={() => { setKind(k.id); setSource(""); setQuery(""); setTyped(""); setZone("kinds"); }}>{k.label}</button>)}</div>
+        <div ref={categoryScroll} className="dht-files-kind-scroll">{kindList.map(k => <button key={k.id} role="tab" aria-selected={k.id === kind} data-active={k.id === kind} onClick={() => { setKind(k.id); setSource(""); setQuery(""); setTyped(""); setZone("kinds"); }}>{localizeLabel(k.label)}</button>)}</div>
         <span className="dht-files-glyph" aria-hidden="true">R2</span>
       </div>
       <label style={kind==="wallpapers"||kind==="authored"?{visibility:"hidden"}:undefined} className="dht-files-search" data-focused={zone === "search"}>
         <span aria-hidden="true">⌕</span>
-        <input ref={searchRef} {...opensKeyboardOnTap} type="search" aria-label={staticBackground?"Search wallpapers":"Search theme files"} placeholder={staticBackground?"Search wallpapers":`Search ${kindInfo?.label ?? ""} themes`} value={typed}
+        <input ref={searchRef} {...opensKeyboardOnTap} type="search" aria-label={localizeLabel(staticBackground?"Search wallpapers":"Search theme files")} placeholder={staticBackground?"Search wallpapers":`Search ${kindInfo?.label ?? ""} themes`} value={typed}
           onFocus={() => setZone("search")} onChange={e => setTyped(e.target.value)}
           onKeyDown={e => { e.stopPropagation(); if (e.key === "Enter" || e.key === "ArrowDown") { e.preventDefault(); leaveSearch(true); } if (e.key === "Escape") { e.preventDefault(); searchRef.current?.blur(); setTyped(query); setZone("kinds"); } }} />
       </label>
     </div>
     {kind==="authored"?<><div style={{flex:1,minHeight:0,display:"flex",flexDirection:"column"}} onPointerDown={()=>setZone("grid")} onFocusCapture={()=>setZone("grid")}>{authoredContent}</div><div className="dht-files-foot" aria-hidden="true"/></>:kind==="wallpapers"?<AnimatedWallpapers inputRef={wallpaperInput} installedOnly={installedOnly} onFocus={()=>setZone("grid")}/>:<>
     <div className="dht-files-info"><div className="dht-files-sub">
-      <span className="dht-files-sources">{installedOnly?"Installed on this device":kind==="switch"?"Themezer · Screen":"From"} {(installedOnly?[]:kindInfo?.sources ?? []).map(s => <button key={s} data-active={s === src} onClick={() => setSource(s)}>{kind==="switch"&&s==="themezer"?"Home menu":kinds?.sources[s]?.name ?? s}</button>)}{!installedOnly&&(kindInfo?.sources.length ?? 0) > 1 && <i>X switches</i>}</span>
+      <span className="dht-files-sources">{installedOnly?"Installed on this device":kind==="switch"?"Themezer · Screen":"From"} {(installedOnly?[]:kindInfo?.sources ?? []).map(s => <button key={s} data-active={s === src} onClick={() => setSource(s)}>{kind==="switch"&&s==="themezer"?"Home menu":kinds?.sources[s]?.name ?? s}</button>)}{!installedOnly&&(kindInfo?.sources.length ?? 0) > 1 && <i>{localText("xSwitches")}</i>}</span>
       <span className="dht-files-status" role="status">{installedOnly?`${items.length} installed ${staticBackground?"wallpapers":items.length===1?"theme":"themes"}`:loading && !items.length ? "Loading…" : info?.error ? info.error : `${info?.total ?? 0} ${query ? `results for “${query}”` : staticBackground?"wallpapers":"themes"}${kind === "wiiflow" ? " · original source posts" : ` · saved to ${kindInfo?.dir ?? "skins"}/`}`}</span>
     </div>
     {staticBackground&&!installedOnly&&<p className="dht-files-note">Landscape · 16:9 and 16:10 · 1280 × 720 or larger</p>}
@@ -369,7 +370,7 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
       </div>
       <aside className="dht-files-detail" ref={detailRef} data-focused={zone === "detail"}>
         {current ? <>
-          <div className="dht-files-preview">{(localPreview||current.preview||current.image) ? <img key={current.id} src={localPreview||current.preview||current.image} alt={`${current.name} preview`} referrerPolicy="no-referrer" onError={e => { if(current.fallbackImage && !e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="true";e.currentTarget.src=current.fallbackImage;}else e.currentTarget.style.display = "none"; }} /> : <span>No preview</span>}</div>
+          <div className="dht-files-preview">{(localPreview||current.preview||current.image) ? <img key={current.id} src={localPreview||current.preview||current.image} alt={`${current.name} preview`} referrerPolicy="no-referrer" onError={e => { if(current.fallbackImage && !e.currentTarget.dataset.fallback){e.currentTarget.dataset.fallback="true";e.currentTarget.src=current.fallbackImage;}else e.currentTarget.style.display = "none"; }} /> : <span>{localText("noPreview")}</span>}</div>
           <h3>{current.name}</h3>
           <CreatorCredit author={current.author}/>
           {alternatives.length>1&&<div className="dht-files-sources" aria-label="Download sources"><span>Download from · X switches</span>{alternatives.map((v,i)=><button key={`${v.sourceId}:${v.id}`} data-active={mirror===i} disabled={busy} onClick={()=>{setMirror(i);setConfirm(null);setAction(0)}}>{kinds?.sources[v.sourceId??""]?.name??v.sourceId}</button>)}</div>}

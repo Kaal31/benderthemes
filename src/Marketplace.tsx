@@ -1,3 +1,4 @@
+import { localizeLabel, t as localText } from "./i18n";
 import {CreatorCredit} from "./CreatorCredit";
 import { PluginSpotlight } from "./PluginSpotlight";
 import { ThemeFiles } from "./ThemeFiles";
@@ -25,7 +26,7 @@ import { plate as feisarPoster } from "./themes/feisar/art/art";
 function BonusFeatureBadges({id}:{id:string}) {
   const features=bonusThemeFeatures(id);
   if(!features.length)return null;
-  return <div className="dht-hub-feature-badges" aria-label="Bonus theme features">{features.map(feature=><span key={feature} className="dht-hub-feature-badge" data-feature={feature} title={BONUS_FEATURE_LABELS[feature].description}>{BONUS_FEATURE_LABELS[feature].label}</span>)}</div>;
+  return <div className="dht-hub-feature-badges" aria-label={localText("bonusFeatures")}>{features.map(feature=><span key={feature} className="dht-hub-feature-badge" data-feature={feature} title={BONUS_FEATURE_LABELS[feature].description}>{BONUS_FEATURE_LABELS[feature].label}</span>)}</div>;
 }
 
 export type ThemePack = { author?:string; id: string; name: string; theme: ThemeId | null; description: string; size: number; version: string; installedVersion?: string; compatible: boolean; preview?: string; poster?: string; builtIn?: boolean; localThemeId?: string; frameTheme?:string; uiOverhaul?: boolean; community?: { repo: string; id: string; themeId?: string; updateAvailable: boolean } };
@@ -243,45 +244,45 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
           <div className="market-art dht-hub-art" data-theme={pack.id}>{pack.poster ? <img src={pack.poster} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; }} /> : <span>{pack.name}</span>}{state && <em className="dht-hub-state" data-state={state.toLowerCase()}>{state}</em>}</div>
           <div className="market-card-title"><strong>{pack.name}</strong>{pack.size > 0 && <span>{(pack.size / 1048576).toFixed(1)} MB</span>}</div>
           <p>{THEMES.find(t => t.id === pack.theme)?.blurb || pack.description}</p>
-          <BonusFeatureBadges id={pack.id}/>{pack.uiOverhaul && <small className="dht-hub-overhaul">UI overhaul</small>}
+          <BonusFeatureBadges id={pack.id}/>{pack.uiOverhaul && <small className="dht-hub-overhaul">{localText("uiOverhaul")}</small>}
         </button>;
       })}
     </div><aside className="dht-hub-detail">{current && <>
       <div className="dht-hub-detail-scroll">
-        <div className="market-detail-art" data-theme={current.id}>{current.preview || current.poster ? <img key={current.id} src={current.preview || current.poster} alt={`${current.name} animated preview`} /> : <span>Preview coming soon</span>}</div>
+        <div className="market-detail-art" data-theme={current.id}>{current.preview || current.poster ? <img key={current.id} src={current.preview || current.poster} alt={`${current.name} animated preview`} /> : <span>{localText("previewComingSoon")}</span>}</div>
         <h2>{current.name}</h2><CreatorCredit author={current.author}/><p>{current.description}</p>
-        <BonusFeatureBadges id={current.id}/>{current.uiOverhaul && <small className="dht-hub-overhaul">UI overhaul</small>}
-        <dl><div><dt>Download</dt><dd>{current.size ? `${(current.size / 1048576).toFixed(1)} MB` : "Built in"}</dd></div><div><dt>Version</dt><dd>{current.version}</dd></div><div><dt>Available offline</dt><dd>{current.installedVersion ? "Ready to play" : "After download"}</dd></div></dl>
+        <BonusFeatureBadges id={current.id}/>{current.uiOverhaul && <small className="dht-hub-overhaul">{localText("uiOverhaul")}</small>}
+        <dl><div><dt>{localText("downloadFact")}</dt><dd>{current.size ? `${(current.size / 1048576).toFixed(1)} MB` : "Built in"}</dd></div><div><dt>{localText("versionFact")}</dt><dd>{current.version}</dd></div><div><dt>{localText("availableOffline")}</dt><dd>{current.installedVersion ? "Ready to play" : "After download"}</dd></div></dl>
       </div>
       <div className="dht-hub-detail-actions">
         <button className="market-primary dht-hub-primary" disabled={busy || loading || !current.compatible || (isActive(current) && upToDate(current))} onClick={() => void activate()}>{busy ? `${progress?.percent || 0}% · ${progress?.message || "Preparing…"}` : !current.compatible ? "Coming soon" : isActive(current) && upToDate(current) ? "Active" : upToDate(current) ? "Activate theme" : current.installedVersion ? "Update theme" : extrasMissing(current) ? "Download extras & activate" : "Download theme"}<kbd>A</kbd></button>
         {busy && <progress max={100} value={progress?.percent || 0} />}
-        {(current.installedVersion || current.builtIn) && <button className="market-remove dht-hub-remove" disabled={busy} onClick={() => void deletePack()}>Delete theme</button>}
-        <small>Updates activate immediately. Your settings are kept.</small>
+        {(current.installedVersion || current.builtIn) && <button className="market-remove dht-hub-remove" disabled={busy} onClick={() => void deletePack()}>{localText("deleteTheme")}</button>}
+        <small>{localText("updatesActivateImmediately")}</small>
       </div>
     </>}</aside></main>;
   return <div ref={hubRoot} className="dht-market dht-hub" data-hub-theme={hubThemeKey(styled?.theme, styled?.x360)} data-hub-styled={styled ? "true" : "false"} data-hub-source={source} data-hub-tab={tab} data-motion={s.animations} role="dialog" aria-modal="true" aria-label="Hub">
     <style>{hubVarsCss()}{HUB_DECO_CSS}{MARKET_CSS}</style><div className="dht-hub-deco" data-deco={styled ? hs.deco : "none"} aria-hidden="true"/>
     <header className="dht-hub-header">
       <div className="dht-hub-brand"><span className="market-eyebrow">DECK HOME THEMES</span><h1><HubLogo />Hub</h1><p className="dht-hub-tagline">{styled ? hs.tagline : "Pick a theme and make it yours."}</p></div>
-      <nav className="market-toolbar dht-hub-tabs" aria-label="Hub sections">
+      <nav className="market-toolbar dht-hub-tabs" aria-label={localText("hubSections")}>
         <kbd className="dht-hub-glyph" aria-hidden="true">LB</kbd>
-        <div role="tablist">{TABS.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} data-active={tab === t.id} onClick={() => goTab(t.id)} onFocus={e=>e.currentTarget.scrollIntoView({block:"nearest",inline:"nearest"})}>{t.name}{count[t.id] !== undefined && <small>{count[t.id]}</small>}</button>)}</div>
+        <div role="tablist">{TABS.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} data-active={tab === t.id} onClick={() => goTab(t.id)} onFocus={e=>e.currentTarget.scrollIntoView({block:"nearest",inline:"nearest"})}>{localizeLabel(t.name)}{count[t.id] !== undefined && <small>{count[t.id]}</small>}</button>)}</div>
         <kbd className="dht-hub-glyph" aria-hidden="true">RB</kbd>
       </nav>
       <div className="dht-hub-headright">
-        <button className="market-style" aria-pressed={updatesOpen} onClick={() => setUpdatesOpen(v => !v)}>Updates{communityUpdates.updateCount ? ` · ${communityUpdates.updateCount}` : ""}</button>
-        <button className="market-style" onClick={cycleStyle} aria-label={`Hub style: ${styleName}`}><kbd>Y</kbd> Style <strong>{styleName}</strong></button>
-        <button style={{visibility:showRefresh?"visible":"hidden"}} aria-hidden={!showRefresh} tabIndex={showRefresh?0:-1} className="market-refresh" disabled={busy || loading} onClick={() => void load(true)} aria-label="Refresh">{loading ? "…" : "↻"}</button>
-        <button className="market-close" onClick={() => updatesOpen ? setUpdatesOpen(false) : closeMarketplace()} aria-label="Back"><kbd>B</kbd> Back</button>
+        <button className="market-style" aria-pressed={updatesOpen} onClick={() => setUpdatesOpen(v => !v)}>{localText("updates")}{communityUpdates.updateCount ? ` · ${communityUpdates.updateCount}` : ""}</button>
+        <button className="market-style" onClick={cycleStyle} aria-label={`Hub style: ${styleName}`}><kbd>Y</kbd> {localText("style")}<strong>{styleName}</strong></button>
+        <button style={{visibility:showRefresh?"visible":"hidden"}} aria-hidden={!showRefresh} tabIndex={showRefresh?0:-1} className="market-refresh" disabled={busy || loading} onClick={() => void load(true)} aria-label={localText("refresh")}>{loading ? "…" : "↻"}</button>
+        <button className="market-close" onClick={() => updatesOpen ? setUpdatesOpen(false) : closeMarketplace()} aria-label={localText("back")}><kbd>B</kbd> {localText("back")}</button>
       </div>
     </header>
     {error && (tab === "discover" || tab === "yours") && <div className="market-notice">{error} · Showing saved catalog. Installed themes still work offline.</div>}
     <div key={tab} className="dht-hub-content" >
-    {updatesOpen ? <section ref={updatesRoot} className="dht-hub-updates" aria-label="Hub updates"><h2>Updates</h2><Updates onManageThemes={() => goTab("yours")}/></section> : tab === "community" ? <CommunityThemes inputRef={tabInput}/> : tab === "spotlight" ? <PluginSpotlight inputRef={tabInput}/> : <ThemeFiles key={tab} inputRef={tabInput} initialKind="authored" installedOnly={tab==="yours"} authoredContent={authoredCatalog} onKindChange={kind=>{setDiscoverKind(kind);setSelected(0)}}/>}
+    {updatesOpen ? <section ref={updatesRoot} className="dht-hub-updates" aria-label="Hub updates"><h2>{localText("updates")}</h2><Updates onManageThemes={() => goTab("yours")}/></section> : tab === "community" ? <CommunityThemes inputRef={tabInput}/> : tab === "spotlight" ? <PluginSpotlight inputRef={tabInput}/> : <ThemeFiles key={tab} inputRef={tabInput} initialKind="authored" installedOnly={tab==="yours"} authoredContent={authoredCatalog} onKindChange={kind=>{setDiscoverKind(kind);setSelected(0)}}/>}
     </div>
     {message && <div className="market-notice" role="status">{message}</div>}
-    <footer className="dht-hub-footer"><span className="dht-hub-hints"><kbd>LB</kbd><kbd>RB</kbd> Sections <kbd>Y</kbd> Hub style {tab === "discover"&&discoverKind==="authored" || tab === "yours" ? <><kbd>✛</kbd> Choose <kbd>A</kbd> Select </> : null}<kbd>B</kbd> Back</span></footer>
+    <footer className="dht-hub-footer"><span className="dht-hub-hints"><kbd>LB</kbd><kbd>RB</kbd> {localText("sections")}<kbd>Y</kbd> {localText("hubStyle")}{tab === "discover"&&discoverKind==="authored" || tab === "yours" ? <><kbd>✛</kbd> {localText("choose")}<kbd>A</kbd> {localText("actionSelect")}</> : null}<kbd>B</kbd> {localText("back")}</span></footer>
   </div>;
 }
 

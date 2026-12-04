@@ -1,3 +1,4 @@
+import { t as localText } from "../i18n";
 import {useGameBackgroundPicker,useGameBackground,GameBackgroundLayer} from "../gameBackgrounds";
 import {pspFallbackIcon} from "./pspFallbackIcons";
 import {PS3_ICONS} from "./xmbOriginalIcons";
@@ -1433,7 +1434,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
         })}
         </div>
         {items.length === 0 && (
-          <div style={{ position: "absolute", left: itemX - 40, top: catY + L.selGapBelow - 14, color: "#fff", opacity: 0.7, fontSize: L.font }}>There are no items.</div>
+          <div style={{ position: "absolute", left: itemX - 40, top: catY + L.selGapBelow - 14, color: "#fff", opacity: 0.7, fontSize: L.font }}>{localText("noItems")}</div>
         )}
         </div>
 

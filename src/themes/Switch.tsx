@@ -1,3 +1,4 @@
+import { t as localText } from "../i18n";
 import {SwitchTiledBackground} from "./SwitchTiledBackground";
 import {SwitchSecondary,SwitchSecondaryBackground} from "./SwitchSecondary";
 import {SwitchPromptGlyph} from './SwitchPromptGlyph';
@@ -424,7 +425,7 @@ export function SwitchHome() {
           <SwitchSecondary conversion={secondary} pane="secondaryRoot" enabled={secondaryEnabled} scale={W/1280}><div className="dht-switch-lock" style={{ position: "absolute", inset: 0, zIndex: 20, color: ink, textShadow: dark ? "0 1px 6px #000a" : "none", fontFamily: "inherit" }}>
             {!wall&&<SwitchSecondaryBackground conversion={secondary} image={parts.background} enabled={secondaryEnabled} scale={W/1280}/>}
             <div style={{ position: "absolute", left: 0, right: 0, top: H * 0.38, textAlign: "center", fontSize: 96, fontWeight: 300 }}>{clock24h(now)}</div>
-            <div style={{ position: "absolute", left: 0, right: 0, bottom: H * 0.08, textAlign: "center", fontSize: 20 }}>Press any button</div>
+            <div style={{ position: "absolute", left: 0, right: 0, bottom: H * 0.08, textAlign: "center", fontSize: 20 }}>{localText("pressAnyButton")}</div>
           </div></SwitchSecondary>
         )}
         {effects.libraryLine&&<div className="dht-switch-library-line" style={{position:"absolute",left:30*k,right:30*k,bottom:72*k,height:k,background:panelColor(effects.libraryLine),...effectStyle(effects.libraryLine)}}/>}
@@ -460,7 +461,7 @@ export function SwitchHome() {
         {conversion?<SwitchFooter effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} open={!!launch||menu.isOpen} pressed={pressed||pointerPressed} scale={k} height={H} view={view} controller={<ConsoleGlyph w={80} color="white"/>}/>:<>        <div ref={footerRef} className="dht-switch-footer" style={{ zIndex:4,position: "absolute", left: 30 * k, right: 30 * k, bottom: 0, height: 72 * k, borderTop: effects.footerLine?.Visible===false||effects.footerLineRoot?.Visible===false ? "none" : `1.5px solid ${dark ? "#fffb" : "#555"}`, color: ink, display: effects.footer?.Visible===false?"none":"flex", alignItems: "center", justifyContent: "space-between", padding: `0 ${30 * k}px`, fontSize: 24 * k, textShadow: dark ? "0 1px 4px #0008" : "none", pointerEvents: "none",...effectStyle(effects.footer) }}>
           <SwitchFooterController effects={effects} animations={[]} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn}><ConsoleGlyph w={68 * k} color={ink} /></SwitchFooterController>
           <span style={{ display: "flex", gap: 36 * k, marginLeft:"auto",position:"relative" }}>{(pressed||pointerPressed)&&effects.footerTouch&&<span style={{position:"absolute",inset:0,background:panelColor(effects.footerTouch),...effectStyle(effects.footerTouch)}}/>}
-            <span style={{ display: "flex", alignItems: "center", gap: 10 * k }}><SwitchFooterKey effect={effects.footerKey}><SwitchPromptGlyph symbol="+" size={28*k} ink={nxColor(effects.footerText?.white,ink)} symbolColor={dark?"#000":"#e8e8e8"}/></SwitchFooterKey><span style={effectStyle(effects["footer:T_00"])}>Options</span></span>
+            <span style={{ display: "flex", alignItems: "center", gap: 10 * k }}><SwitchFooterKey effect={effects.footerKey}><SwitchPromptGlyph symbol="+" size={28*k} ink={nxColor(effects.footerText?.white,ink)} symbolColor={dark?"#000":"#e8e8e8"}/></SwitchFooterKey><span style={effectStyle(effects["footer:T_00"])}>{localText("options")}</span></span>
             <span style={{ display: "flex", alignItems: "center", gap: 10 * k }}><SwitchFooterKey effect={effects.footerKey}><SwitchPromptGlyph symbol="A" size={28*k} ink={nxColor(effects.footerText?.white,ink)} symbolColor={dark?"#000":"#e8e8e8"}/></SwitchFooterKey><span style={effectStyle(effects["footer:T_01"])}>{view === "home" ? "Start" : "Open"}</span></span>
           </span>
         </div></>}
@@ -515,7 +516,7 @@ export function SwitchHome() {
           </div>
           {!conversion?.childLockBackingBehindGames&&childLockLayer}
           {effects.changeUser?.Visible!==false&&conversion&&effects.changeUser&&g?.overview?.running&&row==="tiles"&&<div className="dht-switch-change-user" style={{position:"absolute",left:tileX(cur)+T/2+(effects.changeUser.Position?.X??0)*k,top:tileTop(cur)+tileHeight/2-(effects.changeUser.Position?.Y??-159)*k,width:(effects.changeUser.Size?.X??384)*k,height:(effects.changeUser.Size?.Y??34)*k,transformOrigin:"0 0",background:"transparent",color:ink,border:0,...effectStyle({...effects.changeUser,Position:undefined})}}><SwitchServiceScene file="RdtBtnChangeUser" size={[effects.changeUser.Size?.X??384,effects.changeUser.Size?.Y??34]} effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} label="User options" pressed={pressed||pointerPressed} onActivate={userOptions}/></div>}
-          {n === 0 && (conversion?<SwitchEmptyLibrary effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} scale={k}/>:<div style={{position:"absolute",left:startX,top:H*.62,color:ink,opacity:.7,fontSize:18}}>No games found for the selected library view.</div>)}
+          {n === 0 && (conversion?<SwitchEmptyLibrary effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} scale={k}/>:<div style={{position:"absolute",left:startX,top:H*.62,color:ink,opacity:.7,fontSize:18}}>{localText("noGamesFound")}</div>)}
           </div>
           <div className="dht-switch-dock" style={{zIndex:order.N_System,position: "absolute", left: 0, right: 0, top: panes.N_System ? (panes.N_System.Size?H/2-(panes.N_System.Position?.Y??0)*k-(panes.N_System.Size.Y??80)*k/2:0) : dockY,...(panes.N_System?.Size?{left:(640+(panes.N_System.Position?.X??0)-(panes.N_System.Size.X??1160)/2)*k,right:undefined,width:(panes.N_System.Size.X??1160)*k,height:(panes.N_System.Size.Y??80)*k}:{}), display: "flex", justifyContent: "center", gap: 20 * k }}>
             {dock.map((d, i) => {

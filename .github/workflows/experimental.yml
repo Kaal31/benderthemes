@@ -40,6 +40,7 @@ jobs:
           python-version: '3.12'
       - run: npm ci
       - run: npm run typecheck
+      - run: node tests/verify-localization.mjs
       - run: node tests/verify-plaza-post-policy.mjs
       - run: node tests/verify-preset-company.mjs
       - run: node tests/verify-controller-compatibility.mjs
@@ -92,6 +93,8 @@ jobs:
       - run: node preview/build-qam.mjs
       - run: node tests/verify-quick-access-settings.mjs
       - run: node tests/verify-qam-native-layout.mjs
+      - run: node tests/verify-localization-settings-browser.mjs
+      - run: node tests/verify-localization-renderers.mjs
       - run: node tests/verify-supported-plugins.mjs
       - run: python tests/verify-continue-backgrounds.py
       - run: node tests/verify-settings-navigation.mjs

@@ -1,3 +1,4 @@
+import { t as localText } from "./i18n";
 import {ReactNode,useEffect,useRef,useState} from "react";
 import {loadAssets} from "./assets";
 import {ConsoleStartup,CONSOLE_STARTUPS} from "./consoleStartup";
@@ -46,6 +47,6 @@ export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:st
  if(url===null)return <>{fallback??<ConsoleStartup theme={theme} leaving={leaving} finish={finish}/>}</>;
  return <div ref={overlay} className="dht-console-video" data-console={theme} role="button" tabIndex={0} aria-label={`${CONSOLE_STARTUPS[theme].name} video intro. Press any button to skip.`} onClick={finish} onKeyDown={e=>{e.preventDefault();finish();}} style={{position:"absolute",inset:0,zIndex:96,background:"#000",opacity:leaving?0:1,transition:"opacity .5s",overflow:"hidden"}}>
  {url&&<IntroVideoPlayer key={url} url={url} label={theme} onDone={finish} onFailure={()=>setUrl(alternatives.current.shift()??null)}/>}
- <small style={{position:"absolute",bottom:"5%",left:0,right:0,textAlign:"center",color:"#ffffff88",fontFamily:"Segoe UI,Arial",fontSize:12}}>Press any button to skip</small>
+ <small style={{position:"absolute",bottom:"5%",left:0,right:0,textAlign:"center",color:"#ffffff88",fontFamily:"Segoe UI,Arial",fontSize:12}}>{localText("pressAnyButtonToSkip")}</small>
  </div>;
 }

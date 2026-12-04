@@ -1,3 +1,4 @@
+import { getCurrentLanguage, t as localText } from "../i18n";
 import {XboxImportedLayout} from "./XboxImportedLayout";
 import {gameChoice} from "../gameFilters";
 import {libraryGameViews} from "../libraryGameViews";
@@ -35,10 +36,11 @@ type Screen = "main" | "games" | "settings";
 
 /** "Live blue": the dashboard's green turned to the Xbox Live blue. */
 const BLUE = "hue-rotate(110deg)";
-type Lang = "en" | "de" | "fr" | "es" | "it";
+type Lang = "ptBr" | "en" | "de" | "fr" | "es" | "it";
 /** The dashboard's own words in the languages the console offered (Japanese left out: the font is ASCII only). */
 const WORDS: Record<Lang, Record<string, string>> = {
   en: { memory: "MEMORY", music: "MUSIC", live: "XBOX LIVE", settings: "SETTINGS", select: "SELECT", back: "BACK", clock: "Clock", language: "Language", audio: "Audio", video: "Video", network: "Network Settings", parental: "Parental Control", autooff: "Auto Off", skins: "Skins", system: "System Info", power: "Shutdown" },
+  ptBr: { memory: "MEMÓRIA", music: "MÚSICA", live: "XBOX LIVE", settings: "CONFIGURAÇÕES", select: "SELECIONAR", back: "VOLTAR", clock: "Relógio", language: "Idioma", audio: "Áudio", video: "Vídeo", network: "Configurações de Rede", parental: "Controle Parental", autooff: "Desligamento Automático", skins: "Skins", system: "Informações do Sistema", power: "Desligar" },
   de: { memory: "SPEICHER", music: "MUSIK", live: "XBOX LIVE", settings: "EINSTELLUNGEN", select: "AUSWÄHLEN", back: "ZURÜCK", clock: "Uhr", language: "Sprache", audio: "Audio", video: "Video", network: "Netzwerkeinstellungen", parental: "Jugendschutz", autooff: "Automatisch aus", skins: "Skins", system: "Systeminfo", power: "Ausschalten" },
   fr: { memory: "MÉMOIRE", music: "MUSIQUE", live: "XBOX LIVE", settings: "PARAMÈTRES", select: "SÉLECTIONNER", back: "RETOUR", clock: "Horloge", language: "Langue", audio: "Audio", video: "Vidéo", network: "Paramètres réseau", parental: "Contrôle parental", autooff: "Arrêt auto", skins: "Skins", system: "Infos système", power: "Arrêt" },
   es: { memory: "MEMORIA", music: "MÚSICA", live: "XBOX LIVE", settings: "CONFIGURACIÓN", select: "SELECCIONAR", back: "ATRÁS", clock: "Reloj", language: "Idioma", audio: "Audio", video: "Vídeo", network: "Configuración de red", parental: "Control parental", autooff: "Apagado automático", skins: "Skins", system: "Info. del sistema", power: "Apagar" },
@@ -383,7 +385,8 @@ export function XboxHome() {
   const burst = 0;
   const st = styleOf(s, "xbox");
   const tint = st("colour") === "blue" ? BLUE : undefined;
-  const T = WORDS[(st<string>("lang") in WORDS ? st<string>("lang") : "en") as Lang];
+  const language = s.styles?.xbox?.lang;
+  const T = WORDS[(typeof language === "string" && Object.prototype.hasOwnProperty.call(WORDS, language) ? language : getCurrentLanguage()) as Lang];
   const vis = Number(st("rows")) || 5;
 
   const lists = libraryGameViews(api.library,s);
@@ -557,7 +560,7 @@ export function XboxHome() {
             <div style={{ position: "absolute", inset: 0, filter: tint }}>
             <Plate W={W} H={H} title={T.memory} sub={`◀ ${list?.name.toUpperCase()} ▶`}>
               <Rows W={W} H={H} items={games.map((g, i) => ({ key: String(g.appid), label: showTitle(s, "xbox", i === gsel) ? g.name : "· · ·" }))} sel={clamp(gsel, 0, Math.max(0, games.length - 1))} vis={vis} onPick={(i) => (i === gsel && cur ? gameMenu(cur) : setGsel(i))} />
-              {!games.length && <div style={{ position: "absolute", left: W * 0.4, top: H * 0.25, fontFamily: FONT, color: TEXT, fontSize: H * 0.03 }}>NO SAVED GAMES</div>}
+              {!games.length && <div style={{ position: "absolute", left: W * 0.4, top: H * 0.25, fontFamily: FONT, color: TEXT, fontSize: H * 0.03 }}>{localText("noSavedGames")}</div>}
             </Plate>
             <InfoBox W={W} H={H}>
               {cur ? (

@@ -1,3 +1,4 @@
+import { t as localText } from "../i18n";
 import {registerThemeSettingsExtras} from "../themeSettingsMenu";
 import {BackgroundMedia} from "../WallpaperMedia";
 import { GameHero } from "../common";
@@ -301,7 +302,7 @@ export function Ps4Home() {
             <div className="dht-ps4-text dht-ps4-caption-title" style={{ fontSize: 28, fontWeight: 300, maxWidth: 760, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textShadow: "0 2px 8px rgba(0,0,0,0.6)", background: fx.labels ? skin?.colors.titleDimmer : undefined }}>{!cur.game || showTitle(s, "ps4", true) ? cur.label : ""}</div>
             {g && row !== "info" && (
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ padding: "6px 26px", border: "1px solid rgba(255,255,255,0.8)", borderRadius: 3, fontSize: 18 }}>Start</span>
+                <span style={{ padding: "6px 26px", border: "1px solid rgba(255,255,255,0.8)", borderRadius: 3, fontSize: 18 }}>{localText("start")}</span>
                 <span style={{ fontSize: 15, opacity: 0.7 }}>{fmtPlaytime(g.playtime, g.lastPlayed)}</span>
                 <Badges g={g} size={14} />
               </div>
@@ -321,7 +322,7 @@ export function Ps4Home() {
             ))}
           </div>
         )}
-        {api.lib.games.length === 0 && <div style={{ position: "absolute", left: startX, top: H * 0.7, color: "#fff", opacity: 0.7, fontSize: 18 }}>No games found for the selected library view.</div>}
+        {api.lib.games.length === 0 && <div style={{ position: "absolute", left: startX, top: H * 0.7, color: "#fff", opacity: 0.7, fontSize: 18 }}>{localText("noGamesFound")}</div>}
         <MenuView menu={menu} variant="ps4" />
       </Stage>
     </ThemeRoot>
