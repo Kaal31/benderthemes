@@ -360,7 +360,7 @@ export class World {
     if (this.weatherBus && (s.weatherVolume !== prev.weatherVolume || s.sounds !== prev.sounds))
       this.weatherBus.gain.setTargetAtTime(s.sounds ? s.weatherVolume / 100 : 0, this.weatherBus.context.currentTime, 0.05);
     const changed = Object.keys(s).filter(key => s[key as keyof Settings] !== prev[key as keyof Settings]);
-    if (changed.length && changed.every(key => key === "sounds" || MIX_ROWS.some(row => row.key === key))) {
+    if (changed.length && changed.every(key => key === "sounds" || key === "advancedWeather" || MIX_ROWS.some(row => row.key === key))) {
       this.dirty();
       return;
     }
@@ -699,9 +699,13 @@ export class World {
         if (this.audioSetupOpen) {
           if (b === "b") return this.eject();
           if (b === "up" || b === "down") {
-            this.item = clamp(this.item + (b === "down" ? 1 : -1), 0, MIX_ROWS.length - 1);
+            this.item = clamp(this.item + (b === "down" ? 1 : -1), 0, MIX_ROWS.length);
             this.dirty();
             return uiSound("move");
+          }
+          if (this.item === MIX_ROWS.length && (b === "a" || b === "left" || b === "right")) {
+            updateSettings({ advancedWeather: b === "a" ? !this.settings.advancedWeather : b === "right" });
+            return uiSound("select");
           }
           if (b === "left" || b === "right") {
             const row = MIX_ROWS[this.item];
@@ -2880,6 +2884,12 @@ export class World {
     if (p.kind === "tv") {
       if (this.audioSetupOpen && p.uv) {
         const x = p.uv.x * TV_W, y = (1 - p.uv.y) * TV_H;
+        const weatherY = MIX_TOP + MIX_ROW_HEIGHT * MIX_ROWS.length + 16;
+        if (x >= 42 && x <= 596 && Math.abs(y - weatherY) <= 24) {
+          this.item = MIX_ROWS.length;
+          updateSettings({ advancedWeather: !this.settings.advancedWeather });
+          return uiSound("select");
+        }
         const index = Math.round((y - MIX_TOP) / MIX_ROW_HEIGHT);
         const row = MIX_ROWS[index];
         if (!row || Math.abs(y - MIX_TOP - index * MIX_ROW_HEIGHT) > 24) return;
@@ -3109,7 +3119,7 @@ export class World {
     }
     const raining = wx.tick(this.time, dt, !!this.settings.rain, this.settings.lightning !== false);
     const sky = sh.sky;
-    sky.tick(this.time, dt, this.settings.rain ? "rain" : this.settings.sky ?? "clear", this.camera.position);
+    sky.tick(this.time, dt, this.settings.rain ? "rain" : this.settings.sky ?? "clear", this.camera.position, this.settings.advancedWeather);
     // overcast (rain, snow) dims the moonlight; a strike floods the window's shape across the room (its shadow map is
     // already drawn); a clear starry sky leaves it full
     sh.moon.intensity = this.moonBase * (1 - 0.55 * wx.amount) * (1 - 0.4 * sky.snow) + wx.flash * 9 * wx.amount;
@@ -3689,7 +3699,7 @@ export class World {
       screen: this.state === "launching" ? "launch" : inVcr && tape?.system ? "system" : inVcr ? "preview" : this.settings.cable ? "cable" : "blue",
       sys: inVcr && tape?.system ? { page: tape.system, title: tape.game.name, lines: this.sysLines } : null,
       pageOn: this.pageOpen,
-      audioMix: this.audioSetupOpen ? this.settings : undefined,
+      cassetteSettings: this.audioSetupOpen ? this.settings : undefined,
       castImg: this.cast.ok ? this.cast.img : null,
       // nothing to show from the channel: offline, no channel page in this Steam (or in a plain browser), or the page
       // stopped answering

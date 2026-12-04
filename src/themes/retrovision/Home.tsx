@@ -8,7 +8,7 @@ import { adaptGame } from "./host";
 import { listenForOutputVolume } from "./volumeButtons";
 import { pushPad } from "./pad";
 import { World } from "./scene/world";
-import { MIX_ROWS, onSettings, readAudioMix, updateSettings } from "./settings";
+import { MIX_ROWS, onSettings, readCassetteSettings, updateSettings } from "./settings";
 
 declare const SteamClient: any;
 
@@ -31,8 +31,8 @@ export function RetrovisionHome() {
   useEffect(() => {
     const host = stage.current;
     if (!host) return;
-    let mix = readAudioMix(current.current.settings.frameData.retrovision);
-    updateSettings({ ...mix, sounds: current.current.settings.sounds });
+    let saved = readCassetteSettings(current.current.settings.frameData.retrovision);
+    updateSettings({ ...saved, sounds: current.current.settings.sounds });
     let world: World;
     try {
       world = new World(host.ownerDocument, host, {
@@ -68,9 +68,9 @@ export function RetrovisionHome() {
     }
     room.current = world;
     const stopSaving = onSettings(settings => {
-      const next = readAudioMix(settings);
-      if (MIX_ROWS.every(({ key }) => next[key] === mix[key])) return;
-      mix = next;
+      const next = readCassetteSettings(settings);
+      if (next.advancedWeather === saved.advancedWeather && MIX_ROWS.every(({ key }) => next[key] === saved[key])) return;
+      saved = next;
       saveHubSettings(previous => ({
         frameData: { ...previous.frameData, retrovision: next },
       }));
@@ -127,7 +127,7 @@ export function RetrovisionHome() {
     </div>}
     <footer style={{position:"absolute",left:0,right:0,bottom:0,display:"flex",justifyContent:"space-between",padding:"12px 22px",background:"#090618d9",color:"#ede4ff",font:"600 13px monospace",pointerEvents:"none"}}>
       <span>{title || "RETROVISION"}</span>
-      <span>{failed ? "← → Browse · A Play · Y Details" : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Volume · B Eject" : "↑ ↓ Choose · A Select · B Eject" : "↓ Browse tapes · A Select · L1 R1 Angle · L2 Lamp"}</span>
+      <span>{failed ? "← → Browse · A Play · Y Details" : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject" : "↑ ↓ Choose · A Select · B Eject" : "↓ Browse tapes · A Select · L1 R1 Angle · L2 Lamp"}</span>
     </footer>
   </ThemeRoot>;
 }

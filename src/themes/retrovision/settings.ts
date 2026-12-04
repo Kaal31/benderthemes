@@ -49,6 +49,7 @@ export interface Settings {
   pens: Record<string, string>;
   /** a rainy night: drops on the window, lightning and thunder (instead of passing cars) */
   rain: boolean;
+  advancedWeather: boolean;
   /** with lightning and thunder (a storm), or just the rain */
   lightning: boolean;
   /** the sky when it isn't raining: an ordinary clear night (cars pass), snow, a starry night, or the aurora */
@@ -61,7 +62,7 @@ export interface Settings {
 
 export const DEFAULT_CABLE = "https://spelunkr.tv/";
 export const DEFAULTS: Settings = {
-  replaceHome: true, sounds: true, volume: 70, weatherVolume: 70, tvVolume: 70, cableUrl: DEFAULT_CABLE, cable: true, crt: true, lamp: true, ps2: true, pixels: false, smooth: true, tapes: 48, covers: "clamshell", labels: {}, pens: {}, rain: false, lightning: true, sky: "clear", calDay: 0, penFont: 0, remoteOnly: false, focusGlow: false, heldLight: false, focusPulse: false, roomLight: false, portrait: false, pixelCovers: true, boomVol: 6, boomTrack: -1,
+  replaceHome: true, sounds: true, volume: 70, weatherVolume: 70, tvVolume: 70, cableUrl: DEFAULT_CABLE, cable: true, crt: true, lamp: true, ps2: true, pixels: false, smooth: true, tapes: 48, covers: "clamshell", labels: {}, pens: {}, rain: false, advancedWeather: true, lightning: true, sky: "clear", calDay: 0, penFont: 0, remoteOnly: false, focusGlow: false, heldLight: false, focusPulse: false, roomLight: false, portrait: false, pixelCovers: true, boomVol: 6, boomTrack: -1,
 };
 
 export const MIX_ROWS = [
@@ -72,14 +73,16 @@ export const MIX_ROWS = [
 ] as const;
 export type AudioMix = Pick<Settings, (typeof MIX_ROWS)[number]["key"]>;
 
-export function readAudioMix(data: unknown): AudioMix {
-  const saved = data && typeof data === "object" ? data as Partial<AudioMix> : {};
+export type CassetteSettings = AudioMix & Pick<Settings, "advancedWeather">;
+
+export function readCassetteSettings(data: unknown): CassetteSettings {
+  const saved = data && typeof data === "object" ? data as Partial<CassetteSettings> : {};
   const mix: AudioMix = { volume: DEFAULTS.volume, weatherVolume: DEFAULTS.weatherVolume, tvVolume: DEFAULTS.tvVolume, boomVol: DEFAULTS.boomVol };
   for (const { key, max } of MIX_ROWS) {
     const value = saved[key];
     if (typeof value === "number" && Number.isFinite(value)) mix[key] = Math.min(max, Math.max(0, Math.round(value)));
   }
-  return mix;
+  return { ...mix, advancedWeather: saved.advancedWeather !== false };
 }
 
 let current: Settings = { ...DEFAULTS, smooth: false };

@@ -1,12 +1,12 @@
 // What the TV shows, painted on a 640×480 canvas that the CRT shader puts on the glass.
 // Screens: the cable channel's own idle card (behind spelunkr's browser view, or instead of it), the tape's preview with
 // its menu (Play / Game Info / Eject), the PLAY card while a game starts, and the TV's input menu on top of any of them.
-import { MIX_ROWS, type AudioMix } from "../settings";
+import { MIX_ROWS, type CassetteSettings } from "../settings";
 import type { Game } from "../host";
 import { canvas, cover } from "./tex";
 
 export const TV_W = 640, TV_H = 480;
-export const MIX_X = 318, MIX_WIDTH = 190, MIX_TOP = 154, MIX_ROW_HEIGHT = 60;
+export const MIX_X = 318, MIX_WIDTH = 190, MIX_TOP = 134, MIX_ROW_HEIGHT = 49;
 export type Screen = "cable" | "blue" | "preview" | "launch" | "system";
 
 export interface OsdState {
@@ -15,7 +15,7 @@ export interface OsdState {
   sys?: { page: string; title: string; lines: string[] } | null;
   /** that page is up over the glass */
   pageOn?: boolean;
-  audioMix?: AudioMix;
+  cassetteSettings?: CassetteSettings;
   outputVolume?: number;
   game: Game | null;
   hero: HTMLImageElement | null;
@@ -290,7 +290,7 @@ export class Osd {
 
   /** a page tape loading (or the TV between pages): nothing but the static the screen draws over it */
   private system(s: OsdState) {
-    if (s.audioMix) { this.drawMixer(s.audioMix, s.item); return; }
+    if (s.cassetteSettings) { this.drawSetup(s.cassetteSettings, s.item); return; }
     const g = this.g;
     g.fillStyle = "#000";
     g.fillRect(0, 0, TV_W, TV_H);
@@ -327,15 +327,15 @@ export class Osd {
     osdText(g, `${level}%`, 538, 394, 20, "right", "#ffe7ad");
   }
 
-  private drawMixer(mix: AudioMix, selected: number) {
+  private drawSetup(settings: CassetteSettings, selected: number) {
     const g = this.g;
     g.fillStyle = "#21134a";
     g.fillRect(0, 0, TV_W, TV_H);
-    osdText(g, "VCR SETUP", 52, 62, 38, "left", "#fff");
-    osdText(g, "AUDIO LEVELS", 54, 104, 22, "left", "#ffd48c");
+    osdText(g, "VCR SETUP", 52, 55, 38, "left", "#fff");
+    osdText(g, "AUDIO LEVELS", 54, 92, 22, "left", "#ffd48c");
     MIX_ROWS.forEach(({ key, label, max }, index) => {
       const y = MIX_TOP + index * MIX_ROW_HEIGHT;
-      const level = mix[key] / max;
+      const level = settings[key] / max;
       if (index === selected) {
         g.fillStyle = "#4c3883";
         g.fillRect(42, y - 24, 554, 48);
@@ -347,7 +347,14 @@ export class Osd {
       g.fillRect(MIX_X, y - 6, MIX_WIDTH * level, 12);
       osdText(g, `${Math.round(level * 100)}%`, 580, y, 20, "right", "#fff");
     });
-    osdText(g, "↑↓ SELECT    ←→ LEVEL    B EJECT", 320, 418, 19, "center", "#dbc9ff");
+    const weatherY = MIX_TOP + MIX_ROW_HEIGHT * MIX_ROWS.length + 16;
+    if (selected === MIX_ROWS.length) {
+      g.fillStyle = "#4c3883";
+      g.fillRect(42, weatherY - 24, 554, 48);
+    }
+    osdText(g, "ADVANCED WEATHER EFFECTS", 62, weatherY, 21, "left", "#fff");
+    osdText(g, settings.advancedWeather ? "ON" : "OFF", 580, weatherY, 22, "right", settings.advancedWeather ? "#ffbd71" : "#dbc9ff");
+    osdText(g, "↑↓ SELECT   ←→ ADJUST   A TOGGLE   B EJECT", 320, 418, 17, "center", "#dbc9ff");
     this.glow = { r: 0.5, g: 0.38, b: 0.84, k: 0.62 };
   }
 

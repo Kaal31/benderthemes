@@ -188,7 +188,8 @@ export class SkyFx {
   private flakeGeo: THREE.BufferGeometry;
   private flakeMat: THREE.PointsMaterial;
   private snowSky: THREE.MeshBasicMaterial;
-  private frost: THREE.MeshBasicMaterial;
+  private windowSnow: THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  private snowTime = 0;
   private farSnow: { mat: THREE.MeshBasicMaterial; tex: THREE.Texture };
   private box: { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number };
   // the kaiju night
@@ -354,47 +355,95 @@ export class SkyFx {
     const ss = new THREE.Mesh(new THREE.PlaneGeometry(70, 26), this.snowSky);
     ss.position.set(cx + 4, cy + 6, -33.5);
     this.group.add(ss);
-    // frost: feathery white creeping in from the corners and along the bottom of the pane
-    const [gc, gg] = canvas(256, 280);
-    const gr = rng(55);
-    for (const [x0, y0] of [[0, 280], [256, 280], [0, 0], [256, 0]]) {
-      const rg = gg.createRadialGradient(x0, y0, 0, x0, y0, 120);
-      rg.addColorStop(0, "rgba(230,236,255,0.55)");
-      rg.addColorStop(1, "rgba(230,236,255,0)");
-      gg.fillStyle = rg;
-      gg.fillRect(0, 0, 256, 280);
-    }
-    gg.strokeStyle = "rgba(240,244,255,0.5)";
-    gg.lineWidth = 1;
-    for (let i = 0; i < 90; i++) {
-      // little fern-like crystals growing from the edges
-      const edge = gr() < 0.6 ? 280 : gr() < 0.5 ? 0 : -1;
-      let x = edge === -1 ? (gr() < 0.5 ? 0 : 256) : gr() * 256, y = edge === -1 ? gr() * 280 : edge;
-      let a = edge === 280 ? -Math.PI / 2 : edge === 0 ? Math.PI / 2 : x === 0 ? 0 : Math.PI;
-      a += (gr() - 0.5) * 1.2;
-      const L = 8 + gr() * 30;
-      for (let k = 0; k < 4; k++) {
-        const nx = x + Math.cos(a) * L * 0.3, ny = y + Math.sin(a) * L * 0.3;
-        gg.beginPath();
-        gg.moveTo(x, y);
-        gg.lineTo(nx, ny);
-        gg.stroke();
-        for (const s of [-0.7, 0.7]) {
-          gg.beginPath();
-          gg.moveTo(nx, ny);
-          gg.lineTo(nx + Math.cos(a + s) * L * 0.18, ny + Math.sin(a + s) * L * 0.18);
-          gg.stroke();
-        }
-        x = nx;
-        y = ny;
-        a += (gr() - 0.5) * 0.4;
-      }
-    }
-    this.frost = basic({ map: texFrom(gc), opacity: 0 });
-    const frost = new THREE.Mesh(new THREE.PlaneGeometry(w.ww, w.wh), this.frost);
-    frost.position.set(cx, cy, w.glassZ + 0.004);
-    frost.renderOrder = 3;
-    this.group.add(frost);
+    this.windowSnow = new THREE.Mesh(
+      new THREE.PlaneGeometry(w.ww, w.wh),
+      new THREE.ShaderMaterial({
+        uniforms: { bank: {value:0}, frost: {value:0} },
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
+          varying vec2 pane;
+          void main() {
+            pane = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          varying vec2 pane;
+          uniform float bank;
+          uniform float frost;
+
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453);
+          }
+          float noise(vec2 p) {
+            vec2 i = floor(p), f = fract(p);
+            f = f * f * (3.0 - 2.0 * f);
+            return mix(mix(hash(i), hash(i+vec2(1,0)), f.x),
+                       mix(hash(i+vec2(0,1)), hash(i+1.0), f.x), f.y);
+          }
+          // Branching ice drawn in overlapping, differently angled patches.
+          float crystal(vec2 p) {
+            vec2 cell = floor(p);
+            vec2 q = fract(p) - vec2(.5) + vec2(hash(cell), hash(cell+5.0))*.26 - .13;
+            float angle = atan(q.y, q.x) + hash(cell+13.0)*6.28318;
+            float radius = length(q);
+            float spoke = abs(sin(angle*3.0))*radius;
+            float stem = 1.0 - smoothstep(.01,.024,spoke);
+            float branch = 1.0 - smoothstep(.009,.022,abs(fract(radius*9.0+spoke*5.0)-.5)/9.0);
+            branch *= 1.0-smoothstep(.032,.09,spoke);
+            return max(stem,branch*.72)*(1.0-smoothstep(.22,.48,radius));
+          }
+          float snowRelief(vec2 p) {
+            return noise(p * vec2(8.0, 13.0)) * .62 +
+                   noise(p * vec2(29.0, 37.0)) * .28 +
+                   noise(p * vec2(79.0, 91.0)) * .10;
+          }
+
+          void main() {
+            vec2 uv = pane;
+            float drift = noise(vec2(uv.x*7.0,3.0))*.14 + noise(vec2(uv.x*20.0,6.0))*.027 - .062;
+            float depth = bank + drift*smoothstep(0.0,.13,bank) - uv.y;
+            float edgeGrain = noise(vec2(uv.x*118.0,uv.y*62.0));
+            float snow = smoothstep(-.006,.014,depth + (edgeGrain-.5)*.014) * smoothstep(0.0,.018,bank);
+            float grain = noise(uv*vec2(161.0,177.0));
+            vec3 snowColor = vec3(.59,.66,.79);
+            if (snow > 0.0) {
+              // Layer rounded powder clumps over the older, compressed snow below the lip.
+              float relief = snowRelief(uv);
+              float north = snowRelief(uv + vec2(-.006,.012));
+              float shading = clamp((relief-north)*2.4, -.24, .24);
+              float rim = 1.0 - smoothstep(.008,.085,depth);
+              float tip = 1.0 - smoothstep(.001,.026,abs(depth-.008));
+              float bands = sin((uv.y + drift*.56 + relief*.047)*91.0);
+              float layer = smoothstep(.57,.96,bands) * smoothstep(.37,.68,relief);
+              float packed = smoothstep(.07,.52,depth) * smoothstep(.49,.83,relief);
+              float blend = clamp(.39 + rim*.20 + tip*.13 + (relief-.5)*.35
+                                  + shading - layer*.10 - packed*.14, 0.0, 1.0);
+              snowColor = mix(vec3(.30,.40,.59),vec3(.88,.92,1.0),blend);
+              float powder = smoothstep(.64,.92,grain);
+              float speckle = smoothstep(.86,.99,edgeGrain) * powder;
+              snowColor += vec3(.10,.11,.13)*(powder*.30 + speckle*.38);
+            }
+
+            vec2 edge = min(uv,1.0-uv);
+            float distanceToRim = min(edge.x, min(uv.y*.75,(1.0-uv.y)*.8));
+            float pattern = noise(uv*vec2(12,14))*.10 + noise(uv*94.0)*.026;
+            float ice = smoothstep(-.028,.042,frost*.64-distanceToRim-pattern) * smoothstep(0.0,.065,frost);
+            float crystals = max(crystal(uv*vec2(12,14)),crystal(uv*vec2(24,28)+3.1)*.61);
+            float iceAlpha = ice*(.18+crystals*.65+grain*.07);
+            vec3 iceColor = mix(vec3(.52,.65,.87),vec3(.93,.96,1.0),crystals);
+            float alpha = snow + iceAlpha*(1.0-snow);
+            vec3 color = mix(iceColor,snowColor,snow/max(alpha,.001));
+            gl_FragColor = vec4(color,alpha);
+            #include <colorspace_fragment>
+          }`,
+      }),
+    );
+    // The glass layer stays inside the opening and behind the sash.
+    this.windowSnow.position.set(cx, cy, w.glassZ + .004);
+    this.windowSnow.renderOrder = 3;
+    this.windowSnow.visible = false;
+    this.group.add(this.windowSnow);
 
     // ── the kaiju night
     const kg = new THREE.Group();
@@ -469,7 +518,7 @@ export class SkyFx {
   }
 
   /** each frame: `kind` is the weather (rain covers everything but the kaiju night) */
-  tick(t: number, dt: number, kind: SkyKind, viewer: THREE.Vector3) {
+  tick(t: number, dt: number, kind: SkyKind, viewer: THREE.Vector3, advancedWeather: boolean) {
     const ease = (cur: number, want: number, s: number) => cur + (want - cur) * (1 - Math.exp(-dt / s));
     const r = this.r;
     // the rare ones: rolled once a minute (and starfall, sometimes, the moment the stars are chosen)
@@ -487,7 +536,18 @@ export class SkyFx {
     this.stars = ease(this.stars, kind === "stars" || kind === "aurora" ? 1 : 0, 3);
     this.aurora = ease(this.aurora, kind === "aurora" ? 1 : 0, 5);
     this.kaiju = ease(this.kaiju, this.kaijuAt >= 0 && t - this.kaijuAt < this.kaijuDur - 8 ? 1 : 0, 4);
-    this.group.visible = this.snow + this.stars + this.aurora + this.kaiju > 0.002;
+    // Build on room time. A weather change melts the coating gradually; the toggle clears it immediately.
+    this.snowTime = !advancedWeather ? 0 : kind === "snow"
+      ? Math.min(480, this.snowTime + dt)
+      : Math.max(0, this.snowTime - dt * 8);
+    const coating = this.windowSnow;
+    coating.visible = this.snowTime > 4;
+    if (coating.visible) {
+      const age = this.snowTime;
+      coating.material.uniforms.bank.value = age >= 480 ? 1.09 : Math.pow((age - 4) / 476, 1.12) * 1.09;
+      coating.material.uniforms.frost.value = Math.min(1, Math.max(0, (age - 50) / 310));
+    }
+    this.group.visible = coating.visible || this.snow + this.stars + this.aurora + this.kaiju > 0.002;
     if (!this.group.visible) return;
 
     // stars, the Milky Way
@@ -574,7 +634,6 @@ export class SkyFx {
     this.farSnow.tex.offset.y += dt * 0.07;
     this.farSnow.tex.offset.x += Math.sin(t * 0.2) * dt * 0.01;
     this.snowSky.opacity = a * 0.95;
-    this.frost.opacity = a * 0.85;
     if (a < 0.01) return;
     const P = this.flakeGeo.getAttribute("position") as THREE.BufferAttribute;
     const pa = P.array as Float32Array, b = this.box;
