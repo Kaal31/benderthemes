@@ -77,6 +77,18 @@ try{
  await page.getByRole('button',{name:'Play',exact:true}).click();
  await page.waitForFunction(()=>window.__feisarLaunches.some(msg=>msg.includes('Launching')));
  assert.deepEqual(errors,[]);
- const failed=await browser.newPage();await failed.addInitScript(()=>window.__feisarInstallError='Test network failure');await failed.goto(url+'?theme=feisar-home&still=1',{waitUntil:'domcontentloaded'});await failed.getByRole('button',{name:'Retry download'}).waitFor();await failed.evaluate(()=>{window.__feisarInstallError='';window.__testFeisarDownloadedShips=[location.origin+'/out/feisar-test/ship.glb'];});await failed.getByRole('button',{name:'Retry download'}).click();await failed.waitForFunction(()=>!document.querySelector('.fh-model-status'));assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),2);
+ await page.close();
+ const failed=await browser.newPage({viewport:{width:1280,height:720}});
+ await failed.addInitScript(()=>{window.__feisarInstallError='Test network failure';});
+ await failed.goto(url+'?theme=feisar-home&still=1&embed=1',{waitUntil:'domcontentloaded'});
+ await failed.waitForFunction(()=>window.__feisarInstallCalls===1);
+ const retry=failed.getByRole('button',{name:'Retry download',exact:true});
+ await retry.waitFor({state:'visible'});
+ const buttonBounds=await retry.boundingBox(),homeBounds=await failed.locator('[data-fh-root]').boundingBox();
+ assert(buttonBounds.y>=homeBounds.y&&buttonBounds.y+buttonBounds.height<=homeBounds.y+homeBounds.height,'Retry stays inside the visible home on a 16:9 display');
+ await failed.evaluate(()=>{window.__feisarInstallError='';window.__testFeisarDownloadedShips=[location.origin+'/out/feisar-test/ship.glb'];});
+ await retry.click();
+ await failed.locator('.fh-model-status').waitFor({state:'detached'});
+ assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),2);
  console.log('PASS Feisar: automatic ship download/retry, reverse-scroll resource reuse, forward preview, gamepad actions, exact return slot and paused/resumed fly-bys');
 }finally{await browser.close();server.closeAllConnections();server.close();}

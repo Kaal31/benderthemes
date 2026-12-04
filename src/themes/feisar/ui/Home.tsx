@@ -392,7 +392,6 @@ export function Home() {
         </div>}
         {preview&&previewGame&&showDetails&&!subpage&&<GameDetails ref={detailsRef} game={previewGame} store={!!pagePreview?.store} onBack={()=>setShowDetails(false)} onStore={()=>openStore(`https://store.steampowered.com/app/${previewGame.appid}/`)} onTrailer={()=>setSubpage('trailer')}/>}
         {preview&&previewGame&&subpage&&<PreviewPages ref={subpageRef} game={previewGame} store={!!pagePreview?.store} page={subpage} onBack={()=>setSubpage(null)} onNative={()=>openNativeGameMenu(previewGame.appid,previewGame.overview,root.current??undefined)}/>}
-        {shipPack.status!=="ready"&&shipPack.status!=="off"&&<div className="fh-model-status" role="status">{shipPack.status==="loading"?"Downloading ship models...":<>Ship models unavailable. <button onClick={shipPack.retry}>Retry download</button></>}</div>}
         {/* folded menu: a slim glass tab on the left edge opens it again */}
         {!flat && (
           <div
@@ -423,6 +422,8 @@ export function Home() {
         </div>
       </div>
 
+      {shipPack.status!=="ready"&&shipPack.status!=="off"&&<div className="fh-model-status" role="status">{shipPack.status==="loading"?"Downloading ship models...":<>Ship models unavailable. <button onClick={shipPack.retry}>Retry download</button></>}</div>}
+
       {/* hints, pinned to the bottom of the screen */}
       <div className="fh-hints" style={{ transform: `scale(${k})` }}>
         <div className="fh-hintbar">
@@ -449,7 +450,7 @@ ${DETAILS_CSS}
 ${PREVIEW_PAGES_CSS}
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&display=swap');
 .fh-cover-play{position:absolute;left:0;top:0;z-index:11;transform-origin:0 0;padding:0;border:0;border-radius:44px;background:transparent;cursor:pointer;outline:none}.fh-cover-play[data-selected=true],.fh-cover-play:hover,.fh-cover-play:focus-visible{box-shadow:inset 0 0 0 5px #b8192f,0 0 12px #fff8}.fh-cover-play[hidden]{display:none}
-.fh-model-status{z-index:10;left:30px;bottom:90px;font-size:16px;background:#eef0f6dd;padding:8px 12px;border-radius:7px}.fh-model-status button{font:inherit;background:transparent;border:0;color:#b8192f;cursor:pointer}
+.fh-model-status{position:absolute;z-index:10;left:30px;bottom:clamp(44px,8%,90px);font-size:16px;background:#eef0f6dd;padding:8px 12px;border-radius:7px}.fh-model-status button{font:inherit;background:transparent;border:0;color:#b8192f;cursor:pointer}
 .fh-root{position:absolute;inset:0;overflow:hidden;background:#c4c3db;user-select:none;z-index:1;--ink:#3f4260;--panel:#eef0f6;--red:#b8192f;
   font-family:'Montserrat','Segoe UI',Arial,sans-serif;color:var(--ink)}
 .fh-stage{position:absolute;left:50%;top:0;width:${DESIGN_W}px;transform-origin:50% 0;background:#c4c3db} /* the extended floor's own colour, for screens taller than 16:10 */
