@@ -9,10 +9,11 @@ try{
  const p=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(25000);
  await p.goto(url+'?theme=onyx&still=1');await p.locator('[data-dht-root]').waitFor();
  for(const [theme,id] of targets){
-  await p.evaluate(({theme,id})=>{window.__testWalls??={};window.__testWalls['audit.webm']=location.origin+'/tests/fixtures/media/animated-wallpaper.webm';window.__updateTheme({theme,activeTheme:id,animations:false,themeStartupIntros:{[id]:false},gameArt:false,wallpapers:{},mix:{[id]:{wallpaper:'@wp/audit.webm'}},videoBackgrounds:{[theme]:true}});},{theme,id});
+  // Compare the dashboard backdrop, rather than PS2’s first-start language chooser.
+  await p.evaluate(({theme,id})=>{window.__testWalls??={};window.__testWalls['audit.webm']=location.origin+'/tests/fixtures/media/animated-wallpaper.webm';window.__updateTheme({theme,activeTheme:id,animations:false,styles:{...window.__getThemeSettings().styles,...(theme==='ps2'?{ps2:{...window.__getThemeSettings().styles.ps2,languageSelect:false,firstStartDone:true}}:{})},themeStartupIntros:{[id]:false},gameArt:false,wallpapers:{},mix:{[id]:{wallpaper:'@wp/audit.webm'}},videoBackgrounds:{[theme]:true}});},{theme,id});
   const video=p.locator('[data-dht-root] video.dht-custom-backdrop').first();
   await video.waitFor();await p.waitForFunction(()=>{const v=document.querySelector('[data-dht-root] video.dht-custom-backdrop');return v?.readyState>=2&&!v.paused&&v.currentTime>.05;});
-  const time=await video.evaluate(v=>v.currentTime);await p.waitForTimeout(180);assert.ok(await video.evaluate((v,t)=>v.currentTime>t,time),id+' plays with UI motion disabled');
+  const time=await video.evaluate(v=>v.currentTime);await p.waitForFunction(time=>{const v=document.querySelector('[data-dht-root] video.dht-custom-backdrop');return !!v&&!v.paused&&v.currentTime>time;},time);
   assert.deepEqual(await video.evaluate(v=>[v.muted,v.loop,v.playsInline]),[true,true,true]);
   await p.evaluate(theme=>window.__updateTheme({videoBackgrounds:{[theme]:false}}),theme);await p.waitForFunction(()=>document.querySelector('[data-dht-root] video.dht-custom-backdrop')?.paused);
   await p.waitForTimeout(200);const shown=await p.screenshot({path:'out/animated-background-audit/'+id+'.png'});

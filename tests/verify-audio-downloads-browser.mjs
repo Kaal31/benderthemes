@@ -13,7 +13,7 @@ try {
  const items=()=>page.locator('.dht-menu-item');
  async function open(kind){
   await page.evaluate(()=>window.__openThemeSettings());
-  await items().filter({hasText:/^Customize/}).click();
+  await page.locator('.dht-menu').getByText('Theme settings',{exact:true}).click();
   await page.locator('.dht-menu').getByText('Audio',{exact:true}).click();
   await items().filter({hasText:new RegExp('^'+kind+':')}).click();
   await items().filter({hasText:/^DeckThemes · for this theme/}).click();

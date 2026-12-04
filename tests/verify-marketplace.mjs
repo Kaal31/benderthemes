@@ -41,15 +41,13 @@ try {
   await page.evaluate(() => window.__updateTheme({ minecraftWaitForSwipe: true }));
   await page.waitForTimeout(500); // Allow the newly activated home to register its menu input.
   await page.keyboard.press('m');
-  await page.locator('.dht-menu').getByText('Theme settings', {exact:true}).click();
   await page.locator('.dht-menu').getByText('Global settings', {exact:true}).click();
   await page.locator('.dht-menu').getByText('Recovery', {exact:true}).click();
   await page.locator('.dht-menu').getByText('Hub', {exact:true}).waitFor();
   for(let i=0;i<4;i++)await page.keyboard.press('Escape');
   await page.keyboard.press('m');
   await page.locator('.dht-menu').getByText('Theme settings', {exact:true}).click();
-  await page.locator('.dht-menu').getByText('Theme', {exact:true}).click();
-  await page.locator('.dht-menu').getByText('Reset or delete', {exact:true}).click(); // grouped since the options-menu cleanup
+  await page.locator('.dht-menu').getByText('Reset this theme', {exact:true}).click(); // grouped since the options-menu cleanup
   await page.locator('.dht-menu').getByText(/^Delete Block/).click();
   await page.getByText('Delete its resources and switch to another installed theme', {exact:true}).click();
   await page.waitForFunction(()=>window.__getThemeSettings().enabled&&window.__getThemeSettings().theme!=='minecraft');

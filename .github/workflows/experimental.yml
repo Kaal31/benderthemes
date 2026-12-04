@@ -89,6 +89,11 @@ jobs:
       - run: node tests/verify-xbox-skin-install.mjs
       - run: node tests/verify-avatar-low-storage.mjs
       - run: node tests/verify-avatar-prop-framing.mjs
+      - run: node preview/build-qam.mjs
+      - run: node tests/verify-quick-access-settings.mjs
+      - run: node tests/verify-supported-plugins.mjs
+      - run: python tests/verify-continue-backgrounds.py
+      - run: node tests/verify-settings-navigation.mjs
       - run: node tests/verify-nxe-capsule-setting.mjs
       - run: node tests/verify-hub-resource-progress.mjs
       - run: node tests/verify-theme-recovery.mjs

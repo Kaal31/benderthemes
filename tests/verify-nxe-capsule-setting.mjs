@@ -10,16 +10,17 @@ try{
  const open=async()=>{
   await page.evaluate(()=>window.__openThemeSettings());
   const menu=page.locator('.dht-menu');
-  await menu.getByText('Customize',{exact:true}).click();
-  await menu.getByText('Games',{exact:true}).click();
+  await menu.getByText('Theme settings',{exact:true}).click();
+  await menu.getByText('Games and artwork',{exact:true}).click();
+  await menu.getByText('Covers and focus',{exact:true}).click();
   await menu.getByText('Game artwork',{exact:true}).click();
  };
  await open();
- await page.getByText('NXE game artwork: Wide (default)',{exact:true}).click();
+ await page.locator('.dht-menu-item').filter({has:page.getByText('NXE game artwork',{exact:true})}).click();
  await page.getByText('Capsule (portrait)',{exact:true}).click();
  assert.equal(await page.evaluate(()=>window.__getThemeSettings().x360.nxeGameArtwork),'capsule');
  assert.equal(await page.evaluate(()=>window.__getThemeSettings().titles.x360??'show'),'show');
- for(let i=0;i<4;i++)await page.keyboard.press('Escape');
+ for(let i=0;i<8&&await page.locator('.dht-menu-backdrop[aria-hidden=false]').count();i++)await page.keyboard.press('Escape');
  for(let i=0;i<6;i++)await page.keyboard.press('ArrowUp');
  await page.waitForFunction(()=>document.querySelector('.dht-x360n-channel[data-selected=true]')?.textContent?.trim()==='Games');
  let card=page.locator('.dht-x360n-card[data-selected=true]');
@@ -29,14 +30,14 @@ try{
  await page.evaluate(()=>window.__updateTheme(s=>({titles:{...s.titles,x360:'hide'}})));
  assert.ok(Math.abs(await card.locator('img').first().evaluate(e=>parseFloat(e.style.height))-100)<.1);
  await open();
- await page.getByText('NXE game artwork: Capsule (portrait)',{exact:true}).click();
+ await page.locator('.dht-menu-item').filter({has:page.getByText('NXE game artwork',{exact:true})}).click();
  await page.getByText('Wide (default)',{exact:true}).click();
- for(let i=0;i<4;i++)await page.keyboard.press('Escape');
+ for(let i=0;i<8&&await page.locator('.dht-menu-backdrop[aria-hidden=false]').count();i++)await page.keyboard.press('Escape');
  card=page.locator('.dht-x360n-card[data-selected=true]');
  assert.equal(await card.evaluate(e=>parseFloat(e.style.width)),420);
  await page.evaluate(()=>window.__updateTheme(s=>({x360:{...s.x360,style:'metro'}})));
  await open();
- assert.equal(await page.getByText(/^NXE game artwork:/).count(),0,'NXE-only setting is hidden on Metro');
+ assert.equal(await page.getByText('NXE game artwork',{exact:true}).count(),0,'NXE-only setting is hidden on Metro');
  assert.deepEqual(errors,[]);
  console.log('PASS nested NXE artwork choice switches portrait/wide geometry and source; title preference stays independent; hidden on Metro');
 }finally{await browser.close();server.closeAllConnections();server.close();}
