@@ -21,6 +21,7 @@ import { OPTIONS as silver } from "../themes/options/silver";
 import { OPTIONS as iisu } from "../themes/options/iisu";
 
 export type StyleOption = {
+  section?: "screen" | "games" | "audio" | "startup" | "files";
   key: string;
   label: string;
   /** Sub-menu the option sits in, e.g. "Background". */
@@ -66,6 +67,20 @@ THEME_STYLES.switch = [...(THEME_STYLES.switch ?? []), {
   key: "consoleConversion", label: "Console theme conversion", group: "Theme file",
   choices: [{id:true,name:"Convert supported layout and animations"},{id:false,name:"Artwork only"}], def:true,
 },{key:"firmwareLayout",label:"Switch firmware layout",group:"Theme file",choices:[{id:"auto",name:"Automatic - detect from theme"},{id:"classic",name:"Classic Home Menu - six applets"},{id:"modern",name:"Modern Home Menu - nine applets"}],def:"auto"},{key:"clockFormat",label:"Switch clock format",group:"Theme file",choices:[{id:"24",name:"24-hour"},{id:"12",name:"12-hour"}],def:"24"},{key:"firmwareColors",label:"Switch system colors",group:"Theme file",choices:[{id:"auto",name:"Automatic"},{id:"light",name:"Basic White"},{id:"dark",name:"Basic Black"}],def:"auto"}];
+
+const SETTINGS_SECTIONS: Partial<Record<ThemeId, Record<string, StyleOption["section"]>>> = {
+  gameamp:{visualizerMode:"audio"},
+  iisu:Object.fromEntries((THEME_STYLES.iisu??[]).filter(o=>o.group==="Library").map(o=>[o.key,"games"])),
+  wiiu:{coverFinish:"games",startFocus:"games",grid:"games",titleBubbles:"games",plazaArtwork:"games",iconGlass:"games",boot:"startup",notify:"games",detail:"games"},
+  ps5:{tileSize:"games",tileLabel:"games",activityCards:"games",playtime:"games",startTab:"startup"},
+  ps1:{cards:"games",iconLook:"games",iconMotion:"games",colours:"games",boot:"startup",startScreen:"startup"},
+  onyx:{carousel:"games",coverGlass:"games"},silver:{coverSurface:"games"},
+  nazarick:{stats:"games",caption:"games"},
+  pain:Object.fromEntries((THEME_STYLES.pain??[]).filter(o=>o.group==="Layout").map(o=>[o.key,"games"])),
+  switch:{systemGraphics:"files",consoleConversion:"files",firmwareLayout:"files",firmwareColors:"files"},
+};
+for(const [theme,sections] of Object.entries(SETTINGS_SECTIONS))
+  for(const option of THEME_STYLES[theme as ThemeId]??[])if(sections[option.key])option.section=sections[option.key];
 
 /** A theme's own option, or its default. */
 export function style<T extends StyleValue>(s: Settings, theme: ThemeId, key: string): T {

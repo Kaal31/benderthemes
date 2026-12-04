@@ -1513,6 +1513,10 @@ async def _serve(reader, writer):
                 fpath = _sound_file(seg[2], seg[3])
             elif seg[1] == "m" and len(seg) == 3:
                 fpath = _music_files.get(seg[2])
+            elif seg[1] == "ct" and len(seg) == 5 and seg[2].isdigit():
+                import continue_backgrounds
+                fpath = await asyncio.to_thread(continue_backgrounds.resolve, decky.DECKY_PLUGIN_RUNTIME_DIR, int(seg[2]), seg[3])
+                if fpath and os.path.basename(fpath) != seg[4]: fpath = None
             elif seg[1] == "td" and len(seg) == 4 and seg[2].isdigit():
                 import themedeck
                 fpath = await asyncio.to_thread(themedeck.resolve, decky.DECKY_PLUGIN_SETTINGS_DIR, int(seg[2]), seg[3])
@@ -2935,6 +2939,19 @@ class Plugin:
             return {"ok": False, "videos": []}
 
     # ───── music on the Deck ─────
+    async def supported_plugins_installed(self):
+        import plugin_catalog
+        return await asyncio.to_thread(plugin_catalog.installed_plugins, os.path.dirname(decky.DECKY_PLUGIN_DIR))
+
+    async def continue_background(self, appid: int):
+        import continue_backgrounds
+        media = await asyncio.to_thread(continue_backgrounds.background, decky.DECKY_PLUGIN_RUNTIME_DIR, appid)
+        if not media or not await _ensure_server():
+            return None
+        media.pop("path", None)
+        signature = media.pop("signature")
+        return {**media, "url": _vi.url(f"ct/{appid}/{signature}/{media['file']}")}
+
     async def themedeck_track(self, appid: int):
         import themedeck
         track = await asyncio.to_thread(themedeck.assignment, decky.DECKY_PLUGIN_SETTINGS_DIR, appid)

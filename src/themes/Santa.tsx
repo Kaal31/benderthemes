@@ -1,3 +1,4 @@
+import {useDeckscapesSnow} from "../deckscapesWeather";
 import SnowProgram from "./santaSnow.generated";
 import {useEffect, useRef, useState} from "react";
 import {GameArt, Icon, useHome} from "../common";
@@ -21,18 +22,19 @@ function SantaSurface(){
  const volume=saved?.musicVolume??50;
  useEffect(()=>{setWindowStart(start=>Math.max(0,Math.min(index<start?index:index>=start+6?index-5:start,Math.max(0,games.length-6))));},[index,games.length]);
  const snowHost=useRef<HTMLDivElement>(null);
+ const externalSnow=useDeckscapesSnow(snowHost);
  const audio=useRef<HTMLAudioElement>(null),drag=useRef<{x:number;y:number}|null>(null),swiped=useRef(false);
  useReportFocus(zone==="games"?game:undefined);
  useEffect(()=>{const a=audio.current;if(!a)return;a.volume=Math.max(0,Math.min(1,volume/100));if(api.busy||document.hidden||!volume)a.pause();else void a.play().catch(()=>{});},[volume,api.busy]);
  useEffect(()=>{const sync=()=>{const a=audio.current;if(!a)return;if(document.hidden)a.pause();else if(!api.busy&&volume)void a.play().catch(()=>{});};document.addEventListener("visibilitychange",sync);return()=>document.removeEventListener("visibilitychange",sync);},[api.busy,volume]);
  useEffect(()=>{
-  const host=snowHost.current;if(!host||!api.settings.animations||api.busy||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const host=snowHost.current;if(!host||!api.settings.animations||externalSnow||api.busy||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
   let snow:any,raf=0,last=0;
   try{snow=new SnowProgram(host,{count:1100,opacity:.38,gravity:65,speed:1/13000,color:[1,.97,.92]}).render();snow!.$canvas.id="santa-snow";
    const draw=(now:number)=>{if(!document.hidden&&now-last>=33){snow!.update(now);last=now;}raf=requestAnimationFrame(draw);};raf=requestAnimationFrame(draw);
   }catch{/* A GPU without this shader still renders the complete dashboard. */}
   return()=>{cancelAnimationFrame(raf);if(!snow)return;window.removeEventListener("resize",snow.resize);const gl=snow.gl;Object.values(snow.buffers).forEach((b:any)=>gl.deleteBuffer(b.ref));gl.deleteTexture(snow.texture);gl.getAttachedShaders(snow.program)?.forEach((shader:WebGLShader)=>gl.deleteShader(shader));gl.deleteProgram(snow.program);snow.$canvas.remove();};
- },[api.settings.animations,api.busy]);
+ },[api.settings.animations,externalSnow,api.busy]);
  const setVolume=(n:number)=>updateSettings(s=>({frameData:{...s.frameData,[theme.id]:{...(s.frameData[theme.id] as object??{}),musicVolume:Math.max(0,Math.min(100,n))}}}));
  const step=(d:number)=>{setSelected(i=>games.length?(i+d%games.length+games.length)%games.length:0);playSound("move");};
  const launch=()=>{if(game)api.activate(game,()=>api.launch(game));};

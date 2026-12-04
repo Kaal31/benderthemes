@@ -1,3 +1,4 @@
+import {pluginIntegrationEnabled} from "./pluginIntegrationSettings";
 // Skins for Steam's on-screen (virtual) keyboard, one per console look.
 //
 // How Steam draws the keyboard (read from Steam's own client code, SteamDatabase/SteamTracking
@@ -591,7 +592,7 @@ function startTouchFeedback(doc: Document, c: KbClasses) {
 function apply(doc: Document, css: string | null, look: KbLook | null, c: KbClasses) {
   const html = doc.documentElement;
   let el = doc.getElementById(STYLE_ID) as HTMLStyleElement | null;
-  const yieldTo = css && cssLoaderStylesKeyboard(doc, c) ? "css-loader" : "";
+  const yieldTo = css && pluginIntegrationEnabled("css-loader") && cssLoaderStylesKeyboard(doc, c) ? "css-loader" : "";
   if (css && !yieldTo && look === "old-big-picture") startTouchFeedback(doc, c);
   else stopTouchFeedback(doc);
   if (!css || yieldTo) {

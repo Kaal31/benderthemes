@@ -89,7 +89,7 @@ export const Focusable=forwardRef<HTMLDivElement,any>(function Focusable(props,f
     };
   }, []);
   const { style, children } = props;
-  return <div ref={node=>{surface.current=node;if(typeof forwardedRef==='function')forwardedRef(node);else if(forwardedRef)forwardedRef.current=node;}} tabIndex={(window as any).__previewEmulateSteamFocus?0:undefined} style={style as CSSProperties}>{children as ReactNode}</div>;
+  return <div ref={node=>{surface.current=node;if(typeof forwardedRef==='function')forwardedRef(node);else if(forwardedRef)forwardedRef.current=node;}} className={props.className} data-qam-page-active={props["data-qam-page-active"]} onKeyDown={props.onKeyDown} onFocusCapture={props.onFocusCapture} tabIndex={(window as any).__previewEmulateSteamFocus?0:undefined} style={style as CSSProperties}>{children as ReactNode}</div>;
 });
 
 const toast = (msg: string) => (window as any).__previewToast?.(msg);
@@ -133,3 +133,9 @@ export const findClassModule = (f: (m: any) => boolean) => {
 // Reading Room intercepts the physical Steam menu only in the real client.
 export const Router = {};
 export function replacePatch(object:any,property:string,handler:(args:any[])=>any){const original=object[property];object[property]=(...args:any[])=>handler(args);return {unpatch(){object[property]=original;}};}
+
+// Resolved Steam class maps for the QAM skin preview and lifecycle tests.
+export const quickAccessMenuClasses={QuickAccessMenu:"preview-qam",Tabs:"preview-qam-tabs",Tab:"preview-qam-tab",ActiveTab:"preview-qam-active",Title:"preview-qam-title"};
+export const quickAccessControlsClasses={PanelSectionTitle:"qam-section-title"};
+export const gamepadDialogClasses={Field:"qam-row",FieldLabel:"qam-field-label",FieldDescription:"qam-description",ToggleRail:"qam-toggle-rail",ToggleSwitch:"qam-toggle-switch",On:"qam-toggle-on"};
+export const gamepadSliderClasses={SliderTrack:"qam-slider-track",SliderHandle:"qam-slider-handle"};

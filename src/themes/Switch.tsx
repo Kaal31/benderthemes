@@ -48,7 +48,7 @@ import { clamp, spatial, Press, Stage, ThemeRoot, useStage } from "../input";
 import { Game, openSteam, SteamPlace } from "../library";
 import { showTitle, themeFx } from "../settings";
 import { playSound, useBattery, useClock, useWallpaper } from "../steam";
-import { registerThemeSettingsExtras, themeSettingsItems } from "../themeSettingsMenu";
+import { registerThemeSettingsExtras, settingsMenuItems } from "../themeSettingsMenu";
 import { switchFxKey, switchParts, useSwitchSkin } from "../switchThemes";
 import { useReportFocus } from "../focus";
 
@@ -288,7 +288,7 @@ export function SwitchHome() {
   const runDockAction = (i: number) => {
     const d = dock[i]; playSound("select");setPressed(true);setTimeout(()=>setPressed(false),180);
     if (d.action === "album") api.openMedia();
-    else if (d.action === "settings") { setView("set"); menu.open(themeSettingsItems(), "Settings", { page: true }); }
+    else if (d.action === "settings") { setView("set"); menu.open(settingsMenuItems(), "Settings", { page: true }); }
     else if (d.place) openSteam(d.place);
   };
 

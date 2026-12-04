@@ -1,5 +1,6 @@
 // All layouts share focused-game playback and ThemeDeck's existing audio observation.
 import { callable } from "@decky/api";
+import {pluginIntegrationEnabled} from "./pluginIntegrationSettings";
 import { useEffect, useRef } from "react";
 import { useFocusedGame } from "./focus";
 import { themeDeck, themeDeckPresent, themeDeckPreferences, holdOtherMusic, onGamePage } from "./otherPlugins";
@@ -23,7 +24,7 @@ export function useThemeDeckIntegration(active: boolean, appids: ReadonlySet<num
       const W = uiWindow();
       const running = ((W?.SteamUIStore ?? (globalThis as any).SteamUIStore)?.RunningApps?.length ?? 0) > 0;
       const td = themeDeck(), prefs = themeDeckPreferences();
-      const appid = themeDeckTarget({ ...value, present: themeDeckPresent(), autoplay: prefs.autoplay, running, nativeGamePage: onGamePage() });
+      const appid = themeDeckTarget({ ...value, present: themeDeckPresent()&&pluginIntegrationEnabled("themedeck"), autoplay: prefs.autoplay, running, nativeGamePage: onGamePage() });
       player.focus(appid, prefs.master, refresh);
       if (td !== observed) { unmeter(); observed = td; unmeter = td ? monitorThemeAudioElement(td) : () => {}; }
     };

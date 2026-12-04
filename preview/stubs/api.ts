@@ -114,7 +114,7 @@ const backend: Record<string, (...a: any[]) => any> = {
     if (action !== "remove") w.__dataThemes.themes.push({ schema: 1, id: "community-preview", name: theme.name, layout: "ps4", source: "user", packs: {} });
     return { ok: true, themeId: theme.themeId };
   },
-  community_progress: () => ({ busy: false, percent: 100, message: "" }),
+  community_progress: () => (window as any).__communityProgress || ({ busy: false, percent: 100, message: "" }),
   // window.__inventoryFromInstalled = true: only packs with an installedVersion count (tests of the first-open / reopen styling)
   theme_inventory: () => (window as any).__inventoryFromInstalled ? { ...Object.fromEntries(((window as any).__themeCatalog?.themes || []).filter((p: any) => p.installedVersion).map((p: any) => [p.id, p.installedVersion])), ...((window as any).__testInventory ?? {}) } : ({ ...Object.fromEntries(((window as any).__themeCatalog?.themes || []).map((p: any) => [p.id, p.version])), ...((window as any).__testInventory ?? {}) }),
   theme_catalog: () => ({ ...((window as any).__themeCatalog || { themes: [] }), progress: (window as any).__downloadProgress || { busy: false, percent: 0, id: "", message: "" } }),
@@ -174,6 +174,8 @@ const backend: Record<string, (...a: any[]) => any> = {
     }catch{return {error:"Weather unavailable"};}
   },
   log_frontend: (l: string, m: string) => console.log("[backend log]", l, m),
+  supported_plugins_installed: () => (window as any).__installedPluginNames??[],
+  continue_background: (appid:number) => (window as any).__continueBackgrounds?.[appid]??null,
   get_settings: () => (window as any).__previewSettings ?? null,
   set_settings: (s: any) => ((window as any).__previewSettings = s, true),
   local_music_folders: () => ({ downloads: "/home/deck/Downloads", music: "/home/deck/Music" }),

@@ -1,3 +1,4 @@
+import {pluginIntegrationEnabled} from "./pluginIntegrationSettings";
 // Living alongside other Decky plugins that play music or replace the home.
 //
 // AudioLoader plays its menu music everywhere outside games and exposes
@@ -178,13 +179,17 @@ function onThemeDeckPlay(this: HTMLAudioElement) {
 
 function silenceOthers() {
   const al = audioLoader();
-  if (al?.pause) {
+  if (pluginIntegrationEnabled("audio-loader") && al?.pause) {
     try {
       al.pause();
       pausedAudioLoader = true;
     } catch {
       /* ignore */
     }
+  }
+  if(!pluginIntegrationEnabled("audio-loader")&&pausedAudioLoader){
+    pausedAudioLoader=false;
+    if(!gameRunning())try{if(al?.play)void Promise.resolve(al.play()).catch(()=>{});}catch{}
   }
   setThemeDeckPrefsOff();
   // Fallback: an element still playing (older ThemeDeck, a track mid-fade, or

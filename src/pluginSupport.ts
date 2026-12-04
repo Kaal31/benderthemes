@@ -9,6 +9,9 @@ export interface PluginSupport {
   detail: string;
 }
 const policies: { match: RegExp; support: PluginSupport }[] = [
+  {match:/^DeckScapes$/i,support:{id:"deckscapes",name:"DeckScapes",mode:"shared",detail:"Its weather overlays are layered above themed home. Native Steam-card snowbanks are not replicated on custom cover layouts."}},
+  {match:/^Continue\??$/i,support:{id:"continue",name:"Continue?",mode:"shared",detail:"Cached per-game media plays directly in game backdrops and native WiiFlow focus/case inspection; explicit backgrounds take priority."}},
+  {match:/^(Guided|Guided ?360)$/i,support:{id:"guided",name:"Guided",mode:"shared",detail:"Shared appearance sync and controller handoff."}},
   {match:/^Steamder$/i,support:{id:"steamder",name:"Steamder",mode:"native",detail:"Own route and controller navigation; ThemeHub releases home input and Steam bars on other pages."}},
   {match:/^Achievement[ _-]Customizer$/i,support:{id:"achievement-customizer",name:"Achievement Customizer",mode:"shared",detail:"ThemeHub yields achievement notifications while Achievement Customizer is installed or loaded."}},
   { match: /finally.*achievement/i, support: { id: "finally", name: "Finally Achievement Plugin", mode: "shared", detail: "ThemeHub achievement popups disable while Finally is installed; Finally settings are untouched." } },

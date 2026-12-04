@@ -1,9 +1,15 @@
+import {setPreviewLoadedPlugins} from "../src/pluginPresence";
 // The plugin's Quick Access panel in a browser page (preview/qam.html?theme=wiiu), for screenshots of its rows.
 // Built by preview/build-qam.mjs with the visible control stand-ins of preview/stubs/qam-ui.tsx.
+import {buildQuickAccessCss,quickAccessSkin} from "../src/quickAccessSkins";
 import { createRoot } from "react-dom/client";
+import {THEMES,getSettings,updateSettings,seedSettings} from "../src/settings";
+import {themeSettingsItems,globalSettingsItems} from "../src/themeSettingsMenu";
 import plugin from "../src/index";
 import { setLibrarySource } from "../src/library";
 const params = new URLSearchParams(location.search);
+(window as any).__isThemePreview=true;
+if(params.has("plugins"))(window as any).__installedPluginNames=params.get("plugins")!.split(",");
 (window as any).__previewSettings = {
   theme: params.get("theme") || "ps4",
   ...(params.get("look") ? { activeTheme: params.get("look") } : {}),
@@ -12,9 +18,13 @@ const params = new URLSearchParams(location.search);
 };
 setLibrarySource({ allApps: () => [], collections: () => [] });
 const p = (plugin as any)();
+Object.assign(window,{__qamPlugins:setPreviewLoadedPlugins,__qamThemes:THEMES,__qamDispose:p.onDismount,__qamSkinCss:buildQuickAccessCss,__qamSkin:quickAccessSkin,__qamSettings:getSettings,__qamUpdate:updateSettings,__qamSeed:seedSettings,__qamThemeItems:themeSettingsItems,__qamGlobalItems:globalSettingsItems});
 createRoot(document.getElementById("root")!).render(
-  <div style={{ width: 340, background: "#0e141b", color: "#dcdedf", font: "14px 'Motiva Sans', Arial, sans-serif", minHeight: "100vh" }}>
-    <div style={{ padding: "12px 14px", fontWeight: 700, fontSize: 16, borderBottom: "1px solid #ffffff20" }}>Deck Home Themes</div>
+  <div className="preview-qam" style={{ width: 416, display:"flex", background: "#0e141b", color: "#dcdedf", font: "14px 'Motiva Sans', Arial, sans-serif", minHeight: "100vh" }}>
+    <nav className="preview-qam-tabs" aria-label="Quick Access tabs" style={{width:52,flexShrink:0,paddingTop:12,background:'#171d25'}}>
+      {['System','ThemeHub','Audio','Performance'].map((tab,i)=><button key={tab} aria-label={tab+' tab'} className={'preview-qam-tab'+(i===1?' preview-qam-active':'')} style={{display:'block',width:44,height:44,margin:'0 4px 10px',border:0,background:'transparent',color:'#b8c2d0'}}>{<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d={['M4 6h16 M4 12h16 M4 18h16','M12 3l9 9-9 9-9-9z M8 12h8 M12 8v8','M9 18V5l11-2v13 M9 8l11-2 M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0 M20 16a3 2 0 1 1-6 0 3 2 0 0 1 6 0','M4 20V4h16v16z M8 16v-4 M12 16V8 M16 16v-6'][i]}/></svg>}</button>)}
+    </nav><main style={{width:364,minWidth:0}}>
+    <div className="preview-qam-title" style={{ padding: "12px 14px", fontWeight: 700, fontSize: 16, borderBottom: "1px solid #ffffff20" }}>ThemeHub · Quick Access</div>
     {p.content}
-  </div>,
+    </main></div>,
 );

@@ -1,3 +1,4 @@
+import {useContinueBackground,ContinueBackgroundLayer} from "./continueBackgrounds";
 import {artworkMode,artworkThemeKey,useSquareArtwork} from './squareArtwork';
 import {WiiuGameIcon} from './themes/WiiuGameIcon';
 import { gameChoice, gameChoiceLabel, gameFilterKey } from "./gameFilters";
@@ -13,7 +14,7 @@ import type { LocalVideo } from "./media";
 import { playSound } from "./steam";
 import { CaseArt, CASE_THEMES } from "./CaseArt";
 import { getSettings, updateSettings, Settings, ThemeId } from "./settings";
-import { mediaMenuItem, presetItems, themeSettingsItems } from "./themeSettingsMenu";
+import { mediaMenuItem, presetItems, themeSettingsItems, globalSettingsItems } from "./themeSettingsMenu";
 import { style as themeStyle } from "./engine/themeStyles";
 import { iconUrl } from "./engine/registry";
 
@@ -185,12 +186,14 @@ function ConfiguredGameArt({settings,...props}:Parameters<typeof BaseGameArt>[0]
 // ───────────── icons (original, monochrome, 24×24 grid) ─────────────
 /** Game backgrounds can show the whole artwork without changing tile sizing. */
 export function GameHero({ g, theme, blurred = false }: { g: Game; theme: ThemeId; blurred?: boolean }) {
-  const { settings } = useHome();
+  const { settings,busy } = useHome();
+  const continueMedia=useContinueBackground(settings,g.appid,!["ps3","psp","ps5"].includes(theme)&&!settings.gameBackgrounds?.[theme]?.[String(g.appid)]);
   const mode = themeStyle<string>(settings, theme, "heroScaling") ?? "cover";
   const fit = mode === "cover" ? "cover" : "contain";
   return <div className="dht-game-hero" data-scaling={mode} data-artwork-blurred={blurred} style={{ position: "absolute", inset: 0, overflow: "hidden", background: "#080a0e" }}>
     {mode === "blur" && <GameArt g={g} kind="hero" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", filter: "blur(28px) brightness(0.65)", transform: "scale(1.12)" }} />}
     <GameArt g={g} kind="hero" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: `var(--dht-hero-fit, ${fit})` as CSSProperties["objectFit"], objectPosition: "var(--dht-hero-position, center)", ...(blurred ? { filter: "blur(28px) saturate(1.2)", ...(mode === "cover" ? { transform: "scale(1.12)" } : {}) } : {}) }} />
+    <ContinueBackgroundLayer media={continueMedia} paused={busy}/>
   </div>;
 }
 
@@ -359,6 +362,14 @@ export function BatteryGlyph({ level, charging, color = "#fff", w = 30 }: { leve
 // ───────────── in-theme options menu ─────────────
 export interface MenuItem {
   settingsSection?: "theme" | "screen";
+  settingsMenu?: boolean;
+  settingsCategory?: "screen" | "games" | "audio" | "startup" | "files";
+  value?: string;
+  control?: {kind:"slider";min:number;max:number;step:number;get:()=>number;set:(value:number)=>void}
+    | {kind:"text";get:()=>string;set:(value:string)=>void};
+  scope?: string;
+  description?: string;
+  afterAction?: "back" | "close";
   label: string;
   action?: () => void; // runs and closes the menu
   sub?: () => MenuItem[]; // opens a nested menu
@@ -371,6 +382,9 @@ export interface MenuLevel {
   title?: string;
   items: MenuItem[];
   sel: number;
+  settingsMenu?: boolean;
+  scrollTop?: number;
+  refresh?: () => MenuItem[];
 }
 
 export function collectionMenu(theme: ThemeId, page: "home" | "library" = "home"): MenuItem {
@@ -402,18 +416,17 @@ export function collectionMenu(theme: ThemeId, page: "home" | "library" = "home"
 
 // Keep contextual actions and a single entry into the shared settings tree.
 const SETTINGS_ALIAS = /^(presets|home screen settings|home settings|theme options|theme settings|global settings|reset theme settings|delete theme)$/i;
-const SECONDARY_GAME_ACTION = /^(watch trailer|assign background|achievements|save data)$/i;
 export function optionsMenu(items: MenuItem[]): MenuItem[] {
   const own = items.filter(item => !SETTINGS_ALIAS.test(item.label) && !item.settingsSection);
-  const native = own.find(item => /^(steam )?game options$/i.test(item.label) && item.action && !item.sub);
-  const secondary = native ? own.filter(item => SECONDARY_GAME_ACTION.test(item.label)) : [];
-  const context = secondary.length ? own.filter(item => !secondary.includes(item)).map(item =>
-    item === native ? {
-      label: "Game Options",
-      sub: () => [{...item, label:"Steam Game Options"}, ...secondary],
-    } : item,
-  ) : own;
-  return [...context, mediaMenuItem(), {label:"Theme settings", sub:themeSettingsItems}];
+  const context=own.filter(item=>!/^(Show notifications|Show game details|Custom theme:|Plaza advice$|Reset Plaza layout$)/i.test(item.label)).map(item=>
+    /^Reset /i.test(item.label)&&item.action&&!item.sub?{label:item.label,sub:()=>[
+      {label:"Confirm: "+item.label,afterAction:"back" as const,action:item.action},
+      {label:"Cancel",afterAction:"back" as const,action:()=>{}},
+    ]}:item);
+  return [...context,mediaMenuItem(),
+    {label:"Theme settings",settingsMenu:true,sub:themeSettingsItems},
+    {label:"Global settings",settingsMenu:true,sub:globalSettingsItems},
+  ];
 }
 
 /** State machine for the theme's own options menu (△ / Y). Each theme draws it in its own style. */
@@ -423,16 +436,16 @@ export function useMenu() {
   ref.current = stack;
   /** page: a settings picker inside the theme's own interface (Presets, Clock, Audio…) — it shows only
    *  its own entries, not the context menu's shared extras (icon size, Hub, Delete theme…). */
-  const open = (items: MenuItem[], title?: string, opts?: { page?: boolean;body?:ReactNode }) => {
+  const open = (items: MenuItem[], title?: string, opts?: { page?: boolean;body?:ReactNode;refresh?:()=>MenuItem[] }) => {
     if (opts?.page) {
       const first = Math.max(0, items.findIndex((i) => !i.disabled));
-      setStack([{ items, title, sel: first,body:opts?.body }]);
+      setStack([{ items, title, sel: first,body:opts?.body,settingsMenu:items.some(item=>item.settingsMenu),refresh:opts?.refresh }]);
       playSound("menu");
       return;
     }
     items = optionsMenu(items);
     const first = Math.max(0, items.findIndex((i) => !i.disabled));
-    setStack([{ items, title, sel: first,body:opts?.body }]);
+    setStack([{ items, title, sel: first,body:opts?.body,settingsMenu:false }]);
     playSound("menu");
   };
   const close = () => {
@@ -460,12 +473,16 @@ export function useMenu() {
       if (!it || it.disabled) return true;
       if (it.sub) {
         const items = it.sub();
-        setStack([...st, { title: it.label, items, sel: Math.max(0, items.findIndex((x) => x.checked)) }]);
+        setStack([...st, { title: it.label.split(":")[0], items, settingsMenu:top.settingsMenu || it.settingsMenu, refresh:it.sub, sel: Math.max(0, items.findIndex((x) => x.checked && !x.disabled)) }]);
         playSound("select");
       } else {
         playSound("select");
-        if (!it.keepOpen) setStack([]);
+        const back=it.afterAction==="back" || (top.settingsMenu && it.checked!==undefined && !it.keepOpen);
+        const next=it.afterAction==="close"?[]:back?st.slice(0,-1):it.keepOpen||top.settingsMenu?st:[];
+        // Update before the action: an action may open its own dialog and must take precedence.
+        setStack(next);
         it.action?.();
+        if(next.length)setStack(current=>current===next?next.map(level=>({...level,items:level.refresh?.()??level.items})):current);
       }
     } else if (b === "b" || b === "y" || b === "left") {
       if (b === "left" && st.length === 1) return true;
@@ -515,10 +532,19 @@ export function MenuView({
 }) {
   const [touchIndex,setTouchIndex]=useState<number|null>(null);
   const panel = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const selected = menu.stack[menu.stack.length - 1]?.sel;
   const openKey = useRef({});
   useEffect(() => { const k = openKey.current; if (menu.isOpen) openMenus.add(k); else openMenus.delete(k); return () => { openMenus.delete(k); }; }, [menu.isOpen]);
-  useEffect(() => { panel.current?.querySelector("[data-selected=true]")?.scrollIntoView({block:"nearest"}); }, [selected, menu.stack.length]);
+  useEffect(() => {
+    const node=scroller.current;
+    if (!node) {panel.current?.querySelector("[data-selected=true]")?.scrollIntoView({block:"nearest"});return;}
+    node.scrollTop=menu.stack[menu.stack.length-1]?.scrollTop ?? 0;
+    const row=node.querySelector<HTMLElement>("[data-selected=true]");
+    if(row){const r=row.getBoundingClientRect(), bounds=node.getBoundingClientRect();
+      if(r.top<bounds.top)node.scrollTop-=bounds.top-r.top;
+      else if(r.bottom>bounds.bottom)node.scrollTop+=r.bottom-bounds.bottom;}
+  }, [selected, menu.stack.length]);
   const [retained,setRetained]=useState<MenuLevel|undefined>();
   const liveTop=menu.stack[menu.stack.length-1];
   useEffect(()=>{
@@ -555,6 +581,7 @@ export function MenuView({
   },[liveTop,exitDuration]);
   if (!menu.isOpen && !((variant==="castle"||(variant==="old-big-picture"||variant==="old-beta-big-picture")||exitDuration>0)&&retained)) return null;
   const top = liveTop ?? retained!;
+  const settingsMenu=!!top.settingsMenu;
   const styles: Record<string, { panel: CSSProperties; item: (sel: boolean, dis?: boolean) => CSSProperties; title?: CSSProperties }> = {
     reading: {
       panel:{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",minWidth:480,padding:22,background:"#e8d1ac",color:"#423628",border:"1px solid #f9e6c5",borderRadius:6,boxShadow:"0 16px 65px #21120799",fontFamily:'"Segoe Print",cursive'},
@@ -665,26 +692,52 @@ export function MenuView({
     item:(selected,disabled)=>({fontSize:18,padding:"11px 18px",marginBottom:5,border:"1px solid #7089a5",borderRadius:3,color:disabled?"#7990a9":"#e4f0ff",background:selected?"linear-gradient(#28639a,#163d6c)":"#112d51",boxShadow:selected?"inset 0 0 0 1px #8cd9ff":"none"}),
     title:{fontSize:18,fontWeight:700,letterSpacing:1,color:"#173655",padding:"5px 12px 14px"},
   };
+  // Spelunkr palette, rendered as an interface surface rather than a physical TV.
+  styles.retrovision = {
+    panel:{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",width:560,padding:22,
+      background:"repeating-linear-gradient(0deg,#000a301a 0px,#000a301a 1px,transparent 1px,transparent 3px),linear-gradient(145deg,#200057,#21285a 65%,#000a30)",
+      border:0,borderRadius:0,boxShadow:"none",color:"#e6e8ff",fontFamily:"Consolas,monospace"},
+    item:(on,disabled)=>({padding:"13px 20px",margin:"4px 0",fontSize:21,borderRadius:0,color:disabled?"#a8a8ff":on?"#ffff00":"#e6e8ff",background:on?"linear-gradient(180deg,#5a55c8 0%,#2a26c8 60%,#0202c8 100%)":"transparent",border:0,textShadow:on?"0 0 5px #ffff0033":"none",boxShadow:"none"}),
+    title:{padding:"8px 18px 14px",color:"#ffff00",fontSize:22,letterSpacing:2,borderBottom:"1px solid #8ffdfa55"},
+  };
   const cinematic = variant === "castle" || variant === "republic";
   const st = cinematic ? {panel:{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",minWidth:420,padding:18,background:variant==="castle"?"#eff8ffff":"#071019f5",border:"1px solid #e5c470",boxShadow:"0 15px 70px #0009"} as CSSProperties,item:(on:boolean)=>({fontSize:22,padding:"12px 22px",color:on?"#302400":variant==="castle"?"#30455c":"#e8d7af",background:on?"linear-gradient(100deg,#ffe579,#d4b157)":"transparent"}),title:{padding:12,fontSize:20,color:variant==="castle"?"#30455c":"#e8d7af"}} : (styles[variant] ?? styles.ps5);
+  const settingsBody = ({items}: {items:ReactNode}) => (
+    <>
+      <style>{'.dht-menu[data-settings-menu="true"],.dht-menu[data-settings-menu="true"] *{font-family:var(--dht-settings-font,"Segoe UI"),Arial,sans-serif!important;text-transform:none!important;letter-spacing:normal!important}'}</style>
+      <div className="dht-settings-heading" style={{color:appearance?.text?.color??st.title?.color??st.item(false).color,flexShrink:0,padding:"10px 14px 14px",borderBottom:"1px solid currentColor"}}>
+        <div style={{fontSize:14,opacity:.75,marginBottom:8}}>
+          {menu.stack.filter(level=>level.settingsMenu).map(level=>level.title??"Theme settings").join(" › ")}
+        </div>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,fontSize:24}}>
+          <span role="heading" aria-level={2}>{top.title??"Theme settings"}</span>
+          <button onClick={()=>menu.handle({btn:"b",repeat:false})} style={{font:"inherit",fontSize:16,color:"inherit",background:"transparent",border:"1px solid currentColor",borderRadius:6,padding:"5px 12px"}}>← Back</button>
+        </div>
+      </div>
+      <div className="dht-settings-scroll" ref={scroller} onScroll={e=>{top.scrollTop=e.currentTarget.scrollTop;}} style={{overflowY:"auto",minHeight:0,overscrollBehavior:"contain",padding:"8px 4px",scrollbarWidth:"none"}}>
+        {items}
+      </div>
+    </>
+  );
   return (
-    <div className="dht-menu-backdrop" aria-hidden={!menu.isOpen} onClick={(e) => e.target === e.currentTarget && menu.handle({ btn: "b", repeat: false })} style={{ position: "absolute", inset: 0, zIndex: 50, pointerEvents:menu.isOpen?"auto":"none", background: variant === "xmb" ? "transparent" : "rgba(0,0,0,0.25)",...appearance?.backdrop }}>
+    <div className="dht-menu-backdrop" aria-hidden={!menu.isOpen} onClick={(e) => e.target === e.currentTarget && menu.handle({ btn: "b", repeat: false })} style={{ position: "absolute", inset: 0, zIndex: 50, pointerEvents:menu.isOpen?"auto":"none", background: variant === "xmb" ? "transparent" : "rgba(0,0,0,0.25)",...appearance?.backdrop, ...(settingsMenu?{zIndex:6000}:{}) }}>
       {appearance?.capture&&<div className="dht-menu-capture" style={{position:"absolute",inset:0,pointerEvents:"none",...appearance.capture}}/>}
       {appearance?.mask&&<div className="dht-menu-mask" style={{position:"absolute",inset:0,pointerEvents:"none",...appearance.mask}}/>}
       {appearance?.bottomShadow&&<div className="dht-menu-bottom-shadow" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottomShadow}}/>}
       {appearance?.bottomMask&&<div className="dht-menu-bottom-mask" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottomMask}}/>}
       {appearance?.bottom&&<div className="dht-menu-bottom" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottom}}/>}
-      {(wrapPanel??((content:ReactNode)=>content))(<div className={`dht-menu dht-menu--${variant}`} ref={panel} style={{...st.panel,...appearance?.panel, maxHeight:variant==="ps4"||variant==="psp"||variant==="switch"?"100%":"82%", overflowY:appearance?.panel?.overflowY??"auto", boxSizing:"border-box", justifyContent:variant==="psp"?"center":"flex-start"}}>
+      {((settingsMenu?undefined:wrapPanel)??((content:ReactNode)=>content))(<div className={`dht-menu dht-menu--${variant}`} data-settings-menu={settingsMenu || undefined} ref={panel} style={{...st.panel,...appearance?.panel, ...(variant==="retrovision"?{"--dht-settings-font":"Consolas,monospace"} as CSSProperties:{}), maxHeight:settingsMenu?"82%":variant==="ps4"||variant==="psp"||variant==="switch"?"100%":"82%", overflowY:settingsMenu?"hidden":appearance?.panel?.overflowY??"auto", ...(settingsMenu?{position:"absolute" as const,left:"50%",top:"50%",right:"auto",bottom:"auto",transform:"translate(-50%,-50%)",display:"flex",flexDirection:"column" as const,padding:16,minHeight:0,width:"min(680px, 88%)",maxWidth:"88%",fontFamily:variant==="retrovision"?"Consolas,monospace":"Segoe UI, Arial, sans-serif"}:{}), boxSizing:"border-box", justifyContent:variant==="psp"?"center":"flex-start"}}>
         {variant === "psp" && <>
           <style>{"@keyframes dhtPspMenuIn{from{transform:translateX(100%)}}"}</style>
           {/* the panel: dark glass, its opacity profile from the theme's picture; the bright left edge */}
           <div style={{ position: "absolute", inset: 0, zIndex: -1, background: "#000", opacity: art?.panel ? 0.95 : 0.6, ...(art?.panel ? { WebkitMaskImage: `url("${art.panel}")`, maskImage: `url("${art.panel}")`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" } : {}) }} />
           <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 2, zIndex: -1, background: "linear-gradient(#fff0,#ffffffd0 15%,#ffffffd0 85%,#fff0)", boxShadow: "0 0 6px #fff8" }} />
         </>}
-        {(renderBody??(({header,title,items})=><>{header}{title}{items}</>))({header:<>{appearance?.header}{appearance?.decoration}</>,title:top.title && (renderTitle?renderTitle(top.title):<div style={st.title}>{top.title}</div>),items:top.items.map((it, i) => (
-          <div key={i} className="dht-menu-item" data-selected={i === top.sel} onPointerDown={()=>setTouchIndex(i)} onPointerUp={()=>setTouchIndex(null)} onPointerCancel={()=>setTouchIndex(null)} onPointerLeave={()=>setTouchIndex(null)} onClick={() => menu.clickItem(i)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, ...st.item(i === top.sel, it.disabled),...appearance?.optionBase,...appearance?.item,...(i===top.sel?appearance?.selectedItem:{}),...(i===touchIndex?appearance?.touchItem:{}) }}>
-            {renderItem?renderItem(it,i===top.sel,i===touchIndex):<><span style={appearance?.text}>{it.label}</span>
-            <span style={{ opacity: 0.8 }}>{it.checked ? "✓" : it.sub ? "›" : ""}</span></>}
+        {((settingsMenu ? settingsBody : renderBody)??(({header,title,items}:{header:ReactNode;title:ReactNode;items:ReactNode})=><>{header}{title}{items}</>))({header:<>{appearance?.header}{appearance?.decoration}</>,title:top.title && (renderTitle?renderTitle(top.title):<div style={st.title}>{top.title}</div>),items:top.items.map((it, i) => (
+          <div key={i} className="dht-menu-item" role="button" aria-disabled={it.disabled || undefined} data-selected={i === top.sel} onPointerDown={()=>setTouchIndex(i)} onPointerUp={()=>setTouchIndex(null)} onPointerCancel={()=>setTouchIndex(null)} onPointerLeave={()=>setTouchIndex(null)} onClick={() => menu.clickItem(i)} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, ...st.item(i === top.sel, it.disabled),...appearance?.optionBase,...appearance?.item,...(i===top.sel?appearance?.selectedItem:{}),...(i===touchIndex?appearance?.touchItem:{}),...(settingsMenu?{width:"100%",maxWidth:"100%",fontSize:20,lineHeight:1.35,padding:"12px 16px",minHeight:46,boxSizing:"border-box" as const,flexShrink:0}:{}) }}>
+            {renderItem && !settingsMenu?renderItem(it,i===top.sel,i===touchIndex):<><span style={{...appearance?.text,minWidth:0,overflowWrap:"anywhere"}}>{it.value!==undefined?it.label.split(":")[0]:it.label}{it.scope&&<small style={{display:"block",fontSize:13,opacity:.75}}>{it.scope}</small>}{it.description&&<small style={{display:"block",fontSize:13,opacity:.75}}>{it.description}</small>}</span>{it.value!==undefined&&it.control?.kind!=="text"&&<span style={{marginLeft:"auto",textAlign:"right",fontSize:16,maxWidth:"48%"}}>{it.value}</span>}
+            {settingsMenu&&it.control?.kind==="text"&&<input aria-label={it.label} key={it.label} defaultValue={it.control.get()} onClick={e=>e.stopPropagation()} onKeyDown={e=>e.stopPropagation()} onBlur={e=>{if(it.control?.kind==="text")it.control.set(e.currentTarget.value);}} style={{width:"45%",minWidth:0,padding:8,font:"inherit",fontSize:17}}/>}
+            <span style={{ opacity: 0.8 }}>{it.checked !== undefined ? it.checked ? "✓" : "○" : it.sub ? "›" : ""}</span></>}
           </div>
         ))})}
       </div>)}

@@ -14,9 +14,10 @@ export const themeInstall = callable<[ident: string], { success: boolean; error?
 const backendProgress = callable<[], PackProgress>("theme_download_progress");
 let preparation:PackProgress|null=null;
 let downloadingPack=false;
+let lastDownloadFailure:PackProgress|null=null;
 export async function themeDownloadProgress():Promise<PackProgress>{
  const current=preparation;
- if(!current)return backendProgress();
+ if(!current){const progress=await backendProgress();return !progress.busy&&lastDownloadFailure?lastDownloadFailure:progress;}
  if(!downloadingPack)return current;
  const progress=await backendProgress();
  return {...current,percent:Math.min(80,progress.percent*.8),message:progress.percent===100?"Preparing theme audio…":progress.message||"Downloading theme…"};
@@ -27,6 +28,7 @@ export const packIsCurrent = (p: ThemePack) => p.installedVersion === "legacy" |
 
 /** Download the pack when it is missing or older than the catalog's, then reload the theme lists. Throws on failure. */
 export async function ensurePackInstalled(p: ThemePack): Promise<void> {
+  lastDownloadFailure=null;
   preparation={busy:true,id:p.id,percent:0,message:"Preparing download…"};
   try{
     if (!packIsCurrent(p)) {
@@ -41,5 +43,5 @@ export async function ensurePackInstalled(p: ThemePack): Promise<void> {
     if(theme)await prepareThemeResources(theme,progress=>{preparation={busy:true,id:p.id,...progress};});
     preparation={busy:true,id:p.id,percent:99,message:"Updating theme lists…"};
     await Promise.all([refreshPacks(), refreshPresets()]);
-  }finally{downloadingPack=false;preparation=null;}
+  }catch(error){lastDownloadFailure={busy:false,id:p.id,percent:0,message:`Download failed: ${String(error)}`};throw error;}finally{downloadingPack=false;preparation=null;}
 }

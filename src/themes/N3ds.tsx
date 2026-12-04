@@ -17,7 +17,7 @@ import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { Game, openSteam, SteamPlace, fmtPlaytime } from "../library";
 import { cleanN3dsLayout, N3dsCell, N3dsFolder, N3dsLayout, N3DS_FOLDER_ITEMS, N3DS_MAX_FOLDERS, N3DS_SLOTS, showTitle, updateSettings } from "../settings";
 import { fmtDate, fmtTime, playSound, useBattery, useClock, useWallpaper } from "../steam";
-import { themeSettingsItems } from "../themeSettingsMenu";
+import { settingsMenuItems } from "../themeSettingsMenu";
 import { N3dsScreen, useN3dsLook } from "../skins";
 import { useReportFocus } from "../focus";
 import { useLuma } from "./Switch";
@@ -538,7 +538,7 @@ export function N3dsHome() {
     const t = TABS.find((x) => x.id === id);
     if (!t) return;
     if (t.action === "album") api.openMedia();
-    else if (t.action === "settings") menu.open(themeSettingsItems(), "HOME Menu Settings", { page: true });
+    else if (t.action === "settings") menu.open(settingsMenuItems(), "HOME Menu Settings", { page: true });
     else if (t.place) openSteam(t.place);
   };
   const tabs: string[] = arranging ? ["done", ...(inFolder ? ["back"] : []), "big", "small"] : inFolder ? ["back", "big", "small"] : [...TABS.map((t) => t.id), "big", "small"];

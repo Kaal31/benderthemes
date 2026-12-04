@@ -320,6 +320,7 @@ export interface Settings {
   maxGames: number; // cap for very large libraries
   animations: boolean; // background animations (waves, particles, towers)
   guidedSync: "off" | "preset" | "appearance";
+  pluginIntegrations?: Record<string, boolean>;
   badges: { protondb: boolean; deck: boolean }; // compatibility badges on game details
   protondbThemes: Record<string, boolean | undefined>; // per-look Options menu; requires detected ProtonDB plugin
   coverStyles: Partial<Record<ThemeId,"flat"|"case3d">>;
@@ -381,6 +382,7 @@ export interface Settings {
   /** Extra sections of the themed store, per home theme: Themes (packs + theme files) and Plugins (Spotlight). Hidden unless turned on. */
   storeSections: Partial<Record<ThemeId, StoreSections>>;
   keyboardSpacing?: number; // Key inset in px, 0–5; default 1 (global, persisted).
+  quickAccessSkin?: boolean; // Style all Quick Access tabs for the active theme; default on.
   keyboardSkin?: boolean; // Steam's on-screen keyboard skinned like the active look (src/keyboardSkins.ts); off unless set to true (global)
   // PSP theme files whose boot intro / game-start clip is used, "" = none. One of each at a time;
   // it stays in use while other themes are active.
@@ -507,6 +509,7 @@ export const DEFAULTS: Settings = {
   maxGames: 400,
   animations: true,
   guidedSync: "appearance",
+  pluginIntegrations: {},
   badges: { protondb: false, deck: false },
   protondbThemes: {},
   coverStyles: {},
@@ -546,6 +549,7 @@ export const cleanSettings = (saved: any): Settings => merge(saved);
 function merge(saved: any): Settings {
   const s: any = { ...DEFAULTS, ...(saved && typeof saved === "object" ? saved : {}) };
   if (!["off", "preset", "appearance"].includes(s.guidedSync)) s.guidedSync = "appearance";
+  s.pluginIntegrations = Object.fromEntries(Object.entries(s.pluginIntegrations && typeof s.pluginIntegrations === "object" ? s.pluginIntegrations : {}).filter(([key,value])=>/^[a-z0-9-]{1,64}$/.test(key)&&typeof value==="boolean").slice(0,100));
   if (s.theme === "frame" && s.activeTheme === "ios6") s.theme = "ios6";
   if(s.theme === "frame" && s.activeTheme === "santa-express") s.theme = "santa-express";
   if(s.theme === "frame" && s.activeTheme === "old-big-picture") s.theme = "old-big-picture";
@@ -569,6 +573,7 @@ function merge(saved: any): Settings {
     .map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([slot, from]) => slot.length <= 32 && typeof from === "string" && from.length <= 320))]));
   s.frameData = Object.fromEntries(Object.entries(s.frameData && typeof s.frameData === "object" ? s.frameData : {}).filter(([k, v]) => k.length <= 64 && JSON.stringify(v ?? null).length <= 65536).slice(0, 100));
   s.pages = cleanPages(s.pages);
+  s.quickAccessSkin = s.quickAccessSkin !== false;
   s.clockShown = s.clockShown !== false;
   s.clockSeconds = s.clockSeconds === true;
   if (!["MDY", "DMY", "YMD"].includes(s.dateFormat)) s.dateFormat = "MDY";

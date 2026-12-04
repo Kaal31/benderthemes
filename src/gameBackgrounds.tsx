@@ -1,3 +1,4 @@
+import {useContinueBackground} from "./continueBackgrounds";
 import {callable} from '@decky/api';
 import {useEffect,useState,useRef} from 'react';
 import type {Game} from './library';
@@ -10,13 +11,14 @@ import {BackgroundMedia} from './WallpaperMedia';
 type Entry={file:string;name:string;poster?:string};
 const installed=callable<[],{items:{file?:string;name:string;poster?:string}[]}>('animated_wallpapers_list');
 export function useGameBackground(settings:Settings,theme:ThemeId,game?:Game){
+ const continueMedia=useContinueBackground(settings,game?.appid);
  const file=game?settings.gameBackgrounds?.[theme]?.[String(game.appid)]:undefined;
  const [media,setMedia]=useState<{file:string;url:string}|null>(null);
  useEffect(()=>{let active=true;setMedia(null);if(!file)return;
   const timer=setTimeout(()=>void loadWallpaper(file).then(url=>{if(active&&url)setMedia({file,url});}),250);
   return()=>{active=false;clearTimeout(timer)};
  },[file,game?.appid]);
- return media?.file===file?media:null;
+ return file?(media?.file===file?media:null):continueMedia;
 }
 export function GameBackgroundLayer({media,paused,onFailure}:{media:{file:string;url:string}|null;paused?:boolean;onFailure?:()=>void}){
  const [ready,setReady]=useState(''),[failed,setFailed]=useState('');

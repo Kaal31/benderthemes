@@ -1,3 +1,5 @@
+import {useContinueBackground} from "../continueBackgrounds";
+import {useFocusedGame} from "../focus";
 import {CSSProperties, useState} from 'react';
 import {useHome} from '../common';
 import {useWallpaper} from '../steam';
@@ -8,15 +10,18 @@ import {BackgroundMedia} from '../WallpaperMedia';
  * Keep the original scene until the media is decoded, and restore it on failure. */
 export function useThemeBackdrop(enabled=true) {
  const {settings:s,busy}=useHome(),look=activeTheme(s)?.id??s.activeTheme??s.theme;
+ const focused=useFocusedGame();
+ const continueMedia=useContinueBackground(s,focused?.appid,enabled);
  const ref=s.mix[look]?.wallpaper;
  // Frame layouts share a renderer, but their media choices belong to each look.
  const selected=ref?ref!=='none':s.theme!=='frame'&&!!s.wallpapers[s.theme];
  const source=useWallpaper(s.theme,{settings:s,raw:true,gameArt:false,defaultWallpaper:false});
  const [ready,setReady]=useState(''),[failed,setFailed]=useState('');
- const src=enabled&&selected&&source!==failed?source:null;
+ const preferred=selected?source:continueMedia?.url;
+ const src=enabled&&preferred!==failed?preferred:null;
  const custom=!!src&&ready===src;
  const background=(style?:CSSProperties)=>src?<BackgroundMedia key={src} src={src} className="dht-custom-backdrop"
-  paused={busy||s.videoBackgrounds[s.theme]===false}
+  mediaKind={!selected?continueMedia?.kind:undefined} paused={busy||s.videoBackgrounds[s.theme]===false}
   style={{filter:`brightness(${s.bgBrightness/100})`,...style}}
   onReady={()=>setReady(src)} onError={()=>setFailed(src)}/>:null;
  return {custom,background,selected};

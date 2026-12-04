@@ -1,3 +1,4 @@
+import {pluginIntegrationEnabled} from "./pluginIntegrationSettings";
 import { achievementStyle, panelStyle } from "./achievementPopupStyles";
 import { callable, toaster } from "@decky/api";
 import { Icon } from "./common";
@@ -7,13 +8,14 @@ import { loadLibrary } from "./library";
 import { parseUnlocks, Unlock, UnlockTracker } from "./achievementUnlocks";
 
 const installationStatus = callable<[], { verified: boolean; finallyInstalled: boolean; customizerInstalled?: boolean }>("achievement_popup_status");
-const finallyLoaded = () => loadedPluginNames().some(n => /finally.*achievement|^achievement[ _-]customizer$/i.test(n));
+const finallyLoaded = () => loadedPluginNames().some(n => /finally.*achievement/i.test(n)?pluginIntegrationEnabled("finally"):/^achievement[ _-]customizer$/i.test(n)&&pluginIntegrationEnabled("achievement-customizer"));
 let popupOwner = "Finally";
 let installed: boolean | null = null;
+let installedOwners={finally:false,customizer:false};
 let emitPreview: ((achievement: Unlock) => void) | undefined;
 let lastStatus = "Checking installed plugins…";
 export const achievementPopupStatus = () => lastStatus;
-export const achievementPopupsBlocked = () => installed !== false || finallyLoaded();
+export const achievementPopupsBlocked = () => installed===null || installedOwners.finally&&pluginIntegrationEnabled("finally") || installedOwners.customizer&&pluginIntegrationEnabled("achievement-customizer") || finallyLoaded();
 export function popupLook(theme: ThemeId): string { return theme; }
 export function AchievementPopup({ unlock, theme, game }: { unlock: Unlock; theme: ThemeId; game?: string }) {
   const settings = getSettings();
@@ -74,7 +76,8 @@ export function startAchievementPopups(): () => void {
       if (!lastCheck || Date.now() - lastCheck > 15000) {
         const status = await bounded(installationStatus());
         if (stopped) return;
-        installed = status?.verified ? !!(status.finallyInstalled || status.customizerInstalled) : null;
+        installedOwners={finally:!!status?.finallyInstalled,customizer:!!status?.customizerInstalled};
+        installed = status?.verified ? !!(status.finallyInstalled&&pluginIntegrationEnabled("finally") || status.customizerInstalled&&pluginIntegrationEnabled("achievement-customizer")) : null;
         popupOwner = status?.customizerInstalled ? "Achievement Customizer" : loadedPluginNames().some(n=>/^achievement[ _-]customizer$/i.test(n)) ? "Achievement Customizer" : "Finally";
         lastCheck = Date.now();
       }
