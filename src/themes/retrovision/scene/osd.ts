@@ -6,8 +6,8 @@ import type { Game } from "../host";
 import { canvas, cover } from "./tex";
 
 export const TV_W = 640, TV_H = 480;
-export const MIX_X = 318, MIX_WIDTH = 190, MIX_TOP = 134, MIX_ROW_HEIGHT = 49;
-export const SETUP_TOGGLE_TOP = MIX_TOP + MIX_ROW_HEIGHT * MIX_ROWS.length + 12, SETUP_TOGGLE_HEIGHT = 44;
+export const MIX_X = 318, MIX_WIDTH = 190, MIX_TOP = 134, MIX_ROW_HEIGHT = 41;
+export const SETUP_TOGGLE_TOP = MIX_TOP + MIX_ROW_HEIGHT * MIX_ROWS.length + 12, SETUP_TOGGLE_HEIGHT = 38;
 export type Screen = "cable" | "blue" | "preview" | "launch" | "system";
 
 export interface OsdState {
@@ -339,7 +339,7 @@ export class Osd {
       const level = settings[key] / max;
       if (index === selected) {
         g.fillStyle = "#4c3883";
-        g.fillRect(42, y - 24, 554, 48);
+        g.fillRect(42, y - MIX_ROW_HEIGHT / 2 + 1, 554, MIX_ROW_HEIGHT - 2);
       }
       osdText(g, label, 62, y, 24, "left", "#fff");
       g.fillStyle = "#120b2e";
@@ -352,7 +352,7 @@ export class Osd {
       const y = SETUP_TOGGLE_TOP + SETUP_TOGGLE_HEIGHT * index;
       if (selected === MIX_ROWS.length + index) {
         g.fillStyle = "#4c3883";
-        g.fillRect(42, y - 21, 554, 42);
+        g.fillRect(42, y - SETUP_TOGGLE_HEIGHT / 2 + 1, 554, SETUP_TOGGLE_HEIGHT - 2);
       }
       osdText(g, label, 62, y, 21, "left", "#fff");
       osdText(g, settings[key] ? "ON" : "OFF", 580, y, 22, "right", settings[key] ? "#ffbd71" : "#dbc9ff");

@@ -38,3 +38,4 @@ Case handling and VCR mechanics are edited from Pierre Sibanarco’s CC0 Museum 
 [cassette ejection](https://bigsoundbank.com/vcr-cassette-output-s2694.html).
 
 The clamshell lid snap is from [Nicholas Judy's CC0 clamshell recording](https://freesound.org/people/designerschoice/sounds/807647/).
+Tape pickup uses a trimmed excerpt of [slide.wav by j1987 (CC0)](https://freesound.org/people/j1987/sounds/79389/).

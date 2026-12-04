@@ -9,7 +9,7 @@ import { listenForOutputVolume } from "./volumeButtons";
 import { pushPad } from "./pad";
 import { registerRoomControls } from "./roomControls";
 import { World } from "./scene/world";
-import { MIX_ROWS, onSettings, readCassetteSettings, updateSettings } from "./settings";
+import { CASSETTE_TOGGLES, MIX_ROWS, onSettings, readCassetteSettings, updateSettings } from "./settings";
 
 declare const SteamClient: any;
 
@@ -71,7 +71,7 @@ export function RetrovisionHome() {
     const stopControls = registerRoomControls(action => world.press(action === "lamp" ? "l2" : "r2"));
     const stopSaving = onSettings(settings => {
       const next = readCassetteSettings(settings);
-      if (next.advancedWeather === saved.advancedWeather && next.hideFooter === saved.hideFooter && MIX_ROWS.every(({ key }) => next[key] === saved[key])) return;
+      if (CASSETTE_TOGGLES.every(({ key }) => next[key] === saved[key]) && MIX_ROWS.every(({ key }) => next[key] === saved[key])) return;
       saved = next;
       saveHubSettings(previous => ({
         frameData: { ...previous.frameData, retrovision: { ...(previous.frameData.retrovision as Record<string, unknown> ?? {}), ...next } },

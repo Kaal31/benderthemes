@@ -4,6 +4,7 @@ export interface Settings {
   /** show the room */
   replaceHome: boolean;
   sounds: boolean;
+  tapeSounds: boolean;
   /** 0-100 */
   volume: number;
   weatherVolume: number;
@@ -64,7 +65,7 @@ export interface Settings {
 
 export const DEFAULT_CABLE = "https://spelunkr.tv/";
 export const DEFAULTS: Settings = {
-  replaceHome: true, sounds: true, volume: 70, weatherVolume: 70, tvVolume: 70, cableUrl: DEFAULT_CABLE, cable: true, crt: true, lamp: true, ps2: true, pixels: false, smooth: true, tapes: 48, covers: "clamshell", labels: {}, pens: {}, rain: false, advancedWeather: true, hideFooter: false, lightning: true, sky: "clear", calDay: 0, penFont: 0, remoteOnly: false, focusGlow: false, heldLight: false, focusPulse: false, roomLight: false, portrait: false, pixelCovers: true, boomVol: 6, boomTrack: -1,
+  replaceHome: true, sounds: true, tapeSounds: true, volume: 70, weatherVolume: 70, tvVolume: 70, cableUrl: DEFAULT_CABLE, cable: true, crt: true, lamp: true, ps2: true, pixels: false, smooth: true, tapes: 48, covers: "clamshell", labels: {}, pens: {}, rain: false, advancedWeather: true, hideFooter: false, lightning: true, sky: "clear", calDay: 0, penFont: 0, remoteOnly: false, focusGlow: false, heldLight: false, focusPulse: false, roomLight: false, portrait: false, pixelCovers: true, boomVol: 6, boomTrack: -1,
 };
 
 export const MIX_ROWS = [
@@ -78,6 +79,7 @@ export type AudioMix = Pick<Settings, (typeof MIX_ROWS)[number]["key"]>;
 export const CASSETTE_TOGGLES = [
   { key: "advancedWeather", label: "ADVANCED WEATHER EFFECTS" },
   { key: "hideFooter", label: "HIDE FOOTER" },
+  { key: "tapeSounds", label: "CASSETTE AND CASE SOUNDS" },
 ] as const;
 export type CassetteSettings = AudioMix & Pick<Settings, (typeof CASSETTE_TOGGLES)[number]["key"]>;
 
@@ -88,7 +90,7 @@ export function readCassetteSettings(data: unknown): CassetteSettings {
     const value = saved[key];
     if (typeof value === "number" && Number.isFinite(value)) mix[key] = Math.min(max, Math.max(0, Math.round(value)));
   }
-  return { ...mix, advancedWeather: saved.advancedWeather !== false, hideFooter: saved.hideFooter === true };
+  return { ...mix, advancedWeather: saved.advancedWeather !== false, hideFooter: saved.hideFooter === true, tapeSounds: saved.tapeSounds !== false };
 }
 
 let current: Settings = { ...DEFAULTS, smooth: false };

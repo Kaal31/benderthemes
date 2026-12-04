@@ -20,7 +20,8 @@ export class TapeSound {
 
   play(cue: keyof typeof tapeCues, level: "volume" | "tvVolume", delay = 0) {
     const settings = getSettings();
-    if (this.disposed || !settings.sounds || settings[level] <= 0) return;
+    const isTapeCue = cue !== "dial";
+    if (this.disposed || !settings.sounds || (isTapeCue && !settings.tapeSounds) || settings[level] <= 0) return;
     const context = getAudio();
     if (!context) return;
     const when = context.currentTime + delay;
@@ -28,7 +29,7 @@ export class TapeSound {
 
     void loadRecordings(context).then((buffer) => {
       const currentSettings = getSettings();
-      if (this.disposed || !currentSettings.sounds || currentSettings[level] <= 0) return;
+      if (this.disposed || !currentSettings.sounds || (isTapeCue && !currentSettings.tapeSounds) || currentSettings[level] <= 0) return;
       if (context.currentTime - when > .12) return;
 
       const source = context.createBufferSource();

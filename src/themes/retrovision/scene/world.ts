@@ -1504,7 +1504,7 @@ export class World {
   /** the tape that doesn't exist won't go in: it shakes in your hands */
   private refuse() {
     uiSound("end");
-    this.clunk(0.3, 140);
+    if (this.settings.tapeSounds) this.clunk(0.3, 140);
     this.flash("NO SIGNAL");
     const shakes = [0.12, -0.2, 0.16, -0.1, 0.05, 0];
     shakes.forEach((a, i) => setTimeout(() => this.turn(a, 0, true), i * 60));
@@ -1513,7 +1513,6 @@ export class World {
   private putBack() {
     if (this.held) {
       applySnap(this.held.group, this.settings.ps2);
-      this.tapeSound.play("rest", "volume");
     }
     this.held = null;
     this.setState("stack");
@@ -1631,7 +1630,7 @@ export class World {
           if (lid) t.setLid(1 - Math.pow(clamp01(k2 / 0.26), 2.2));
           if (k2 > 0.26 && !homed) {
             homed = true;
-            this.tapeSound.play(lid ? "snap" : "rest", "volume");
+            if (lid) this.tapeSound.play("snap", "volume");
             this.held = null;
             this.holdOverride = null;
             applySnap(t.base, this.settings.ps2);
@@ -2908,14 +2907,14 @@ export class World {
         const x = p.uv.x * TV_W, y = (1 - p.uv.y) * TV_H;
         const toggleIndex = Math.round((y - SETUP_TOGGLE_TOP) / SETUP_TOGGLE_HEIGHT);
         const toggle = CASSETTE_TOGGLES[toggleIndex];
-        if (toggle && x >= 42 && x <= 596 && Math.abs(y - SETUP_TOGGLE_TOP - toggleIndex * SETUP_TOGGLE_HEIGHT) <= 21) {
+        if (toggle && x >= 42 && x <= 596 && Math.abs(y - SETUP_TOGGLE_TOP - toggleIndex * SETUP_TOGGLE_HEIGHT) < SETUP_TOGGLE_HEIGHT / 2) {
           this.item = MIX_ROWS.length + toggleIndex;
           updateSettings({ [toggle.key]: !this.settings[toggle.key] });
           return uiSound("select");
         }
         const index = Math.round((y - MIX_TOP) / MIX_ROW_HEIGHT);
         const row = MIX_ROWS[index];
-        if (!row || Math.abs(y - MIX_TOP - index * MIX_ROW_HEIGHT) > 24) return;
+        if (!row || Math.abs(y - MIX_TOP - index * MIX_ROW_HEIGHT) >= MIX_ROW_HEIGHT / 2) return;
         this.item = index;
         if (x >= MIX_X - 6 && x <= MIX_X + MIX_WIDTH + 6)
           this.setMix(row, (x - MIX_X) * row.max / MIX_WIDTH);
