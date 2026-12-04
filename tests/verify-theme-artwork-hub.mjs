@@ -30,7 +30,7 @@ try{
    if(id==='santa-express')await host.screenshot({path:'out/native-themes/santa-express-avatar.png'});
    console.log('PASS artwork fallback beyond third URL, non-Steam label and viewport fit:',id);
  }
- // Bundled media cards use the same active state as their primary/delete buttons.
+ // Active themes cannot be reactivated, but can be deleted with an installed replacement.
  await page.evaluate(()=>{
    window.__themeCatalog.themes.find(p=>p.frameTheme==='blue-glass').installedVersion=window.__themeCatalog.themes.find(p=>p.frameTheme==='blue-glass').version;
    window.__updateTheme({theme:'frame',activeTheme:'blue-glass',enabled:true});
@@ -40,11 +40,10 @@ try{
  assert.match(await page.locator('.market-primary').textContent(),/^Active/);
  assert.equal(await page.locator('.market-primary').isDisabled(),true);
  assert.equal(await page.getByRole('button',{name:'Delete theme',exact:true}).count(),1);
- assert.equal(await page.getByRole('button',{name:'Delete theme',exact:true}).isDisabled(),true);
- await page.evaluate(()=>window.__updateTheme({theme:'vita',activeTheme:''}));
- await page.locator('.market-card').filter({hasText:'Blue Glass'}).click();
  assert.equal(await page.getByRole('button',{name:'Delete theme',exact:true}).isEnabled(),true);
  await page.getByRole('button',{name:'Delete theme',exact:true}).click();
+ await page.waitForFunction(()=>{const s=window.__getThemeSettings();return s.enabled&&s.activeTheme!=='blue-glass';});
+ assert.equal(await page.locator('.dht-market').count(),1,'Hub stays open while the active theme is replaced');
  await page.waitForFunction(()=>!window.__themeCatalog.themes.find(p=>p.frameTheme==='blue-glass').installedVersion);
  await page.waitForFunction(()=>!document.querySelector('.market-refresh')?.disabled);
  await page.locator('.market-card').filter({hasText:'Blue Glass'}).click();

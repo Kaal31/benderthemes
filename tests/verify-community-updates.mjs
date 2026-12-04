@@ -42,9 +42,14 @@ try {
   await active.waitFor();
   assert.equal(await active.isDisabled(), true, 'the active theme cannot be activated again');
   assert.equal(await page.getByRole('button', { name: 'Activate theme', exact: false }).count(), 0);
-  assert.equal(await page.getByRole('button', { name: 'Delete theme', exact: true }).isDisabled(), true, 'switch away before deleting the active theme');
+  assert.equal(await page.getByRole('button', { name: 'Delete theme', exact: true }).isEnabled(), true, 'active community themes can be removed with a safe replacement');
   mkdirSync('out/community-previews', { recursive: true });
   await page.screenshot({ path: 'out/community-previews/update-system.png' });
+  await page.getByRole('button', { name: 'Delete theme', exact: true }).click();
+  await page.waitForFunction(()=>{const s=window.__getThemeSettings();return s.enabled&&s.activeTheme!=='community-preview';});
+  await page.waitForFunction(()=>!window.__dataThemes.themes.some(t=>t.id==='community-preview'));
+  assert.equal(await page.locator('.dht-market').count(),1,'Hub stays open after removing the active community theme');
+  await page.screenshot({path:'out/community-previews/active-theme-removed.png'});
   assert.deepEqual(errors, []);
   console.log('PASS: update discovery, asset-only update, direct native install, rollback, offline cache, Updates panel');
 } finally { await browser.close(); server.close(); }
