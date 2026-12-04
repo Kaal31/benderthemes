@@ -9,7 +9,7 @@ import type { ThemeId } from "./settings";
 import { darken, hex, lighten, PS3_MONTHS, PSP_MONTHS, rgb } from "./color";
 import { BUILTIN_THEMES } from "./engine/builtin";
 
-export type HubDeco = "none" | "xmb" | "orb" | "blades" | "nxe" | "glass" | "bubbles" | "wii" | "blocks" | "ps2" | "grid" | "stars" | "voxel" | "dither" | "stripes" | "kinect" | "meadow" | "sky";
+export type HubDeco = "none" | "xmb" | "orb" | "blades" | "nxe" | "glass" | "bubbles" | "wii" | "blocks" | "ps2" | "grid" | "stars" | "voxel" | "dither" | "stripes" | "kinect" | "meadow" | "sky" | "feisar" | "broadcast";
 
 export interface HubStyle {
   /** Light backgrounds need dark text: set when the page background is bright. */
@@ -56,6 +56,9 @@ const X360: Record<string, HubStyle> = {
 };
 
 export const HUB_STYLES: Record<string, HubStyle> = {
+
+  "feisar-home": mk({ light: true, bg: "linear-gradient(112deg,#e0e3ec,#eef0f5 67%,#d9dde9)", panel: "linear-gradient(115deg,#fbfcff,#dbe0eb)", panelHi: "linear-gradient(115deg,#fff,#e8ebf3)", line: "#9a9fb5", text: "#2a2c48", sub: "#4a506b", cardText: "#2a2c48", cardSub: "#4a506b", accent: "#ad152e", accentText: "#fff", tab: "#ad152e", tabText: "#fff", radius: 0, pill: 0, font: 'Montserrat,"Segoe UI",Arial,sans-serif', ring: "0 0 0 3px #ad152e", shadow: "0 2px 0 #9a9fb566", track: ".5px", upper: true, deco: "feisar", glow: "#ad152e", tagline: "F E I S A R / Interface exchange" }),
+  retrovision: mk({ bg: "linear-gradient(145deg,#200057,#21285a 65%,#000a30)", panel: "#171c48", panelHi: "linear-gradient(#5a55c8,#2a26c8 60%,#0202c8)", line: "#8ffdfa55", text: "#e6e8ff", sub: "#b9c8ff", cardText: "#e6e8ff", cardSub: "#b9c8ff", accent: "#ffff00", accentText: "#17133b", tab: "#ffff00", tabText: "#17133b", radius: 0, pill: 0, font: 'Consolas,"Courier New",monospace', ring: "0 0 0 2px #ffff00", shadow: "inset 0 0 0 1px #8ffdfa44", track: "0", upper: true, deco: "broadcast", glow: "#8ffdfa", tagline: "ON AIR / Theme guide" }),
 
   reading:mk({light:true,bg:"linear-gradient(120deg,#efdcb9,#dfc39a)",panel:"#f3e3c6",panelHi:"#f9edda",text:"#443725",sub:"#806b4f",cardText:"#443725",cardSub:"#806b4f",accent:"#65734d",accentText:"#fff0d3",radius:7,pill:9,tagline:"A quiet room. Your next adventure."}),
   onyx: mk({bg:"repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 20%,#27292c,#08090b)",panel:"linear-gradient(#24262a,#111215)",panelHi:"#34373c",accent:"#eeeeef",accentText:"#111",ring:"0 0 0 2px #ddd",radius:18,pill:30,tagline:"Cover flow, dark texture and a circular wheel."}),
@@ -176,6 +179,33 @@ export const HUB_VARS_CSS = (() => {
 export const HUB_DECO_CSS = `
 .dht-hub-deco{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .dht-hub-deco::before,.dht-hub-deco::after{content:"";position:absolute;pointer-events:none}
+.dht-hub-deco[data-deco=feisar]::before{inset:0;background:repeating-linear-gradient(135deg,#8990a515 0 16px,transparent 16px 32px);mask:linear-gradient(90deg,#000,transparent 35%,transparent 80%,#000)}
+.dht-hub-deco[data-deco=feisar]::after{top:0;left:0;right:0;height:7px;background:linear-gradient(115deg,#ad152e 0 22%,#fff 22% 23%,#ad152e 23% 28%,transparent 28%)}
+.dht-market[data-hub-theme="feisar-home"] .dht-hub-header{border-bottom:1px solid #9a9fb5}
+.dht-market[data-hub-theme="feisar-home"] :is(.market-card,.dht-hub-detail){border:1px solid #a6aebf;box-shadow:inset 0 1px #ffffffbb}
+.dht-market[data-hub-theme="feisar-home"] .market-card[data-selected=true]{box-shadow:inset 0 -3px #ad152e,0 2px 6px #30365022;outline:none}
+.dht-market[data-hub-theme="feisar-home"] .market-card:focus-visible{outline:2px solid #ad152e;outline-offset:2px}
+.dht-market[data-hub-theme="feisar-home"] :is(.market-primary,.market-style,.market-close,.market-refresh){border:1px solid #9a9fb5;box-shadow:inset 0 1px #ffffff88,0 1px #fff8}
+.dht-market[data-hub-theme="feisar-home"] :is(.market-primary,.market-style,.market-close,.market-refresh):focus-visible{outline:0;box-shadow:inset 0 0 0 3px #ad152e}
+.dht-market[data-hub-theme="feisar-home"] .market-primary:focus-visible{box-shadow:inset 0 0 0 3px #fff}
+.dht-market[data-hub-theme="feisar-home"] .market-card-title{border-top:1px solid #9a9fb577}
+.dht-market[data-hub-theme="feisar-home"] .market-toolbar>div{border-radius:0;background:#cbd0dd66;border-bottom:1px solid #9a9fb5;padding:3px}
+.dht-market[data-hub-theme="feisar-home"] .market-toolbar button:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #ad152e}
+.dht-market[data-hub-theme="feisar-home"] .market-toolbar button[data-active=true]:focus-visible{box-shadow:inset 0 0 0 2px #fff}
+.dht-market[data-hub-theme="feisar-home"] kbd{border-radius:2px;min-width:22px;background:#d7dce7;color:#303650;border:1px solid #a6aebf;box-shadow:inset 0 1px #ffffffaa}
+.dht-market[data-hub-theme="feisar-home"] .market-primary kbd{background:#fff;color:#ad152e;box-shadow:none}
+.dht-market[data-hub-theme="feisar-home"] :is(.market-eyebrow,.market-card-title strong){letter-spacing:.08em}
+.dht-market[data-hub-theme="feisar-home"] .dht-hub-detail-actions{background:#d4d9e566}
+.dht-hub-deco[data-deco=broadcast]::before{inset:0;background:repeating-linear-gradient(0deg,#000a3038 0 1px,transparent 1px 3px);opacity:.65}
+.dht-hub-deco[data-deco=broadcast]::after{left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#fff 0 14%,#ffff00 14% 28%,#00ffff 28% 42%,#00ff00 42% 56%,#ff00ff 56% 70%,#ff0000 70% 84%,#0000ff 84%)}
+.dht-market[data-hub-theme="retrovision"] .dht-hub-header{border-bottom:2px solid #ffff00}
+.dht-market[data-hub-theme="retrovision"] h1{color:#ffff00;text-shadow:2px 2px #000a30;letter-spacing:1px}
+.dht-market[data-hub-theme="retrovision"] :is(.market-card,.dht-hub-detail){border:1px solid #8ffdfa66}
+.dht-market[data-hub-theme="retrovision"] .market-card[data-selected=true]{border-color:#ffff00;--dht-hub-card-text:#ffff00;--dht-hub-card-sub:#e6e8ff}
+.dht-market[data-hub-theme="retrovision"] :is(.market-style,.market-close,.market-refresh){border:1px solid #8ffdfa55;box-shadow:none}
+.dht-market[data-hub-theme="retrovision"] .market-toolbar>div{border:1px solid #8ffdfa66}
+.dht-market[data-hub-theme="retrovision"] .market-card-title{border-top:1px solid #8ffdfa44}
+.dht-market[data-hub-theme="retrovision"] kbd{border-radius:0}
 .dht-hub-deco[data-deco=xmb]::before{left:-10%;right:-10%;top:34%;height:46%;opacity:.55;filter:blur(1px);background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--dht-hub-glow) 38%,transparent) 30%,transparent 55%),linear-gradient(80deg,transparent 20%,#ffffff22 50%,transparent 80%);-webkit-mask:radial-gradient(ellipse 60% 50% at 50% 50%,#000 30%,transparent 72%);mask:radial-gradient(ellipse 60% 50% at 50% 50%,#000 30%,transparent 72%);transform:skewY(-9deg);animation:dht-hub-wave 14s ease-in-out infinite alternate}
 .dht-hub-deco[data-deco=xmb]::after{left:-10%;right:-10%;top:48%;height:30%;opacity:.4;background:linear-gradient(95deg,transparent 10%,#ffffff30 45%,transparent 85%);-webkit-mask:radial-gradient(ellipse 55% 50% at 50% 50%,#000 25%,transparent 70%);mask:radial-gradient(ellipse 55% 50% at 50% 50%,#000 25%,transparent 70%);transform:skewY(7deg);animation:dht-hub-wave 19s ease-in-out infinite alternate-reverse}
 .dht-hub-deco[data-deco=orb]::before{width:760px;height:760px;left:-220px;bottom:-330px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#d9ff8c 0%,#7bd32f 22%,#2a7a0c 52%,#0b3004 76%,transparent 78%);opacity:.5;box-shadow:0 0 120px 30px #7bd32f44;animation:dht-hub-pulse 6s ease-in-out infinite}

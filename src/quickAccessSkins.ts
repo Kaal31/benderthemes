@@ -55,8 +55,9 @@ export function quickAccessSkin(s:Settings):QuickAccessSkin {
 function identityCss(s:Settings,R:string,title:string,tabs:string|null):string {
  const id=s.theme==="x360"?'x360:'+s.x360.style:(s.theme==="frame"||s.theme==="native")?activeTheme(s)?.id??s.theme:s.theme;
  const button=`${R} :is(button,.DialogButton,[role="button"])`,heading=`${R} .dht-qam-heading`,panel='.dht-qam-panel';
- const nativeTitle=token(quickAccessMenuClasses,"Title");
- const bannerTitle=`:is(${R} .preview-qam-title${nativeTitle?", "+R+" "+nativeTitle:""})`;
+ // Steam's Title class can occur on nested header nodes. Generated subtitles there
+ // duplicate and squeeze the native heading; only the browser stand-in owns one.
+ const bannerTitle=`${R} .preview-qam-title`;
  const banner=(text:string)=>`${bannerTitle}::after{content:"${text}";display:block;font-size:10px;font-weight:400;letter-spacing:.12em;margin-top:5px;opacity:.85}`;
  const top=(background:string,height=4)=>`${panel}{position:relative}${panel}::before{content:"";display:block;position:sticky;top:0;height:${height}px;background:${background};z-index:3;pointer-events:none}`;
  const noMotion=`@media(prefers-reduced-motion:reduce){${R} *{transition:none!important}}`;
@@ -146,7 +147,7 @@ ${track?`${track}{background:${skin.edge}!important}`:''}
 ${handle?`${handle}{background:${skin.accent}!important}`:''}
 `+identityCss(s,root,title,tabs)+`
 ${s.theme==='x360'&&s.x360.style==='blades'?`${rail}{background:#8399a7!important;border:1px solid #4a697f!important}${knob}{background:#fff!important;box-shadow:0 1px 2px #153b5588!important}${rail&&on?`${root} ${on} ${token(g,'ToggleRail')}{background:#245f8e!important;border-color:#174365!important}`:''}`:''}
-${tab?`${tab},${tab}.gpfocus{position:relative;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;text-align:center!important;text-indent:0!important;border-width:1px!important;box-sizing:border-box;line-height:1!important}${tab} svg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:block;flex-shrink:0;margin:0!important}`:''}
+${tab?`${tab},${tab}.gpfocus{position:relative;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;text-align:center!important;text-indent:0!important;border-width:1px!important;box-sizing:border-box;line-height:1!important}${tab} svg{position:static!important;inset:auto!important;transform:none!important;display:block;flex-shrink:0;margin:0!important}${tab}>:not(svg){display:flex;align-items:center;justify-content:center}${tab}::before,${tab}::after{pointer-events:none}`:''}
 `;
 
 }

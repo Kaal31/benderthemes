@@ -1,12 +1,13 @@
 // What the TV shows, painted on a 640×480 canvas that the CRT shader puts on the glass.
 // Screens: the cable channel's own idle card (behind spelunkr's browser view, or instead of it), the tape's preview with
 // its menu (Play / Game Info / Eject), the PLAY card while a game starts, and the TV's input menu on top of any of them.
-import { MIX_ROWS, type CassetteSettings } from "../settings";
+import { MIX_ROWS, CASSETTE_TOGGLES, type CassetteSettings } from "../settings";
 import type { Game } from "../host";
 import { canvas, cover } from "./tex";
 
 export const TV_W = 640, TV_H = 480;
 export const MIX_X = 318, MIX_WIDTH = 190, MIX_TOP = 134, MIX_ROW_HEIGHT = 49;
+export const SETUP_TOGGLE_TOP = MIX_TOP + MIX_ROW_HEIGHT * MIX_ROWS.length + 12, SETUP_TOGGLE_HEIGHT = 44;
 export type Screen = "cable" | "blue" | "preview" | "launch" | "system";
 
 export interface OsdState {
@@ -347,14 +348,16 @@ export class Osd {
       g.fillRect(MIX_X, y - 6, MIX_WIDTH * level, 12);
       osdText(g, `${Math.round(level * 100)}%`, 580, y, 20, "right", "#fff");
     });
-    const weatherY = MIX_TOP + MIX_ROW_HEIGHT * MIX_ROWS.length + 16;
-    if (selected === MIX_ROWS.length) {
-      g.fillStyle = "#4c3883";
-      g.fillRect(42, weatherY - 24, 554, 48);
-    }
-    osdText(g, "ADVANCED WEATHER EFFECTS", 62, weatherY, 21, "left", "#fff");
-    osdText(g, settings.advancedWeather ? "ON" : "OFF", 580, weatherY, 22, "right", settings.advancedWeather ? "#ffbd71" : "#dbc9ff");
-    osdText(g, "↑↓ SELECT   ←→ ADJUST   A TOGGLE   B EJECT", 320, 418, 17, "center", "#dbc9ff");
+    CASSETTE_TOGGLES.forEach(({ key, label }, index) => {
+      const y = SETUP_TOGGLE_TOP + SETUP_TOGGLE_HEIGHT * index;
+      if (selected === MIX_ROWS.length + index) {
+        g.fillStyle = "#4c3883";
+        g.fillRect(42, y - 21, 554, 42);
+      }
+      osdText(g, label, 62, y, 21, "left", "#fff");
+      osdText(g, settings[key] ? "ON" : "OFF", 580, y, 22, "right", settings[key] ? "#ffbd71" : "#dbc9ff");
+    });
+    osdText(g, "↑↓ SELECT   ←→ ADJUST   A TOGGLE   B EJECT", 320, 440, 17, "center", "#dbc9ff");
     this.glow = { r: 0.5, g: 0.38, b: 0.84, k: 0.62 };
   }
 

@@ -281,7 +281,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
     {updatesOpen ? <section ref={updatesRoot} className="dht-hub-updates" aria-label="Hub updates"><h2>Updates</h2><Updates onManageThemes={() => goTab("yours")}/></section> : tab === "community" ? <CommunityThemes inputRef={tabInput}/> : tab === "spotlight" ? <PluginSpotlight inputRef={tabInput}/> : <ThemeFiles key={tab} inputRef={tabInput} initialKind="authored" installedOnly={tab==="yours"} authoredContent={authoredCatalog} onKindChange={kind=>{setDiscoverKind(kind);setSelected(0)}}/>}
     </div>
     {message && <div className="market-notice" role="status">{message}</div>}
-    <footer className="dht-hub-footer"><span>✦ A home for every mood</span><span className="dht-hub-hints"><kbd>LB</kbd><kbd>RB</kbd> Sections <kbd>Y</kbd> Hub style {tab === "discover"&&discoverKind==="authored" || tab === "yours" ? <><kbd>✛</kbd> Choose <kbd>A</kbd> Select </> : null}<kbd>B</kbd> Back</span></footer>
+    <footer className="dht-hub-footer"><span className="dht-hub-hints"><kbd>LB</kbd><kbd>RB</kbd> Sections <kbd>Y</kbd> Hub style {tab === "discover"&&discoverKind==="authored" || tab === "yours" ? <><kbd>✛</kbd> Choose <kbd>A</kbd> Select </> : null}<kbd>B</kbd> Back</span></footer>
   </div>;
 }
 
@@ -336,7 +336,7 @@ const MARKET_CSS = `
 .dht-hub-detail-actions>small{display:block;text-align:center;color:var(--dht-hub-card-sub);opacity:.8;font-size:10px;text-transform:none}
 .dht-market progress{width:100%;height:6px;accent-color:var(--dht-hub-glow)}
 .dht-market footer{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--dht-hub-line);padding-top:10px;margin-top:12px;font-size:11px;color:var(--dht-hub-sub);flex-shrink:0;white-space:nowrap}
-.dht-hub-hints{display:flex;align-items:center;gap:5px;overflow:hidden}.dht-hub-hints kbd{margin-left:6px}.dht-hub-hints kbd+kbd{margin-left:0}
+.dht-hub-hints{display:flex;align-items:center;gap:5px;overflow:hidden;margin-left:auto}.dht-hub-hints kbd{margin-left:6px}.dht-hub-hints kbd+kbd{margin-left:0}
 /* the Spotlight tab inside the Hub */
 .dht-market .dht-spotlight{padding:0}
 @container dht-hub (max-width:1100px){.dht-market main{--dht-hub-detail-w:260px;gap:16px}.dht-hub-tagline{display:none}.market-toolbar button{padding:7px 10px;font-size:13px}}
@@ -345,7 +345,6 @@ const MARKET_CSS = `
   .market-toolbar{grid-column:1/-1;grid-row:2;justify-content:flex-start}.dht-hub-glyph{display:none}.market-toolbar button{padding:6px 9px;font-size:12px}.market-toolbar small{margin-left:5px}
   .dht-market main{--dht-hub-detail-w:230px;--dht-hub-card-min:190px;gap:12px}.market-grid{gap:12px}
   .market-style,.market-close,.market-refresh{height:30px;padding:0 9px;font-size:11px}
-  .dht-market footer>span:first-child{display:none}
   .dht-market>*:not(.dht-hub-deco){margin-inline:18px}
 }
 @container dht-hub (max-height:620px){

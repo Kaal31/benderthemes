@@ -6,6 +6,7 @@
 import * as THREE from "three";
 import type { Game } from "../host";
 import { demoTrack, Download, getAudio, musicList, uiSound, watchDownloads } from "../host";
+import { TapeSound } from "./tapeSound";
 import { rainSamples } from "./rainsynth";
 import { SteadyLights } from "./lights";
 import { Glow } from "./glow";
@@ -14,10 +15,10 @@ import { BOOM_GRID, BOOM_POS, BOOM_TURN, BoomAct, Boombox, buildDisc, paintDisc 
 import { Binder, Track } from "./binder";
 import { heldBy, mergeStatic } from "./merge";
 import { dz, pad, padDown, padTouch } from "../pad";
-import { getSettings, onSettings, Settings, updateSettings, MIX_ROWS, WEATHER_NAMES, weatherOf, weatherPatch } from "../settings";
+import { getSettings, onSettings, Settings, updateSettings, MIX_ROWS, CASSETTE_TOGGLES, WEATHER_NAMES, weatherOf, weatherPatch } from "../settings";
 import { Cable, Rect } from "./cable";
 import { CableStatus, signalFrame, stopSignal, isSpelunkrHome, randomChannel, stepChannel } from "./channels";
-import { INPUTS, MENU, MIX_X, MIX_WIDTH, MIX_TOP, MIX_ROW_HEIGHT, Osd, OsdState, TV_W, TV_H } from "./osd";
+import { INPUTS, MENU, MIX_X, MIX_WIDTH, MIX_TOP, MIX_ROW_HEIGHT, SETUP_TOGGLE_TOP, SETUP_TOGGLE_HEIGHT, Osd, OsdState, TV_W, TV_H } from "./osd";
 import { buildRoom, drawVcr, FILL_ORDER, ROOM, Room, SCREEN, SLOT, STACKS, tickClock } from "./room";
 import { Calendar, DayWeather } from "./calendar";
 import { MIRROR, Remote, RemoteAct } from "./remote";
@@ -360,7 +361,7 @@ export class World {
     if (this.weatherBus && (s.weatherVolume !== prev.weatherVolume || s.sounds !== prev.sounds))
       this.weatherBus.gain.setTargetAtTime(s.sounds ? s.weatherVolume / 100 : 0, this.weatherBus.context.currentTime, 0.05);
     const changed = Object.keys(s).filter(key => s[key as keyof Settings] !== prev[key as keyof Settings]);
-    if (changed.length && changed.every(key => key === "sounds" || key === "advancedWeather" || MIX_ROWS.some(row => row.key === key))) {
+    if (changed.length && changed.every(key => key === "sounds" || CASSETTE_TOGGLES.some(row => row.key === key) || MIX_ROWS.some(row => row.key === key))) {
       this.dirty();
       return;
     }
@@ -699,12 +700,13 @@ export class World {
         if (this.audioSetupOpen) {
           if (b === "b") return this.eject();
           if (b === "up" || b === "down") {
-            this.item = clamp(this.item + (b === "down" ? 1 : -1), 0, MIX_ROWS.length);
+            this.item = clamp(this.item + (b === "down" ? 1 : -1), 0, MIX_ROWS.length + CASSETTE_TOGGLES.length - 1);
             this.dirty();
             return uiSound("move");
           }
-          if (this.item === MIX_ROWS.length && (b === "a" || b === "left" || b === "right")) {
-            updateSettings({ advancedWeather: b === "a" ? !this.settings.advancedWeather : b === "right" });
+          const toggle = CASSETTE_TOGGLES[this.item - MIX_ROWS.length];
+          if (toggle && (b === "a" || b === "left" || b === "right")) {
+            updateSettings({ [toggle.key]: b === "a" ? !this.settings[toggle.key] : b === "right" });
             return uiSound("select");
           }
           if (b === "left" || b === "right") {
@@ -818,6 +820,8 @@ export class World {
   }
 
   // ───────────── the tape's journey ─────────────
+  private tapeSound = new TapeSound();
+
   private pickUp() {
     const t = this.focused;
     if (!t) return;
@@ -833,8 +837,7 @@ export class World {
     this.spinT.identity();
     this.spinQ.identity();
     this.spinV = { x: 0, y: 0 };
-    uiSound("open");
-    this.clunk(0.25, 900);
+    this.tapeSound.play("pickup", "volume");
     this.setState("inspect");
     if (this.pensOut && !t.system) this.openForDraw();
   }
@@ -925,8 +928,8 @@ export class World {
     const out = t.cassetteOut();
     t.cassette.visible = true;
     t.cassette.position.set(0, 0, 0);
-    uiSound("open");
-    this.clunk(0.2, 1200);
+    if (t.opens === "lid") this.tapeSound.play("caseOpen", "volume");
+    this.tapeSound.play("slideOut", "volume", t.opens === "lid" ? .16 : 0);
     const ease = (x: number) => x * x * (3 - 2 * x);
     this.seq = {
       t: 0,
@@ -1271,6 +1274,7 @@ export class World {
     t.cassette.position.set(0, 0, 0);
     t.base.visible = true;
     t.lid.visible = true;
+    this.tapeSound.play(t.opens === "lid" ? "snap" : "slideIn", "volume");
     this.spinT.identity();
     this.putBack();
   }
@@ -1507,9 +1511,11 @@ export class World {
   }
 
   private putBack() {
-    if (this.held) applySnap(this.held.group, this.settings.ps2);
+    if (this.held) {
+      applySnap(this.held.group, this.settings.ps2);
+      this.tapeSound.play("rest", "volume");
+    }
     this.held = null;
-    uiSound("back");
     this.setState("stack");
   }
 
@@ -1558,7 +1564,6 @@ export class World {
   private insert() {
     const t = this.held;
     if (!t) return;
-    uiSound("select");
     const cas = t.cassette;
     this.loaded = t;
     this.state = "inserting";
@@ -1579,7 +1584,8 @@ export class World {
     const lifted = out.clone().multiplyScalar(lid ? 1.9 : 1.6);
     const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
     const bounce = (x: number) => 1 - Math.exp(-6 * clamp01(x)) * Math.cos(clamp01(x) * 14);
-    let released = false, clicked = false, whirred = false, swapped = false, shut = -1, homed = false;
+    let released = false, clicked = false, swapped = false, shut = -1, homed = false;
+    let opened = false, slid = false, atSlot = false;
     // the case goes down in front of the VCR and opens; the cassette comes up out of it (or slides out of the
     // slipcover), the case snaps shut and goes home while the cassette swings over to the slot. The door gives as the
     // cassette meets it, the machine takes it the last bit (faster), the door springs shut, the motor whirrs.
@@ -1590,6 +1596,14 @@ export class World {
       dur: R0 + 2.0,
       step: (k) => {
         if (!bare && k < R0) {
+          if (lid && !opened && k >= .40) {
+            opened = true;
+            this.tapeSound.play("caseOpen", "volume");
+          }
+          if (!slid && k >= (lid ? .63 : .45)) {
+            slid = true;
+            this.tapeSound.play("slideOut", "volume");
+          }
           if (lid) t.setLid(ease(clamp01((k - 0.4) / 0.4)));
           const a = ease(clamp01((k - (lid ? 0.62 : 0.45)) / (lid ? 0.43 : 0.6)));
           cas.position.copy(lifted).multiplyScalar(a);
@@ -1617,7 +1631,7 @@ export class World {
           if (lid) t.setLid(1 - Math.pow(clamp01(k2 / 0.26), 2.2));
           if (k2 > 0.26 && !homed) {
             homed = true;
-            this.clunk(0.22, 1600, "tvVolume");
+            this.tapeSound.play(lid ? "snap" : "rest", "volume");
             this.held = null;
             this.holdOverride = null;
             applySnap(t.base, this.settings.ps2);
@@ -1639,23 +1653,23 @@ export class World {
           // the door gives as the cassette's front edge pushes it in
           const front = cas.position.z - CASSETTE.d / 2;
           this.room.vcrDoor.rotation.x = -1.25 * ease(clamp01((SLOT.pos.z + 0.004 - front) / 0.035));
+          if (!atSlot && b > .18) {
+            atSlot = true;
+            this.tapeSound.play("slot", "tvVolume");
+          }
           if (!clicked && b > 0.55) {
             clicked = true;
-            this.clunk(0.5, 260, "tvVolume");
+            this.tapeSound.play("transport", "tvVolume");
           }
         } else {
           cas.visible = false;
           if (shut < 0) {
             shut = k2;
-            this.clunk(0.2, 700, "tvVolume");
-          }
-          this.room.vcrDoor.rotation.x = -1.25 * (1 - bounce((k2 - shut) / 0.3));
-          if (!whirred) {
-            whirred = true;
-            this.whirr(0.7);
+            this.tapeSound.play("door", "tvVolume");
             drawVcr(this.room, "0:00:00", true);
             this.cable.off();
           }
+          this.room.vcrDoor.rotation.x = -1.25 * (1 - bounce((k2 - shut) / 0.3));
         }
         if (k2 > 1.4 && !swapped) {
           swapped = true;
@@ -1786,9 +1800,7 @@ export class World {
     const t = this.loaded;
     if (!t) return;
     this.webStop();
-    uiSound("back");
-    this.clunk(0.45, 300, "tvVolume");
-    this.whirr(0.5);
+    this.tapeSound.play("eject", "tvVolume");
     const cas = t.cassette;
     this.scene.attach(cas);
     applySnap(cas, false);
@@ -1829,7 +1841,7 @@ export class World {
       return 1 - Math.exp(-6 * x) * Math.cos(x * 14);
     };
     const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
-    let shutAt = -1, seated = false, snapped = false;
+    let shutAt = -1, seated = false, snapped = false, opened = false, slid = false;
     const pre = outLocal.clone().multiplyScalar(lid ? 1.9 : 1.6);
     const ctrl = new THREE.Vector3(), toW = new THREE.Vector3();
     this.seq = {
@@ -1849,7 +1861,7 @@ export class World {
           const back = cas.position.z - CASSETTE.d / 2;
           if (shutAt < 0 && back > SLOT.pos.z + 0.004) {
             shutAt = k;
-            this.clunk(0.22, 700, "tvVolume");
+            this.tapeSound.play("door", "tvVolume");
           }
           if (shutAt >= 0) this.room.vcrDoor.rotation.x = -1.25 * (1 - bounce((k - shutAt) / 0.3));
           else this.room.vcrDoor.rotation.x = -1.25 * ease(clamp01((front() - (SLOT.pos.z - 0.012)) / 0.03));
@@ -1857,7 +1869,13 @@ export class World {
           fromQ.copy(cas.quaternion);
         } else if (k < 1.75) {
           if (shutAt >= 0) this.room.vcrDoor.rotation.x = -1.25 * (1 - bounce((k - shutAt) / 0.3));
-          if (lid) t.setLid(ease(clamp01((k - 0.7) / 0.45)));
+          if (lid) {
+            if (!opened) {
+              opened = true;
+              this.tapeSound.play("caseOpen", "volume");
+            }
+            t.setLid(ease(clamp01((k - 0.7) / 0.45)));
+          }
           // over to its case's mouth along an arc, turning to line up as it goes (the turn finishes a little early)
           const a = ease((k - 0.82) / 0.93);
           t.group.updateMatrixWorld(true);
@@ -1875,13 +1893,17 @@ export class World {
             cas.quaternion.identity();
           }
           // in it slides, quick at first, then seats home with a click
+          if (!lid && !t.system && !slid) {
+            slid = true;
+            this.tapeSound.play("slideIn", "volume");
+          }
           const a = clamp01((k - 1.75) / 0.42);
           const s = 1 - Math.pow(1 - a, 3);
           cas.position.copy(pre).multiplyScalar(1 - s);
           if (lid) cas.rotation.z = -0.18 * (1 - s);
           if (a >= 1 && !seated) {
             seated = true;
-            this.clunk(0.12, 2600, "tvVolume");
+            if (lid) this.tapeSound.play("seat", "volume");
           }
         } else {
           cas.position.set(0, 0, 0);
@@ -1890,7 +1912,7 @@ export class World {
           if (lid) t.setLid(1 - Math.pow(clamp01((k - 2.25) / 0.28), 2.2));
           if (k > 2.53 && !snapped) {
             snapped = true;
-            this.clunk(0.3, 1500, "tvVolume");
+            if (!t.system) this.tapeSound.play(lid ? "snap" : "rest", "volume");
             // the case jolts with the snap (it settles back on its own)
             t.group.position.y -= 0.008;
           }
@@ -2884,10 +2906,11 @@ export class World {
     if (p.kind === "tv") {
       if (this.audioSetupOpen && p.uv) {
         const x = p.uv.x * TV_W, y = (1 - p.uv.y) * TV_H;
-        const weatherY = MIX_TOP + MIX_ROW_HEIGHT * MIX_ROWS.length + 16;
-        if (x >= 42 && x <= 596 && Math.abs(y - weatherY) <= 24) {
-          this.item = MIX_ROWS.length;
-          updateSettings({ advancedWeather: !this.settings.advancedWeather });
+        const toggleIndex = Math.round((y - SETUP_TOGGLE_TOP) / SETUP_TOGGLE_HEIGHT);
+        const toggle = CASSETTE_TOGGLES[toggleIndex];
+        if (toggle && x >= 42 && x <= 596 && Math.abs(y - SETUP_TOGGLE_TOP - toggleIndex * SETUP_TOGGLE_HEIGHT) <= 21) {
+          this.item = MIX_ROWS.length + toggleIndex;
+          updateSettings({ [toggle.key]: !this.settings[toggle.key] });
           return uiSound("select");
         }
         const index = Math.round((y - MIX_TOP) / MIX_ROW_HEIGHT);
@@ -3060,7 +3083,7 @@ export class World {
     if (!isSpelunkrHome(s.cableUrl || "https://spelunkr.tv/")) return uiSound("end"); // a custom page has no channels
     if (performance.now() - this.surfAt < 250) return;
     this.surfAt = performance.now();
-    this.clunk(0.14, 2600, "tvVolume"); // the dial's click
+    this.tapeSound.play("dial", "tvVolume");
     this.hiss(0.45);
     this.noise = 1;
     this.cablePaused = false;
@@ -3395,11 +3418,11 @@ export class World {
     src.start();
   }
 
-  private clunk(gain: number, freq: number, level: "volume" | "tvVolume" = "volume") {
-    if (!this.settings.sounds || this.settings[level] === 0) return;
+  private clunk(gain: number, freq: number) {
+    if (!this.settings.sounds || this.settings.volume === 0) return;
     const c = getAudio();
     if (!c) return;
-    const v = gain * (this.settings[level] / 100);
+    const v = gain * (this.settings.volume / 100);
     const len = Math.floor(c.sampleRate * 0.12);
     const buf = c.createBuffer(1, len, c.sampleRate);
     const d = buf.getChannelData(0);
@@ -3422,29 +3445,6 @@ export class World {
     o.connect(og).connect(c.destination);
     o.start();
     o.stop(c.currentTime + 0.15);
-  }
-
-  private whirr(dur: number) {
-    if (!this.settings.sounds || this.settings.tvVolume === 0) return;
-    const c = getAudio();
-    if (!c) return;
-    const v = 0.08 * (this.settings.tvVolume / 100);
-    const o = c.createOscillator();
-    o.type = "sawtooth";
-    o.frequency.setValueAtTime(70, c.currentTime);
-    o.frequency.linearRampToValueAtTime(110, c.currentTime + dur * 0.5);
-    o.frequency.linearRampToValueAtTime(60, c.currentTime + dur);
-    const f = c.createBiquadFilter();
-    f.type = "lowpass";
-    f.frequency.value = 400;
-    const g = c.createGain();
-    g.gain.setValueAtTime(0.0001, c.currentTime);
-    g.gain.exponentialRampToValueAtTime(v, c.currentTime + 0.08);
-    g.gain.setValueAtTime(v, c.currentTime + dur - 0.1);
-    g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + dur);
-    o.connect(f).connect(g).connect(c.destination);
-    o.start();
-    o.stop(c.currentTime + dur + 0.05);
   }
 
   // ───────────── per frame ─────────────
@@ -3722,8 +3722,8 @@ export class World {
 
   /** B and View still work while the channel page has Steam's focus (watch mode) */
   private pollPad(_dt: number) {
-    const edge = (b: "b" | "view" | "x" | "rt" | "left" | "right") => padDown(b) && !(Math.floor(this.prevBits / 2 ** { b: 5, view: 12, x: 6, rt: 0, left: 10, right: 9 }[b]) % 2 === 1);
-    if (this.state === "watch" && (edge("b") || edge("view") || edge("rt"))) this.press("b");
+    const edge = (b: "b" | "view" | "x" | "left" | "right") => padDown(b) && !(Math.floor(this.prevBits / 2 ** { b: 5, view: 12, x: 6, left: 10, right: 9 }[b]) % 2 === 1);
+    if (this.state === "watch" && (edge("b") || edge("view"))) this.press("b");
     else if (this.state === "watch" && edge("x")) this.press("x");
     else if (this.state === "watch" && (edge("left") || edge("right"))) this.press(edge("right") ? "right" : "left");
     this.prevBits = pad.bits;
@@ -3993,6 +3993,7 @@ export class World {
   }
 
   dispose() {
+    this.tapeSound.dispose();
     try {
       this.music.audio?.pause();
       if (this.music.audio) this.music.audio.src = "";

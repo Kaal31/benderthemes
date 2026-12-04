@@ -28,3 +28,13 @@ Retrovision is made of its own code; these are the projects, sites and ideas it 
 
 Everything else in the room (walls, furniture, posters' frames, the TV/VCR, the city outside, the tape sleeves) is
 painted procedurally in this plugin's code.
+
+## VHS sound effects
+
+Case handling and VCR mechanics are edited from Pierre Sibanarco’s CC0 Museum of Lost Sounds recordings.
+[VHS player](https://bigsoundbank.com/vhs-player-s2688.html),
+[VHS case opening](https://bigsoundbank.com/vcr-vhs-tape-s2689.html),
+[cassette insertion](https://bigsoundbank.com/vcr-cassette-insertion-s2690.html),
+[cassette ejection](https://bigsoundbank.com/vcr-cassette-output-s2694.html).
+
+The clamshell lid snap is from [Nicholas Judy's CC0 clamshell recording](https://freesound.org/people/designerschoice/sounds/807647/).

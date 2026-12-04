@@ -7,7 +7,7 @@ import zipfile
 from compile_bundled_themes import IDS
 from package_themes import LABELS
 ROOT=Path(__file__).resolve().parents[1]
-THEMES=sorted((set(LABELS)-{'extras'})|set(IDS)|{'onyx','silver','switch','n3ds','ps1','old-big-picture','old-beta-big-picture','reading'})
+THEMES=sorted((set(LABELS)-{'extras'})|set(IDS)|{'onyx','silver','switch','n3ds','ps1','old-big-picture','old-beta-big-picture','reading','retrovision','feisar-home'})
 def package():
  target=ROOT/'out/themes/HubPreviews.zip';target.parent.mkdir(parents=True,exist_ok=True)
  with zipfile.ZipFile(target,'w',zipfile.ZIP_DEFLATED) as archive:

@@ -91,6 +91,7 @@ jobs:
       - run: node tests/verify-avatar-prop-framing.mjs
       - run: node preview/build-qam.mjs
       - run: node tests/verify-quick-access-settings.mjs
+      - run: node tests/verify-qam-native-layout.mjs
       - run: node tests/verify-supported-plugins.mjs
       - run: python tests/verify-continue-backgrounds.py
       - run: node tests/verify-settings-navigation.mjs

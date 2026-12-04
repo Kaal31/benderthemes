@@ -50,6 +50,8 @@ export interface Settings {
   /** a rainy night: drops on the window, lightning and thunder (instead of passing cars) */
   rain: boolean;
   advancedWeather: boolean;
+  /** Hide the room's controller-hint footer. */
+  hideFooter: boolean;
   /** with lightning and thunder (a storm), or just the rain */
   lightning: boolean;
   /** the sky when it isn't raining: an ordinary clear night (cars pass), snow, a starry night, or the aurora */
@@ -62,7 +64,7 @@ export interface Settings {
 
 export const DEFAULT_CABLE = "https://spelunkr.tv/";
 export const DEFAULTS: Settings = {
-  replaceHome: true, sounds: true, volume: 70, weatherVolume: 70, tvVolume: 70, cableUrl: DEFAULT_CABLE, cable: true, crt: true, lamp: true, ps2: true, pixels: false, smooth: true, tapes: 48, covers: "clamshell", labels: {}, pens: {}, rain: false, advancedWeather: true, lightning: true, sky: "clear", calDay: 0, penFont: 0, remoteOnly: false, focusGlow: false, heldLight: false, focusPulse: false, roomLight: false, portrait: false, pixelCovers: true, boomVol: 6, boomTrack: -1,
+  replaceHome: true, sounds: true, volume: 70, weatherVolume: 70, tvVolume: 70, cableUrl: DEFAULT_CABLE, cable: true, crt: true, lamp: true, ps2: true, pixels: false, smooth: true, tapes: 48, covers: "clamshell", labels: {}, pens: {}, rain: false, advancedWeather: true, hideFooter: false, lightning: true, sky: "clear", calDay: 0, penFont: 0, remoteOnly: false, focusGlow: false, heldLight: false, focusPulse: false, roomLight: false, portrait: false, pixelCovers: true, boomVol: 6, boomTrack: -1,
 };
 
 export const MIX_ROWS = [
@@ -73,7 +75,11 @@ export const MIX_ROWS = [
 ] as const;
 export type AudioMix = Pick<Settings, (typeof MIX_ROWS)[number]["key"]>;
 
-export type CassetteSettings = AudioMix & Pick<Settings, "advancedWeather">;
+export const CASSETTE_TOGGLES = [
+  { key: "advancedWeather", label: "ADVANCED WEATHER EFFECTS" },
+  { key: "hideFooter", label: "HIDE FOOTER" },
+] as const;
+export type CassetteSettings = AudioMix & Pick<Settings, (typeof CASSETTE_TOGGLES)[number]["key"]>;
 
 export function readCassetteSettings(data: unknown): CassetteSettings {
   const saved = data && typeof data === "object" ? data as Partial<CassetteSettings> : {};
@@ -82,7 +88,7 @@ export function readCassetteSettings(data: unknown): CassetteSettings {
     const value = saved[key];
     if (typeof value === "number" && Number.isFinite(value)) mix[key] = Math.min(max, Math.max(0, Math.round(value)));
   }
-  return { ...mix, advancedWeather: saved.advancedWeather !== false };
+  return { ...mix, advancedWeather: saved.advancedWeather !== false, hideFooter: saved.hideFooter === true };
 }
 
 let current: Settings = { ...DEFAULTS, smooth: false };

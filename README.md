@@ -54,6 +54,8 @@ All **33 named themes** are shown below, including separate previews for all fou
 | <img src="docs/gallery/republic.gif" width="260" alt="Republic Office animated home preview"><br>**Republic Office** | <img src="docs/gallery/minecraft.gif" width="260" alt="Block Worlds animated home preview"><br>**Block Worlds** | <img src="docs/gallery/pain.gif" width="260" alt="Six Paths animated home preview"><br>**Six Paths** |
 | <img src="docs/gallery/nazarick.gif" width="260" alt="Nazarick animated home preview"><br>**Nazarick** | <img src="docs/gallery/iisu.gif" width="260" alt="iiSU animated home preview"><br>**iiSU** | <img src="docs/gallery/santa-express.gif" width="260" alt="Santa Express animated home preview"><br>**Santa Express** |
 
+| <img src="docs/gallery/feisar-home.gif" width="260" alt="Feisar Home dashboard with fly-by ships"><br>**Feisar Home** | <img src="docs/gallery/retrovision.gif" width="260" alt="Retrovision room and tape interaction"><br>**Retrovision** |  |
+
 ### Additional views
 
 | | | |

@@ -7,6 +7,7 @@ import { updateSettings as saveHubSettings } from "../../settings";
 import { adaptGame } from "./host";
 import { listenForOutputVolume } from "./volumeButtons";
 import { pushPad } from "./pad";
+import { registerRoomControls } from "./roomControls";
 import { World } from "./scene/world";
 import { MIX_ROWS, onSettings, readCassetteSettings, updateSettings } from "./settings";
 
@@ -67,12 +68,13 @@ export function RetrovisionHome() {
       return;
     }
     room.current = world;
+    const stopControls = registerRoomControls(action => world.press(action === "lamp" ? "l2" : "r2"));
     const stopSaving = onSettings(settings => {
       const next = readCassetteSettings(settings);
-      if (next.advancedWeather === saved.advancedWeather && MIX_ROWS.every(({ key }) => next[key] === saved[key])) return;
+      if (next.advancedWeather === saved.advancedWeather && next.hideFooter === saved.hideFooter && MIX_ROWS.every(({ key }) => next[key] === saved[key])) return;
       saved = next;
       saveHubSettings(previous => ({
-        frameData: { ...previous.frameData, retrovision: next },
+        frameData: { ...previous.frameData, retrovision: { ...(previous.frameData.retrovision as Record<string, unknown> ?? {}), ...next } },
       }));
     });
     let unsubscribe: (() => void) | undefined;
@@ -87,6 +89,7 @@ export function RetrovisionHome() {
     const stopVolume = listenForOutputVolume(volume, value => world.showOutputVolume(value));
     return () => {
       room.current = null;
+      stopControls();
       stopVolume();
       stopSaving();
       try { unsubscribe?.(); } finally { world.dispose(); }
@@ -101,6 +104,8 @@ export function RetrovisionHome() {
   const game = games[index];
   return <ThemeRoot style={{position:"absolute",inset:0,background:"#100e24"}} onInput={({btn}) => {
     if (api.busy) return false;
+    // Never send theme-switching triggers to the room's legacy lamp/TV bindings.
+    if (btn === "l2" || btn === "r2") return false;
     if (btn === "menu") { api.openSettings(); return true; }
     if (room.current) { room.current.press(btn); return true; }
     if (btn === "left" || btn === "right") {
@@ -125,9 +130,9 @@ export function RetrovisionHome() {
         {game.name}
       </button> : <p>Your library is empty.</p>}
     </div>}
-    <footer style={{position:"absolute",left:0,right:0,bottom:0,display:"flex",justifyContent:"space-between",padding:"12px 22px",background:"#090618d9",color:"#ede4ff",font:"600 13px monospace",pointerEvents:"none"}}>
+    {(api.settings.frameData.retrovision as {hideFooter?:boolean}|undefined)?.hideFooter !== true && <footer data-retrovision-footer="" style={{position:"absolute",left:0,right:0,bottom:0,display:"flex",justifyContent:"space-between",padding:"12px 22px",background:"#090618d9",color:"#ede4ff",font:"600 13px monospace",pointerEvents:"none"}}>
       <span>{title || "RETROVISION"}</span>
-      <span>{failed ? "← → Browse · A Play · Y Details" : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject" : "↑ ↓ Choose · A Select · B Eject" : "↓ Browse tapes · A Select · L1 R1 Angle · L2 Lamp"}</span>
-    </footer>
+      <span>{failed ? "← → Browse · A Play · Y Details" : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject" : "↑ ↓ Choose · A Select · B Eject" : "↓ Browse tapes · A Select · L1 R1 Angle · ≡ Room settings"}</span>
+    </footer>}
   </ThemeRoot>;
 }

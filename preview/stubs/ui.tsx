@@ -38,12 +38,14 @@ if (typeof window !== "undefined") {
     if (key === "z" || k.key === "[") return top.onButtonDown?.(ev(7, r));
     if (key === "c" || k.key === "]") return top.onButtonDown?.(ev(8, r));
   });
-  // releases (Steam's onButtonUp): only the bumpers matter to the themes (hold L1 = theme switcher)
+  // Match Steam's button releases, including the trigger-held theme switcher.
   window.addEventListener("keyup", (k) => {
     const top = stack[stack.length - 1]?.current;
     const key = k.key.toLowerCase();
     if (key === "q") top?.onButtonUp?.(ev(5, false));
     if (key === "e") top?.onButtonUp?.(ev(6, false));
+    if (key === "z" || k.key === "[") top?.onButtonUp?.(ev(7, false));
+    if (key === "c" || k.key === "]") top?.onButtonUp?.(ev(8, false));
   });
   const dispatchPreviewButton=(button:number,repeat=false,source='Preview buttons')=>{
     const top=stack[stack.length-1]?.current;if(!top)return;
@@ -135,7 +137,7 @@ export const Router = {};
 export function replacePatch(object:any,property:string,handler:(args:any[])=>any){const original=object[property];object[property]=(...args:any[])=>handler(args);return {unpatch(){object[property]=original;}};}
 
 // Resolved Steam class maps for the QAM skin preview and lifecycle tests.
-export const quickAccessMenuClasses={QuickAccessMenu:"preview-qam",Tabs:"preview-qam-tabs",Tab:"preview-qam-tab",ActiveTab:"preview-qam-active",Title:"preview-qam-title"};
+export const quickAccessMenuClasses={QuickAccessMenu:"preview-qam",Tabs:"preview-qam-tabs",Tab:"preview-qam-tab",ActiveTab:"preview-qam-active",Title:"preview-qam-native-title"};
 export const quickAccessControlsClasses={PanelSectionTitle:"qam-section-title"};
 export const gamepadDialogClasses={Field:"qam-row",FieldLabel:"qam-field-label",FieldDescription:"qam-description",ToggleRail:"qam-toggle-rail",ToggleSwitch:"qam-toggle-switch",On:"qam-toggle-on"};
 export const gamepadSliderClasses={SliderTrack:"qam-slider-track",SliderHandle:"qam-slider-handle"};

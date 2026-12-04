@@ -56,7 +56,9 @@ export const BUILT_IN_THEMES = ["retrovision", "feisar-home", "reading", "ios6",
 let downloaded: Record<string, string> | null = null;
 export async function refreshInventory(): Promise<Record<string, string>> {
   const remote = await remoteInventory();
-  downloaded = { reading:"built-in", ...(remote ?? {}) };
+  // These layouts draw their own surfaces and run without a downloaded pack.
+  // Other built-in renderers can still require their console/media pack.
+  downloaded = { reading: "built-in", retrovision: "built-in", ...(remote ?? {}) };
   return downloaded;
 }
 /** A console (layout) whose pack is downloaded or built in; true until the inventory has been read. */

@@ -4,6 +4,7 @@ import {introVideoItems,refreshIntroVideos} from './introVideoLibrary';
 import {loadLibrary} from './library';
 import {switchPresets} from './presets';
 import {Navigation} from "@decky/ui";
+import {runRoomAction} from "./themes/retrovision/roomControls";
 import {downloadShipPack,selectShipFolder} from "./themes/feisar/assets";
 import {getSettings as getFeisarSettings, updateSettings as updateFeisarSettings} from "./themes/feisar/settings";
 import {callable, toaster} from '@decky/api';
@@ -502,6 +503,13 @@ function uniqueSettingItems(): MenuItem[] {
   refreshThemeLists();
   const th = S().theme;
   const own = lookOptionItems(th);
+  if(th === "retrovision") {
+    own.push(group("Room interface", () => [
+      { label: "Toggle desk lamp", afterAction: "close", action: () => runRoomAction("lamp") },
+      { label: "Watch TV", afterAction: "close", action: () => runRoomAction("tv") },
+      { label: "L2 / R2 switch themes; L1 / R1 change room angle", disabled: true },
+    ]));
+  }
   if(th==="feisar-home"){
     const f=getFeisarSettings;
     own.push(categorized(group("Cards",()=>[
