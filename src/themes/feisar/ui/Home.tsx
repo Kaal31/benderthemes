@@ -14,6 +14,7 @@ import * as fallbackArt from "../art/art";
 import { adaptGame, openPlace, openStore, type Game, useBattery, useClock } from "../host";
 import { updateSettings, useSettings } from "../settings";
 import { useShips } from "../assets";
+import {toaster} from '@decky/api';
 import { MENU } from "./menu";
 import { EDIT_HINTS, PAGE_HINTS, PAGE_IDS, PageHandle, PageId, Pages } from "./Pages";
 import type { SlabSpec } from "./Slabs";
@@ -24,6 +25,7 @@ import {PreviewPages,PREVIEW_PAGES_CSS,type PreviewPage} from "./PreviewPages";
 import {PreviewIcon} from "./PreviewChrome";
 
 const NO_SHIPS: string[] = [];
+let shipWarningShown = false;
 /** ms without input before fly-bys may start */
 const IDLE_AFTER = 20000;
 
@@ -139,6 +141,11 @@ export function Home() {
   const [flat, setFlat] = useState(false);
   const shipPack = useShips(s.flyby);
   const shipUrls=shipPack.urls;
+  useEffect(()=>{
+    if(shipPack.status!=="error"||shipWarningShown)return;
+    shipWarningShown=true;
+    toaster.toast({title:"Feisar ship models unavailable",body:"Continuing without ships. You can retry the optional download in Feisar settings.",duration:6000,playSound:false});
+  },[shipPack.status]);
   // fly-bys only start once the home has been idle (no buttons, stick, clicks or taps) for IDLE_AFTER ms
   const lastInput = useRef(Date.now());
   const [idle, setIdle] = useState(false);
@@ -422,7 +429,7 @@ export function Home() {
         </div>
       </div>
 
-      {shipPack.status!=="ready"&&shipPack.status!=="off"&&<div className="fh-model-status" role="status">{shipPack.status==="loading"?"Downloading ship models...":<>Ship models unavailable. <button onClick={shipPack.retry}>Retry download</button></>}</div>}
+      {shipPack.status==="loading"&&<div className="fh-model-status" role="status">Downloading ship models...</div>}
 
       {/* hints, pinned to the bottom of the screen */}
       <div className="fh-hints" style={{ transform: `scale(${k})` }}>
