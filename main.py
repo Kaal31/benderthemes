@@ -1420,11 +1420,11 @@ def _read_xbox_cached(path: str):
 
 def _read_wii_cached(path: str, member: str = "", base_path: str = ""):
     """wii_themes.read_wii_theme, remembered on disk."""
-    import wii_themes
+    import wii_themes, wii_standard
     try:
         st = os.stat(path)
         base_st = os.stat(base_path) if base_path else None
-        text = f"{os.path.realpath(path)}|{st.st_size}|{st.st_mtime_ns}|{wii_themes.READER_VERSION}|{member}|{base_path}|{base_st.st_mtime_ns if base_st else 0}|{base_st.st_size if base_st else 0}"
+        text = f"{os.path.realpath(path)}|{st.st_size}|{st.st_mtime_ns}|{wii_themes.READER_VERSION}|{wii_standard.VERSION}|{member}|{base_path}|{base_st.st_mtime_ns if base_st else 0}|{base_st.st_size if base_st else 0}"
     except Exception:
         return wii_themes.read_wii_theme(path, member, base_path)
     return _pickle_cached("wiiskin", text, lambda: wii_themes.read_wii_theme(path, member, base_path))

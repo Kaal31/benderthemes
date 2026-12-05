@@ -6,7 +6,7 @@ import functools
 import math
 import os
 
-VERSION = 3
+VERSION = 5
 
 
 def _pane(name, kind="pan1", parent=-1, x=0, y=0, width=0, height=0, material=None):
@@ -50,6 +50,9 @@ def artwork(name,W):
     elif 'standard_focus' in n:w,h=128,96;role='focus'
     elif 'my_tv' in n:w,h=128,96;role='tile'
     elif 'shade' in n:role='transparent'
+    if role in ('digit', 'period') or (role == 'button' and n.endswith(('/my_topbtn_a', '/my_topbtn_b'))):
+        import wii_footer_artwork
+        return wii_footer_artwork.draw(n, role, W)
     rgba=bytearray(w*h*4)
     segments=[(6,3,24,7),(24,6,28,22),(24,25,28,42),(6,41,24,45),(3,25,7,42),(3,6,7,22),(6,22,24,26)]
     masks=['abcdef','bc','abdeg','abcdg','bcfg','acdfg','acdefg','abc','abcdefg','abcdfg']
@@ -123,21 +126,21 @@ def artwork(name,W):
 
 @functools.lru_cache(maxsize=1)
 def _template():
-    main=[_pane('Root'),_pane('MenuBackground','pic1',0,width=608,height=456,material=0),_pane('Footer','pic1',0,y=-168,width=608,height=120,material=1),_pane('N_Clock1',parent=0,y=-163)]
+    main=[_pane('Root'),_pane('MenuBackground','pic1',0,width=608,height=456,material=0),_pane('Footer','pic1',0,y=-168,width=608,height=120,material=1),_pane('N_Clock1',parent=0,y=-125)]
     for i in range(12):
-        j=len(main);main.append(_pane('N_Ch_c'+str(i+1).zfill(2),parent=0,x=(-210+(i%4)*140),y=142-(i//4)*104,width=132,height=96));main.append(_pane('Tile'+str(i),'pic1',j,width=132,height=96,material=2))
+        j=len(main);main.append(_pane('N_Ch_c'+str(i+1).zfill(2),parent=0,x=(-192+(i%4)*128),y=146-(i//4)*96,width=124,height=88));main.append(_pane('Tile'+str(i),'pic1',j,width=124,height=88,material=2))
     layouts=[_layout('chansel/my_ipltop_a',['standard_background','standard_footer','my_TV_a'],main,['base','board0','tile'])]
     layouts.append(_layout('chansel/my_ipltop_b',['my_TV_a'],[_pane('Root'),_pane('EmptyTile','pic1',0,width=168,height=88,material=0)]))
     layouts.append(_layout('chansel/my_ipltop_d',['standard_focus'],[_pane('Root'),_pane('Focus','pic1',0,width=134,height=98,material=0)]))
     controls=[_pane('Root')]
-    for name,group,x,y,w,h,mat in [('B_Set','N_BtnL_a0_Set',-255,-192,49,49,0),('B_Bbs','N_BtnR_a0_Bbs',255,-192,49,49,1),('B_ArwL','N_ArwL',-286,35,23,42,2),('B_ArwR','N_ArwR',286,35,23,42,2)]:
+    for name,group,x,y,w,h,mat in [('B_Set','N_BtnL_a0_Set',-232,-152,66,66,0),('B_Bbs','N_BtnR_a0_Bbs',232,-152,66,66,1),('B_ArwL','N_ArwL',-286,35,23,42,2),('B_ArwR','N_ArwR',286,35,23,42,2)]:
         j=len(controls);controls.append(_pane(group,parent=0,x=x,y=y,width=w,height=h));controls.append(_pane(name,'pic1',j,width=w,height=h,material=mat))
         if name=='B_ArwL':controls[-1]['scale'][0]=-1
     layouts.append(_layout('cmnbtn/my_ipltop_e',['my_TopBtn_a','my_TopBtn_b','my_arw_a'],controls))
     layouts.append(_layout('cmnbtn/mn_sdcard_btn',['mn_Top_SdCard_a'],[_pane('Root'),_pane('Sdcard_00','pic1',0,width=34,height=42,material=0)]))
     textures=['my_Clock_a'+str(i) for i in range(10)]+['my_Clock_aa','my_Clock_ab','my_Clock_b0','my_Clock_b1']
-    panes=[_pane('Root')];names=['Clock3','Clock2','ClockTen','Clock1','Clock0','AM_PM_R'];positions=[-34,-17,-2,13,30,54];indices=[10,0,11,0,0,12]
-    for i,(name,x,index) in enumerate(zip(names,positions,indices)):panes.append(_pane(name,'pic1',0,x=x,width=4 if name=='ClockTen' else 14 if name!='AM_PM_R' else 20,height=24 if name!='AM_PM_R' else 12,material=i))
+    panes=[_pane('Root')];names=['Clock3','Clock2','ClockTen','Clock1','Clock0','AM_PM_R'];positions=[-49,-25,-4,19,43,76];indices=[10,0,11,0,0,12]
+    for i,(name,x,index) in enumerate(zip(names,positions,indices)):panes.append(_pane(name,'pic1',0,x=x,width=5 if name=='ClockTen' else 20 if name!='AM_PM_R' else 30,height=35 if name!='AM_PM_R' else 17,material=i))
     clock=_layout('chansel/my_clock_a',textures,panes)
     clock['materials']=[dict(name=name,textures=[index],complex=False,registers=[[0]*4,[255]*4,[0]*4],color=[255]*4) for name,index in zip(names,indices)]
     layouts.append(clock)

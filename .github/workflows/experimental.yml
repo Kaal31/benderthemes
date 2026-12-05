@@ -141,6 +141,7 @@ jobs:
       - run: node tests/verify-battery-cleanup.mjs
       - run: node tests/verify-xbox-imported-bindings.mjs
       - run: node tests/verify-wii-window-render.mjs
+      - run: node tests/verify-wii-service-channels.mjs
       - run: node tests/verify-wii-indirect-material.mjs
       - run: node tests/verify-ps4-scene-resources.mjs
       - run: node tests/verify-ps3-resource-lifecycle.mjs

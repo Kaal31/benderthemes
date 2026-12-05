@@ -30,6 +30,17 @@ class StandardTests(unittest.TestCase):
    r=W.read_wii_theme(str(path));self.assertIsNotNone(r);self.assertFalse(r['compatibility']['baseRequired']);self.assertFalse(r['baseApplied']);self.assertEqual(r['baseType'],'built-in')
    self.assertEqual(r['scene']['assets']['chansel/my_tvsheet_b']['url'],W._data_url(png));self.assertGreater(r['compatibility']['standardLayouts'],0)
    stale=W.read_wii_theme(str(path),base_path=str(Path(d)/'deleted.app'));self.assertEqual(stale['baseType'],'built-in');self.assertTrue(stale['errors']);self.assertFalse(stale['compatibility']['baseRequired'])
+ def test_clock_has_clearance_between_channels_and_footer(self):
+  scene=S.standard_skin()['scene'];main=next(l for l in scene['layouts'] if l['id']=='chansel/my_ipltop_a')
+  slots=[p for p in main['panes'] if p['name'].startswith('N_Ch_c')]
+  grid_bottom=min(p['position'][1]-p['size'][1]/2 for p in slots)
+  anchor=next(p for p in main['panes'] if p['name']=='N_Clock1')['position'][1]
+  clock=next(l for l in scene['layouts'] if l['id']=='chansel/my_clock_a')
+  glyphs=[p for p in clock['panes'] if p['kind']=='pic1']
+  self.assertGreater(grid_bottom-max(anchor+p['position'][1]+p['size'][1]/2 for p in glyphs),12)
+  footer=next(p for p in main['panes'] if p['name']=='Footer')
+  curve=footer['position'][1]+footer['size'][1]/2-43
+  self.assertGreater(min(anchor+p['position'][1]-p['size'][1]/2 for p in glyphs)-curve,5)
  def test_supplied_layout_is_not_replaced(self):
   supplied=copy.deepcopy(S.standard_skin()['scene']);supplied['layouts'][0]['size']=[640,480];before=copy.deepcopy(supplied['layouts'][0]);S.complete(supplied,W);self.assertEqual(supplied['layouts'][0],before)
 if __name__=='__main__':unittest.main()
