@@ -129,7 +129,9 @@ export class SlabRack {
 
   previewState() {
     const sl=this.previewId?this.slabs.get(this.page+":"+this.previewId):[...this.slabs.values()].find(s=>s.page===this.page&&s.spec.focus&&!s.dying);
-    return {id:this.previewId,focus:sl?.spec.id,progress:this.previewProgress,settled:!!sl&&sl.life>.9999&&Math.abs(sl.s-sl.spec.s)<.0001,position:sl?.group.position.toArray(),scale:sl?.group.scale.x,yaw:sl?.group.rotation.y};
+    const atRest=!!sl&&sl.life>.9999&&Math.abs(sl.s-sl.spec.s)<.0001
+      &&Math.abs(sl.y-sl.spec.y)<.0001&&Math.abs(sl.lift-(sl.spec.focus?1:0))<.001;
+    return {id:this.previewId,focus:sl?.spec.id,progress:this.previewProgress,settled:atRest,position:sl?.group.position.toArray(),scale:sl?.group.scale.x,yaw:sl?.group.rotation.y};
   }
 
   constructor(private scene: THREE.Scene, private glowTex: THREE.Texture, private geo: SlabGeo) {}

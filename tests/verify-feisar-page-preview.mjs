@@ -12,11 +12,15 @@ try{
  const root=p.locator('[data-fh-root]'),canvas=p.locator('.fh-3d canvas');await canvas.waitFor();
  const press=async key=>{await p.keyboard.press(key);await p.waitForTimeout(120);};
  const state=()=>canvas.evaluate(el=>el.feisarStats().slabPreview);
+ const waitForSlot=(prefix)=>p.waitForFunction(prefix=>{
+  const pose=document.querySelector('.fh-3d canvas').feisarStats().slabPreview;
+  return pose.progress===0&&pose.settled&&pose.focus?.startsWith(prefix);
+ },prefix);
  await press('ArrowLeft');await press('ArrowDown');await press('Enter');
  await p.waitForFunction(()=>document.querySelector('[data-fh-root]').dataset.fhPage==='library');
  await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.settled);
- await press('ArrowRight');await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.settled);
- await p.waitForTimeout(1200);const before=await state();assert(before.focus.startsWith('g'));
+ await press('ArrowRight');await waitForSlot('g');
+ const before=await state();assert(before.focus.startsWith('g'));
  await press('Enter');await p.getByRole('dialog',{name:/Game preview:/}).waitFor();
  await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.progress===1);
  const opened=await state();assert.equal(opened.focus,before.focus);assert(opened.scale>1.8);assert(opened.position[2]>before.position[2]);assert(Math.abs(opened.yaw-before.yaw)<.001);
@@ -43,12 +47,12 @@ try{
  await p.screenshot({path:'out/feisar-test/library-details.png'});
  await press('Escape');await p.getByRole('dialog',{name:/Game preview:/}).waitFor();
 
- await press('Escape');await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.progress===0);
+ await press('Escape');await waitForSlot('g');
  const back=await state();assert.equal(back.focus,before.focus);assert.equal(back.scale,1);for(let i=0;i<3;i++)assert(Math.abs(back.position[i]-before.position[i])<.04,'Cover returns to its library slot');
  await press('Escape');await press('ArrowDown');await press('Enter');
  await p.waitForFunction(()=>document.querySelector('[data-fh-root]').dataset.fhPage==='store');
  for(let i=0;i<8&&!((await state()).focus??'').startsWith('r');i++)await press('ArrowRight');
- await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.settled);const storeBefore=await state();assert(storeBefore.focus.startsWith('r'));
+ await waitForSlot('r');const storeBefore=await state();assert(storeBefore.focus.startsWith('r'));
  await press('Enter');await p.getByRole('dialog',{name:/Game preview:/}).waitFor();
  await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.progress===1);
  const storeOpen=await state();assert(storeOpen.scale>1.5);assert(storeOpen.position[2]>storeBefore.position[2]);
@@ -59,7 +63,7 @@ try{
  await p.screenshot({path:'out/feisar-test/store-details.png'});
  await press('Escape');await p.getByRole('dialog',{name:/Game preview:/}).waitFor();
 
- await press('Escape');await p.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().slabPreview.progress===0);
+ await press('Escape');await waitForSlot('r');
  const storeBack=await state();assert.equal(storeBack.focus,storeBefore.focus);for(let i=0;i<3;i++)assert(Math.abs(storeBack.position[i]-storeBefore.position[i])<.04);
  // Library Y shortcut opens the same styled panel, and returns to its cover.
  await press('Escape');await press('ArrowUp');await press('Enter');
