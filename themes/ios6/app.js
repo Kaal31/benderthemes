@@ -100,23 +100,42 @@
   function openFolder(id){closeFolder(false);const folder=folderData.find(f=>f.id===id);if(!folder)return;openFolderId=id;folderIndex=0;const shade=document.createElement('button');shade.className='folder-shade';shade.setAttribute('aria-label','Close folder');shade.onclick=()=>closeFolder();const pane=document.createElement('section');pane.id='ios-folder-panel';pane.className='ios-folder-panel';pane.setAttribute('role','dialog');pane.setAttribute('aria-label',folder.name+' folder');const head=document.createElement('div');head.className='folder-heading';const input=document.createElement('input');input.value=folder.name;input.maxLength=32;input.setAttribute('aria-label','Folder name');input.onchange=()=>{folder.name=input.value.trim()||'Folder';input.value=folder.name;persistFolders();};const close=document.createElement('button');close.textContent='Done';close.onclick=()=>closeFolder();const rename=document.createElement('button');rename.textContent='Rename';rename.setAttribute('aria-label','Rename folder');let renaming=false;rename.onclick=()=>{if(!renaming){renaming=true;rename.textContent='Save name';input.focus();input.select();}else{input.dispatchEvent(new Event('change'));renaming=false;rename.textContent='Rename';input.blur();}};input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();input.dispatchEvent(new Event('change'));input.blur();}};head.append(input,rename,close);const hint=document.createElement('p');hint.textContent='Hold an icon to move it. Drag outside the folder to return it to Home.';const grid=document.createElement('div');grid.className='folder-grid';grid.dataset.folderId=id;for(const key of folder.items){const node=folderNodes.get(key);if(node){node.style.cssText='';grid.append(node);}}pane.append(head,hint,grid);$('dashboard').append(shade,pane);enableReorder(grid);}
   function makeFolder(source,target){const key=source.dataset.layoutKey;let folder=folderData.find(f=>'folder:'+f.id===target.dataset.layoutKey);const targetKey=target.dataset.layoutKey;if(folder){if(folder.items.length>=12)return;folder.items.push(key);}else{folder={id:Date.now().toString(36),name:'Folder',items:[targetKey,key]};folderData.push(folder);}savedOrder=[...$('apps').children].map(n=>n.dataset.layoutKey).filter(k=>k!==key).map(k=>k===targetKey?'folder:'+folder.id:k);render();}
   const appGrid=$('apps');
+  let dragImageId=0;
+  function liftDragImage(item,pointer){
+    const r=item.getBoundingClientRect(),layer=$('dashboard'),bounds=layer.getBoundingClientRect();
+    const sx=bounds.width/layer.offsetWidth,sy=bounds.height/layer.offsetHeight;
+    const clone=item.cloneNode(true),source=[item,...item.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];
+    // The preview leaves its grid/dock selectors. Freeze its actual appearance
+    // before hiding the original, including the user's icon-size setting.
+    const ids=new Map(),prefix='ios-drag-'+(++dragImageId)+'-';
+    copies.forEach((n,i)=>{const css=getComputedStyle(source[i]);for(const key of css)n.style.setProperty(key,css.getPropertyValue(key));n.style.animation='none';n.style.transition='none';n.style.pointerEvents='none';if(n.id){ids.set(n.id,prefix+n.id);n.id=prefix+n.id;}});
+    copies.forEach(n=>{for(const attr of [...n.attributes]){if(attr.name==='id')continue;let value=attr.value.replace(/url\(([^)]*)\)/g,(all,target)=>{const ref=target.trim().replace(/^['"]|['"]$/g,''),id=ref.slice(ref.lastIndexOf('#')+1);return ref.includes('#')&&ids.has(id)?'url(#'+ids.get(id)+')':all;});if(value.startsWith('#')&&ids.has(value.slice(1)))value='#'+ids.get(value.slice(1));if(value!==attr.value)n.setAttribute(attr.name,value);}});
+    clone.classList.remove('repositioning');clone.classList.add('drag-ghost');clone.setAttribute('aria-hidden','true');
+    Object.assign(clone.style,{position:'absolute',left:(r.left-bounds.left)/sx+'px',top:(r.top-bounds.top)/sy+'px',right:'auto',bottom:'auto',justifySelf:'start',alignSelf:'start',width:item.offsetWidth+'px',height:item.offsetHeight+'px',margin:'0',zIndex:'9999',pointerEvents:'none',transform:'none',translate:'none',rotate:'none',scale:'none',webkitBoxReflect:'none',opacity:'.94'});
+    layer.append(clone);pointer.grabX=(pointer.x-r.left)/sx;pointer.grabY=(pointer.y-r.top)/sy;return clone;
+  }
+  function moveDragImage(e){
+    if(!dragGhost)return;const layer=dragGhost.parentElement,bounds=layer.getBoundingClientRect();
+    dragGhost.style.left=((e.clientX-bounds.left)/(bounds.width/layer.offsetWidth)-dragPointer.grabX)+'px';
+    dragGhost.style.top=((e.clientY-bounds.top)/(bounds.height/layer.offsetHeight)-dragPointer.grabY)+'px';
+  }
   function enableReorder(dragGrid){
   dragGrid.addEventListener('click',e=>{if(Date.now()<suppressTapUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
   dragGrid.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse'&&e.button!==0)return;clearTimeout(holdTimer);const item=e.target.closest('.game-app,.ios-app,.home-player,.cover,[data-home-dock]');if(!item)return;
+    if(dragPointer||e.pointerType==='mouse'&&e.button!==0)return;clearTimeout(holdTimer);const item=e.target.closest('.game-app,.ios-app,.home-player,.cover,[data-home-dock]');if(!item)return;
     dragPointer={id:e.pointerId,x:e.clientX,y:e.clientY,item,grid:dragGrid};
-    holdTimer=setTimeout(()=>{if(!dragPointer)return;heldItem=item;item.classList.add('repositioning');dragGrid.classList.add('arranging');suppressTapUntil=Date.now()+60000;item.setPointerCapture?.(e.pointerId);const r=item.getBoundingClientRect();dragGhost=item.cloneNode(true);dragGhost.removeAttribute('id');dragGhost.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));dragGhost.classList.remove('repositioning');dragGhost.classList.add('drag-ghost');Object.assign(dragGhost.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:'9999',pointerEvents:'none'});document.body.append(dragGhost);dragPointer.ghostWidth=r.width;dragPointer.ghostHeight=r.height;send({type:'sound',name:'select'});},550);
+    holdTimer=setTimeout(()=>{if(!dragPointer)return;dragGhost=liftDragImage(item,dragPointer);heldItem=item;item.classList.add('repositioning');dragGrid.classList.add('arranging');suppressTapUntil=Date.now()+60000;dragGrid.setPointerCapture?.(e.pointerId);send({type:'sound',name:'select'});},550);
   });
   document.addEventListener('pointermove',e=>{
     if(!dragPointer||dragPointer.grid!==dragGrid||dragPointer.id!==e.pointerId)return;
     if(!heldItem){if(Math.hypot(e.clientX-dragPointer.x,e.clientY-dragPointer.y)>18){clearTimeout(holdTimer);dragPointer=null;}return;}
     e.preventDefault();
-    if(dragGhost){dragGhost.style.left=(e.clientX-dragPointer.ghostWidth/2)+'px';dragGhost.style.top=(e.clientY-dragPointer.ghostHeight/2)+'px';}
+    moveDragImage(e);
     if(pageName==='home'&&!heldItem.classList.contains('home-player')&&(dragGrid.id==='apps'||dragGrid.tagName==='FOOTER')){
       if(dragPointer.crossed)return;
       const other=dragGrid.id==='apps'?document.querySelector('footer'):$('apps');
       const hit=[...other.children].filter(n=>other.id==='apps'?n.matches('.game-app,.ios-app'):n.hasAttribute('data-home-dock')).find(n=>{const r=n.getBoundingClientRect();return e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;});
-      if(hit){const marker=document.createComment('swap');heldItem.before(marker);hit.replaceWith(heldItem);marker.replaceWith(hit);for(const n of [hit,heldItem]){n.style.cssText='';if(n.parentElement.tagName==='FOOTER')n.dataset.homeDock='true';else{delete n.dataset.homeDock;if(n.dataset.layoutKey.startsWith('nav:')&&!n.querySelector('.ios-app-art')){const art=document.createElement('span');art.className='ios-app-art';art.append(n.querySelector('svg'));const caption=document.createElement('span');caption.textContent=label(n.dataset.place);n.replaceChildren(art,caption);}}}dragPointer.crossed=true;window.IOS6Pager?.layout();return;}
+      if(hit){dragPointer.folderTarget?.classList.remove('folder-hover');dragPointer.folderTarget=null;const marker=document.createComment('swap');heldItem.before(marker);hit.replaceWith(heldItem);marker.replaceWith(hit);for(const n of [hit,heldItem]){n.style.cssText='';if(n.parentElement.tagName==='FOOTER')n.dataset.homeDock='true';else{delete n.dataset.homeDock;if(n.dataset.layoutKey.startsWith('nav:')&&!n.querySelector('.ios-app-art')){const art=document.createElement('span');art.className='ios-app-art';art.append(n.querySelector('svg'));const caption=document.createElement('span');caption.textContent=label(n.dataset.place);n.replaceChildren(art,caption);}}}dragPointer.crossed=true;window.IOS6Pager?.layout();return;}
     }
     if(dragGrid.dataset.folderId){const pane=$('ios-folder-panel')?.getBoundingClientRect();dragPointer.extract=!!pane&&(e.clientY<pane.top||e.clientY>pane.bottom||e.clientX<pane.left||e.clientX>pane.right);heldItem.classList.toggle('folder-extract',dragPointer.extract);if(dragPointer.extract)return;}
     if(dragGrid.id==='apps'&&!heldItem.classList.contains('home-player')&&!heldItem.classList.contains('ios-folder')){
@@ -140,17 +159,18 @@
       const anchor=after?hit.nextSibling:hit;
       if(anchor===heldItem||anchor===heldItem.nextSibling)return;
       const nodes=[...dragGrid.children],before=new Map(nodes.map(n=>[n,n.getBoundingClientRect()]));
+      // Measure the next layout without an old slide still translating it.
+      nodes.forEach(n=>n.getAnimations().filter(a=>a.id==='reorder-slide').forEach(a=>a.cancel()));
       dragGrid.insertBefore(heldItem,anchor);
       if(dragGrid.id==='apps')window.IOS6Pager?.layout();
       if(!document.body.classList.contains('still')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
-        nodes.forEach(n=>{const a=before.get(n),z=n.getBoundingClientRect(),dx=a.left-z.left,dy=a.top-z.top;if(Math.abs(dx)+Math.abs(dy)<1)return;
-          n.getAnimations().filter(a=>a.id==='reorder-slide').forEach(a=>a.cancel());
+        nodes.forEach(n=>{if(n===heldItem)return;const a=before.get(n),z=n.getBoundingClientRect(),dx=a.left-z.left,dy=a.top-z.top;if(Math.abs(dx)+Math.abs(dy)<1)return;
           const animation=n.animate([{translate:dx+'px '+dy+'px'},{translate:'0px 0px'}],{duration:260,easing:'cubic-bezier(.22,1,.36,1)'});animation.id='reorder-slide';
         });
       }
     }
   });
-  function finishMove(event){if(!dragPointer||dragPointer.grid!==dragGrid)return;clearTimeout(holdTimer);dragGhost?.remove();dragGhost=null;if(heldItem){
+  function finishMove(event){if(!dragPointer||dragPointer.grid!==dragGrid||dragPointer.id!==event.pointerId)return;clearTimeout(holdTimer);dragGhost?.remove();dragGhost=null;if(heldItem){
       const target=dragPointer.folderTarget;target?.classList.remove('folder-hover');
       if(event.type==='pointerup'&&target&&Date.now()-dragPointer.folderAt>=650)makeFolder(heldItem,target);
       if(dragGrid.dataset.folderId){const folder=folderData.find(f=>f.id===dragGrid.dataset.folderId);if(folder){if(event.type==='pointerup'&&dragPointer.extract){folder.items=folder.items.filter(k=>k!==heldItem.dataset.layoutKey);heldItem.classList.remove('folder-extract');heldItem.style.cssText='';$('apps').prepend(heldItem);savedOrder=[$('apps').firstChild.dataset.layoutKey,...savedOrder.filter(k=>k!==heldItem.dataset.layoutKey)];if(!folder.items.length){folderData=folderData.filter(f=>f!==folder);openFolderId=null;}render();}else folder.items=[...dragGrid.children].map(n=>n.dataset.layoutKey);}}
