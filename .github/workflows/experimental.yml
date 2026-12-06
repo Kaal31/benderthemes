@@ -134,6 +134,8 @@ jobs:
       - run: node tests/verify-switch-long-row.mjs
       - run: node tests/verify-update-recovery.mjs
       - run: node tests/verify-import-switcher-groups.mjs
+      - run: node tests/verify-xbox-switcher.mjs
+      - run: node tests/verify-gameamp-artwork.mjs
       - run: node tests/verify-console-skin-memory.mjs
       - run: node tests/verify-active-theme-deletion.mjs
       - run: node tests/verify-switch-profile-focus.mjs

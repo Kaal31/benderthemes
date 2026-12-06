@@ -74,7 +74,7 @@ export async function framePageRequest(op: string, args: any, api: HomeApi, down
       const kind=args?.kind??"portrait";
       if(!["portrait","landscape","hero","logo"].includes(kind))throw Error("Invalid artwork kind");
       const theme = activeTheme(api.settings);
-      const useSteamGrid = game.shortcut && (theme?.id === "wiiflow-default" || theme?.importedBase === "wiiflow-default");
+      const useSteamGrid = game.shortcut && (theme?.id === "wiiflow-default" || theme?.importedBase === "wiiflow-default" || theme?.id === "gameamp");
       if (useSteamGrid && (kind === "portrait" || kind === "landscape")) {
         const url = await localShortcutCover(game.appid, kind);
         if (url) return { appid: game.appid, kind, url };

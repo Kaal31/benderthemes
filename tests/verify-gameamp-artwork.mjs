@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+import {build} from 'esbuild';
+import {launch} from './browser.mjs';
+const out='out/gameamp-report';mkdirSync(out,{recursive:true});
+const bundle=await build({stdin:{contents:`import{mountGameAmp}from'./src/themes/gameamp/runtime';import{markup,styles,libraryFilterStyles}from'./src/themes/gameamp/markup';window.mount=()=>{document.body.innerHTML='<style>'+styles+libraryFilterStyles+'</style>'+markup;window.artReads=0;window.amp=mountGameAmp(document,window,{mount(){return()=>{}}},async(op)=>op==='gameArtwork'?(window.artReads++,{url:window.cover}):{},()=>{},{width:1280,height:800},window);window.amp.state({games:window.games,settings:{animations:false},capabilities:{}});};`,resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,format:'iife'});
+const browser=await launch();try{
+ const page=await browser.newPage({viewport:{width:1280,height:800},recordVideo:{dir:out+'/recordings',size:{width:1280,height:800}}});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://broken.invalid/**',route=>route.fulfill({status:404,body:''}));
+ await page.goto('about:blank');await page.addScriptTag({content:bundle.outputFiles[0].text});
+ await page.evaluate(()=>{window.cover='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="180"><rect width="300" height="180" fill="#254e83"/><circle cx="150" cy="80" r="55" fill="#4cbedb"/><text x="150" y="155" text-anchor="middle" fill="white" font-size="22">LOCAL GAME COVER</text></svg>');window.games=Array.from({length:222},(_,i)=>({appid:i+1,name:'Game '+String(i+1).padStart(3,'0'),installed:true,shortcut:true,playtime:i,lastPlayed:i+1,art:{landscape:['https://broken.invalid/'+i],portrait:[window.cover],hero:[]}}));window.games[2].art={landscape:[],portrait:[],hero:[]};window.mount();});
+ await page.waitForFunction(()=>[...document.querySelectorAll('#shelf img')].length===5&&[...document.querySelectorAll('#shelf img')].every(i=>i.complete&&i.naturalWidth>0));
+ await page.evaluate(()=>window.cards=[...document.querySelector('#shelf').children]);
+ await page.evaluate(()=>window.amp.input('right'));await page.evaluate(()=>window.amp.input('right'));
+ assert(await page.evaluate(()=>[...document.querySelector('#shelf').children].every((el,i)=>el===window.cards[i])),'Selection within a page preserves loaded artwork nodes');
+ assert.equal(await page.locator('#shelf .selected .name').textContent(),'GAME 003');
+ assert.equal(await page.evaluate(()=>window.artReads),2,'Shortcut artwork resolves once per shelf/album format');
+ assert.equal(await page.locator('#shelf .name').first().evaluate(el=>getComputedStyle(el).borderTopWidth),'0px','Title strip must not draw a line through game cards');
+ await page.screenshot({path:out+'/covers-fixed.png'});
+ for(let i=0;i<3;i++)await page.evaluate(()=>window.amp.input('left'));
+ assert.equal(await page.locator('#game-title').textContent(),'GAME 222');
+ assert.equal(await page.locator('#shelf .game').count(),5,'Last page keeps a full shelf');
+ assert.deepEqual(await page.locator('#shelf .name').allTextContents(),['GAME 218','GAME 219','GAME 220','GAME 221','GAME 222']);
+ await page.waitForFunction(()=>[...document.querySelectorAll('#shelf img')].every(i=>i.complete&&i.naturalWidth>0));
+ await page.screenshot({path:out+'/last-page-fixed.png'});
+ await page.evaluate(()=>window.amp.input('right'));assert.equal(await page.locator('#game-title').textContent(),'GAME 001');
+ assert.deepEqual(errors,[]);await page.evaluate(()=>window.amp.destroy());
+ console.log('PASS 222-game library, artwork retries, portrait fallback, host shortcut artwork, stable card nodes and filled last page');
+}finally{await browser.close();}

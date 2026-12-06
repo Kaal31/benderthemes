@@ -58,12 +58,12 @@ try {
   let p = await open("switch");
   const rows = await p.evaluate(() => window.__consoleRows());
   const keys = rows.map((r) => r.key);
-  assert.deepEqual(keys.slice(0, 13), ["wii", "wiiu", "switch", "n3ds", "ps1", "ps2", "ps3", "psp", "ps4", "ps5", "vita", "xbox", "x360"], "console order");
-  assert.ok(keys.indexOf("iisu") > keys.indexOf("x360") && keys.indexOf("aero") > keys.indexOf("x360"), "bonus looks after the consoles");
+  assert.deepEqual(keys.slice(0, 12), ["wii", "wiiu", "switch", "n3ds", "ps1", "ps2", "ps3", "psp", "ps4", "ps5", "vita", "xbox"], "console order");
+  assert.ok(keys.indexOf("iisu") > keys.indexOf("xbox") && keys.indexOf("aero") > keys.indexOf("xbox"), "bonus looks after the consoles");
   const dataRows = keys.filter((k) => k.startsWith("theme:"));
   dataRows.forEach((k) => assert.ok(keys.indexOf(k) > keys.indexOf("iisu"), "installed themes last"));
   assert.deepEqual(rows.find((r) => r.key === "switch").presets.map((x) => x.name), ["Default", "Aqua Wave", "Dusk"]);
-  assert.deepEqual(rows.find((r) => r.key === "x360").presets.map((x) => x.id), ["x360:blades", "x360:nxe", "x360:kinect", "x360:metro", "x360skin:Orange Pack"]);
+  assert.deepEqual(rows.find((r) => r.key === "xbox").presets.map((x) => x.id), ["xbox", "xbox:Neon", "x360:blades", "x360:nxe", "x360:kinect", "x360:metro", "x360skin:Orange Pack"]);
   assert.deepEqual(rows.find((r) => r.key === "ps3").presets.map((x) => x.name), ["Original wave", "ZenGarden.p3t"]);
   assert.equal(await preset(p), "switch");
   await p.keyboard.press("q"); // one plain L1: the input layer has now seen a release (as on the Deck after any L1 press)
@@ -126,16 +126,16 @@ try {
   await p.waitForTimeout(400);
   await p.evaluate(() => window.__saveUserPreset());
   await p.waitForTimeout(200);
-  const x360 = (await p.evaluate(() => window.__consoleRows())).find((r) => r.key === "x360").presets;
-  assert.equal(x360.length, 6);
-  assert.ok(x360[3].id.startsWith("my:") && x360[3].name.startsWith("★ "), "saved preset after the Kinect look it was saved on");
-  assert.deepEqual(x360.map((x) => x.id).filter((id) => !id.startsWith("my:")), ["x360:blades", "x360:nxe", "x360:kinect", "x360:metro", "x360skin:Orange Pack"]);
+  const x360 = (await p.evaluate(() => window.__consoleRows())).find((r) => r.key === "xbox").presets;
+  assert.equal(x360.length, 8);
+  assert.ok(x360[5].id.startsWith("my:") && x360[5].name.startsWith("★ "), "saved preset after the Kinect look it was saved on");
+  assert.deepEqual(x360.map((x) => x.id).filter((id) => !id.startsWith("my:")), ["xbox", "xbox:Neon", "x360:blades", "x360:nxe", "x360:kinect", "x360:metro", "x360skin:Orange Pack"]);
   await p.evaluate(() => window.__applyPreset("x360:blades"));
   await p.waitForTimeout(1800); // the Blades dashboard's opening takes the buttons for a moment (a modal layer: the switcher stays off)
   await p.keyboard.down("q");
   for (let i = 0; i < 3; i++) await p.keyboard.press("ArrowRight");
   if (process.env.DEBUG_L1) { await shot(p, "debug-x360"); console.log(await p.evaluate(() => [window.__l1Held(), window.__currentPreset(), document.querySelector(".dht-switcher")?.outerHTML?.slice(0, 300)])); }
-  await hudIs(p, /^Xbox 360 · ★ My preset 1 · Xbox 360 · Kinect \(2010\) \(4\/6\)$/);
+  await hudIs(p, /^Xbox · ★ My preset 1 · Xbox 360 · Kinect \(2010\) \(6\/8\)$/);
   await shot(p, "7-x360-saved-preset");
   await p.keyboard.up("q");
   await p.waitForTimeout(400);

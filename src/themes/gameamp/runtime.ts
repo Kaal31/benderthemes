@@ -24,14 +24,32 @@ export function mountGameAmp(document,window,pages,services,emit,size,timers){
  function request(args){return services('settings',args||{});}
  let noticeTimer;
  function notice(text){$('notice').textContent=text;$('notice').hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>$('notice').hidden=true,3000);}
- function image(g,portrait=false){const url=(portrait?g?.art?.portrait:g?.art?.landscape)?.[0]||g?.art?.hero?.[0];if(!url)return null;try{if(!['http:','https:','file:','data:','blob:'].includes(new URL(url,location.href).protocol))return null;}catch{return null;}const img=document.createElement('img');img.src=url;img.alt='';img.onerror=()=>{const f=document.createElement('span');f.className='fallback';f.textContent=g.name.slice(0,1);img.replaceWith(f);};return img;}
+ const resolvedArtwork=new Map();
+ function image(g,portrait=false){
+  if(!g)return null;
+  const kinds=portrait?['portrait','landscape','hero']:['landscape','portrait','hero'];
+  const candidates=[...new Set(kinds.flatMap(kind=>g.art?.[kind]||[]))].filter(url=>{try{return ['http:','https:','file:','data:','blob:'].includes(new URL(url,location.href).protocol);}catch{return false;}});
+  if(!candidates.length&&!g.shortcut){const f=document.createElement('span');f.className='fallback';f.textContent=g.name.slice(0,1);return f;}
+  const img=document.createElement('img');img.alt='';let next=0;
+  const fallback=()=>{const f=document.createElement('span');f.className='fallback';f.textContent=g.name.slice(0,1);img.replaceWith(f);};
+  const advance=()=>{if(next<candidates.length){img.src=candidates[next++];return;}
+   img.onerror=null;
+   if(!g.shortcut){fallback();return;}
+   const kind=portrait?'portrait':'landscape',key=g.appid+':'+kind;
+   let resolved=resolvedArtwork.get(key);
+   if(!resolved){resolved=services('gameArtwork',{appid:g.appid,kind}).then(r=>r?.url||'').catch(()=>'');if(resolvedArtwork.size>=64)resolvedArtwork.delete(resolvedArtwork.keys().next().value);resolvedArtwork.set(key,resolved);}
+   resolved.then(url=>{if(url){img.onerror=fallback;img.src=url;}else fallback();});
+  };
+  img.onerror=advance;advance();return img;
+ }
+ let shelfKey='',albumKey='';
  function hours(n){n=Math.max(0,Number(n)||0);return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');}
  function save(){send({type:'save',data:{lastAppid:games[selected]?.appid}});}
  function choose(i){if(!games.length)return;selected=(i+games.length)%games.length;save();render();send({type:'sound',name:'move'});}
  function launch(){const g=games[selected];if(g){send({type:'sound',name:'launch'});send({type:'launch',appid:g.appid});}}
  function details(){const g=games[selected];if(g)openPage('details',g);}
- function render(){const g=games[selected];$('game-title').textContent=g?.name.toUpperCase()||'YOUR LIBRARY';$('game-subtitle').textContent=g?'STEAM LIBRARY / '+(g.shortcut?'NON-STEAM':g.installed?'READY TO PLAY':'NOT INSTALLED'):'STEAM DECK / GAMEAMP';$('install-status').hidden=!!g;$('install-status').textContent=g?'':received?'NO GAMES FOUND':'WAITING FOR STEAM…';$('count').textContent=games.length+' GAMES';$('playtime').textContent=g?hours(g.playtime):'--:--';$('last-played').textContent=g?.lastPlayed?new Date(g.lastPlayed*1000).toLocaleDateString([],{month:'short',day:'numeric'}).toUpperCase():'NEVER';$('selection').textContent=games.length?String(selected+1).padStart(2,'0')+' / '+String(games.length).padStart(2,'0'):'SELECT A GAME';$('play').querySelector('strong').textContent=g&&!g.installed?'INSTALL':'PLAY';$('play').disabled=$('details').disabled=!g;$('empty').hidden=games.length>0;$('album').replaceChildren();const cover=image(g,true);if(cover)$('album').append(cover);
- const start=Math.floor(selected/5)*5;$('shelf').replaceChildren();games.slice(start,start+5).forEach((game,i)=>{const b=document.createElement('button');b.className='game'+(start+i===selected?' selected':'');b.dataset.lightKey='game:'+game.appid;b.setAttribute('aria-label',game.name);b.setAttribute('aria-pressed',String(start+i===selected));const img=image(game);if(img)b.append(img);else{const f=document.createElement('span');f.className='fallback';f.textContent=game.name.slice(0,1);b.append(f);}const name=document.createElement('span');name.className='name';name.textContent=game.name.toUpperCase();b.append(name);b.onclick=()=>{zone=0;choose(start+i);};b.onfocus=()=>send({type:'focus',appid:game.appid});b.ondblclick=launch;$('shelf').append(b);});
+ function render(){const g=games[selected];$('game-title').textContent=g?.name.toUpperCase()||'YOUR LIBRARY';$('game-subtitle').textContent=g?'STEAM LIBRARY / '+(g.shortcut?'NON-STEAM':g.installed?'READY TO PLAY':'NOT INSTALLED'):'STEAM DECK / GAMEAMP';$('install-status').hidden=!!g;$('install-status').textContent=g?'':received?'NO GAMES FOUND':'WAITING FOR STEAM…';$('count').textContent=games.length+' GAMES';$('playtime').textContent=g?hours(g.playtime):'--:--';$('last-played').textContent=g?.lastPlayed?new Date(g.lastPlayed*1000).toLocaleDateString([],{month:'short',day:'numeric'}).toUpperCase():'NEVER';$('selection').textContent=games.length?String(selected+1).padStart(2,'0')+' / '+String(games.length).padStart(2,'0'):'SELECT A GAME';$('play').querySelector('strong').textContent=g&&!g.installed?'INSTALL':'PLAY';$('play').disabled=$('details').disabled=!g;$('empty').hidden=games.length>0;const nextAlbum=JSON.stringify([g?.appid,g?.art]);if(nextAlbum!==albumKey){albumKey=nextAlbum;$('album').replaceChildren();const cover=image(g,true);if(cover)$('album').append(cover);}
+ const start=Math.min(Math.floor(selected/5)*5,Math.max(0,games.length-5)),visibleGames=games.slice(start,start+5),nextShelf=JSON.stringify(visibleGames.map(g=>[g.appid,g.name,g.art]));if(nextShelf!==shelfKey){shelfKey=nextShelf;$('shelf').replaceChildren();visibleGames.forEach((game,i)=>{const b=document.createElement('button');b.className='game'+(start+i===selected?' selected':'');b.dataset.lightKey='game:'+game.appid;b.setAttribute('aria-label',game.name);b.setAttribute('aria-pressed',String(start+i===selected));const img=image(game);if(img)b.append(img);else{const f=document.createElement('span');f.className='fallback';f.textContent=game.name.slice(0,1);b.append(f);}const name=document.createElement('span');name.className='name';name.textContent=game.name.toUpperCase();b.append(name);b.onclick=()=>{zone=0;choose(start+i);};b.onfocus=()=>send({type:'focus',appid:game.appid});b.ondblclick=launch;$('shelf').append(b);});}for(const [i,b] of [...$('shelf').children].entries()){const on=start+i===selected;b.classList.toggle('selected',on);b.setAttribute('aria-pressed',String(on));}
  const recentGames=[...games].filter(g=>g.lastPlayed>0).sort((a,b)=>b.lastPlayed-a.lastPlayed).slice(0,8);
  const key=JSON.stringify(recentGames.map(g=>[g.appid,g.name,g.lastPlayed,g.playtime,g.art]));
  if(key!==recentKey){
