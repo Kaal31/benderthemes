@@ -1,6 +1,8 @@
 import {callable} from '@decky/api';
+import catalog from '../py_modules/intro-video-catalog.json';
 export interface DefaultIntroResult {ok:boolean;url?:string|null;error?:string}
 const request=callable<[string,boolean],DefaultIntroResult>('default_intro_video');
+export const hasDefaultIntroVideo=(theme:string):boolean=>Object.prototype.hasOwnProperty.call(catalog,theme);
 const preparing=new Map<string,Promise<DefaultIntroResult>>();
 /** Hub installs and first-open recovery share one download. The backend reuses verified cached media. */
 export function defaultIntroVideo(theme:string,download=false):Promise<DefaultIntroResult>{

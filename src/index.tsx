@@ -7,7 +7,7 @@ import {getSettings} from './settings';
 import { startThemeScreensavers } from "./themeScreensavers";
 import { startAchievementPopups } from "./achievementPopups";
 import {stopSilverPad} from "./themes/silverPad";
-import { ButtonItem, Navigation, PanelSection, PanelSectionRow, staticClasses } from "@decky/ui";
+import { ButtonItem, Navigation, PanelSection, PanelSectionRow } from "@decky/ui";
 import { definePlugin, openFilePicker, routerHook } from "@decky/api";
 import { importThemeZip, onThemesChanged, userThemes } from "./engine/registry";
 import { useEffect, useState } from "react";
@@ -153,7 +153,7 @@ export default definePlugin(() => {
   }
   return {
     name: "ThemeHub",
-    titleView: <div className={staticClasses.Title}>ThemeHub</div>,
+    titleView: <div data-dht-qam-title="">ThemeHub</div>,
     content: (
       <SafeBoundary fallback={<div style={{ padding: 16, color: "#ccc" }}>Settings failed to load.</div>}>
         <Panel />

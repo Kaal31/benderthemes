@@ -1494,5 +1494,16 @@
   "settingThemeFileCategories": "Categorias de arquivos de temas",
   "settingSearchWallpapers": "Buscar papéis de parede",
   "settingGameInfo": "Informações do jogo",
-  "settingEject": "Ejetar"
+  "settingEject": "Ejetar",
+  "hideGame": "Ocultar jogo",
+  "unhideGame": "Mostrar jogo",
+  "hiddenGames": "Jogos ocultos",
+  "settingsCassette": "Fita de configurações",
+  "roomVolume": "Volume do quarto",
+  "weatherVolume": "Volume do clima",
+  "tvVcrVolume": "Volume da TV e do videocassete",
+  "boomboxVolume": "Volume do rádio",
+  "advancedWeatherEffects": "Efeitos climáticos avançados",
+  "hideThemeFooter": "Ocultar rodapé",
+  "cassetteCaseSounds": "Sons de fitas e estojos"
 }

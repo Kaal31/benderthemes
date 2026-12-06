@@ -6,6 +6,7 @@ export const CONSOLE_STARTUPS:Record<string,{name:string;subtitle:string;color:s
  "old-beta-big-picture":{name:"STEAM",subtitle:"BIG PICTURE",color:"#d9f0ff",background:"#071825",duration:5100,scene:"wave"},
  iisu:{name:"iiSU",subtitle:"",color:"#a59aff",background:"#f5f5f5",duration:3000,scene:"logo"},
  castle:{name:'LINK START',subtitle:'',color:'#7ce9ff',background:'#061019',duration:3000,scene:'particles'},
+ wiiu:{name:"Wii U",subtitle:"",color:"#18a9d3",background:"#f6f6f6",duration:3200,scene:"logo"},
  wii:{name:"Wii",subtitle:"",color:"#8b8b8b",background:"#fff",duration:3000,scene:"wii"},
  switch:{name:"NINTENDO SWITCH",subtitle:"",color:"#fff",background:"#e60012",duration:2700,scene:"switch"},
  n3ds:{name:"NINTENDO 3DS",subtitle:"",color:"#333",background:"#fff",duration:3000,scene:"n3ds"},

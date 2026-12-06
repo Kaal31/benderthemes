@@ -20,6 +20,9 @@ try {
     assert.ok(await menu().locator('.dht-menu-item').count()<=5,theme+' Appearance must remain grouped');
     assert.match(await menu().locator('.dht-settings-heading').innerText(),/Theme settings.*Appearance/s);
     const box=await menu().boundingBox();assert.ok(box.y>=0&&box.y+box.height<=801,theme+' settings fit Deck');
+    const stage=await menu().locator('..').boundingBox();
+    assert.ok(Math.abs((box.x+box.width/2)-(stage.x+stage.width/2))<2,theme+' settings stay centered horizontally');
+    assert.ok(Math.abs((box.y+box.height/2)-(stage.y+stage.height/2))<2,theme+' settings stay centered vertically');
     await open(['Games and artwork','Library and layout']);
     await menu().locator('.dht-menu-item').filter({hasText:/^Icon size/}).click();
     await row('75%').click();

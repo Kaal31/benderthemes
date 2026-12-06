@@ -1,48 +1,13 @@
 {
-  "switch": {
-    "name": "Nintendo Switch intro",
-    "author": "DeltaWave0x",
-    "source": "https://steamdeckrepo.com/post/YW0V5/nintendo_switch_intro"
-  },
-  "n3ds": {
-    "name": "3ds boot vid",
-    "author": "flamethrower451",
-    "source": "https://steamdeckrepo.com/post/nZKZE/3ds_boot_vid"
-  },
-  "wii": {
-    "name": "Wii Steam OS",
-    "author": "TheDanKillerZ",
-    "source": "https://steamdeckrepo.com/post/Pmmyk/wii_steam_os"
-  },
   "vita": {
-    "name": "PS Vita Transformation Bootup",
-    "author": "Natino64",
-    "source": "https://steamdeckrepo.com/post/E9OeP/ps_vita_transformation_bootup"
+    "name": "Vita Boot",
+    "author": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "source": "https://steamdeckrepo.com/post/ENNRE/vita_boot"
   },
-  "ps2": {
-    "name": "PS2 Startup [LCD]",
-    "author": "ToppySmells",
-    "source": "https://steamdeckrepo.com/post/nObL9/ps2_startup_lcd"
-  },
-  "ps3": {
-    "name": "Original PlayStation 3/ Original PS3 Boot",
-    "author": "WumboJumbo",
-    "source": "https://steamdeckrepo.com/post/E1Nz4/original_playstation_3_original_ps3_boot"
-  },
-  "psp": {
-    "name": "PSP Style (Transition to UI)",
-    "author": "quantum.",
-    "source": "https://steamdeckrepo.com/post/Py05e/psp_style_transition_to_ui"
-  },
-  "ps4": {
-    "name": "PlayStation 4/ PS4 Boot",
-    "author": "WumboJumbo",
-    "source": "https://steamdeckrepo.com/post/EpDgJ/playstation_4_ps4_boot"
-  },
-  "ps5": {
-    "name": "PlayStation 5/ PS5 Boot",
-    "author": "WumboJumbo",
-    "source": "https://steamdeckrepo.com/post/n7ok9/playstation_5_ps5_boot"
+  "wiiu": {
+    "name": "Wii U Startup",
+    "author": "rocketmarker",
+    "source": "https://steamdeckrepo.com/post/EKz7n/wii_u_startup"
   },
   "xbox": {
     "name": "(Handheld) Xbox Original Boot Animation",

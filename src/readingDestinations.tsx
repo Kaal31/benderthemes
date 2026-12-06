@@ -1,3 +1,4 @@
+import {localizeLabel} from "./i18n";
 import { gameChoiceLabel } from "./gameFilters";
 import { openReadingVideo } from "./themes/ReadingVideoPlayer";
 import { LocalVideo, loadVideos } from "./media";
@@ -11,7 +12,7 @@ import {NazarickBackdrop} from "./themes/NazarickBackdrop";
 import {castleWindowAppearance,useCastleWindow} from "./themes/castleWindow";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { collectionMenu, GameArt, Icon, IconName, MenuView, themeMenu, useMenu } from "./common";
-import { Game, Library, achievements, fmtPlaytime, openSteam } from "./library";
+import { Game, Library, achievements, fmtPlaytime, gameVisibilityAction, openSteam } from "./library";
 import { Press, pushModalInput, Stage } from "./input";
 import { Settings, updateSettings } from "./settings";
 import { playSound, useSteamStatus } from "./steam";
@@ -71,6 +72,8 @@ export function ReadingDestinationView({destination,settings,lib,onClose,onLaunc
     subtitle="Music, videos and moments worth keeping";
   } else if(page.place==="game"&&game) {
     rows=[{label:game.installed?"Play":"Install / Play",icon:"play",run:()=>onLaunch(game)},{label:"Achievements",icon:"trophy",run:()=>go({place:"achievements",game})},{label:"Screenshots",icon:"photo",run:onMedia},{label:"Watch Trailer",icon:"video",run:()=>onTrailer(game)},{label:"Browse Store",icon:"store",run:()=>openSteam("store")}];
+    const visibility=gameVisibilityAction(game);
+    if(visibility)rows.push({label:localizeLabel(visibility.label),icon:"library",run:()=>{visibility.run();back();}});
     subtitle=fmtPlaytime(game.playtime);
   } else if(page.place==="achievements"&&game) {
     const progress=achievements(game);subtitle=progress?`${progress.unlocked} / ${progress.total} unlocked`:"Achievement progress";

@@ -252,6 +252,7 @@ export interface Settings {
   userPreset: string;
   /** Last applied skin/preset per console, restored by vertical theme switching. */
   consolePresets?: Record<string,string>;
+  hiddenGames: number[];
   hiddenThemes?: ThemeId[];
   hiddenThemeIds?: string[];
   dismissedFirmware?: string;
@@ -475,6 +476,7 @@ export const DEFAULTS: Settings = {
   randomThemeOnStartup: false,
   randomThemeAfterGame: false,
   randomThemePool: [],
+  hiddenGames: [],
   gameArtworkModes: {},
   theme: "psp",
   source: "installed",
@@ -639,6 +641,7 @@ function merge(saved: any): Settings {
   s.themeStartupIntros = Object.fromEntries(Object.entries(saved?.themeStartupIntros??{}).filter(([k,v])=>k.length<128&&typeof v==="boolean"));
   s.skinIntroVideos = Object.fromEntries(Object.entries(saved?.skinIntroVideos??{}).filter(([k,v])=>k.length<1024&&typeof v==="string"&&/^[a-f0-9]{24}\.(webm|mp4|m4v)$/.test(v)));
   s.consolePresets=Object.fromEntries(Object.entries(saved?.consolePresets??{}).filter(([k,v])=>k.length<160&&typeof v==='string'&&v.length<1024));
+  s.hiddenGames=Array.isArray(saved?.hiddenGames)?[...new Set<number>(saved.hiddenGames.filter((id:unknown):id is number=>typeof id==="number"&&Number.isSafeInteger(id)&&id>0))]:[];
   s.hiddenThemeIds=Array.isArray(saved?.hiddenThemeIds)?saved.hiddenThemeIds.filter((id:unknown):id is string=>typeof id==='string'&&id.length<160):[];
   if (typeof s.gameBoot !== "string" || s.gameBoot.length > 300) s.gameBoot = "";
   s.xmb.pspAccurate = s.xmb.pspAccurate === true;
@@ -876,7 +879,7 @@ export function resetThemeSettings(theme: ThemeId) {
 /** Every setting back to defaults (the current theme stays selected; deleted themes stay deleted). */
 export function resetAllSettings() {
   // the user's own presets stay; the kept states of built-in looks and theme files go back to their defaults
-  updateSettings((p) => ({ ...DEFAULTS, theme: p.theme, activeTheme: p.activeTheme, frameData: p.frameData, userPresets: p.userPresets.filter((u) => u.id.startsWith("my:")), enabled: p.enabled, hiddenThemes: p.hiddenThemes, iconSizes: {}, themeCollections: {}, libraryCollections: {}, minecraftSkin: "" }));
+  updateSettings((p) => ({ ...DEFAULTS, theme: p.theme, activeTheme: p.activeTheme, frameData: p.frameData, userPresets: p.userPresets.filter((u) => u.id.startsWith("my:")), enabled: p.enabled, hiddenThemes: p.hiddenThemes, hiddenGames: p.hiddenGames, iconSizes: {}, themeCollections: {}, libraryCollections: {}, minecraftSkin: "" }));
 }
 
 /** The PSP theme file in use ("" = none: the drawn wave). */

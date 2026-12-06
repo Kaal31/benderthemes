@@ -3,6 +3,7 @@
 // Units are metres; the back wall is at z = -2, the floor at y = 0, the TV faces +z.
 import * as THREE from "three";
 import { addDetail, Detail } from "./clutter";
+import { buildN64 } from "./n64";
 import { buildBed, buildShell, Shell } from "./shell";
 import { canvas, drawClock, planks, poster, rug, texFrom } from "./tex";
 
@@ -121,6 +122,7 @@ void main(){
 export interface Drawer { group: THREE.Group; z: number; open: number; want: number; depth: number }
 
 export interface Room {
+  n64: ReturnType<typeof buildN64>;
   group: THREE.Group;
   /** the bed (click it to lie down), and the ceiling fan over it (its blades turn) */
   bed: THREE.Group;
@@ -179,6 +181,11 @@ export function buildRoom(screenTex: THREE.Texture): Room {
   r.position.set(0, 0.006, -0.55);
   r.receiveShadow = true;
   group.add(r);
+  const n64 = buildN64();
+  n64.group.visible = false;
+  n64.group.position.set(0.29, r.position.y, -1.00);
+  n64.group.rotation.y = -0.16;
+  group.add(n64.group);
 
   // ── posters
   const pmat = (k: number) => lam({ map: poster(k), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
@@ -485,7 +492,7 @@ export function buildRoom(screenTex: THREE.Texture): Room {
   group.add(tvSpill, tvSpill.target);
 
   return {
-    group, screenMesh, screenMat, tvLight, tvSpill, lampLight, vcrDoor: hinge, vcrLed,
+    group, n64, screenMesh, screenMat, tvLight, tvSpill, lampLight, vcrDoor: hinge, vcrLed,
     recLed,
     bed,
     fan,

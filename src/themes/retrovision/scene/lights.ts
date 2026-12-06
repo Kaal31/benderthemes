@@ -5,6 +5,33 @@
 // frame, and simply going dark (brightness 0) while the real one is hidden. The real ones are never drawn with.
 import * as THREE from "three";
 
+// Keep the stable light count (no shader recompiles as weather/headlights turn
+// on), but skip lighting and shadow work for lights contributing exactly zero.
+// This is a uniform branch, identical for every fragment in the draw.
+const guardedLighting = THREE.ShaderChunk.lights_fragment_begin.replace(
+  /(\t\t(pointLight|spotLight|directionalLight) = [^;]+;)([\s\S]*?\t\tRE_Direct\( directLight, geometry, material, reflectedLight \);)/g,
+  (_match, assignment: string, light: string, body: string) => `${assignment}\n\t\tif ( any( notEqual( ${light}.color, vec3( 0.0 ) ) ) ) {${body}\n\t\t}`,
+);
+const optimized = new WeakSet<THREE.Material>();
+export function skipDarkLights(scene: THREE.Scene) {
+  scene.traverse(object => {
+    const material = (object as THREE.Mesh).material;
+    if (!material) return;
+    for (const m of Array.isArray(material) ? material : [material]) {
+      if (optimized.has(m) || (m as THREE.ShaderMaterial).isShaderMaterial) continue;
+      optimized.add(m);
+      const compile = m.onBeforeCompile, cacheKey = m.customProgramCacheKey.bind(m);
+      const previousKey = cacheKey();
+      m.onBeforeCompile = function(shader, renderer) {
+        compile.call(this, shader, renderer);
+        shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', guardedLighting);
+      };
+      m.customProgramCacheKey = () => previousKey + '|retrovision-dark-lights-v1';
+      m.needsUpdate = true;
+    }
+  });
+}
+
 type AnyLight = THREE.Light & {
   target?: THREE.Object3D;
   distance?: number;

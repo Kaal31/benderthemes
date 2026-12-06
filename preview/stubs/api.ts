@@ -163,7 +163,7 @@ const backend: Record<string, (...a: any[]) => any> = {
     return { success: true, name: savedName };
   },
   theme_sources_progress: () => ({ busy: true, percent: 40, message: "1 MB" }),
-  plugin_update_status: () => ({ success: true, currentVersion: "1.10.0", releases: [], latest: null, updateAvailable: false, stale: false }),
+  plugin_update_status: () => (window as any).__pluginUpdateStatus ?? ({ success: true, currentVersion: "1.10.0", releases: [], latest: null, updateAvailable: false, stale: false }),
   castle_weather: async()=>{
     const mock=(window as any).__testWeather;if(mock)return mock;
     try{

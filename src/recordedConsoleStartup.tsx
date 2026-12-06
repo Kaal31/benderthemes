@@ -5,7 +5,7 @@ import {ConsoleStartup,CONSOLE_STARTUPS} from "./consoleStartup";
 import {bundledThemeFileUrl} from "./engine/registry";
 import {IntroVideoPlayer} from './engine/IntroVideoPlayer';
 import {logInfo} from './diag';
-import {defaultIntroVideo} from './defaultIntroVideo';
+import {defaultIntroVideo,hasDefaultIntroVideo} from './defaultIntroVideo';
 /** Console clips are local; Old Big Picture's original clip arrives with its verified media pack. */
 export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:string;leaving:boolean;finish:()=>void;fallback?:ReactNode}){
  const [url,setUrl]=useState<string|null|undefined>(undefined);
@@ -23,21 +23,29 @@ export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:st
  useEffect(()=>{
   let alive=true;
   let retry:ReturnType<typeof setTimeout>|undefined;
-  const timeout=setTimeout(()=>{if(alive){alive=false;logInfo(`Startup video (${theme}): asset lookup timed out`);setUrl(null);}},10000);
+  let localClips: (string|undefined)[]=[];
+  const select=(urls:(string|null|undefined)[])=>{
+   alternatives.current=[...new Set(urls.filter((url):url is string=>!!url))];
+   setUrl(alternatives.current.shift()??null);
+  };
+  const timeout=setTimeout(()=>{if(alive){
+   alive=false;
+   logInfo(`Startup video (${theme}): asset lookup timed out`);
+   select(localClips);
+  }},10000);
   const source=["old-big-picture","old-beta-big-picture"].includes(theme)?Promise.resolve([bundledThemeFileUrl("old-big-picture","intro.mp4")]):(async()=>{
+   const remote=hasDefaultIntroVideo(theme)?defaultIntroVideo(theme,true):Promise.resolve(null);
    let assets=await loadAssets('console-intros');
    if(alive&&!assets[theme]&&!assets[theme+'.webm']&&!assets[theme+'.mp4']){
     await new Promise<void>(resolve=>{retry=setTimeout(resolve,750);});
     if(alive)assets=await loadAssets('console-intros');
    }
-   // The Hub normally prepares this first. Existing installations recover on
-   // first playback; once cached, intros also work offline.
-   const cached=await defaultIntroVideo(theme,false);
-   const remote=cached.url?cached:await defaultIntroVideo(theme,true);
-   if(!remote.ok)logInfo(`Default intro (${theme}): ${remote.error??'source unavailable'}`);
-   return [remote.url,assets[theme+'.webm'],assets[theme],assets[theme+'.mp4']];
+   localClips=[assets[theme+'.webm'],assets[theme],assets[theme+'.mp4']];
+   const curated=await remote;
+   if(curated&&!curated.ok)logInfo(`Default intro (${theme}): ${curated.error??'source unavailable'}`);
+   return [curated?.url,...localClips];
   })();
-  source.then(urls=>{if(!alive)return;clearTimeout(timeout);alternatives.current=[...new Set(urls.filter((url):url is string=>!!url))];const first=alternatives.current.shift();if(!first)logInfo(`Startup video (${theme}): no recorded clip found`);setUrl(first??null);}).catch(e=>{if(alive){clearTimeout(timeout);logInfo(`Startup video (${theme}): asset lookup failed: ${String(e)}`);setUrl(null);}});
+  source.then(urls=>{if(!alive)return;clearTimeout(timeout);if(!urls.some(Boolean))logInfo(`Startup video (${theme}): no recorded clip found`);select(urls);}).catch(e=>{if(alive){clearTimeout(timeout);logInfo(`Startup video (${theme}): asset lookup failed: ${String(e)}`);setUrl(null);}});
   return()=>{alive=false;clearTimeout(timeout);clearTimeout(retry);};
  },[theme]);
  useEffect(()=>{

@@ -1494,5 +1494,16 @@
   "settingThemeFileCategories": "Theme file categories",
   "settingSearchWallpapers": "Search wallpapers",
   "settingGameInfo": "Game Info",
-  "settingEject": "Eject"
+  "settingEject": "Eject",
+  "hideGame": "Hide game",
+  "unhideGame": "Unhide game",
+  "hiddenGames": "Hidden games",
+  "settingsCassette": "Settings cassette",
+  "roomVolume": "Room volume",
+  "weatherVolume": "Weather volume",
+  "tvVcrVolume": "TV / VCR volume",
+  "boomboxVolume": "Boombox volume",
+  "advancedWeatherEffects": "Advanced weather effects",
+  "hideThemeFooter": "Hide footer",
+  "cassetteCaseSounds": "Cassette and case sounds"
 }

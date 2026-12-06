@@ -1,9 +1,12 @@
 import { Navigation } from "@decky/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { GameArt, useHome } from "../../common";
 import { ThemeRoot } from "../../input";
-import { openSteam } from "../../library";
-import { updateSettings as saveHubSettings } from "../../settings";
+import { loadLibrary, openSteam } from "../../library";
+import { ThemeActivity } from "../../performance";
+import { useLoadedPluginNames } from "../../pluginPresence";
+import { watchCartridges, CARTRIDGE_PLUGIN } from "./cartridge";
+import { getRawSettings, updateSettings as saveHubSettings } from "../../settings";
 import { adaptGame } from "./host";
 import { listenForOutputVolume } from "./volumeButtons";
 import { pushPad } from "./pad";
@@ -15,8 +18,12 @@ declare const SteamClient: any;
 
 export function RetrovisionHome() {
   const api = useHome();
+  const active = useContext(ThemeActivity);
+  const roomActive = useRef(active);
+  roomActive.current = active;
   const current = useRef(api);
   current.current = api;
+  const cartridgeEnabled = useLoadedPluginNames().some(name => CARTRIDGE_PLUGIN.test(name));
   const games = api.lib.games;
   const tapeGames = useMemo(() => games.map(adaptGame), [games]);
   const currentTapes = useRef(tapeGames);
@@ -32,7 +39,7 @@ export function RetrovisionHome() {
   useEffect(() => {
     const host = stage.current;
     if (!host) return;
-    let saved = readCassetteSettings(current.current.settings.frameData.retrovision);
+    const saved = readCassetteSettings(current.current.settings.frameData.retrovision);
     updateSettings({ ...saved, sounds: current.current.settings.sounds });
     let world: World;
     try {
@@ -52,7 +59,7 @@ export function RetrovisionHome() {
           else if (page === "screenshots") current.current.openMedia();
           else if (page === "library" || page === "store" || page === "friends" || page === "downloads" || page === "power") openSteam(page);
         },
-        frontmost: () => !current.current.busy,
+        frontmost: () => roomActive.current && !current.current.busy,
         onState: setMode,
         onReady: () => setReady(true),
         onFocus: game => setTitle(game?.name ?? ""),
@@ -71,8 +78,8 @@ export function RetrovisionHome() {
     const stopControls = registerRoomControls(action => world.press(action === "lamp" ? "l2" : "r2"));
     const stopSaving = onSettings(settings => {
       const next = readCassetteSettings(settings);
+      const saved = readCassetteSettings(getRawSettings().frameData.retrovision);
       if (CASSETTE_TOGGLES.every(({ key }) => next[key] === saved[key]) && MIX_ROWS.every(({ key }) => next[key] === saved[key])) return;
-      saved = next;
       saveHubSettings(previous => ({
         frameData: { ...previous.frameData, retrovision: { ...(previous.frameData.retrovision as Record<string, unknown> ?? {}), ...next } },
       }));
@@ -97,8 +104,22 @@ export function RetrovisionHome() {
   }, []);
 
   useEffect(() => {
-    updateSettings({ sounds: api.settings.sounds });
-  }, [api.settings.sounds]);
+    updateSettings({ ...readCassetteSettings(api.settings.frameData.retrovision), sounds: api.settings.sounds });
+  }, [api.settings.frameData.retrovision, api.settings.sounds]);
+
+  useEffect(() => {
+    const world = room.current;
+    if (!world || !cartridgeEnabled) return;
+    world.setCartridgeIntegration(true);
+    const stop = watchCartridges(
+      () => loadLibrary("all", "recent", 10000).byId.values(),
+      cartridge => world.setDetectedCartridge(cartridge),
+    );
+    return () => {
+      stop();
+      if (room.current === world) world.setCartridgeIntegration(false);
+    };
+  }, [cartridgeEnabled]);
 
   const index = Math.min(selected, Math.max(0, games.length - 1));
   const game = games[index];

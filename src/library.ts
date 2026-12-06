@@ -1,4 +1,5 @@
 import { t } from "./i18n";
+import {useSyncExternalStore} from "react";
 // Reads the Steam library from Steam's internal stores (collectionStore /
 // appStore). These are not a public API, so every access is defensive: if a
 // Steam update changes them, the themes show an empty library instead of
@@ -6,7 +7,7 @@ import { t } from "./i18n";
 import { beginLaunch } from "./launch";
 import { openDestination } from "./destinations";
 import { Navigation } from "@decky/ui";
-import { getSettings, SortMode } from "./settings";
+import { getSettings, updateSettings, SortMode } from "./settings";
 import { findMediaRoute } from "./steam";
 import { readLastPlayed, readPlaytime, isHiddenApp } from "./steamData";
 
@@ -193,8 +194,59 @@ export interface Library {
 let normalized: { at: number; everyAll: Game[]; collections: ReturnType<LibrarySource["collections"]>; hidden: Set<number> } | null = null;
 const libraryCache = new Map<string, { at: number; lib: Library }>();
 
+const pendingVisibility = new Map<number, boolean>();
+const visibilityListeners = new Set<() => void>();
+let visibilityRevision=0;
+
+function invalidateVisibility() {
+  normalized=null;
+  libraryCache.clear();
+  visibilityRevision++;
+  visibilityListeners.forEach(listener=>listener());
+}
+
+export function useGameVisibilityRevision() {
+  return useSyncExternalStore(listener=>{
+    visibilityListeners.add(listener);
+    return ()=>{visibilityListeners.delete(listener);};
+  },()=>visibilityRevision);
+}
+
+function nativeVisibility() {
+  return typeof SteamClient==="undefined"?undefined:SteamClient.Apps;
+}
+
+export function gameVisibilityAction(game: Game) {
+  const local=getSettings().hiddenGames.includes(game.appid);
+  const native= pendingVisibility.get(game.appid) ?? game.hidden ?? false;
+  if(native&&typeof nativeVisibility()?.SetAppHidden!=="function"&&!local)return undefined;
+  return {label:native||local?"Unhide game":"Hide game",run:()=>void setGameHidden(game,!(native||local))};
+}
+
+async function setGameHidden(game: Game, hidden: boolean) {
+  const {appid}=game;
+  if (!Number.isSafeInteger(appid) || appid <= 0 || pendingVisibility.has(appid)) return;
+  const apps=nativeVisibility();
+  let native=false;
+  if(typeof apps?.SetAppHidden==="function"){
+    pendingVisibility.set(appid,hidden);
+    invalidateVisibility();
+    try {native=await apps.SetAppHidden(appid,hidden)!==false;} catch { /* Use ThemeHub visibility on unsupported builds. */ }
+  }
+  const local=hidden&&!native;
+  updateSettings(s=>s.hiddenGames.includes(appid)===local?{}:{
+    hiddenGames:local?[...s.hiddenGames,appid]:s.hiddenGames.filter(id=>id!==appid),
+  });
+  if(!pendingVisibility.has(appid))return;
+  if(!native){pendingVisibility.delete(appid);invalidateVisibility();return;}
+  // Steam updates its Hidden collection asynchronously. Keep the requested
+  // state while the store refreshes, then defer to Steam for external changes.
+  setTimeout(()=>{pendingVisibility.delete(appid);invalidateVisibility();},2500);
+}
+
 export function loadLibrary(src: string, sort: SortMode, max: number, collectionIds: string[] = []): Library {
-  const key = JSON.stringify([src, sort, max, collectionIds]);
+  const localHidden = new Set(getSettings().hiddenGames);
+  const key = JSON.stringify([src, sort, max, collectionIds, [...localHidden]]);
   const cache = libraryCache.get(key);
   if (cache && Date.now() - cache.at < 4000) return cache.lib;
   let lib: Library;
@@ -207,11 +259,12 @@ export function loadLibrary(src: string, sort: SortMode, max: number, collection
     } catch {
       /* ignore */
     }
-    const isHidden = (a: any) => isHiddenApp(a, hiddenSet);
+    const isHidden = (a: any) => pendingVisibility.get(Number(a?.appid)) ?? isHiddenApp(a, hiddenSet);
     const everyAll = normalized && Date.now() - normalized.at < 4000 ? normalized.everyAll : (source.allApps() ?? []).map((a: any) => { const g = toGame(a); if (g && isHidden(a)) g.hidden = true; return g; }).filter(Boolean) as Game[];
     const rawCollections = normalized && Date.now() - normalized.at < 4000 ? normalized.collections : source.collections() ?? [];
     normalized = { at: normalized?.everyAll === everyAll ? normalized.at : Date.now(), everyAll, collections: rawCollections, hidden: hiddenSet };
-    const every = showHidden ? everyAll : everyAll.filter((g) => !g.hidden);
+    const gameIsHidden = (g: Game) => g.hidden || localHidden.has(g.appid);
+    const every = showHidden ? everyAll : everyAll.filter((g) => !gameIsHidden(g));
     const games = every.filter((g) => g.kind === "game");
     const apps = sortGames(
       every.filter((g) => g.kind === "app"),
@@ -222,9 +275,9 @@ export function loadLibrary(src: string, sort: SortMode, max: number, collection
     const collections: Collection[] = rawCollections.map((c) => ({
       id: c.id,
       name: c.name,
-      games: sortGames((c.apps.filter((a) => showHidden || !isHidden(a)).map((a) => byId.get(a?.appid) ?? toGame(a)).filter(Boolean) as Game[]), sort),
+      games: sortGames((c.apps.filter((a) => showHidden || (!isHidden(a) && !localHidden.has(Number(a?.appid ?? a?.nAppID)))).map((a) => byId.get(a?.appid) ?? toGame(a)).filter(Boolean) as Game[]), sort),
     }));
-    if (showHidden) collections.push({ id: "hidden", name: "Hidden", games: sortGames(everyAll.filter((g) => g.hidden && g.kind === "game"), sort) });
+    if (showHidden) collections.push({ id: "hidden", name: "Hidden", games: sortGames(everyAll.filter((g) => gameIsHidden(g) && g.kind === "game"), sort) });
     let chosen: Game[];
     const visibleCollections = src === "collections" ? collections.filter(c => collectionIds.includes(c.id)) : src.startsWith("col:") ? collections.filter(c => c.id === src.slice(4)) : collections;
     if (src === "collections") chosen = [...new Map(visibleCollections.flatMap(c => c.games).map(g => [g.appid, g])).values()];

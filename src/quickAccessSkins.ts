@@ -114,6 +114,9 @@ export function buildQuickAccessCss(s:Settings):string {
  const labels=selectors(under(root,g,'FieldLabel'),`${root} [data-qam-control] label`);
  const desc=selectors(under(root,g,'FieldDescription'),`${root} .qam-description`);
  const tab=under(root,q,'Tab'),tabs=under(root,q,'Tabs'),active=token(q,'ActiveTab')??token(q,'Selected');
+ const header=under(root,q,'HeaderContainer'), nativeTitle=under(root,q,'Title');
+ const pluginHeader=`${nativeTitle??root+' div'}:has(> [data-dht-qam-title])`;
+ const surfaces=selectors(under(root,q,'AllTabContents'),under(root,q,'TabContentColumn'),under(root,q,'TabGroupPanel'),under(root,q,'BackgroundAnimation'));
  const value=selectors(under(root,g,"FieldLabelValue"),under(root,g,"LabelFieldValue"),`${root} .qam-dropdown-value`);
  const rail=under(root,g,'ToggleRail'),knob=under(root,g,'ToggleSwitch'),on=token(g,'On'),track=under(root,sl,'SliderTrack'),handle=under(root,sl,'SliderHandle');
  return `
@@ -139,7 +142,11 @@ ${root} [class*="WithBottomSeparator"]::after{background:${skin.edge}!important}
 ${tabs?`${tabs}{background:${skin.surface}!important;border-color:${skin.edge}!important}`:''}
 ${tab?`${tab}{color:${skin.sub}!important;border-radius:${Math.min(skin.radius,8)}px!important}${tab} svg{color:currentColor!important}${tab}.gpfocus{background:${skin.focus}!important;color:${skin.focusText}!important}`:''}
 ${tab&&active?`${tab}${active}{background:${skin.button}!important;color:${skin.accent}!important;box-shadow:inset 3px 0 0 ${skin.accent}!important}`:''}
-${nativeRoot&&token(q,'Title')?`${nativeRoot} ${token(q,'Title')}{color:${skin.accent}!important}`:''}
+${surfaces?`${surfaces}{background:${skin.background}!important}`:''}
+${header?`${header}{background:${skin.surface}!important;border-color:${skin.edge}!important}`:''}
+${nativeTitle?`${nativeTitle}{color:${skin.accent}!important}`:''}
+${pluginHeader}{background:${skin.surface}!important;color:${skin.accent}!important;border-bottom:1px solid ${skin.edge}!important;box-shadow:none!important;align-items:center;gap:12px}
+${pluginHeader}>[data-dht-qam-title]{font:inherit;color:inherit;min-width:0}
 ${rail?`${rail}{background:${skin.surface}!important;border:1px solid ${skin.edge}!important}`:''}
 ${knob?`${knob}{background:${skin.sub}!important}`:''}
 ${rail&&on?`${root} ${on} ${token(g,'ToggleRail')}{background:${skin.accent}!important}`:''}

@@ -52,7 +52,7 @@ import { Navigation } from "@decky/ui";
 import { Component, CSSProperties, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { anyMenuOpen, collectionMenu, HomeApi, HomeCtx, MenuView, useMenu } from "./common";
-import { Game, launchGame, loadLibrary, openGamePage, setStoreOpener } from "./library";
+import { Game, launchGame, loadLibrary, openGamePage, setStoreOpener, useGameVisibilityRevision } from "./library";
 import { presentationVariables, PRESENTATION_CSS } from "./themePresentation";
 import { getSettings, pspFile, ThemeId, THEMES, updateSettings, useSettings, useSettingsLoaded } from "./settings";
 import { playSound, refreshPacks, restoreFooter, restoreHeader, useHiddenFooter, useHiddenHeader, useHomeMusic, userName } from "./steam";
@@ -249,7 +249,7 @@ function VerifiedThemedHome({ standalone }: { standalone?: boolean }) {
       // Existing installations may predate the external intro catalog. Resolve
       // PSP/360 media under the normal theme loading screen before playback's
       // shorter watchdog starts; a failed optional intro never blocks the home.
-      if(ready&&(settings.theme==='psp'||settings.theme==='x360')&&startupIntroEnabled(settings)&&!(settings.theme==='psp'&&settings.bootIntro)&&!settings.startupSplash&&!selectedIntroFile(settings)&&!slotUrl('bootVideo',settings)){
+      if(ready&&settings.theme==='x360'&&startupIntroEnabled(settings)&&!settings.startupSplash&&!selectedIntroFile(settings)&&!slotUrl('bootVideo',settings)){
         const intro=await defaultIntroVideo(settings.theme,true);
         if(!intro.ok)logInfo(`Default intro preparation (${settings.theme}): ${intro.error??'source unavailable'}`);
         if(!alive)return;
@@ -323,16 +323,17 @@ function ThemedHomeContent({ standalone }: { standalone?: boolean }) {
     const owner = root.current?.ownerDocument; owner?.addEventListener("visibilitychange", refresh);
     return () => { clearInterval(iv); owner?.removeEventListener("visibilitychange", refresh); };
   }, []);
+  const visibilityRevision = useGameVisibilityRevision();
   const collectionChoice = gameChoice(s,"home");
   const librarySource = collectionChoice?.source ?? s.source;
-  const lib = useMemo(() => loadLibrary(librarySource, s.sort, s.maxGames, collectionChoice?.ids), [librarySource, collectionChoice.ids, s.sort, s.maxGames, rev]);
+  const lib = useMemo(() => loadLibrary(librarySource, s.sort, s.maxGames, collectionChoice?.ids), [librarySource, collectionChoice.ids, s.sort, s.maxGames, s.hiddenGames, rev, visibilityRevision]);
   const libraryChoice = gameChoice(s,"library");
   const library = useMemo(() => {
     const complete = loadLibrary("all", s.sort, Number.MAX_SAFE_INTEGER);
     const selection = loadLibrary(libraryChoice.source, s.sort, Number.MAX_SAFE_INTEGER, libraryChoice.ids);
     // Collection selectors retain access to every collection, regardless of the initial view.
     return {...complete, games:selection.games};
-  }, [libraryChoice.source, libraryChoice.ids, s.sort, rev]);
+  }, [libraryChoice.source, libraryChoice.ids, s.sort, s.hiddenGames, rev, visibilityRevision]);
   // Empty libraries are valid; a missing/changed Steam API is a compatibility failure.
   if (lib.error) throw new Error(lib.error);
 

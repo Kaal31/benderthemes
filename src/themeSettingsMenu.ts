@@ -4,6 +4,7 @@ import {introVideoItems,refreshIntroVideos} from './introVideoLibrary';
 import {loadLibrary} from './library';
 import {switchPresets} from './presets';
 import {Navigation} from "@decky/ui";
+import {CASSETTE_TOGGLES,MIX_ROWS,readCassetteSettings,type CassetteSettings} from "./themes/retrovision/settings";
 import {runRoomAction} from "./themes/retrovision/roomControls";
 import {downloadShipPack,selectShipFolder} from "./themes/feisar/assets";
 import {getSettings as getFeisarSettings, updateSettings as updateFeisarSettings} from "./themes/feisar/settings";
@@ -421,7 +422,6 @@ function lookOptionItems(th: ThemeId): MenuItem[] {
     // each dashboard era is a look of its own: picking one shows that look's preset
     choice("Dashboard", X360_STYLES, () => S().x360.style, (v) => showLook(`x360:${v}`)),
     ...(S().x360.style==='nxe'?[toggle("Theme Hub corner logo", () => S().x360.showThemeHubLogo!==false, (v) => updateSettings(p => ({x360:{...p.x360,showThemeHubLogo:v}})))]:[]),
-    choice("Options menu side", [{ id: "right", name: "Right side" }, { id: "left", name: "Left side" }], () => S().x360.guideSide ?? "right", (v) => updateSettings((p) => ({ x360: { ...p.x360, guideSide: v as "left" | "right" } }))),
   );
   if (th === "castle" || th === "republic") items.push(onOff("Video background", () => S().videoBackgrounds[th] !== false, (v) => updateSettings((p) => ({ videoBackgrounds: { ...p.videoBackgrounds, [th]: v } }))));
   if (th === "castle") items.push(
@@ -499,11 +499,27 @@ function startupItems():MenuItem[] {
   items.push(categorized(group('Startup video for this skin',introVideoItems),'startup'));
   return items;
 }
+export function retrovisionCassetteItems(): MenuItem[] {
+  const get = () => readCassetteSettings(getRawSettings().frameData.retrovision);
+  const set = <K extends keyof CassetteSettings>(key: K, value: CassetteSettings[K]) => {
+    updateSettings(s=>({frameData:{...s.frameData,retrovision:{
+      ...(s.frameData.retrovision as Record<string,unknown> | undefined),
+      [key]:value,
+    }}}));
+  };
+  const volumeLabels={volume:"Room volume",weatherVolume:"Weather volume",tvVolume:"TV / VCR volume",boomVol:"Boombox volume"};
+  const toggleLabels={advancedWeather:"Advanced weather effects",hideFooter:"Hide footer",tapeSounds:"Cassette and case sounds"};
+  return [
+    ...MIX_ROWS.map(({key,max})=>numericSetting(volumeLabels[key],0,max,max===10?1:5,()=>get()[key],value=>set(key,value),max===100?"%":"")),
+    ...CASSETTE_TOGGLES.map(({key})=>toggle(toggleLabels[key],()=>get()[key],value=>set(key,value))),
+  ];
+}
 function uniqueSettingItems(): MenuItem[] {
   refreshThemeLists();
   const th = S().theme;
   const own = lookOptionItems(th);
   if(th === "retrovision") {
+    own.push(group("Settings cassette",retrovisionCassetteItems));
     own.push(group("Room interface", () => [
       { label: "Toggle desk lamp", afterAction: "close", action: () => runRoomAction("lamp") },
       { label: "Watch TV", afterAction: "close", action: () => runRoomAction("tv") },
@@ -689,6 +705,7 @@ export function themeSettingsItems(): MenuItem[] {
 /** Shared landing page for Settings buttons, including native and imported theme hosts. */
 export function settingsMenuItems():MenuItem[] {
   return [
+    ...(S().theme==="retrovision"?[{...group("Settings cassette",retrovisionCassetteItems),settingsMenu:true}]:[]),
     {...group("Theme settings",themeSettingsItems),settingsMenu:true},
     {...group("Global settings",globalSettingsItems),settingsMenu:true},
   ];

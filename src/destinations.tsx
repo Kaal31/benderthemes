@@ -18,7 +18,7 @@ import { CSSProperties, useEffect, useRef, useState } from "react";
 import { opensKeyboardOnTap, showSteamKeyboard } from "./steamKeyboard";
 import { collectionMenu, GameArt, Icon, IconName, MenuView, themeMenu, useMenu } from "./common";
 import { friendFullName } from "./steamData";
-import { Game, Library, SteamPlace, achievements, fmtPlaytime, loadLibrary, openNativeGamePage, openSteam } from "./library";
+import { Game, Library, SteamPlace, achievements, fmtPlaytime, gameVisibilityAction, loadLibrary, openNativeGamePage, openSteam } from "./library";
 import { Navigation } from "@decky/ui";
 import { Badges, protonDbEnabled } from "./badges";
 import { useProtonDbPresent } from "./pluginPresence";
@@ -97,6 +97,8 @@ function DefaultDestinationView({destination,settings:homeSettings,lib,onClose,o
     subtitle=`${category?category.name+" · ":""}${rows.length} games`;
   } else if(page.place==="game"&&game) {
     rows=[{label:game.installed?"Play":"Install / Play",icon:"play",run:()=>onLaunch(game)},{label:"Achievements",icon:"trophy",run:()=>go({place:"achievements",game})},{label:"Screenshots",icon:"photo",run:onMedia},{label:"Watch Trailer",icon:"video",run:()=>onTrailer(game)},{label:"Browse Store",icon:"store",run:()=>openSteam("store")}];
+    const visibility=gameVisibilityAction(game);
+    if(visibility)rows.push({label:localizeLabel(visibility.label),icon:"library",run:()=>{visibility.run();back();}});
     subtitle=fmtPlaytime(game.playtime, game.lastPlayed);
     if (protonDbDetected && protonDbEnabled(settings) && !game.shortcut) rows.push({label:"ProtonDB reports",icon:"info",run:()=>Navigation.NavigateToExternalWeb(`https://www.protondb.com/app/${game.appid}`)});
     rows.push(...pluginGameActions(game).map(action=>({label:action.label,run:action.run})));

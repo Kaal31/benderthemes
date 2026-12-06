@@ -137,7 +137,7 @@ export const Router = {};
 export function replacePatch(object:any,property:string,handler:(args:any[])=>any){const original=object[property];object[property]=(...args:any[])=>handler(args);return {unpatch(){object[property]=original;}};}
 
 // Resolved Steam class maps for the QAM skin preview and lifecycle tests.
-export const quickAccessMenuClasses={QuickAccessMenu:"preview-qam",Tabs:"preview-qam-tabs",Tab:"preview-qam-tab",ActiveTab:"preview-qam-active",Title:"preview-qam-native-title"};
+export const quickAccessMenuClasses={QuickAccessMenu:"preview-qam",Tabs:"preview-qam-tabs",Tab:"preview-qam-tab",ActiveTab:"preview-qam-active",Title:"preview-qam-native-title",HeaderContainer:"preview-qam-header",TabContentColumn:"preview-qam-scroll"};
 export const quickAccessControlsClasses={PanelSectionTitle:"qam-section-title"};
 export const gamepadDialogClasses={Field:"qam-row",FieldLabel:"qam-field-label",FieldDescription:"qam-description",ToggleRail:"qam-toggle-rail",ToggleSwitch:"qam-toggle-switch",On:"qam-toggle-on"};
 export const gamepadSliderClasses={SliderTrack:"qam-slider-track",SliderHandle:"qam-slider-handle"};

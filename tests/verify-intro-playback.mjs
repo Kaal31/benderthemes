@@ -29,10 +29,14 @@ try{
  }
  console.log('PASS all 12 portable console clips decode and play');
  await p.evaluate(()=>{window.defaultIntro={ok:true,url:'/defaults/assets/console-intros/ps3.webm'};window.assets=async()=>({'switch.webm':'/defaults/assets/console-intros/switch.webm'});window.mount();});
- await p.waitForFunction(()=>document.querySelector('video')?.getAttribute('src')==='/defaults/assets/console-intros/ps3.webm');
+ await p.waitForFunction(()=>document.querySelector('video')?.getAttribute('src')==='/defaults/assets/console-intros/switch.webm');
  await p.waitForFunction(()=>document.querySelector('video')?.currentTime>.1);
  await p.evaluate(()=>delete window.defaultIntro);
- console.log('PASS automatically assigned external intro takes priority over bundled media');
+ console.log('PASS removed Switch catalog entry falls back to the bundled clip');
+ await p.evaluate(()=>{window.defaultIntro={ok:true,url:'/defaults/assets/console-intros/vita.mp4'};window.assets=async()=>({'vita.webm':'/defaults/assets/console-intros/vita.webm'});window.mount('vita');});
+ await p.waitForFunction(()=>document.querySelector('video')?.getAttribute('src')==='/defaults/assets/console-intros/vita.mp4'&&document.querySelector('video')?.currentTime>.1);
+ await p.evaluate(()=>delete window.defaultIntro);
+ console.log('PASS verified catalog assignment has priority for Vita');
  await p.evaluate(()=>{window.assets=async()=>({'switch.webm':'/defaults/assets/console-intros/switch.webm'});const play=HTMLMediaElement.prototype.play;window.restore=()=>HTMLMediaElement.prototype.play=play;let first=true;HTMLMediaElement.prototype.play=function(){if(first){first=false;return Promise.reject(new DOMException('Autoplay blocked','NotAllowedError'));}return play.call(this);};window.mount('switch');});
  await p.waitForFunction(()=>{const v=document.querySelector('video');return v?.muted&&!v.paused&&v.currentTime>.1;});await p.evaluate(()=>window.restore());
  console.log('PASS blocked autoplay retries muted');

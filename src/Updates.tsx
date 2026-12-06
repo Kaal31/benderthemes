@@ -60,15 +60,14 @@ export function checkFirmware(force = false): Promise<Status> {
   }, () => { if(firmwarePending===promise)firmwarePending=null; if (latestCheck?.promise === promise) latestCheck = null; });
   return promise;
 }
-export async function installFirmware(release: Release, current: string) {
+export async function installFirmware(release: Release, status: Status) {
   const api = backend();
   if (!api?.call) throw new Error("Open this notification in Decky Loader to install updates.");
   const result = await tracedPrepare(release);
   if (!result.success) throw new Error(result.error || "Could not prepare installation");
   try {
-    const order = compare(release.version, current);
     logInfo(`[updater] requesting Decky install prompt for ${release.tag}`);
-    await api.call("utilities/install_plugin", release.assetUrl, NAME, release.version, "", order > 0 ? 2 : order < 0 ? 3 : 1);
+    await api.call("utilities/install_plugin", release.assetUrl, NAME, release.version, "", installType(release,status));
   } catch (error) { await cancel().catch(() => {}); throw error; }
 }
 
@@ -98,7 +97,6 @@ export function Updates({ onManageThemes, showCommunityUpdates = true }: { onMan
         setChannel(previous=>value.releases.some(r=>channelOf(r)===previous)?previous:value.releases.some(r=>channelOf(r)===(value.currentChannel??"stable"))?(value.currentChannel??"stable"):channelOf(value.releases[0]??{channel:"stable"} as Release));
       }
     } catch (error) {
-      logInfo("[updater] installation handoff failed; cancelling replacement marker");
       if (active.current) setCheckError(`Update check failed: ${error instanceof Error ? error.message : String(error)}`);
     } finally { if (active.current) setChecking(false); }
   };
@@ -147,7 +145,7 @@ export function Updates({ onManageThemes, showCommunityUpdates = true }: { onMan
       const result = await tracedPrepare(release);
       if (!result.success) throw new Error(result.error || "Could not prepare installation");
       logInfo(`[updater] requesting Decky install prompt for ${release.tag}`);
-    await api.call("utilities/install_plugin", release.assetUrl, NAME, release.version, "", installType(release,status));
+      await api.call("utilities/install_plugin", release.assetUrl, NAME, release.version, "", installType(release,status));
       if (!active.current) return;
       logInfo(`[updater] Decky install prompt requested for ${release.tag}`);
       setMessage(lang("confirmInstallationInDecky"));
@@ -180,7 +178,7 @@ export function Updates({ onManageThemes, showCommunityUpdates = true }: { onMan
     <PanelSectionRow><div className="dht-tu-action dht-tu-secondary"><ButtonItem layout="below" disabled={themeChecking} onClick={() => { setThemeChecking(true); setThemeError(""); void checkCommunityUpdates(true).catch(e => setThemeError(String(e))).finally(() => setThemeChecking(false)); }}>{themeChecking ? lang("checkingThemes") : lang("checkCommunityThemeUpdates")}</ButtonItem></div></PanelSectionRow>
     {themeError && <PanelSectionRow><div className="dht-tu-error" role="alert">{themeError}</div></PanelSectionRow>}
   </PanelSection><PanelSection title={lang("pluginUpdate")}>
-    <PanelSectionRow><div style={{ fontSize: 12, lineHeight: 1.5 }}>
+    <PanelSectionRow><div role="status" style={{ fontSize: 12, lineHeight: 1.5 }}>
       <div>{lang("installedVersion")}: {status ? releaseLabel({tag:"",version:status.currentVersion,assetUrl:"",notes:"",build:status.currentBuild,attempt:status.currentAttempt}) : checking ? lang("checking") : "Unavailable"}</div>
       <div>{checkError || (checking ? lang("checkingGitHub") : status?.stale ? `${status.error}. Showing saved releases; latest version is unverified.`
         : status?.updateAvailable ? `${lang("updateAvailable")}: ${status.latest?releaseLabel(status.latest):""}`
@@ -197,9 +195,9 @@ export function Updates({ onManageThemes, showCommunityUpdates = true }: { onMan
       <PanelSectionRow><DropdownItem label={lang("installVersion")} description={lang("installVersionDesc")}
         rgOptions={channelReleases.map(r => ({ data: r.tag, label: releaseLabel(r) }))} selectedOption={tag}
         onChange={o => setTag(String(o.data))} disabled={busy || checking} /></PanelSectionRow>
-      <PanelSectionRow><ButtonItem layout="below" disabled={busy || checking || !selected} onClick={() => selected && void install(selected)}>
+      {!(status.updateAvailable&&selected?.tag===status.latest?.tag)&&<PanelSectionRow><ButtonItem layout="below" disabled={busy || checking || !selected} onClick={() => selected && void install(selected)}>
         {switching ? lang("switchChannelTo", { channel }) : order > 0 ? lang("updateTo") : order < 0 ? lang("downgradeTo") : lang("reinstall")} {selected?releaseLabel(selected):""}
-      </ButtonItem></PanelSectionRow>
+      </ButtonItem></PanelSectionRow>}
       {(order < 0||switching) && <PanelSectionRow><div style={{ fontSize: 12 }}>{lang("channelSwitchNotice")}</div></PanelSectionRow>}
     </>}
     <PanelSectionRow><ButtonItem layout="below" disabled={busy || checking} onClick={() => void load()}>{checking ? lang("checking") : lang("checkPluginUpdate")}</ButtonItem></PanelSectionRow>

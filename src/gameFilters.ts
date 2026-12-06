@@ -9,6 +9,6 @@ export function gameChoice(settings:Settings,page:GamePage,theme:ThemeId=setting
 }
 export function gameChoiceLabel(settings:Settings,page:GamePage,theme:ThemeId=settings.theme){
  const choice=gameChoice(settings,page,theme);
- const names:Record<string,string>={all:'All games',installed:'Installed',uninstalled:'Not installed',steam:'Steam games','non-steam':'Non-Steam',collections:'Collections'};
+ const names:Record<string,string>={all:'All games',installed:'Installed',uninstalled:'Not installed',steam:'Steam games','non-steam':'Non-Steam',collections:'Collections','col:hidden':'Hidden games'};
  return names[choice.source]??'Collection';
 }

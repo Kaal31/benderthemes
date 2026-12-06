@@ -192,7 +192,7 @@ export function ThemeRoot({
       onOptionsButton={call.y}
       onOptionsActionDescription={hints?.y}
       onMenuButton={call.menu}
-      onMenuActionDescription={hints?.menu}
+      onMenuActionDescription={hints?.menu?.trim().toLowerCase()===hints?.y?.trim().toLowerCase()?undefined:hints?.menu}
       style={{ position: "absolute", inset: 0, overflow: "hidden", outline: "none", ...style }}
     >
       {children}

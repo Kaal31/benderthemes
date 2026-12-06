@@ -15,7 +15,7 @@ import type { LocalVideo } from "./media";
 import { playSound } from "./steam";
 import { CaseArt, CASE_THEMES } from "./CaseArt";
 import { getSettings, updateSettings, Settings, ThemeId } from "./settings";
-import { mediaMenuItem, presetItems, themeSettingsItems, globalSettingsItems } from "./themeSettingsMenu";
+import { mediaMenuItem, presetItems, retrovisionCassetteItems, themeSettingsItems, globalSettingsItems } from "./themeSettingsMenu";
 import { style as themeStyle } from "./engine/themeStyles";
 import { iconUrl } from "./engine/registry";
 
@@ -384,6 +384,7 @@ export interface MenuLevel {
   items: MenuItem[];
   sel: number;
   settingsMenu?: boolean;
+  optionsPopup?: boolean;
   scrollTop?: number;
   refresh?: () => MenuItem[];
 }
@@ -401,6 +402,7 @@ export function collectionMenu(theme: ThemeId, page: "home" | "library" = "home"
         ...[{source:"steam",label:"Steam games"},{source:"non-steam",label:"Non-Steam games"},{source:"uninstalled",label:"Not installed"}].map(o=>({label:o.label,checked:choice().source===o.source,action:()=>choose(o.source)})),
         { label: "Installed games", checked: choice().source === "installed", action: () => choose("installed") },
         { label: "All games", checked: choice().source === "all", action: () => choose("all") },
+        { label: "Hidden games", checked: choice().source === "col:hidden", action: () => choose("col:hidden") },
         ...collections.map(c => ({ label: `${c.name} (${c.count})`, checked: choice().source === `col:${c.id}`, action: () => choose(`col:${c.id}`) })),
         { label: "Choose multiple collections", disabled: !collections.length, sub: () => [
           ...collections.map(c => ({ label: c.name, get checked() { return choice().source === "collections" && !!choice().ids?.includes(c.id); }, keepOpen: true, action: () => {
@@ -425,6 +427,7 @@ export function optionsMenu(items: MenuItem[]): MenuItem[] {
       {label:"Cancel",afterAction:"back" as const,action:()=>{}},
     ]}:item);
   return [...context,mediaMenuItem(),
+    ...(getSettings().theme==="retrovision"?[{label:"Settings cassette",settingsMenu:true,sub:retrovisionCassetteItems}]:[]),
     {label:"Theme settings",settingsMenu:true,sub:themeSettingsItems},
     {label:"Global settings",settingsMenu:true,sub:globalSettingsItems},
   ];
@@ -446,7 +449,7 @@ export function useMenu() {
     }
     items = optionsMenu(items);
     const first = Math.max(0, items.findIndex((i) => !i.disabled));
-    setStack([{ items, title, sel: first,body:opts?.body,settingsMenu:false }]);
+    setStack([{ items, title, sel: first,body:opts?.body,settingsMenu:false,optionsPopup:true }]);
     playSound("menu");
   };
   const close = () => {
@@ -474,7 +477,7 @@ export function useMenu() {
       if (!it || it.disabled) return true;
       if (it.sub) {
         const items = it.sub();
-        setStack([...st, { title: it.label.split(":")[0], items, settingsMenu:top.settingsMenu || it.settingsMenu, refresh:it.sub, sel: Math.max(0, items.findIndex((x) => x.checked && !x.disabled)) }]);
+        setStack([...st, { title: it.label.split(":")[0], items, settingsMenu:top.settingsMenu || it.settingsMenu, optionsPopup:top.optionsPopup, refresh:it.sub, sel: Math.max(0, items.findIndex((x) => x.checked && !x.disabled)) }]);
         playSound("select");
       } else {
         playSound("select");
@@ -505,7 +508,7 @@ export function useMenu() {
 }
 export type MenuState = ReturnType<typeof useMenu>;
 
-/** Generic renderer; themes pass their own colours/placement. */
+/** Themes supply their own styling and non-Options dialog placement. */
 /** Options menus currently open on screen (any look's own MenuView). The hold-L1 theme switcher stands down while one is open. */
 const openMenus = new Set<object>();
 export const anyMenuOpen = () => openMenus.size > 0;
@@ -556,8 +559,8 @@ export function MenuView({
     const node=panel.current;if(!node)return;
     const disabled=!getSettings().animations||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if(disabled){if(!menu.isOpen)setRetained(undefined);return;}
-    const opened={opacity:1,transform:"translateX(0)"};
-    const closed={opacity:0,transform:"translateX(-45px)"};
+    const opened={opacity:1,translate:"0px"};
+    const closed={opacity:0,translate:"-45px"};
     const motion=node.animate(menu.isOpen?[closed,opened]:[opened,closed],{duration:menu.isOpen?220:170,easing:"cubic-bezier(.2,.7,.2,1)",fill:"both"});
     motion.onfinish=()=>{if(!menu.isOpen)setRetained(undefined);};
     return()=>motion.cancel();
@@ -703,13 +706,22 @@ export function MenuView({
   };
   const cinematic = variant === "castle" || variant === "republic";
   const st = cinematic ? {panel:{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",minWidth:420,padding:18,background:variant==="castle"?"#eff8ffff":"#071019f5",border:"1px solid #e5c470",boxShadow:"0 15px 70px #0009"} as CSSProperties,item:(on:boolean)=>({fontSize:22,padding:"12px 22px",color:on?"#302400":variant==="castle"?"#30455c":"#e8d7af",background:on?"linear-gradient(100deg,#ffe579,#d4b157)":"transparent"}),title:{padding:12,fontSize:20,color:variant==="castle"?"#30455c":"#e8d7af"}} : (styles[variant] ?? styles.ps5);
+  const centeredOptions = !!top.optionsPopup && !settingsMenu;
+  const panelMinWidth = appearance?.panel?.minWidth ?? st.panel.minWidth;
+  const optionsPlacement: CSSProperties = centeredOptions ? {
+    position:"absolute",left:"50%",top:"50%",right:"auto",bottom:"auto",transform:"translate(-50%,-50%)",
+    maxWidth:"92%",minWidth:typeof panelMinWidth === "number" ? 'min(' + panelMinWidth + 'px, 92%)' : panelMinWidth,
+    ...(variant==="ps4" ? {paddingTop:18} : {}),
+    ...(variant==="x360" && !appearance?.panel ? {width:"min(620px, 92%)",padding:26} : {}),
+  } : {};
+  const settingsParents = menu.stack.slice(0,-1).filter(level=>level.settingsMenu);
   const settingsBody = ({items}: {items:ReactNode}) => (
     <>
       <style>{'.dht-menu[data-settings-menu="true"],.dht-menu[data-settings-menu="true"] *{font-family:var(--dht-settings-font,"Segoe UI"),Arial,sans-serif!important;text-transform:none!important;letter-spacing:normal!important}'}</style>
       <div className="dht-settings-heading" style={{color:appearance?.text?.color??st.title?.color??st.item(false).color,flexShrink:0,padding:"10px 14px 14px",borderBottom:"1px solid currentColor"}}>
-        <div style={{fontSize:14,opacity:.75,marginBottom:8}}>
-          {menu.stack.filter(level=>level.settingsMenu).map(level=>localizeLabel(level.title??"Theme settings")).join(" › ")}
-        </div>
+        {settingsParents.length>0&&<div style={{fontSize:14,opacity:.75,marginBottom:8}}>
+          {settingsParents.map(level=>localizeLabel(level.title??"Theme settings")).join(" › ")}
+        </div>}
         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,fontSize:24}}>
           <span role="heading" aria-level={2}>{localizeLabel(top.title??"Theme settings")}</span>
           <button onClick={()=>menu.handle({btn:"b",repeat:false})} style={{font:"inherit",fontSize:16,color:"inherit",background:"transparent",border:"1px solid currentColor",borderRadius:6,padding:"5px 12px"}}>← {t("back")}</button>
@@ -727,9 +739,9 @@ export function MenuView({
       {appearance?.bottomShadow&&<div className="dht-menu-bottom-shadow" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottomShadow}}/>}
       {appearance?.bottomMask&&<div className="dht-menu-bottom-mask" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottomMask}}/>}
       {appearance?.bottom&&<div className="dht-menu-bottom" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottom}}/>}
-      {((settingsMenu?undefined:wrapPanel)??((content:ReactNode)=>content))(<div className={`dht-menu dht-menu--${variant}`} data-settings-menu={settingsMenu || undefined} ref={panel} style={{...st.panel,...appearance?.panel, ...(variant==="retrovision"?{"--dht-settings-font":"Consolas,monospace"} as CSSProperties:{}), maxHeight:settingsMenu?"82%":variant==="ps4"||variant==="psp"||variant==="switch"?"100%":"82%", overflowY:settingsMenu?"hidden":appearance?.panel?.overflowY??"auto", ...(settingsMenu?{position:"absolute" as const,left:"50%",top:"50%",right:"auto",bottom:"auto",transform:"translate(-50%,-50%)",display:"flex",flexDirection:"column" as const,padding:16,minHeight:0,width:"min(680px, 88%)",maxWidth:"88%",fontFamily:variant==="retrovision"?"Consolas,monospace":"Segoe UI, Arial, sans-serif"}:{}), boxSizing:"border-box", justifyContent:variant==="psp"?"center":"flex-start"}}>
+      {((settingsMenu?undefined:wrapPanel)??((content:ReactNode)=>content))(<div className={`dht-menu dht-menu--${variant}`} data-settings-menu={settingsMenu || undefined} data-options-popup={top.optionsPopup || undefined} ref={panel} style={{...st.panel,...appearance?.panel, ...(variant==="retrovision"?{"--dht-settings-font":"Consolas,monospace"} as CSSProperties:{}), maxHeight:settingsMenu?"82%":variant==="ps4"||variant==="psp"||variant==="switch"?"100%":"82%", overflowY:settingsMenu?"hidden":appearance?.panel?.overflowY??"auto", ...(settingsMenu?{position:"absolute" as const,left:"50%",top:"50%",right:"auto",bottom:"auto",transform:"translate(-50%,-50%)",display:"flex",flexDirection:"column" as const,padding:16,minHeight:0,width:"min(680px, 88%)",maxWidth:"88%",fontFamily:variant==="retrovision"?"Consolas,monospace":"Segoe UI, Arial, sans-serif"}:{}), ...optionsPlacement, boxSizing:"border-box", justifyContent:variant==="psp"?"center":"flex-start"}}>
         {variant === "psp" && <>
-          <style>{"@keyframes dhtPspMenuIn{from{transform:translateX(100%)}}"}</style>
+          <style>{centeredOptions ? "@keyframes dhtPspMenuIn{from{translate:45px;opacity:0}}" : "@keyframes dhtPspMenuIn{from{transform:translateX(100%)}}"}</style>
           {/* the panel: dark glass, its opacity profile from the theme's picture; the bright left edge */}
           <div style={{ position: "absolute", inset: 0, zIndex: -1, background: "#000", opacity: art?.panel ? 0.95 : 0.6, ...(art?.panel ? { WebkitMaskImage: `url("${art.panel}")`, maskImage: `url("${art.panel}")`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" } : {}) }} />
           <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 2, zIndex: -1, background: "linear-gradient(#fff0,#ffffffd0 15%,#ffffffd0 85%,#fff0)", boxShadow: "0 0 6px #fff8" }} />

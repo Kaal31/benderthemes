@@ -53,6 +53,7 @@ export function playThemeIntro(theme: string, opts: { fresh?: boolean; switched?
       return;
     }
     if (selectedIntroFile(s)) return;
+    if (theme==="wiiu"&&styleOf(s,"wiiu")("boot")==="off") return;
     if (!isConsoleTheme(theme) && !CONSOLE_STARTUPS[theme]) return;
     if(!CONSOLE_STARTUPS[theme]&&!hasOwnIntro(s,theme)&&!hubStartupEnabled(s))return;
     if(["old-big-picture","old-beta-big-picture"].includes(theme)&&!themeResourcesReady(theme))return;

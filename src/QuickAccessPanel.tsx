@@ -16,9 +16,9 @@ import {openSteam} from "./library";
 import {themeDownloadProgress,type PackProgress} from "./themePacks";
 
 const communityProgress=callable<[],PackProgress>("community_progress");
-type Page="theme"|"global"|"audio"|"downloads"|"troubleshooting"|"plugins";
+type Page="theme"|"global"|"audio"|"downloads"|"troubleshooting"|"plugins"|"updates";
 type Level={title:string;items:()=>MenuItem[];selected?:number;scroll?:number};
-const TITLES:Record<Page,string>={theme:"Theme settings",global:"Global settings",audio:"Audio · all themes",downloads:"Downloads",troubleshooting:"Troubleshooting",plugins:"Supported plugins"};
+const TITLES:Record<Page,string>={theme:"Theme settings",global:"Global settings",audio:"Audio · all themes",downloads:"Downloads",troubleshooting:"Troubleshooting",plugins:"Supported plugins",updates:"Updates"};
 
 /** Render the same live definitions used by every themed settings menu. */
 function SettingRow({item,activate}:{item:MenuItem;activate:()=>void}) {
@@ -69,7 +69,15 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
     const items=next==="theme"?themeSettingsItems:next==="global"?globalSettingsItems:next==="audio"?globalAudioItems:next==="plugins"?supportedPluginItems:()=>[];
     setLevels([{title:localizeLabel(TITLES[next]),items}]);setPage(next);
   };
-  const remember=()=>{const level=levels[levels.length-1];if(level)level.scroll=root.current?.scrollTop??0;};
+  const scrollHost=()=>{
+    const panel=root.current;
+    for(let node=panel?.parentElement;node;node=node.parentElement){
+      const overflow=node.ownerDocument.defaultView?.getComputedStyle(node).overflowY;
+      if(overflow==="auto"||overflow==="scroll")return node;
+    }
+    return panel?.ownerDocument.scrollingElement;
+  };
+  const remember=()=>{const level=levels[levels.length-1];if(level)level.scroll=scrollHost()?.scrollTop??0;};
   const back=()=>{remember();if(levels.length>1)setLevels(v=>v.slice(0,-1));else{setPage(null);setLevels([]);}};
   useLayoutEffect(()=>{
     const host=root.current;if(!host)return;
@@ -77,9 +85,10 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
     const wrapper=host.querySelector<HTMLElement>(page?`[data-qam-setting="${focusKey}"]`:`[data-qam-page="${focusKey}"]`);
     const target=wrapper?.querySelector<HTMLElement>('button,input,[tabindex="0"],[role="button"]');
     target?.focus({preventScroll:true});
-    host.scrollTop=page?levels[levels.length-1]?.scroll??0:pageScroll.current.root??0;
+    const scroll=scrollHost();
+    if(scroll)scroll.scrollTop=page?levels[levels.length-1]?.scroll??0:pageScroll.current.root??0;
   },[page,levels.length]);
-  const open=(next:Page)=>{pageScroll.current.root=root.current?.scrollTop??0;setRootPage(next);};
+  const open=(next:Page)=>{pageScroll.current.root=scrollHost()?.scrollTop??0;setRootPage(next);};
   const activate=(item:MenuItem,index:number)=>{
     if(item.disabled)return;remember();const level=levels[levels.length-1];if(level)level.selected=index;
     if(item.sub){setLevels(v=>[...v,{title:localizeLabel(item.label.split(":")[0]),items:item.sub!}]);return;}
@@ -88,30 +97,31 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
     else rerender(v=>v+1);
   };
   const level=levels[levels.length-1],items=level?.items()??[];
-  return <Focusable ref={root} className="dht-qam-panel" data-qam-page-active={page??"home"} style={{maxHeight:"calc(100vh - 150px)",overflowY:"auto",scrollbarWidth:"none"}} onKeyDown={e=>{if(page&&e.key==="Escape"&&!((e.target as HTMLElement).closest('input,textarea,select'))){e.preventDefault();e.stopPropagation();back();}}} onCancel={e=>{if(page){e.preventDefault();e.stopPropagation();back();}}}>
+  return <Focusable ref={root} className="dht-qam-panel" data-qam-page-active={page??"home"} style={{minWidth:0,paddingBottom:"max(16px, env(safe-area-inset-bottom))"}} onKeyDown={e=>{if(page&&e.key==="Escape"&&!((e.target as HTMLElement).closest('input,textarea,select'))){e.preventDefault();e.stopPropagation();back();}}} onCancel={e=>{if(page){e.preventDefault();e.stopPropagation();back();}}}>
     {page?<>
-      <div className="dht-qam-heading" style={{position:"sticky",top:0,zIndex:2,background:"#0e141b",padding:12,borderBottom:"1px solid #ffffff30"}}>
-        <div style={{fontSize:12,opacity:.7,marginBottom:6}}>{[localizeLabel("Quick Access"),...levels.map(l=>l.title)].join(" › ")}</div>
+      <div className="dht-qam-heading" style={{background:"#0e141b",padding:12,borderBottom:"1px solid #ffffff30"}}>
+        <div style={{fontSize:12,opacity:.7,marginBottom:6}}>{[localizeLabel("Quick Access"),...levels.slice(0,-1).map(l=>l.title)].join(" › ")}</div>
         <ButtonItem layout="below" onClick={back}>← {t("back")}</ButtonItem>
       </div>
       <PanelSection title={level?.title}>
         {items.map((item,index)=><PanelSectionRow key={index}><div data-qam-setting={index} onFocusCapture={()=>{if(level)level.selected=index;}}><SettingRow item={item} activate={()=>activate(item,index)}/></div></PanelSectionRow>)}
         {page==="downloads"&&<DownloadStatus/>}
+        {page==="updates"&&updates}
         {page==="troubleshooting"&&<>
           <PanelSectionRow><ButtonItem layout="below" onClick={()=>void refresh()}>{localizeLabel("Rescan packs and theme files")}</ButtonItem></PanelSectionRow>
           {notice&&<PanelSectionRow><div role="status" style={{padding:14}}>{notice}</div></PanelSectionRow>}
           <PanelSectionRow><ButtonItem layout="below" onClick={retryHome}>{localizeLabel("Retry themed home")}</ButtonItem></PanelSectionRow>
           <PanelSectionRow><ButtonItem layout="below" onClick={showNativeSteamHome}>{localizeLabel("Go to Steam Home")}</ButtonItem></PanelSectionRow>
           <PanelSectionRow><ButtonItem layout="below" onClick={()=>{showThemedHomeAgain();Navigation.CloseSideMenus();Navigation.Navigate("/deck-home-themes");}}>{localizeLabel("Open themed home")}</ButtonItem></PanelSectionRow>
-          {importTheme}{diagnostics}{updates}
+          {importTheme}{diagnostics}
         </>}
       </PanelSection>
-    </>:<PanelSection title="ThemeHub">
+    </>:<PanelSection>
       <PanelSectionRow><ButtonItem layout="below" onClick={()=>{openMarketplace();Navigation.Navigate("/deck-home-themes");Navigation.CloseSideMenus();}}>{localizeLabel("Open ThemeHub")}</ButtonItem></PanelSectionRow>
       <PanelSectionRow><DropdownItem label={t("settingsTheme")} rgOptions={looks} selectedOption={activeLook} onChange={o=>{const preset=presets.find(p=>p.id===o.data);if(preset)applyPreset(preset);}}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed home screen")} checked={s.enabled} onChange={v=>updateSettings({enabled:v})}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed Quick Access")} checked={s.quickAccessSkin!==false} onChange={v=>updateSettings({quickAccessSkin:v})}/></PanelSectionRow>
-      {(["theme","global","audio",...(supportedPluginItems().length?["plugins"]:[]),"downloads","troubleshooting"] as Page[]).map(next=><PanelSectionRow key={next}><div data-qam-page={next}><ButtonItem layout="below" onClick={()=>open(next)}>{localizeLabel(TITLES[next])} ›</ButtonItem></div></PanelSectionRow>)}
+      {(["theme","global","audio",...(supportedPluginItems().length?["plugins"]:[]),"updates","downloads","troubleshooting"] as Page[]).map(next=><PanelSectionRow key={next}><div data-qam-page={next}><ButtonItem layout="below" onClick={()=>open(next)}>{localizeLabel(TITLES[next])} ›</ButtonItem></div></PanelSectionRow>)}
       {failure&&<PanelSectionRow><div role="status" style={{padding:14,color:"#ffb4a7"}}>{failure}</div></PanelSectionRow>}
     </PanelSection>}
   </Focusable>;

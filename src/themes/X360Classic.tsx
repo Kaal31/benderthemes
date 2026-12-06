@@ -22,7 +22,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { GameArt, Icon, IconName, MenuItem, themeMenu, useHome, useMenu, useRemembered } from "../common";
 import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { fmtLastPlayed, Game, openSteam } from "../library";
-import { THEMES, updateSettings } from "../settings";
+import { THEMES } from "../settings";
 import { playSound, useSteamStatus, useWallpaper } from "../steam";
 import { useAssets } from "../assets";
 import { useX360Gamerpic } from "../skins";
@@ -123,7 +123,6 @@ export function BladesHome() {
 
   const options = () => {
     const extra: MenuItem[] = [
-      {label:"Options menu side",sub:()=>["right","left"].map(side=>({label:side==="right"?"Right side":"Left side",checked:(s.x360.guideSide??"right")===side,action:()=>updateSettings({x360:{...s.x360,guideSide:side as "left"|"right"}})}))},
       { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
       { label: "Home Screen Settings", action: api.openSettings },
       { label: "Home", action: api.showSteamHome },

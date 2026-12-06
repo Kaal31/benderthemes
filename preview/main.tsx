@@ -102,6 +102,16 @@ if (bugCases) {
   (globalThis as any).appDetailsStore = { GetAppDetails: (id: number) => (id === 5001 ? { nPlaytimeForever: 185 } : null) };
 }
 
+if (new URLSearchParams(location.search).get("cartridge") === "demo") {
+  apps.push({
+    ...apps[0],
+    appid: 5050,
+    app_type: 1073741824,
+    display_name: "Star Rally",
+    __art: art("Star Rally", 4),
+  });
+}
+
 // Feed the library reader with the fake apps; art comes from __art.
 (globalThis as any).appStore = {
   GetCustomVerticalCapsuleURLs: (a: any) => a.__art?.portrait,
@@ -284,6 +294,30 @@ function App() {
   const s = useSettings();
   const presets = usePresets();
   const marketplace = useMarketplace();
+  const [demoCartridge, setDemoCartridge] = useState(false);
+  useEffect(() => {
+    if (params.get("cartridge") !== "demo") return;
+    const w = window as any;
+    const backend = w.DeckyBackend;
+    w.DeckyBackend = {
+      ...backend,
+      call(route: string, ...args: unknown[]) {
+        if (route !== "loader/call_plugin_method" || args[0] !== "Cartridge")
+          return backend?.call?.(route, ...args);
+        const game = loadLibraryPreview("all", "recent", 400).byId.get(5050);
+        switch (args[1]) {
+          case "get_state":
+            return Promise.resolve({ cards: demoCartridge ? [{ uuid: "preview-sd", mount_id: "1", label: "Demo SD card" }] : [] });
+          case "make_preview":
+            return Promise.resolve({ games: game ? [{ name: game.name, system: "n64", rel: "preview" }] : [] });
+          default:
+            return Promise.resolve({ games: [] });
+        }
+      },
+    };
+    return () => { w.DeckyBackend = backend; };
+  }, [demoCartridge]);
+
   const [size, setSize] = useState({ w: 1280, h: 800 });
   useEffect(() => {
     const fit = () => {
@@ -310,6 +344,9 @@ function App() {
       <div id="bar" style={{ display: edgeToEdge ? "none" : "flex", gap: 6, alignItems: "center", padding: "10px 12px", flexWrap: "wrap" }}>
         <b style={{ marginRight: 8 }}>Deck Home Themes preview</b>
         <button onClick={() => openMarketplace()}>Hub</button>
+        {s.theme === "retrovision" && params.get("cartridge") === "demo" &&
+          <button onClick={() => setDemoCartridge(inserted => !inserted)}>{demoCartridge ? "Remove demo cartridge" : "Insert demo cartridge"}</button>}
+
         {s.theme === "silver" && <button onClick={() => window.dispatchEvent(new Event("preview-steam-button"))}>Steam button</button>}
         <button onClick={() => openMarketplace(undefined, { from: s.theme })}>Hub (from this home)</button>
         <button onClick={() => openSteamPreview("settings")}>Theme settings</button>
@@ -395,6 +432,7 @@ createRoot(document.getElementById("root")!).render(<App />);
 
 // Browser-only file pickers; never included in the plugin entry point.
 (globalThis as any).__isThemePreview = true;
+if (params.get("cartridge") === "demo") setPreviewLoadedPlugins(["Cartridge"]);
 
 (window as any).__openSquareArtwork=(appid:number)=>{const game=loadLibraryPreview('all','recent',9999).byId.get(appid);if(game)openSquareArtwork(game)};
 (window as any).__startLaunchPortal=startLaunchPortal;

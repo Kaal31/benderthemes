@@ -19,9 +19,9 @@ class IntroVideosTests(unittest.TestCase):
     def test_defaults_are_downloaded_once_and_reused_offline(self):
         raw = b'\x1aE\xdf\xa3webm V_VP9' + b'\0' * 30
         with tempfile.TemporaryDirectory() as root, patch.object(intros, 'urlopen', side_effect=[self.page(), Response(raw)]) as network:
-            self.assertIsNone(intros.default_video(root, 'switch'))
-            item = intros.default_video(root, 'switch', True)
-            self.assertEqual(intros.default_video(root, 'switch', True), item)
+            self.assertIsNone(intros.default_video(root, 'vita'))
+            item = intros.default_video(root, 'vita', True)
+            self.assertEqual(intros.default_video(root, 'vita', True), item)
             self.assertEqual(network.call_count, 2)
             self.assertIsNone(intros.default_video(root, 'not-a-theme', True))
 

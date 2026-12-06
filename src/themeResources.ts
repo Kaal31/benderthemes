@@ -1,3 +1,4 @@
+import {defaultIntroVideo,hasDefaultIntroVideo} from './defaultIntroVideo';
 import {callable,toaster} from "@decky/api";
 import {getSettings} from "./settings";
 import {resourcesChangedOnClose} from "./marketplaceState";
@@ -5,8 +6,6 @@ import {useSyncExternalStore} from "react";
 import {ensureThemeAudio} from "./audioDownloads";
 import {refreshThemes} from "./engine/registry";
 import {refreshPacks} from "./steam";
-import {logInfo} from './diag';
-import {defaultIntroVideo} from './defaultIntroVideo';
 
 export type ResourceProgress={percent:number;message:string};
 const ensureMedia=callable<[string],{success:boolean;error?:string}>("ensure_frame_media");
@@ -43,11 +42,9 @@ export async function prepareThemeResources(id:string,onProgress?:(p:ResourcePro
    }
    report({percent:92,message:"Downloading theme audio…"});
    if(!await ensureThemeAudio(id,{notifyResources:false,quiet:true}))throw new Error("Could not download theme audio. Please retry.");
-   // Optional startup media shares the Hub button's progress; an unavailable
-   // source must not stop an otherwise usable theme from installing.
-   if(getSettings().themeStartupIntros?.[id]!==false){
-    report({percent:96,message:'Downloading theme startup video…'});
-    try{const intro=await defaultIntroVideo(id,true);if(!intro?.ok)logInfo(`Default intro (${id}): ${intro?.error??'source unavailable'}`);}catch(error){logInfo(`Default intro (${id}): ${String(error)}`);}
+   if(hasDefaultIntroVideo(id)&&getSettings().themeStartupIntros?.[id]!==false){
+    report({percent:96,message:"Downloading theme startup video…"});
+    await defaultIntroVideo(id,true);
    }
    report({percent:98,message:'Preparing theme…'});
    await Promise.all([refreshThemes(),refreshPacks()]);

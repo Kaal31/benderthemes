@@ -8,7 +8,7 @@ import type { Game } from "../host";
 import { demoTrack, Download, getAudio, musicList, uiSound, watchDownloads } from "../host";
 import { TapeSound } from "./tapeSound";
 import { rainSamples } from "./rainsynth";
-import { SteadyLights } from "./lights";
+import { SteadyLights, skipDarkLights } from "./lights";
 import { Glow } from "./glow";
 import { RAIN_OGG } from "./rainclip";
 import { BOOM_GRID, BOOM_POS, BOOM_TURN, BoomAct, Boombox, buildDisc, paintDisc } from "./boombox";
@@ -19,6 +19,8 @@ import { getSettings, onSettings, Settings, updateSettings, MIX_ROWS, CASSETTE_T
 import { Cable, Rect } from "./cable";
 import { CableStatus, signalFrame, stopSignal, isSpelunkrHome, randomChannel, stepChannel } from "./channels";
 import { INPUTS, MENU, MIX_X, MIX_WIDTH, MIX_TOP, MIX_ROW_HEIGHT, SETUP_TOGGLE_TOP, SETUP_TOGGLE_HEIGHT, Osd, OsdState, TV_W, TV_H } from "./osd";
+import { N64_ANGLE } from "./n64";
+import type { CartridgeDisplay } from "../cartridge";
 import { buildRoom, drawVcr, FILL_ORDER, ROOM, Room, SCREEN, SLOT, STACKS, tickClock } from "./room";
 import { Calendar, DayWeather } from "./calendar";
 import { MIRROR, Remote, RemoteAct } from "./remote";
@@ -94,6 +96,7 @@ const ANGLES: { name: string; v: View }[] = [
   { name: "BOOMBOX", v: boomView(0.78, 0.42) },
   // across the room at the bed (A lies down on it)
   { name: "BED", v: { pos: V(0.15, 1.25, 0.35), at: V(1.7, 0.45, -0.95) } },
+  { name: N64_ANGLE, v: { pos: V(0.52, 0.39, -0.55), at: V(0.37, 0.057, -1.0) } },
 ];
 /** lying down: first you sit on the bed's edge (facing the room), then lean back against the pillows, half sitting up */
 const BED_SIT: View = { pos: V(1.24, 0.95, -1.15), at: V(0.0, 0.8, -1.35) };
@@ -173,6 +176,8 @@ export class World {
   state: State = "cable";
   sel = { stack: 2, level: 0 };
   angle = 0;
+  private cartridgeHighlightPending = false;
+  private cartridgeHighlighted = false;
   inputs: number | null = null;
   item = 0;
   /** the tape in the VCR */
@@ -328,7 +333,14 @@ export class World {
       this.raf = win.requestAnimationFrame(loop);
       const dt = Math.min(0.1, (t - this.lastT) / 1000);
       this.lastT = t;
-      if (doc.hidden || this.contextLost) return;
+      if (doc.hidden || this.contextLost || !this.hooks.frontmost()) {
+        this.acc = 0;
+        // Fullscreen cable keeps its raw B/View escape controls even while the
+        // room is covered. Capture still gets its normal pause/cleanup check.
+        this.pollPad(dt);
+        this.tickCast();
+        return;
+      }
       this.acc += dt;
       const step = getSettings().smooth ? 1 / 61 : 1 / 31;
       if (this.acc < step) return;
@@ -395,6 +407,7 @@ export class World {
    * even what's hidden for now, is shown for the moment it takes. Off the main thread where the browser allows.
    */
   private precompile() {
+    skipDarkLights(this.scene);
     this.compiled = true;
     const r = this.renderer;
     const hidden: THREE.Object3D[] = [];
@@ -1734,9 +1747,30 @@ export class World {
     return pts.map((p) => ({ x: p.x, y: p.y }));
   }
 
+  setCartridgeIntegration(enabled: boolean) {
+    this.room.n64.group.visible = enabled;
+    if (enabled) {
+      this.cartridgeHighlightPending = !this.cartridgeHighlighted;
+    } else {
+      this.cartridgeHighlightPending = false;
+      this.room.n64.setCartridge(null);
+      if (ANGLES[this.angle].name === N64_ANGLE) this.angle = 0;
+    }
+    this.renderer.shadowMap.needsUpdate = true;
+  }
+
+  setDetectedCartridge(cartridge: CartridgeDisplay | null) {
+    this.room.n64.setCartridge(cartridge);
+  }
+
   /** L1 / R1: the next camera angle */
   stepAngle(d: number) {
-    this.angle = (this.angle + (d > 0 ? 1 : ANGLES.length - 1)) % ANGLES.length;
+    const count = this.room.n64.group.visible ? ANGLES.length : ANGLES.length - 1;
+    this.angle = (this.angle + (d > 0 ? 1 : count - 1)) % count;
+    if (ANGLES[this.angle].name === N64_ANGLE) {
+      this.cartridgeHighlightPending = false;
+      this.cartridgeHighlighted = true;
+    }
     const n = ANGLES[this.angle].name;
     // the angles that lead somewhere say how
     this.flash(n === "BED" ? "BED · Ⓐ LIE DOWN" : n === "BOOMBOX" ? "BOOMBOX · Ⓐ BUTTONS" : n);
@@ -3515,6 +3549,14 @@ export class World {
         q.done();
       }
     }
+    if (this.cartridgeHighlightPending && this.hooks.frontmost() && !this.doc.hidden && !this.seq && !this.modal &&
+        this.state === "cable" && this.inputs === null) {
+      this.cartridgeHighlightPending = false;
+      this.cartridgeHighlighted = true;
+      this.angle = ANGLES.length - 1;
+      this.flash(N64_ANGLE);
+    }
+    if (this.room.n64.group.visible) this.room.n64.tick(dt);
     // camera
     const v = this.view();
     const k = damp(this.state === "watch" ? 5 : 3.2, dt);
