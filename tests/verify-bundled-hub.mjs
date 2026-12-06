@@ -20,8 +20,10 @@ try{
   await page.locator('.market-close').click();
  }
  const catalog=JSON.parse(readFileSync('asset-catalog.json','utf8'));
- assert.equal(catalog.gallery.themes.length,33);
- for(const id of catalog.gallery.themes)for(const ext of ['gif','jpg'])assert.ok(readFileSync(`out/theme-previews/${id}.${ext}`).length>0);
- assert.ok(catalog.gallery.themes.includes('reading'));assert.ok(catalog.gallery.themes.includes('old-beta-big-picture'));
- console.log('PASS all 33 gallery themes have animated previews and posters');
+ const manifest=JSON.parse(readFileSync('docs/gallery/manifest.json','utf8'));
+ const expectedThemes=[...new Set(manifest.recordings.map(recording=>recording.theme))].sort();
+ assert.deepEqual([...catalog.gallery.themes].sort(),expectedThemes,'Hub and README must cover the same themes');
+ for(const id of expectedThemes)for(const ext of ['gif','jpg'])assert.ok(readFileSync(`out/theme-previews/${id}.${ext}`).length>0);
+ for(const id of ['reading','old-beta-big-picture','feisar-home','retrovision'])assert.ok(expectedThemes.includes(id),`Missing gallery preview for ${id}`);
+ console.log(`PASS all ${expectedThemes.length} gallery themes have animated previews and posters`);
 }finally{await browser.close();server.closeAllConnections();server.close();}
