@@ -26,5 +26,20 @@ await p.evaluate(()=>{const frame=document.createElement('iframe');frame.id='qam
 await p.waitForFunction(()=>document.querySelector('#qam-window-test')?.contentDocument?.getElementById('dht-quick-access-skin'));
 await p.evaluate(()=>window.__qamUpdate({quickAccessSkin:false}));assert.equal(await p.evaluate(()=>!!document.querySelector('#qam-window-test')?.contentDocument?.getElementById('dht-quick-access-skin')),false);
 await p.evaluate(()=>window.__qamUpdate({quickAccessSkin:true}));await p.waitForFunction(()=>document.querySelector('#qam-window-test')?.contentDocument?.getElementById('dht-quick-access-skin'));
+await p.evaluate(()=>{
+  window.__avatarMode='legacy';
+  window.__avatarEngineCall=async (name,args)=>{
+    if(name==='x360_engine_set_mode')window.__avatarMode=args[0];
+    return {mode:window.__avatarMode,ready:false};
+  };
+  window.__qamUpdate({theme:'x360',activeTheme:'x360'});
+});
+await open('Theme settings');await open('Unique settings');
+await button('Avatar renderer · Legacy avatars ›').click();
+await button('Stock avatars (when installed)').click();
+await button('Avatar renderer · Stock avatars (when installed) ›').click();
+await button('Legacy avatars').click();
+await button('Avatar renderer · Legacy avatars ›').waitFor();
+assert.equal(await p.evaluate(()=>window.__avatarMode),'legacy');
 assert.deepEqual(errors,[]);await p.close();await p.video().saveAs(out+'/quick-access.webm');console.log('PASS compact root, shared settings, values, scope, sliders, text, downloads, rescan, Back and keyboard focus');
 }finally{await b.close();server.closeAllConnections();server.close();}

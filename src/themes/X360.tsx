@@ -260,7 +260,7 @@ function X360MetroHome() {
 
         {/* Open Social stage: the shared avatar stands on the floor, outside tiles. */}
         {pv.name==='social'&&!avatarOpen&&!legacyOpen&&<div data-social-avatar-stage style={{position:'absolute',left:X0+330*tileScale,top:Y0+20*tileScale,width:250*tileScale,height:330*tileScale}}>
-          <MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} framing="nxe"/>
+          <MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} framing="nxe" animate={s.animations}/>
         </div>}
         {/* tiles */}
         <div style={{ position: "absolute", left: X0, top: Y0, transform: `translateX(${-scroll*tileScale}px) scale(${tileScale})`, transformOrigin:"0 0", transition: "transform 250ms ease-out" }} key={pv.name}>
@@ -291,7 +291,7 @@ function X360MetroHome() {
                 }}
               >
                 {t.key==='me'?<>
-                  {!avatarOpen&&!legacyOpen&&<MetroAvatar revision={avatarRevision} fallback={fallbackAvatar}/>}
+                  {!avatarOpen&&!legacyOpen&&<MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} animate={s.animations}/>}
                   <div style={label}>{t.label}</div>
                 </>:t.game ? (
                   <>

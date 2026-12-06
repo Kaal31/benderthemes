@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 import zipfile
@@ -15,7 +16,6 @@ import x360_engine as engine
 
 class EngineFallbackTests(unittest.TestCase):
     def test_low_storage_exposes_fallback_without_starting_download(self):
-        from types import SimpleNamespace
         with patch.object(engine.shutil, 'disk_usage', return_value=SimpleNamespace(free=1024**3)):
             status = self.engine.status()
         self.assertFalse(status['ready'])
@@ -51,6 +51,21 @@ class EngineFallbackTests(unittest.TestCase):
             self.assertTrue(self.engine.status()['ready'])
             self.assertEqual(self.engine.status()['mode'],'legacy')
 
+    def test_switching_renderer_keeps_the_saved_stock_avatar(self):
+        description = {'gender': 'female', 'height': 0.2,
+                       'body': '00000000-0000-0000-0000-000000000001',
+                       'head': '00000000-0000-0000-0000-000000000002'}
+        with patch.object(self.engine, 'ready', return_value=True), patch.object(self.engine, 'build'):
+            self.engine.save(description)
+            self.assertEqual(self.engine.save(mode='legacy')['description'], description)
+        status = self.engine.save(mode='auto')
+        self.assertEqual(status['mode'], 'auto')
+        self.assertEqual(status['description'], description)
+        self.assertFalse(status['ready'])
+        with self.assertRaises(ValueError):
+            self.engine.save(mode='invalid')
+        self.assertEqual(self.engine.state()['mode'], 'auto')
+
     def test_corrupt_selection_returns_to_legacy(self):
         self.engine.state_file.parent.mkdir(parents=True)
         self.engine.state_file.write_text('{not-json')
@@ -71,13 +86,13 @@ class EngineFallbackTests(unittest.TestCase):
         return request
 
     def test_bad_checksum_never_marks_install_complete(self):
-        with patch.object(engine.urllib.request,'urlopen',side_effect=self.download_fixture('safe.bin','0'*64)):
+        with patch.object(engine.shutil,'disk_usage',return_value=SimpleNamespace(free=8*1024**3)), patch.object(engine.urllib.request,'urlopen',side_effect=self.download_fixture('safe.bin','0'*64)):
             self.engine._install()
         self.assertIn('checksum',self.engine.status()['error'])
         self.assertFalse((self.engine.root/'installed-release.json').exists())
 
     def test_zip_traversal_never_writes_outside_root(self):
-        with patch.object(engine.urllib.request,'urlopen',side_effect=self.download_fixture('../escape.bin')):
+        with patch.object(engine.shutil,'disk_usage',return_value=SimpleNamespace(free=8*1024**3)), patch.object(engine.urllib.request,'urlopen',side_effect=self.download_fixture('../escape.bin')):
             self.engine._install()
         self.assertIn('Invalid pack path',self.engine.status()['error'])
         self.assertFalse((self.engine.root.parent/'escape.bin').exists())

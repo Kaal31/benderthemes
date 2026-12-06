@@ -89,11 +89,14 @@ class Engine:
             if not self.ready(): raise ValueError('Avatar assets are not installed')
             validate(desc)
             self.build(desc)  # do not replace the saved selection with an outfit that cannot build
-        else: desc = self.state().get('description')
-        self.state_file.parent.mkdir(parents=True, exist_ok=True)
-        temporary = self.state_file.with_suffix('.part')
-        temporary.write_text(json.dumps({'mode': mode, 'description': desc}))
-        os.replace(temporary, self.state_file)
+        elif mode not in {'auto', 'legacy'}:
+            raise ValueError('Unknown avatar renderer mode')
+        with self.lock:
+            if mode != 'engine': desc = self.state().get('description')
+            self.state_file.parent.mkdir(parents=True, exist_ok=True)
+            temporary = self.state_file.with_suffix('.part')
+            temporary.write_text(json.dumps({'mode': mode, 'description': desc}))
+            os.replace(temporary, self.state_file)
         return self.status()
 
     def build(self, desc):

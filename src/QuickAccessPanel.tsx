@@ -14,6 +14,7 @@ import {refreshPacks} from "./steam";
 import {downloadLine,useDownloads} from "./downloads";
 import {openSteam} from "./library";
 import {themeDownloadProgress,type PackProgress} from "./themePacks";
+import {useAvatarRendererMode} from './x360AvatarSettings';
 
 const communityProgress=callable<[],PackProgress>("community_progress");
 type Page="theme"|"global"|"audio"|"downloads"|"troubleshooting"|"plugins"|"updates";
@@ -55,6 +56,7 @@ function DownloadStatus(){
 }
 
 export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:ReactNode;importTheme:ReactNode;updates:ReactNode}){
+  useAvatarRendererMode();
   useLoadedPluginNames();
   const s=useSettings(),failure=useHomeFailure(),presets=usePresets();
   const [page,setPage]=useState<Page|null>(null),[levels,setLevels]=useState<Level[]>([]),[,rerender]=useState(0),[notice,setNotice]=useState("");

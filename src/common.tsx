@@ -18,6 +18,7 @@ import { getSettings, updateSettings, Settings, ThemeId } from "./settings";
 import { mediaMenuItem, presetItems, retrovisionCassetteItems, themeSettingsItems, globalSettingsItems } from "./themeSettingsMenu";
 import { style as themeStyle } from "./engine/themeStyles";
 import { iconUrl } from "./engine/registry";
+import {useAvatarRendererMode} from './x360AvatarSettings';
 
 // ───────────── home context ─────────────
 export interface HomeApi {
@@ -435,6 +436,7 @@ export function optionsMenu(items: MenuItem[]): MenuItem[] {
 
 /** State machine for the theme's own options menu (△ / Y). Each theme draws it in its own style. */
 export function useMenu() {
+  useAvatarRendererMode();
   const [stack, setStack] = useState<MenuLevel[]>([]);
   const ref = useRef(stack);
   ref.current = stack;

@@ -28,7 +28,7 @@ import main
 loop=asyncio.new_event_loop()
 threading.Thread(target=loop.run_forever,daemon=True).start()
 plugin=main.Plugin()
-methods={'x360_engine_'+name for name in ['status','build','save','legacy','install']}
+methods={'x360_engine_'+name for name in ['status','build','save','legacy','set_mode','install']}
 methods.add('x360_runtime_info')
 methods.update({'cover_wrap_get','cover_wrap_search','cover_wrap_select','cover_wrap_import','cover_wrap_mode'})
 

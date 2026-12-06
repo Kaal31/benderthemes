@@ -2658,8 +2658,13 @@ class Plugin:
         return await self.x360_engine_status()
 
     async def x360_engine_legacy(self):
+        return await self.x360_engine_set_mode('legacy')
+
+    async def x360_engine_set_mode(self, mode: str):
         import x360_engine
-        await asyncio.to_thread(x360_engine.instance(_data_dir(), decky.DECKY_PLUGIN_SETTINGS_DIR).save, None, 'legacy')
+        if mode not in ('auto', 'legacy'):
+            raise ValueError('Unknown avatar renderer mode')
+        await asyncio.to_thread(x360_engine.instance(_data_dir(), decky.DECKY_PLUGIN_SETTINGS_DIR).save, None, mode)
         return await self.x360_engine_status()
 
     # ───── your own Xbox 360 avatar (a 360sona export): assets/my-avatar/avatar.glb + gamerpic.png ─────

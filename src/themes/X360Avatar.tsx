@@ -696,7 +696,7 @@ export type Cam = { x: number; y: number; z: number; lx: number; ly: number; lz:
 export type Placed = { spec: AvatarSpec; model?: string; x: number; z?: number; ry?: number; wave?: boolean; cheer?: boolean; phase?: number; dim?: boolean };
 
 /** One WebGL canvas filling its parent with any number of avatars; the camera eases to `cam`. Renders nothing if WebGL fails. */
-export function AvatarScene({ avatars, cam, motion = true, light = "dash", className }: { avatars: Placed[]; cam: Cam; motion?: boolean; light?: "dash" | "studio"; className?: string }) {
+export function AvatarScene({ avatars, cam, motion = true, light = "dash", className, dashboard = false }: { avatars: Placed[]; cam: Cam; motion?: boolean; light?: "dash" | "studio"; className?: string; dashboard?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const active = useThemeActive();
   const redraw = useRef<(() => void) | null>(null);
@@ -773,7 +773,10 @@ export function AvatarScene({ avatars, cam, motion = true, light = "dash", class
             loadModel(p.model).then((m) => {
               if (b.dead || !m) return;
               b.root.add(m.scene);
-              if (m.idle) {
+              if (dashboard) {
+                // A GLB can contain a turntable or stage animation. Use the rig's stationary idle on the dashboard.
+                b.proc = consoleRig(m.scene);
+              } else if (m.idle) {
                 b.mixer = new THREE.AnimationMixer(m.scene);
                 b.moves = startMoves(b.mixer, m.idle, m.emotes, m.hello);
               } else b.proc = m.proc;
@@ -824,7 +827,7 @@ export function AvatarScene({ avatars, cam, motion = true, light = "dash", class
       built.forEach(drop);
       renderer.dispose();
     };
-  }, [light]);
+  }, [light, dashboard]);
 
   if (failed) return null;
   return <canvas ref={canvas} className={className} aria-hidden="true" style={{ width: "100%", height: "100%", display: "block" }} />;
@@ -833,7 +836,7 @@ export function AvatarScene({ avatars, cam, motion = true, light = "dash", class
 /** Your avatar standing on the dashboard, turned a little towards `faceX` (-1 left … 1 right). */
 export function X360Avatar({ spec, model, motion = true, faceX = 0 }: { spec: AvatarSpec; model?: string; motion?: boolean; faceX?: number }) {
   const d = dims(spec);
-  return <AvatarScene className="dht-x360-avatar" motion={motion} avatars={[{ spec, model, x: 0, ry: faceX * 0.6, wave: !model }]} cam={{ x: 0, y: 1.6, z: 8.1, lx: 0, ly: d.top / 2 - 0.12, lz: 0, fov: 24 }} />;
+  return <AvatarScene className="dht-x360-avatar" dashboard motion={motion} avatars={[{ spec, model, x: 0, ry: faceX * 0.6, wave: !model }]} cam={{ x: 0, y: 1.6, z: 8.1, lx: 0, ly: d.top / 2 - 0.12, lz: 0, fov: 24 }} />;
 }
 
 // ───────────────────────── your own exported model ─────────────────────────

@@ -3,6 +3,7 @@ import {FullAvatarEditor} from './X360FullAvatarEditor';
 import {CSSProperties, ReactNode, useEffect, useRef, useState} from 'react';
 import {callable} from '@decky/api';
 import {pushModalInput, Press, useStage} from '../input';
+import {useAvatarRendererMode} from '../x360AvatarSettings';
 
 type Description = Record<string, any>;
 type Status = {ready:boolean;canInstall?:boolean;freeBytes?:number;requiredFreeBytes?:number;mode?:string;description?:Description;base?:string;installing?:boolean;completed?:number;total?:number;pack?:string;error?:string};
@@ -10,51 +11,70 @@ const statusCall=callable<[],Status>('x360_engine_status');
 const installCall=callable<[],Status>('x360_engine_install');
 const buildCall=callable<[description:Description],any>('x360_engine_build');
 const saveCall=callable<[description:Description],Status>('x360_engine_save');
-const legacyCall=callable<[],Status>('x360_engine_legacy');
 const runtimes=new Map<string,Promise<any>>();
-function runtime(base:string) {
-  let pending=runtimes.get(base);
-  if(!pending){pending=import(/* @vite-ignore */ `${base}client/engine.js`).then(async module=>({module,data:await module.load(base)})).catch(error=>{runtimes.delete(base);throw error;});runtimes.set(base,pending);}
+function runtime(base:string,dashboard=false) {
+  const key=base+(dashboard?'dashboard':'editor');
+  let pending=runtimes.get(key);
+  if(!pending){pending=import(/* @vite-ignore */ `${base}client/engine.js`).then(async module=>({module,data:await module.load(base,{dashboard})})).catch(error=>{runtimes.delete(key);throw error;});runtimes.set(key,pending);}
   return pending;
 }
 
 
-function Preview({base,description,fallback,onError,framing='editor'}:{base:string;description:Description;fallback?:ReactNode;onError?:(message:string)=>void;framing?:'social'|'editor'|'nxe'|'nxe-editor'}) {
+function Preview({base,description,fallback,onError,framing='editor',animate=true}:{base:string;description:Description;fallback?:ReactNode;onError?:(message:string)=>void;framing?:'social'|'editor'|'nxe'|'nxe-editor';animate?:boolean}) {
   const host=useRef<HTMLDivElement>(null),stage=useRef<any>(null);
+  const dashboard=framing==='social'||framing==='nxe';
+  const motion=useRef(animate);motion.current=animate;
   const [version,setVersion]=useState(0),[failed,setFailed]=useState(false),[visible,setVisible]=useState(false);
   const errorRef=useRef(onError);errorRef.current=onError;
   useEffect(()=>{
     let cancelled=false,view:any;setFailed(false);setVisible(false);
-    runtime(base).then(async ({module})=>{view=await module.mount(host.current!,base,{framing});if(cancelled){view.dispose();return;}stage.current=view;setVersion(v=>v+1);})
+    runtime(base,dashboard).then(async ({module})=>{if(cancelled||!host.current)return;view=await module.mount(host.current,base,{framing,animate:motion.current});if(cancelled){view.dispose();return;}stage.current=view;setVersion(v=>v+1);})
       .catch(error=>{if(!cancelled){setFailed(true);errorRef.current?.(String(error.message||error));}});
     return()=>{cancelled=true;stage.current=null;view?.dispose();};
-  },[base,framing]);
+  },[base,dashboard,framing]);
+  useEffect(()=>{stage.current?.setMotion?.(animate);},[animate,version]);
   useEffect(()=>{
     if(!stage.current||!version)return;
     let cancelled=false;
-    const timer=setTimeout(()=>{Promise.all([runtime(base),buildCall(description)]).then(async ([{data},result])=>{
+    const timer=setTimeout(()=>{Promise.all([runtime(base,dashboard),buildCall(description)]).then(async ([{data},result])=>{
       if(cancelled)return;if(!result?.items)throw Error('Avatar assembly is unavailable');
       await stage.current?.show(result,description,data.reference.rig);
       if(!cancelled){setVisible(true);setFailed(false);}
     }).catch(error=>{if(!cancelled){setFailed(true);setVisible(false);errorRef.current?.(String(error.message||error));}});},120);
     return()=>{cancelled=true;clearTimeout(timer);};
-  },[base,description,version]);
+  },[base,dashboard,description,version]);
   return <div data-avatar-engine={failed?'failed':visible?'ready':'loading'} style={{position:'absolute',inset:0}}>
     {failed?fallback:null}
-    <div ref={host} style={{position:'absolute',inset:0,visibility:visible&&!failed?'visible':'hidden'}} />
+    <div ref={host} style={{position:'absolute',inset:dashboard?`calc(8px - 10%) -40% calc(${framing==='nxe'?12:40}px - 10%)`:0,visibility:visible&&!failed?'visible':'hidden'}} />
   </div>;
 }
 
-export function MetroAvatar({fallback,revision=0,framing='social'}:{fallback:ReactNode;revision?:number;framing?:'social'|'nxe'}) {
+export function MetroAvatar({fallback,revision=0,framing='social',animate=true}:{fallback:ReactNode;revision?:number;framing?:'social'|'nxe';animate?:boolean}) {
+  const mode=useAvatarRendererMode();
   const [status,setStatus]=useState<Status>();
   const [resolved,setResolved]=useState(false);
-  useEffect(()=>{let alive=true;setResolved(false);statusCall().then(async s=>{
-    if(s?.ready&&s.mode!=='legacy'&&s.base&&!s.description){const {data}=await runtime(s.base);s={...s,description:data.presets[0].description};}
-    if(alive){setStatus(s);setResolved(true);}
-  }).catch(()=>{if(alive){setStatus(undefined);setResolved(true);}});return()=>{alive=false;};},[revision]);
+  useEffect(()=>{
+    let alive=true,timer:ReturnType<typeof setTimeout>;
+    setResolved(false);
+    const check=async()=>{
+      try{
+        let next=await statusCall();
+        if(next?.ready&&next.mode!=='legacy'&&next.base&&!next.description){
+          const {data}=await runtime(next.base,true);
+          next={...next,description:data.presets[0].description};
+        }
+        if(!alive)return;
+        setStatus(next);setResolved(true);
+        if(next?.installing)timer=setTimeout(check,2000);
+      }catch(error){if(alive){console.warn('[DeckHomeThemes] Xbox avatar status is unavailable',error);setStatus(undefined);setResolved(true);}}
+    };
+    void check();
+    return()=>{alive=false;clearTimeout(timer);};
+  },[revision,mode]);
   if(!resolved)return null;
   if(!status?.ready||status.mode==='legacy'||!status.base||!status.description)return <>{fallback}</>;
-  return <div style={{position:'absolute',top:'calc(8px - 10%)',left:'-40%',right:'-40%',bottom:framing==='nxe'?'calc(12px - 10%)':'calc(40px - 10%)'}}><Preview base={status.base} description={status.description} fallback={fallback} framing={framing}/></div>;
+  return <Preview base={status.base} description={status.description} fallback={fallback} framing={framing} animate={animate}
+    onError={message=>console.warn('[DeckHomeThemes] Xbox avatar renderer is unavailable',message)}/>;
 }
 
 const categories=[['Starting avatars',0],['Hair',4],['Tops',8],['Bottoms',16],['Shoes',32],['Hats',64],['Accessories',512],['Outfits',0x800000]] as const;
@@ -81,7 +101,7 @@ export function MetroAvatarEditor(props:EditorProps){
   if(!checked)return null;
   return <FullAvatarEditor onClose={props.onClose} name={props.name??'Player'} previous={<PreviousAvatarEditor {...props}/>}/>;
 }
-function PreviousAvatarEditor({onClose,onLegacy,fallback,variant='metro',name='My Avatar'}:EditorProps) {
+function PreviousAvatarEditor({onClose,fallback,variant='metro',name='My Avatar'}:EditorProps) {
   const {W,H}=useStage(),nxe=variant!=='metro',kinect=variant==='kinect';
   const editorCategories=nxe?nxeCategories:categories;
   const [avatarMenu,setAvatarMenu]=useState(nxe),[avatarMenuSelection,setAvatarMenuSelection]=useState(0);
@@ -103,9 +123,8 @@ function PreviousAvatarEditor({onClose,onLegacy,fallback,variant='metro',name='M
   const page=Math.floor(selection/9),shown=choices.slice(page*9,page*9+9);
   const choose=(index:number)=>{const choice=choices[index];if(!choice||!description)return;setSelection(index);setNote(choice.n);try{setDescription(choice.description??module.equip(description,choice.id));}catch(error){setNote(String(error));}};
   const save=async()=>{if(!description||busy)return;setBusy(true);try{await saveCall(description);onClose();}catch(error){setNote(String(error));}finally{if(mounted.current)setBusy(false);}};
-  const fallbackAction=async()=>{try{await legacyCall();}catch{}onLegacy();};
   const install=async()=>{setNote('Downloading the avatar library. You can close this screen and return later.');try{await installCall();await refresh();}catch(error){setNote(String(error));}};
-  const avatarActions=[{name:'Change My Style',run:()=>{setAvatarMenu(false);setStyleMenu(true);}},{name:'Choose Starting Avatar',run:()=>{setAvatarMenu(false);setStyleMenu(false);setCategory(editorCategories.length-1);setSelection(0);}},{name:'Save and Exit',run:()=>void save()},{name:'Use Current Avatar',run:()=>void fallbackAction()},{name:'Back',run:onClose}];
+  const avatarActions=[{name:'Change My Style',run:()=>{setAvatarMenu(false);setStyleMenu(true);}},{name:'Choose Starting Avatar',run:()=>{setAvatarMenu(false);setStyleMenu(false);setCategory(editorCategories.length-1);setSelection(0);}},{name:'Save and Exit',run:()=>void save()},{name:'Back',run:onClose}];
   const handler=useRef<(press:Press)=>boolean>(()=>true);
   handler.current=({btn})=>{
     if(btn==='b'){if(!busy){if(nxe&&!avatarMenu){if(!styleMenu)setStyleMenu(true);else setAvatarMenu(true);}else onClose();}return true;}
@@ -114,7 +133,6 @@ function PreviousAvatarEditor({onClose,onLegacy,fallback,variant='metro',name='M
       if(btn==='a'){setCategory(styleSelection);setSelection(0);setStyleMenu(false);return true;}
       const delta=({left:-1,right:1,up:-3,down:3} as Record<string,number>)[btn];if(delta){setStyleSelection(i=>Math.max(0,Math.min(editorCategories.length-1,i+delta)));return true;}
     }
-    if(btn==='y'){void fallbackAction();return true;}
     if(btn==='menu'){void save();return true;}
     if(btn==='l1'||btn==='r1'){setCategory(c=>(c+(btn==='r1'?1:editorCategories.length-1))%editorCategories.length);setSelection(0);return true;}
     if(btn==='a'){if(!status?.ready){if(!status?.installing)void install();}else choose(selection);return true;}
@@ -156,7 +174,7 @@ function PreviousAvatarEditor({onClose,onLegacy,fallback,variant='metro',name='M
           }
           {!avatarMenu&&!styleMenu&&<div style={{position:'absolute',left:682,top:585,width:350,display:'flex',justifyContent:'space-between',alignItems:'center',fontSize:18}}><button aria-label="Previous page" disabled={page===0} onClick={()=>setSelection(Math.max(0,selection-9))} style={{background:'transparent',border:0,color:'inherit',fontSize:30}}>‹</button><span>Page {page+1} of {Math.max(1,Math.ceil(choices.length/9))}</span><button aria-label="Next page" disabled={(page+1)*9>=choices.length} onClick={()=>setSelection(Math.min(choices.length-1,selection+9))} style={{background:'transparent',border:0,color:'inherit',fontSize:30}}>›</button></div>}
         </>}
-        <div style={{position:'absolute',left:96,right:96,top:648,display:'flex',gap:26,alignItems:'center',fontSize:18,textShadow:'0 1px 2px #0007'}}><NxeButtonHint button="a" label="Select"/><button onClick={()=>handler.current({btn:'b',repeat:false})} style={{font:'inherit',background:'transparent',border:0,color:'inherit',cursor:'pointer'}}><NxeButtonHint button="b" label="Back"/></button>{!avatarMenu&&<><button onClick={save} disabled={!description||busy} style={{marginLeft:'auto',font:'inherit',background:'transparent',border:0,color:'inherit',cursor:'pointer'}}>{busy?'Saving…':'Save and Exit'}</button><button onClick={fallbackAction} disabled={busy} style={{font:'inherit',background:'transparent',border:0,color:'inherit',cursor:'pointer'}}>Use current avatar</button></>}</div>
+        <div style={{position:'absolute',left:96,right:96,top:648,display:'flex',gap:26,alignItems:'center',fontSize:18,textShadow:'0 1px 2px #0007'}}><NxeButtonHint button="a" label="Select"/><button onClick={()=>handler.current({btn:'b',repeat:false})} style={{font:'inherit',background:'transparent',border:0,color:'inherit',cursor:'pointer'}}><NxeButtonHint button="b" label="Back"/></button>{!avatarMenu&&<><button onClick={save} disabled={!description||busy} style={{marginLeft:'auto',font:'inherit',background:'transparent',border:0,color:'inherit',cursor:'pointer'}}>{busy?'Saving…':'Save and Exit'}</button></>}</div>
         <div role="status" style={{position:'absolute',left:96,top:692,fontSize:12,opacity:.75}}>{note}</div>
       </div>
     </div>;
@@ -183,9 +201,8 @@ function PreviousAvatarEditor({onClose,onLegacy,fallback,variant='metro',name='M
     </div>
     <div style={{position:'absolute',bottom:24,left:48,right:40,display:'flex',gap:12,alignItems:'center'}}>
       <button style={button} disabled={!description||busy} onClick={save}>{busy?'Saving…':'Save avatar'}</button>
-      <button style={button} disabled={busy} onClick={fallbackAction}>Use current avatar</button>
       <button style={button} disabled={busy} onClick={onClose}>Back</button>
-      <span style={{fontSize:13,marginLeft:'auto'}}>LB/RB category · A try on · Menu save · Y current avatar · B back</span>
+      <span style={{fontSize:13,marginLeft:'auto'}}>LB/RB category · A try on · Menu save · B back</span>
     </div>
   </div>;
 }

@@ -252,7 +252,7 @@ export function KinectHome() {
 
           {/* your avatar, standing on the floor in front of the far panels */}
           <div aria-hidden="true" style={{ position: "absolute", left: page==="profile"?620:970, top: 192, width: 280, height: 420, zIndex: 50, pointerEvents: "none" }}>
-            {customProfilePicture()?<img src={customProfilePicture()} alt="Custom profile picture" style={{width:"100%",height:"100%",objectFit:"contain"}}/>:(!avatarOpen&&!legacyOpen&&(!page||page==="profile")&&<MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} framing="nxe"/>)}
+            {customProfilePicture()?<img src={customProfilePicture()} alt="Custom profile picture" style={{width:"100%",height:"100%",objectFit:"contain"}}/>:(!avatarOpen&&!legacyOpen&&(!page||page==="profile")&&<MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} framing="nxe" animate={s.animations}/>)}
           </div>
           {/* button legend */}
           <div style={{ position: "absolute", left: LIST_X, top: 632, height: 32,visibility:page?"hidden":undefined, display: "flex", gap: 34, alignItems: "center", fontSize: 18, textShadow: TEXT_SHADOW }}>

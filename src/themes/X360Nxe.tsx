@@ -320,7 +320,7 @@ export function NxeHome() {
           <NxeWordmark/>
           {/* your avatar, standing on the floor in front of the far panels */}
           {((chan.id==="myxbox"&&cur?.key==="me")||chan.id==="friends")&&<div aria-hidden="true" style={{ position: "absolute", left: profileActive?842:330, top: profileActive?140:220, width: 310, height: 430, zIndex: 50, pointerEvents: "none" }}>
-            {customProfilePicture()?<img src={customProfilePicture()} alt="Custom profile picture" style={{width:"100%",height:"100%",objectFit:"contain"}}/>:(!avatarOpen&&!legacyOpen&&<MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} framing="nxe"/>)}
+            {customProfilePicture()?<img src={customProfilePicture()} alt="Custom profile picture" style={{width:"100%",height:"100%",objectFit:"contain"}}/>:(!avatarOpen&&!legacyOpen&&<MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} framing="nxe" animate={s.animations}/>)}
           </div>}
         </div>
         {profileActive&&profileDialog&&<div data-nxe-profile-popup role="dialog" aria-modal="true" aria-label="Profile" style={{position:'absolute',inset:0,zIndex:80,background:'#000b'}}>

@@ -20,10 +20,11 @@ import type {Game} from '../library';
 import type {X360Skin} from '../skins';
 import {brushTransform,anchorProperties,figurePath,frameAt,mergeProperties,resourceKey,resolveXuiScene,timelineProperties,XuiNode,XuiSceneSkin} from './x360SceneRuntime';
 
-function ImportedAvatar(){const api=useHome();return <MetroAvatar framing='nxe' fallback={<X360Avatar spec={savedAvatar(api.settings)??avatarForName(api.user)} motion={api.settings.animations}/>}/>;}
+function ImportedAvatar(){const api=useHome();return <MetroAvatar framing='nxe' animate={api.settings.animations} fallback={<X360Avatar spec={savedAvatar(api.settings)??avatarForName(api.user)} motion={api.settings.animations}/>}/>;}
 
 /** Keep the package silhouette until a real avatar is ready, using its painted bounds as the anchor. */
 function ImportedFsdAvatar({node,assets}:{node:XuiNode;assets:Record<string,string>}){
+ const animate=useHome().settings.animations;
  const silhouette=node.children.find(c=>c.properties.Id==='AvatarSilhouette'),p=silhouette?.properties;
  const url=p?.ImagePath?assets[resourceKey(p.ImagePath)]:undefined;
  const [bounds,setBounds]=useState<{left:number;top:number;width:number;height:number}>(),[imageRect,setImageRect]=useState<{left:number;top:number;width:number;height:number}>();
@@ -32,7 +33,7 @@ function ImportedFsdAvatar({node,assets}:{node:XuiNode;assets:Record<string,stri
  return <div data-fsd-avatar style={{position:'absolute',inset:0}}>
   <style>{'[data-fsd-avatar]:has([data-avatar-engine="ready"]) > [data-fsd-avatar-placeholder]{visibility:hidden}'}</style>
   <img data-fsd-avatar-placeholder src={url} alt='' style={{position:'absolute',...(imageRect??{left:p.Position?.[0]??0,top:p.Position?.[1]??0,width:p.Width,height:p.Height})}}/>
-  {bounds&&<div data-fsd-avatar-bounds style={{position:'absolute',...bounds}}><MetroAvatar framing='nxe' fallback={null}/></div>}
+  {bounds&&<div data-fsd-avatar-bounds style={{position:'absolute',...bounds}}><MetroAvatar framing='nxe' animate={animate} fallback={null}/></div>}
  </div>;
 }
 

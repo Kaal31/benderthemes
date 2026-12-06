@@ -10,6 +10,7 @@ import {downloadShipPack,selectShipFolder} from "./themes/feisar/assets";
 import {getSettings as getFeisarSettings, updateSettings as updateFeisarSettings} from "./themes/feisar/settings";
 import {callable, toaster} from '@decky/api';
 import {cabinetWallpapers} from "./x360Cabinet";
+import {avatarRendererMode,refreshAvatarRendererMode,setAvatarRendererMode} from './x360AvatarSettings';
 import {consoleArtworkItems} from './consoleArtwork';
 import { saverOptions, updateSaver, addSaverMedia, previewSaver } from "./themeScreensavers";
 import { achievementPopupStatus, achievementPopupsBlocked, previewAchievementPopup } from "./achievementPopups";
@@ -64,6 +65,7 @@ export function refreshThemeLists() {
   refreshPacks().catch(() => {});
   refreshCustomizeLists();
   const v = getSettings().vita.skin;
+  if(getSettings().theme==='x360'&&!avatarRendererMode())void refreshAvatarRendererMode().catch(()=>{});
   lists.decoderNeeded = false;
   if (v)
     Promise.all([loadVitaSkin(v), musicDecoderStatus().catch(() => ({ installed: false, version: "" }))])
@@ -80,7 +82,7 @@ function toggle(label: string, get: () => boolean, set: (v: boolean) => void, di
 function choice<T>(label: string, options: { id: T; name: string }[], get: () => T, set: (v: T) => void, disabled?: () => boolean, note?: string): MenuItem {
   return {
     get label() { return `${label}: ${options.find((o) => o.id === get())?.name ?? "—"}`; },
-    get value() { return options.find(o=>o.id===get())?.name ?? String(get()); },
+    get value() { return options.find(o=>o.id===get())?.name ?? String(get()??'—'); },
     get disabled() { return disabled?.() ?? false; },
     sub: () => [...options.map((o) => ({ label: o.name, get checked() { return get() === o.id; }, afterAction:"back", action: () => set(o.id) }) as MenuItem), ...(note ? [{ label: note, disabled: true } as MenuItem] : [])],
   } as MenuItem;
@@ -421,6 +423,13 @@ function lookOptionItems(th: ThemeId): MenuItem[] {
   if (th === "x360") items.push(
     // each dashboard era is a look of its own: picking one shows that look's preset
     choice("Dashboard", X360_STYLES, () => S().x360.style, (v) => showLook(`x360:${v}`)),
+    choice('Avatar renderer', [{id:'auto',name:'Stock avatars (when installed)'},{id:'legacy',name:'Legacy avatars'}] as const,
+      avatarRendererMode, next=>{
+        if(!next)return;
+        void setAvatarRendererMode(next).then(status=>{
+          if(status&&next==='auto'&&!status.ready)toaster.toast({title:'Stock avatars selected',body:'Open the Xbox avatar editor to install the stock avatar library.'});
+        }).catch(error=>toaster.toast({title:'Could not change the Xbox avatar renderer',body:String(error)}));
+      },undefined,'Applies to Xbox 360 dashboards with avatars. Changing the renderer keeps your saved avatar.'),
     ...(S().x360.style==='nxe'?[toggle("Theme Hub corner logo", () => S().x360.showThemeHubLogo!==false, (v) => updateSettings(p => ({x360:{...p.x360,showThemeHubLogo:v}})))]:[]),
   );
   if (th === "castle" || th === "republic") items.push(onOff("Video background", () => S().videoBackgrounds[th] !== false, (v) => updateSettings((p) => ({ videoBackgrounds: { ...p.videoBackgrounds, [th]: v } }))));

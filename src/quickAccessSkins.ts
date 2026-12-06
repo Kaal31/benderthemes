@@ -115,6 +115,7 @@ export function buildQuickAccessCss(s:Settings):string {
  const desc=selectors(under(root,g,'FieldDescription'),`${root} .qam-description`);
  const tab=under(root,q,'Tab'),tabs=under(root,q,'Tabs'),active=token(q,'ActiveTab')??token(q,'Selected');
  const header=under(root,q,'HeaderContainer'), nativeTitle=under(root,q,'Title');
+ const titleIcon=nativeTitle?`${nativeTitle} > :is(button,.DialogButton,[role="button"]):has(svg)`:null;
  const pluginHeader=`${nativeTitle??root+' div'}:has(> [data-dht-qam-title])`;
  const surfaces=selectors(under(root,q,'AllTabContents'),under(root,q,'TabContentColumn'),under(root,q,'TabGroupPanel'),under(root,q,'BackgroundAnimation'));
  const value=selectors(under(root,g,"FieldLabelValue"),under(root,g,"LabelFieldValue"),`${root} .qam-dropdown-value`);
@@ -153,6 +154,7 @@ ${rail&&on?`${root} ${on} ${token(g,'ToggleRail')}{background:${skin.accent}!imp
 ${track?`${track}{background:${skin.edge}!important}`:''}
 ${handle?`${handle}{background:${skin.accent}!important}`:''}
 `+identityCss(s,root,title,tabs)+`
+${titleIcon?`${titleIcon},${titleIcon}.gpfocus{display:grid!important;place-items:center!important;padding:0!important;border:1px solid ${skin.edge}!important;text-align:center!important;text-indent:0!important;box-sizing:border-box;line-height:1!important;flex-shrink:0}${titleIcon} svg{position:static!important;inset:auto!important;transform:none!important;display:block!important;margin:0!important}`:''}
 ${s.theme==='x360'&&s.x360.style==='blades'?`${rail}{background:#8399a7!important;border:1px solid #4a697f!important}${knob}{background:#fff!important;box-shadow:0 1px 2px #153b5588!important}${rail&&on?`${root} ${on} ${token(g,'ToggleRail')}{background:#245f8e!important;border-color:#174365!important}`:''}`:''}
 ${tab?`${tab},${tab}.gpfocus{position:relative;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;text-align:center!important;text-indent:0!important;border-width:1px!important;box-sizing:border-box;line-height:1!important}${tab} svg{position:static!important;inset:auto!important;transform:none!important;display:block;flex-shrink:0;margin:0!important}${tab}>:not(svg){display:flex;align-items:center;justify-content:center}${tab}::before,${tab}::after{pointer-events:none}`:''}
 `;
