@@ -79,16 +79,30 @@ try{
  assert.deepEqual(errors,[]);
  await page.close();
  const failed=await browser.newPage({viewport:{width:1280,height:720}});
- await failed.addInitScript(()=>{window.__feisarInstallError='Test network failure';});
+ await failed.addInitScript(()=>{
+   window.__feisarInstallError='Test network failure';
+   window.__capturedPreviewToasts=[];
+ });
  await failed.goto(url+'?theme=feisar-home&still=1&embed=1',{waitUntil:'domcontentloaded'});
- await failed.waitForFunction(()=>window.__feisarInstallCalls===1);
- const retry=failed.getByRole('button',{name:'Retry download',exact:true});
- await retry.waitFor({state:'visible'});
- const buttonBounds=await retry.boundingBox(),homeBounds=await failed.locator('[data-fh-root]').boundingBox();
- assert(buttonBounds.y>=homeBounds.y&&buttonBounds.y+buttonBounds.height<=homeBounds.y+homeBounds.height,'Retry stays inside the visible home on a 16:9 display');
+ await failed.locator('.fh-3d canvas').waitFor();
+ await failed.waitForFunction(()=>window.__capturedPreviewToasts.includes('Feisar ship models unavailable'));
+ assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),1);
+ await failed.locator('.fh-model-status').waitFor({state:'detached'});
+ await failed.keyboard.press('m');
+ const menu=failed.locator('.dht-menu-backdrop[aria-hidden=false] .dht-menu').last();
+ const row=label=>menu.getByText(label,{exact:true});
+ await row('Theme settings').click();
+ await row('Unique settings').click();
+ await row('Optional ship models').click();
+ const retry=row('Download ship pack from GitFlic');
+ await retry.click();
+ await failed.waitForFunction(()=>window.__capturedPreviewToasts.includes('Could not install the ship pack'));
+ assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),2);
+ assert.equal(await failed.evaluate(()=>window.__capturedPreviewToasts.filter(title=>title==='Feisar ship models unavailable').length),1);
  await failed.evaluate(()=>{window.__feisarInstallError='';window.__testFeisarDownloadedShips=[location.origin+'/out/feisar-test/ship.glb'];});
  await retry.click();
- await failed.locator('.fh-model-status').waitFor({state:'detached'});
- assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),2);
+ await failed.waitForFunction(()=>window.__capturedPreviewToasts.includes('Feisar ship pack enabled'));
+ assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),3);
+ assert.equal(await failed.evaluate(()=>window.__getThemeSettings().frameData['feisar-home']?.shipFolder),'@downloaded');
  console.log('PASS Feisar: automatic ship download/retry, reverse-scroll resource reuse, forward preview, gamepad actions, exact return slot and paused/resumed fly-bys');
 }finally{await browser.close();server.closeAllConnections();server.close();}

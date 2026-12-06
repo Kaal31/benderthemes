@@ -296,6 +296,7 @@ export const definePlugin = (f: any) => f;
 export const routerHook = { addRoute() {}, removeRoute() {}, addPatch() { return {}; }, removePatch() {} };
 export const fetchNoCors = (u: string, init?: any) => fetch(u, init);
 export const toaster = { toast(data: any) {
+  (window as any).__capturedPreviewToasts?.push(data?.title);
   if (data?.className !== "dht-achievement-toast") return {data,dismiss() {}};
   const node = document.createElement("div"); node.dataset.achievementPreview = "true";
   Object.assign(node.style, {position:"fixed",right:"38px",bottom:"32px",zIndex:"999999"});
