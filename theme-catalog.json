@@ -1353,15 +1353,16 @@
     }
   ],
   "gallery": {
-    "sha256": "a913104c14633ef442814a1d570aaec6727946f485d6d38b325e240781db599e",
-    "size": 15380987,
-    "url": "https://github.com/Kaal31/deckthemes-assets/releases/download/gallery-a913104c14633ef4/HubPreviews.zip",
+    "sha256": "05181fa4efae4a84d377b2907450aa983d7f131144f6401fe9bd24b196e12018",
+    "size": 18917645,
+    "url": "https://github.com/Kaal31/deckthemes-assets/releases/download/gallery-05181fa4efae4a84/HubPreviews.zip",
     "themes": [
       "aero",
       "aero2",
       "blue-glass",
       "castle",
       "dial",
+      "feisar-home",
       "gameamp",
       "gamecube",
       "iisu",
@@ -1381,6 +1382,7 @@
       "psp",
       "reading",
       "republic",
+      "retrovision",
       "santa-express",
       "silver",
       "switch",

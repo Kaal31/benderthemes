@@ -1,8 +1,8 @@
 {
   "sourceBranch": "experimental",
   "sourceCommit": "852aa5a8a1eb9e8e30ecd96fa11fece6c0817295",
-  "themeCount": 34,
-  "recordingCount": 38,
+  "themeCount": 35,
+  "recordingCount": 39,
   "sampleData": true,
   "recordings": [
     {
@@ -499,10 +499,27 @@
       "file": "feisar-home.gif",
       "width": 640,
       "height": 400,
-      "frames": 61,
-      "durationMs": 5080,
-      "bytes": 1119786,
-      "sha256": "7a874e8600aae4bc77188817d72bb4ce9d69c57af18a3f9438f6901a56431466"
+      "frames": 51,
+      "durationMs": 5100,
+      "bytes": 912069,
+      "sha256": "0b0aefacd24b32434f412526bd9ee4ad20a20de42a391bc5bc3ed29615e7a55a",
+      "capturedOn": "2026-12-03",
+      "description": "Ship fly-by using the optional models"
+    },
+    {
+      "id": "retrovision",
+      "name": "Retrovision",
+      "theme": "retrovision",
+      "group": "Original",
+      "file": "retrovision.gif",
+      "width": 640,
+      "height": 400,
+      "frames": 60,
+      "durationMs": 6000,
+      "bytes": 2565455,
+      "sha256": "3f6e8102011aab1c5a1dcebbf119ee99d6e52db8b1f97b3db6ff16047a781f2e",
+      "capturedOn": "2026-12-03",
+      "description": "Wide room view with rain and lightning"
     }
   ],
   "sourceWorkingTree": true,

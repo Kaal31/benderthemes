@@ -12,9 +12,9 @@ ThemeHub was previously called **Deck Home Themes** (and, as a repository, Bende
 
 ## Gallery
 
-Dashboard recordings refreshed on **14 November 2026** from the local experimental branch, using a sample game library at the Steam Deck’s 16:10 aspect ratio. These are animated UI previews, not footage recorded on a Deck. Startup screens and intros are excluded. Reading Room includes its playing video background; the Wii U Plaza loop shows its ambient scene.
+These animated dashboard previews use a sample game library at the Steam Deck’s 16:10 aspect ratio. The Feisar Home fly-by and Retrovision storm recordings were captured on 3 December 2026. Reading Room shows its animated background, and the Wii U Plaza loop shows its ambient scene. Startup screens and intros are excluded.
 
-All **33 named themes** are shown below, including separate previews for all four Xbox 360 dashboard styles and Wii U’s Wara Wara Plaza. Importable console skins and community layouts can change these themes further.
+The gallery has **39 recordings covering all 35 named themes**, with separate previews for all four Xbox 360 dashboard styles and Wii U’s Wara Wara Plaza. Importable console skins and community layouts can change these themes further.
 
 ### PlayStation
 
@@ -54,7 +54,7 @@ All **33 named themes** are shown below, including separate previews for all fou
 | <img src="docs/gallery/republic.gif" width="260" alt="Republic Office animated home preview"><br>**Republic Office** | <img src="docs/gallery/minecraft.gif" width="260" alt="Block Worlds animated home preview"><br>**Block Worlds** | <img src="docs/gallery/pain.gif" width="260" alt="Six Paths animated home preview"><br>**Six Paths** |
 | <img src="docs/gallery/nazarick.gif" width="260" alt="Nazarick animated home preview"><br>**Nazarick** | <img src="docs/gallery/iisu.gif" width="260" alt="iiSU animated home preview"><br>**iiSU** | <img src="docs/gallery/santa-express.gif" width="260" alt="Santa Express animated home preview"><br>**Santa Express** |
 
-| <img src="docs/gallery/feisar-home.gif" width="260" alt="Feisar Home dashboard with fly-by ships"><br>**Feisar Home** | <img src="docs/gallery/retrovision.gif" width="260" alt="Retrovision room and tape interaction"><br>**Retrovision** |  |
+| <img src="docs/gallery/feisar-home.gif" width="260" alt="Feisar Home dashboard with fly-by ships"><br>**Feisar Home** | <img src="docs/gallery/retrovision.gif" width="260" alt="Retrovision room during a rainstorm with lightning"><br>**Retrovision** |  |
 
 ### Additional views
 
