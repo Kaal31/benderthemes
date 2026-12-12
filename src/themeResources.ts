@@ -1,4 +1,5 @@
 import {defaultIntroVideo,hasDefaultIntroVideo} from './defaultIntroVideo';
+import {dashboardStyle} from './xboxDashboardPacks';
 import {callable,toaster} from "@decky/api";
 import {getSettings} from "./settings";
 import {resourcesChangedOnClose} from "./marketplaceState";
@@ -22,6 +23,7 @@ export function invalidateThemeResources(id:string){if(ready.delete(key(id)))rea
 /** Hub downloads and first-open recovery share one preparation operation. */
 export async function prepareThemeResources(id:string,onProgress?:(p:ResourceProgress)=>void):Promise<void>{
  id=key(id);
+ const dashboard=dashboardStyle(id),layout=dashboard?'x360':id;
  if(ready.has(id))return;
  let task=pending.get(id);
  if(!task){
@@ -30,21 +32,21 @@ export async function prepareThemeResources(id:string,onProgress?:(p:ResourcePro
   const current=task;
   const report=(progress:ResourceProgress)=>{current.progress=progress;current.listeners.forEach(fn=>fn(progress));};
   current.promise=(async()=>{
-   const media=await ensureMedia(id);
+   const media=await ensureMedia(layout);
    if(!media.success)throw new Error(media.error||"Could not download theme media.");
-   if((id==='xbox'||id==='x360')&&getSettings().originalConsoleArtwork!==false){
+   if((layout==='xbox'||layout==='x360')&&getSettings().originalConsoleArtwork!==false){
     report({percent:89,message:"Downloading stock console artwork..."});
     try{
-     const artwork=await ensureConsoleArtwork(id);
+     const artwork=await ensureConsoleArtwork(dashboard?id:layout==='x360'?`x360-${getSettings().x360.style}`:id);
      if(!artwork.success)throw Error(artwork.error||'Stock artwork unavailable');
      resourcesChangedOnClose();
     }catch(error){toaster.toast({title:'Stock artwork unavailable',body:'Using authored fallback artwork. Retry the original artwork download in Theme options. '+String(error)});}
    }
    report({percent:92,message:"Downloading theme audio…"});
-   if(!await ensureThemeAudio(id,{notifyResources:false,quiet:true}))throw new Error("Could not download theme audio. Please retry.");
-   if(hasDefaultIntroVideo(id)&&getSettings().themeStartupIntros?.[id]!==false){
+   if(!await ensureThemeAudio(dashboard?`x360:${dashboard}`:id,{notifyResources:false,quiet:true}))throw new Error("Could not download theme audio. Please retry.");
+   if(hasDefaultIntroVideo(layout)&&getSettings().themeStartupIntros?.[layout]!==false){
     report({percent:96,message:"Downloading theme startup video…"});
-    await defaultIntroVideo(id,true);
+    await defaultIntroVideo(layout,true);
    }
    report({percent:98,message:'Preparing theme…'});
    await Promise.all([refreshThemes(),refreshPacks()]);

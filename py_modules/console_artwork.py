@@ -6,6 +6,7 @@ from theme_network import urlopen
 MANIFEST=Path(__file__).with_name('console-assets.json')
 GROUPS={'x360':['x360-blades-original','x360-kinect-dash','x360-metro-dash','x360-nxe-dash'],'xbox':['xbox-original'],'ps3':['xmb-ps3-native'],'psp':['xmb-psp-native'],'mii':['nintendo-mii-runtime'],'wii':['wii-native-menu','nintendo-mii-runtime'],'wiiu':['wiiu-native-ui','nintendo-mii-runtime']}
 GROUPS['ps2-language-music']=['ps2-language-music']
+GROUPS.update({'x360-blades':['x360-blades-original'],'x360-nxe':['x360-nxe-dash'],'x360-kinect':['x360-kinect-dash'],'x360-metro':['x360-metro-dash']})
 GROUPS['wiiu-stock']=['wiiu-stock-menu']
 GROUPS['feisar-ships']=['feisar-ships']
 _lock=threading.Lock();_progress={'busy':False,'percent':0,'message':''}
@@ -85,7 +86,7 @@ def install(theme, wait=False):
     try:archive.unlink(missing_ok=True)
     except OSError:pass
   font_result=None
-  if theme=='x360':
+  if theme in ('x360','x360-blades','x360-nxe'):
    import console_font
    _progress.update(message='Downloading optional Convection font')
    font_result=console_font.install()

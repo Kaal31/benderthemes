@@ -1,4 +1,5 @@
 export const READING_CSS=`
+.rr-backdrop{position:absolute;inset:0;background-size:cover;background-position:center;isolation:isolate}
 .rr-home{position:absolute;width:1536px;height:864px;transform-origin:top left;background-size:cover;background-position:center;color:#392e23;font-family:"Segoe Print","Comic Sans MS",cursive;isolation:isolate}
 .rr-wallpaper{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none}.rr-wallpaper-preview{position:absolute;left:29px;bottom:30px;display:flex;gap:10px;align-items:center;background:#302820e8;border:1px solid #a8865f;border-radius:10px;padding:9px 12px;color:#f5e6d0;font:14px system-ui;z-index:4}.rr-wallpaper-preview button{background:#675037;color:#f5e6d0;border-radius:5px;padding:6px 10px;font:inherit}.rr-home:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#25160a20,transparent 48%,#25160a15);pointer-events:none;z-index:-1}
 .rr-home button{font:inherit;color:inherit;cursor:pointer;border:0;outline:none;transition:transform .16s,background .16s,box-shadow .16s}

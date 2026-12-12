@@ -17,9 +17,9 @@ import {themeDownloadProgress,type PackProgress} from "./themePacks";
 import {useAvatarRendererMode} from './x360AvatarSettings';
 
 const communityProgress=callable<[],PackProgress>("community_progress");
-type Page="theme"|"global"|"audio"|"downloads"|"troubleshooting"|"plugins"|"updates";
+type Page="theme"|"global"|"audio"|"downloads"|"troubleshooting"|"plugins";
 type Level={title:string;items:()=>MenuItem[];selected?:number;scroll?:number};
-const TITLES:Record<Page,string>={theme:"Theme settings",global:"Global settings",audio:"Audio · all themes",downloads:"Downloads",troubleshooting:"Troubleshooting",plugins:"Supported plugins",updates:"Updates"};
+const TITLES:Record<Page,string>={theme:"Theme settings",global:"Global settings",audio:"Audio · all themes",downloads:"Downloads",troubleshooting:"Troubleshooting",plugins:"Supported plugins"};
 
 /** Render the same live definitions used by every themed settings menu. */
 function SettingRow({item,activate}:{item:MenuItem;activate:()=>void}) {
@@ -108,7 +108,6 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
       <PanelSection title={level?.title}>
         {items.map((item,index)=><PanelSectionRow key={index}><div data-qam-setting={index} onFocusCapture={()=>{if(level)level.selected=index;}}><SettingRow item={item} activate={()=>activate(item,index)}/></div></PanelSectionRow>)}
         {page==="downloads"&&<DownloadStatus/>}
-        {page==="updates"&&updates}
         {page==="troubleshooting"&&<>
           <PanelSectionRow><ButtonItem layout="below" onClick={()=>void refresh()}>{localizeLabel("Rescan packs and theme files")}</ButtonItem></PanelSectionRow>
           {notice&&<PanelSectionRow><div role="status" style={{padding:14}}>{notice}</div></PanelSectionRow>}
@@ -118,13 +117,13 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
           {importTheme}{diagnostics}
         </>}
       </PanelSection>
-    </>:<PanelSection>
+    </>:<><PanelSection>
       <PanelSectionRow><ButtonItem layout="below" onClick={()=>{openMarketplace();Navigation.Navigate("/deck-home-themes");Navigation.CloseSideMenus();}}>{localizeLabel("Open ThemeHub")}</ButtonItem></PanelSectionRow>
       <PanelSectionRow><DropdownItem label={t("settingsTheme")} rgOptions={looks} selectedOption={activeLook} onChange={o=>{const preset=presets.find(p=>p.id===o.data);if(preset)applyPreset(preset);}}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed home screen")} checked={s.enabled} onChange={v=>updateSettings({enabled:v})}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed Quick Access")} checked={s.quickAccessSkin!==false} onChange={v=>updateSettings({quickAccessSkin:v})}/></PanelSectionRow>
-      {(["theme","global","audio",...(supportedPluginItems().length?["plugins"]:[]),"updates","downloads","troubleshooting"] as Page[]).map(next=><PanelSectionRow key={next}><div data-qam-page={next}><ButtonItem layout="below" onClick={()=>open(next)}>{localizeLabel(TITLES[next])} ›</ButtonItem></div></PanelSectionRow>)}
+      {(["theme","global","audio",...(supportedPluginItems().length?["plugins"]:[]),"downloads","troubleshooting"] as Page[]).map(next=><PanelSectionRow key={next}><div data-qam-page={next}><ButtonItem layout="below" onClick={()=>open(next)}>{localizeLabel(TITLES[next])} ›</ButtonItem></div></PanelSectionRow>)}
       {failure&&<PanelSectionRow><div role="status" style={{padding:14,color:"#ffb4a7"}}>{failure}</div></PanelSectionRow>}
-    </PanelSection>}
+    </PanelSection><div data-qam-updates="">{updates}</div></>}
   </Focusable>;
 }

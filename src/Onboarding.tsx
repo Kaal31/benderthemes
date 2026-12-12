@@ -15,6 +15,7 @@ import { playSound } from "./steam";
 import { loadLibrary } from "./library";
 import { Img } from "./common";
 import { closeMarketplace } from "./marketplaceState";
+import {dashboardInstalled} from './xboxDashboardPacks';
 
 const packTheme = (id: string) => id === "old-beta-big-picture" ? "old-big-picture" : id;
 const CHOICES = THEMES.filter((t) => t.id !== "frame" && t.id !== "native");
@@ -32,7 +33,7 @@ export function Onboarding() {
   useEffect(() => { let live = true; inventory().then((i) => live && setInstalled(i || {})).catch(() => live && setInstalled({})); return () => { live = false; }; }, []);
   useEffect(() => { listRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView({ block: "nearest" }); }, [sel, step]);
   const chosen = CHOICES[sel];
-  const isInstalled = (id: string) => id === "reading" || !!installed?.[packTheme(id)];
+  const isInstalled = (id: string) => id === "reading" || (id==='x360'?dashboardInstalled(installed,getSettings().x360.style):!!installed?.[packTheme(id)]);
   const finish = async (pick: boolean) => {
     if(installing.current)return;
     installing.current=true;setBusy(true);setError("");setProgress("Preparing download...");
@@ -40,7 +41,7 @@ export function Onboarding() {
     try{
       if(!isInstalled(theme)){
         const catalog=await themeCatalog(false);
-        const pack=catalog.themes.find(p=>(p.frameTheme??p.theme)===packTheme(theme));
+        const pack=catalog.themes.find(p=>(p.frameTheme??p.theme)===packTheme(theme)&&(!p.dashboard||p.dashboard===getSettings().x360.style));
         if(!pack)throw new Error("This theme is unavailable. Choose another theme or retry.");
         await ensurePackInstalled(pack);
       }

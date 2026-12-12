@@ -29,6 +29,14 @@ def archive(files):
 
 
 class ThemeStoreTests(unittest.TestCase):
+    def test_legacy_xbox_pack_keeps_every_dashboard_available(self):
+        folder=store.root()/'x360';folder.mkdir(parents=True)
+        (folder/'installed.json').write_text('{"version":"1.0.0"}')
+        installed=store.local_inventory()
+        self.assertEqual(installed['x360'],'1.0.0')
+        for style in ('blades','nxe','kinect','metro'):
+            self.assertEqual(installed['x360-'+style],'legacy')
+
     def test_shipped_background_media_upgrade_replaces_legacy_catalog(self):
         upgraded = {**self.pack, "version": "1.10.1", "backgroundVideos": ["cinematic/castle.webm"],
                     "url": self.pack["url"].replace("v1.10.0/", "v1.10.1/").replace("v1.10.0.zip", "v1.10.1.zip")}

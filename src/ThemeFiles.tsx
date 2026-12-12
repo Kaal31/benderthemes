@@ -214,7 +214,7 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
     try {
       if(kind==='xbox'||kind==='x360'){
         const catalog=await themeCatalog(false);
-        const pack=catalog.themes.find(p=>(p.frameTheme??p.theme)===kind);
+        const pack=catalog.themes.find(p=>(p.frameTheme??p.theme)===kind&&(!p.dashboard||p.dashboard===getSettings().x360.style));
         if(!pack)throw Error('The required '+KIND_HINT[kind]+' base theme is unavailable. Retry before downloading this skin.');
         preparingBase.current=true;
         setProgress({busy:true,percent:0,message:'Preparing '+KIND_HINT[kind]+' base theme...'});

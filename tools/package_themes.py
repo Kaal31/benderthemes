@@ -27,6 +27,9 @@ LABELS = {"wiiu":"Wii U", "wii":"Wii", "vita": "PS Vita", "ps2": "PS2", "ps3": "
           "xbox": "Original Xbox", "x360": "Xbox 360 dashboards", "aero": "Aero", "aero2": "Aero V2",
           "dial": "Alien Dial", "castle": "Floating Castle", "republic": "Republic Office",
           "iisu": "iiSU", "minecraft": "Minecraft", "pain": "Six Paths", "nazarick": "Nazarick", "extras": "Extra resources"}
+DASHBOARDS = {f'x360-{style}': style for style in ('blades', 'nxe', 'kinect', 'metro')}
+LABELS = {ident: name for key, label in LABELS.items() for ident, name in
+          ({ident: 'Xbox 360 · ' + {'blades':'Blades (2005)', 'nxe':'NXE (2008)', 'kinect':'Kinect (2010)', 'metro':'Metro (2011)'}[style] for ident, style in DASHBOARDS.items()}.items() if key=='x360' else [(key,label)])}
 
 
 def owners(relative):
@@ -45,10 +48,15 @@ def owners(relative):
     if parts[0] == "assets":
         group = parts[1]
         if group.startswith("xmb-"): return ["ps3", "psp"]
-        if group.startswith("x360-"): return ["x360"]
+        if group.startswith("x360-"):
+            return [ident for ident, style in DASHBOARDS.items() if style in group] or list(DASHBOARDS)
         return [{"xbox-original": "xbox", "dial-skins": "dial"}.get(group, group) if group in ("xbox-original", "dial-skins", "minecraft", "nazarick", "pain", "wii", "wiiu") else "extras"]
     if parts[0] == "sounds":
         folder = parts[1].lower()
+        if re.search(r'mc360|blades', folder): return ['x360-blades']
+        for style in ('nxe','kinect','metro'):
+            if '360' in folder and style in folder: return ['x360-'+style]
+        if re.search(r'360', folder): return ['x360-nxe', 'x360-kinect', 'x360-metro']
         for pattern, theme in [(r"wii[ _-]*u", "wiiu"), (r"mc360|360", "x360"), (r"minecraft", "minecraft"), (r"nazarick", "nazarick"),
                                (r"six paths", "pain"), (r"castle|sao", "castle"), (r"republic", "republic"),
                                (r"vita", "vita"), (r"ps2", "ps2"), (r"ps3", "ps3"), (r"ps4|playstation 4", "ps4"),
@@ -117,7 +125,8 @@ def build():
             target.replace(renamed)
         target = renamed
         catalog["themes"].append({"id": ident, "name": LABELS[ident], "version": pack_version,
-            "theme": ident if ident != "extras" else None,
+            "theme": 'x360' if ident in DASHBOARDS else ident if ident != "extras" else None,
+            **({'dashboard': DASHBOARDS[ident], 'defaultConsole': True} if ident in DASHBOARDS else {}),
             "description": "Artwork, sounds and optional skins for " + LABELS[ident] + ".",
             "minPluginVersion": "1.10.8", "size": target.stat().st_size,
             "audioPacks": sorted(audio_dependencies[ident]),
@@ -129,12 +138,14 @@ def build():
             "poster": None})
     # Shipped frame interfaces keep code in themes/ and media in immutable
     # published packs. Rebuilding the old bundle must not drop those entries.
-    catalog["themes"] += [p for p in previous["themes"] if p.get("frameTheme") or (p.get("defaultConsole") and p["id"] not in {t["id"] for t in catalog["themes"]})]
+    catalog["themes"] += [p for p in previous["themes"] if p['id']!='x360' and (p.get("frameTheme") or (p.get("defaultConsole") and p["id"] not in {t["id"] for t in catalog["themes"]}))]
     preview_zip = out / "HubPreviews.zip"
     with zipfile.ZipFile(preview_zip, "w", zipfile.ZIP_DEFLATED) as z:
         for ident in sorted(set(LABELS) | set(previous.get("gallery", {}).get("themes", []))):
             for ext in ("gif", "jpg"):
                 path = ROOT / f"out/theme-previews/{ident}.{ext}"
+                if not path.is_file() and ident=='x360-metro':
+                    path = ROOT / f"out/theme-previews/x360.{ext}"
                 if path.is_file():
                     info = zipfile.ZipInfo(f"{ident}.{ext}", (2020,1,1,0,0,0))
                     info.compress_type = zipfile.ZIP_DEFLATED

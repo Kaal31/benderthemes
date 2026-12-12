@@ -1,5 +1,6 @@
 import { localizeLabel, t as localText } from "./i18n";
 import {CreatorCredit} from "./CreatorCredit";
+import {dashboardInventory} from './xboxDashboardPacks';
 import { PluginSpotlight } from "./PluginSpotlight";
 import { ThemeFiles } from "./ThemeFiles";
 import { CommunityThemes } from "./CommunityThemes";
@@ -29,7 +30,7 @@ function BonusFeatureBadges({id}:{id:string}) {
   return <div className="dht-hub-feature-badges" aria-label={localText("bonusFeatures")}>{features.map(feature=><span key={feature} className="dht-hub-feature-badge" data-feature={feature} title={BONUS_FEATURE_LABELS[feature].description}>{BONUS_FEATURE_LABELS[feature].label}</span>)}</div>;
 }
 
-export type ThemePack = { author?:string; id: string; name: string; theme: ThemeId | null; description: string; size: number; version: string; installedVersion?: string; compatible: boolean; preview?: string; poster?: string; builtIn?: boolean; localThemeId?: string; frameTheme?:string; uiOverhaul?: boolean; community?: { repo: string; id: string; themeId?: string; updateAvailable: boolean } };
+export type ThemePack = { author?:string; id: string; name: string; theme: ThemeId | null; dashboard?:import('./settings').X360Style; description: string; size: number; version: string; installedVersion?: string; compatible: boolean; preview?: string; poster?: string; builtIn?: boolean; localThemeId?: string; frameTheme?:string; uiOverhaul?: boolean; community?: { repo: string; id: string; themeId?: string; updateAvailable: boolean } };
 type CommunitySource = { repo: string; themes: { author?:string; id: string; themeId?: string; name: string; description: string; size?: number; version: string; installedVersion?: string; compatible: boolean; preview?: string; uiOverhaul?: boolean; updateAvailable: boolean; layout?: ThemeId }[] };
 const communityList = callable<[], { sources: CommunitySource[] }>("community_themes");
 const communityPackage = callable<[repo: string, id: string, action: string], { ok: boolean; error?: string; themeId?: string }>("community_package");
@@ -81,7 +82,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
   useEffect(() => { void reloadInventory(); }, [revision]);
   // Hub style "Preview": the theme of the card focused in Discover (cards with a theme, as `filtered` below)
   const discoverFocus = tab === "discover" ? (()=>{const p=packs.filter(p => !!p.theme && !p.community)[selected];return p?.localThemeId??p?.theme??null;})() : null;
-  const resolved = resolveHubTheme(s.hubStyle, from ? (s.activeTheme in BUNDLED_HUB_NAMES ? s.activeTheme : s.theme) : undefined, inv, discoverFocus);
+  const resolved = resolveHubTheme(s.hubStyle, from ? (s.activeTheme in BUNDLED_HUB_NAMES ? s.activeTheme : s.theme) : undefined, inv?dashboardInventory(inv):inv, discoverFocus);
   const styled = resolved.theme ? { theme: resolved.theme, x360: s.x360?.style } : null;
   const source = resolved.source;
   const styleChoice = s.hubStyle || "auto";
@@ -95,9 +96,9 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
   const alive = useRef(true);
   const listRef = useRef<HTMLDivElement>(null);
   const installedOnly = tab === "yours";
-  const filtered = packs.filter(p => !!p.theme && (!p.community || installedOnly) && (!installedOnly || !s.hiddenThemeIds?.includes(p.localThemeId??p.id)&&(!s.hiddenThemes?.includes(p.theme) || !!p.localThemeId || !!p.community) && (!!p.installedVersion || !!p.builtIn)));
+  const filtered = packs.filter(p => !!p.theme && (!p.community || installedOnly) && (!installedOnly || !s.hiddenThemeIds?.includes(p.dashboard?`x360:${p.dashboard}`:p.localThemeId??p.id)&&(!s.hiddenThemes?.includes(p.theme) || !!p.localThemeId || !!p.community) && (!!p.installedVersion || !!p.builtIn)));
   const current = filtered[Math.min(selected, Math.max(0, filtered.length - 1))];
-  const isActive = (p: ThemePack) => s.enabled && !!p.installedVersion && (p.localThemeId ? p.localThemeId === s.activeTheme : p.community ? p.community.themeId === s.activeTheme : (!s.activeTheme || s.activeTheme === p.theme) && p.theme === s.theme);
+  const isActive = (p: ThemePack) => s.enabled && !!p.installedVersion && (!p.dashboard||p.dashboard===s.x360.style) && (p.localThemeId ? p.localThemeId === s.activeTheme : p.community ? p.community.themeId === s.activeTheme : (!s.activeTheme || s.activeTheme === p.theme) && p.theme === s.theme);
   const load = async (refresh = false) => {
     setLoading(true);
     try {
@@ -129,7 +130,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
   }, []);
   useEffect(() => { if (alive.current && !busy) void load(); }, [communityUpdates]);
   useEffect(() => {
-    if (requested) { const i = packs.filter(p => p.theme).findIndex(p => p.theme === requested); if (i >= 0) setSelected(i); }
+    if (requested) { const i = packs.filter(p => p.theme).findIndex(p => p.theme === requested&&(!p.dashboard||p.dashboard===s.x360.style)); if (i >= 0) setSelected(i); }
   }, [requested, packs.length]);
   useEffect(() => {
     listRef.current?.querySelector('[data-selected="true"]')?.scrollIntoView?.({ block: "nearest" });
@@ -166,7 +167,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
         return;
       }
       await ensurePackInstalled(current);
-      if (current.theme) updateSettings(s => ({ theme: current.theme!, activeTheme: "", enabled: true, hiddenThemes: (s.hiddenThemes || []).filter(t => t !== current.theme) }));
+      if (current.theme) updateSettings(s => ({ theme: current.theme!, activeTheme: "", enabled: true, ...(current.dashboard?{x360:{...s.x360,style:current.dashboard},hiddenThemeIds:(s.hiddenThemeIds??[]).filter(id=>id!==`x360:${current.dashboard}`)}:{}), hiddenThemes: (s.hiddenThemes || []).filter(t => t !== current.theme) }));
       closeMarketplace(); resourcesChanged();
       if (current.theme) playThemeIntro(current.theme, { switched: before !== current.theme });
     } catch (e) { if (alive.current) { setMessage(String(e)); void reloadInventory(); } }
@@ -183,7 +184,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
         activateNext();
         await refreshThemes(); invalidateCommunityUpdates(); await load(); setMessage("Theme uninstalled."); return;
       }
-      await deleteTheme(current.theme, current.localThemeId ? current.id : undefined, current.localThemeId,true);
+      await deleteTheme(current.theme, current.dashboard?current.id:current.localThemeId ? current.id : undefined, current.dashboard?`x360:${current.dashboard}`:current.localThemeId,true);
       await load(); void reloadInventory(); setMessage("Theme deleted and hidden. You can download it again anytime.");
     } catch (e) { if (alive.current) setMessage(String(e)); }
     finally { if (alive.current) setBusy(false); }
@@ -243,7 +244,7 @@ export function Marketplace({ requested, from, initialTab }: { requested?: Theme
         return <button key={pack.id} className="market-card dht-hub-card" data-selected={i === selected} onClick={() => setSelected(i)} onFocus={() => setSelected(i)}>
           <div className="market-art dht-hub-art" data-theme={pack.id}>{pack.poster ? <img src={pack.poster} alt="" loading="lazy" onError={e => { e.currentTarget.style.display = "none"; }} /> : <span>{pack.name}</span>}{state && <em className="dht-hub-state" data-state={state.toLowerCase()}>{state}</em>}</div>
           <div className="market-card-title"><strong>{pack.name}</strong>{pack.size > 0 && <span>{(pack.size / 1048576).toFixed(1)} MB</span>}</div>
-          <p>{THEMES.find(t => t.id === pack.theme)?.blurb || pack.description}</p>
+          <p>{pack.dashboard?pack.description:THEMES.find(t => t.id === pack.theme)?.blurb || pack.description}</p>
           <BonusFeatureBadges id={pack.id}/>{pack.uiOverhaul && <small className="dht-hub-overhaul">{localText("uiOverhaul")}</small>}
         </button>;
       })}

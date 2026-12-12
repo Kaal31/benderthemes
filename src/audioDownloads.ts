@@ -40,7 +40,7 @@ export function ensureThemeAudio(themeId:string,options?:{notifyResources?:boole
   if(previous&&Date.now()-previous.at<5*60*1000)return previous.promise;
   const promise=(async()=>{
     await refreshAudioCatalog();
-    const required=available.filter(p=>p.installWithTheme&&p.themes.includes(themeId));
+    const required=available.filter(p=>p.installWithTheme&&(p.themes.includes(themeId)||(themeId.startsWith('x360:')&&themeId!=='x360:blades'&&p.themes.includes('x360'))));
     if(!required.length)return true;
     await refreshPacks();
     const missing=required.filter(p=>!getPacks().some(installed=>installed.id===p.id));

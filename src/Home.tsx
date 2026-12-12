@@ -39,6 +39,7 @@ import { SwitchHome } from "./themes/Switch";
 import { N3dsHome } from "./themes/N3ds";
 import { Destination, DestinationView, setDestinationOpener } from "./destinations";
 import { LaunchView, useLaunchState, dismissLaunch, setGameBootClip, setGameBootSound } from "./launch";
+import {dashboardInstalled} from './xboxDashboardPacks';
 import { BootIntro } from "./bootIntro";
 import { Onboarding } from "./Onboarding";
 import { ThemeIntro } from "./themeIntro";
@@ -245,7 +246,7 @@ function VerifiedThemedHome({ standalone }: { standalone?: boolean }) {
     if ((settings.theme === "frame" || settings.theme === "native")) { setState("ready"); return; }
     inventory().then(async installed => {
       if (!alive) return;
-      const ready = !!installed[settings.theme];
+      const ready = settings.theme==='x360'?dashboardInstalled(installed,settings.x360.style):!!installed[settings.theme];
       // Existing installations may predate the external intro catalog. Resolve
       // PSP/360 media under the normal theme loading screen before playback's
       // shorter watchdog starts; a failed optional intro never blocks the home.
@@ -259,7 +260,7 @@ function VerifiedThemedHome({ standalone }: { standalone?: boolean }) {
       if (!ready) openMarketplace(settings.theme, { from: settings.theme });
     }).catch(() => { if (alive) { setState("error"); logInfo(`[theme-availability] inventory check failed theme=${settings.theme}`); } });
     return () => { alive = false; };
-  }, [settings.theme, settings.activeTheme, retry]);
+  }, [settings.theme, settings.activeTheme, settings.x360.style, retry]);
   if (state === "ready") return <ThemedHomeContent standalone={standalone} />;
   if (state === "checking" && !market.opened) return <div data-dht-root="" style={{position:"fixed",inset:0,zIndex:standalone?900:1}}><ThemeLoadingScreen id={settings.theme}/></div>;
   return <div data-dht-root="" data-theme-availability={state} style={{position:"fixed",inset:0,zIndex:standalone?900:1,background:"#10151d",color:"#fff",display:"grid",placeItems:"center"}}>

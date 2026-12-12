@@ -1631,8 +1631,9 @@ class Plugin:
                     _vi.files[key] = os.path.join(gallery, name)
                     art.setdefault(ident, {})["preview" if ext == "gif" else "poster"] = _vi.url(f"f/{key}")
             for pack in result["themes"]:
-                pack["preview"] = art.get(pack["id"], {}).get("preview")
-                pack["poster"] = art.get(pack["id"], {}).get("poster")
+                artwork = art.get(pack["id"], art.get('x360', {}) if pack.get('dashboard')=='metro' else {})
+                pack["preview"] = artwork.get("preview")
+                pack["poster"] = artwork.get("poster")
         result["art"] = art
         return result
 

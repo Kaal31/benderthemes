@@ -33,14 +33,14 @@ export async function ensurePackInstalled(p: ThemePack): Promise<void> {
   preparation={busy:true,id:p.id,percent:0,message:"Preparing download…"};
   try{
     if (!packIsCurrent(p)) {
-      invalidateThemeResources(p.frameTheme??p.theme??p.id);
+      invalidateThemeResources(p.dashboard?p.id:p.frameTheme??p.theme??p.id);
       downloadingPack=true;
       const result = await themeInstall(p.id);
       downloadingPack=false;
       if (!result.success) throw new Error(result.error || t("downloadFailed"));
       if(result.audioWarning)toaster.toast({title:"Theme installed · audio incomplete",body:result.audioWarning});
     }
-    const theme=p.frameTheme??p.theme;
+    const theme=p.dashboard?p.id:p.frameTheme??p.theme;
     if(theme)await prepareThemeResources(theme,progress=>{preparation={busy:true,id:p.id,...progress};});
     preparation={busy:true,id:p.id,percent:99,message:"Updating theme lists…"};
     await Promise.all([refreshPacks(), refreshPresets()]);

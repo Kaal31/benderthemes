@@ -28,6 +28,12 @@ try{
   assert.equal(await p.locator('.dht-console-startup').count(),0,theme+' uses a real video');
  }
  console.log('PASS all 12 portable console clips decode and play');
+ for(const theme of ['psp','ps5']){
+  await p.evaluate(theme=>{window.assets=async()=>({[theme+'.webm']:'/defaults/assets/console-intros/'+theme+'.webm',[theme+'.mp4']:'/defaults/assets/console-intros/'+theme+'.mp4'});window.mount(theme);},theme);
+  await p.waitForFunction(()=>document.querySelector('video')?.currentTime>.1);
+  assert.equal(await p.locator('.dht-console-startup').count(),0);
+  console.log('PASS bundled '+theme+' video starts without a downloaded intro');
+ }
  await p.evaluate(()=>{window.defaultIntro={ok:true,url:'/defaults/assets/console-intros/ps3.webm'};window.assets=async()=>({'switch.webm':'/defaults/assets/console-intros/switch.webm'});window.mount();});
  await p.waitForFunction(()=>document.querySelector('video')?.getAttribute('src')==='/defaults/assets/console-intros/switch.webm');
  await p.waitForFunction(()=>document.querySelector('video')?.currentTime>.1);

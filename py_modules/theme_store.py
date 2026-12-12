@@ -49,6 +49,8 @@ def validate_catalog(data):
         if not ID.fullmatch(ident) or ident in seen:
             raise ValueError("Invalid or duplicate theme ID")
         seen.add(ident)
+        if pack.get('dashboard') is not None and (pack['dashboard'] not in ('blades','nxe','kinect','metro') or ident!='x360-'+pack['dashboard'] or pack.get('theme')!='x360'):
+            raise ValueError('Invalid Xbox dashboard pack')
         version_key(pack["version"])
         version_key(pack["minPluginVersion"])
         expected = asset_source.pack_url(ident, pack['version'], asset_filename(ident, pack['version']))
@@ -100,6 +102,10 @@ def catalog(refresh=False):
     if merged:
         validate_catalog({"schema": 1, "themes": list(merged.values())})
     installed_themes = local_inventory()
+    # The former combined pack remains a valid source for every era. New installs
+    # receive independent packs, and do not expose the old all-in-one download.
+    if any(p.get('dashboard') for p in merged.values()):
+        merged.pop('x360', None)
     for pack in merged.values():
         try:
             compatible = version_key(current_version()) >= version_key(pack["minPluginVersion"])
@@ -248,6 +254,9 @@ def local_inventory():
             files = pack.get("resources", [])
             if files and all((bundled / f).is_file() for f in files):
                 installed.setdefault(pack["id"], "legacy")
+    if installed.get('x360'):
+        for style in ('blades', 'nxe', 'kinect', 'metro'):
+            installed.setdefault('x360-' + style, 'legacy')
     return installed
 
 
