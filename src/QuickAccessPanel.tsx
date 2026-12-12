@@ -106,7 +106,7 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
         <ButtonItem layout="below" onClick={back}>← {t("back")}</ButtonItem>
       </div>
       <PanelSection title={level?.title}>
-        {items.map((item,index)=><PanelSectionRow key={index}><div data-qam-setting={index} onFocusCapture={()=>{if(level)level.selected=index;}}><SettingRow item={item} activate={()=>activate(item,index)}/></div></PanelSectionRow>)}
+        {items.map((item,index)=><PanelSectionRow key={index}><div data-qam-setting={index} style={item.sectionBreak?{marginTop:18,paddingTop:10,borderTop:"1px solid currentColor"}:undefined} onFocusCapture={()=>{if(level)level.selected=index;}}><SettingRow item={item} activate={()=>activate(item,index)}/></div></PanelSectionRow>)}
         {page==="downloads"&&<DownloadStatus/>}
         {page==="troubleshooting"&&<>
           <PanelSectionRow><ButtonItem layout="below" onClick={()=>void refresh()}>{localizeLabel("Rescan packs and theme files")}</ButtonItem></PanelSectionRow>

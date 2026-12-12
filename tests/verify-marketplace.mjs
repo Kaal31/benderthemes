@@ -48,7 +48,6 @@ try {
   for(let i=0;i<4;i++)await page.keyboard.press('Escape');
   await page.keyboard.press('m');
   await page.locator('.dht-menu').getByText('Settings', {exact:true}).click();
-  await page.locator('.dht-menu').getByText('Manage this theme', {exact:true}).click(); // grouped since the options-menu cleanup
   await page.locator('.dht-menu').getByText('Uninstall this theme', {exact:true}).click();
   await page.getByText('Confirm: Uninstall this theme', {exact:true}).click();
   await page.waitForFunction(()=>window.__getThemeSettings().enabled&&window.__getThemeSettings().theme!=='minecraft');

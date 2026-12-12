@@ -2,7 +2,7 @@
 
 Quick Access has four top-level toggles: Themed home screen, Themed Quick Access, Themed store, and Disable screensavers for all themes. Update checks, update notices and the update action stay visible. A single Settings entry replaces separate Theme settings, Global settings and Audio roots. Advanced settings is off by default and reveals detected supported plugins, downloads/resource management, troubleshooting and the release channel. The install-version picker has been removed; channel changes install the latest available release for that channel.
 
-Settings groups controls into Screen and layout, Games and covers, Sound and music, Startup, Plugin behavior, and Manage this theme. Theme-specific controls move into the relevant group instead of a separate Unique settings category. Imported files, restore defaults and uninstall remain available under Manage this theme. Save, rename and delete preset actions are removed from the menus; settings continue to save automatically. Existing saved presets remain selectable for compatibility.
+Settings groups controls into Screen and layout, Games and covers, Sound and music, Startup, and Plugin behavior. Theme-specific controls move into the relevant group instead of a separate Unique settings category. Imported files, restore defaults and uninstall sit directly at the bottom of Settings, visually separated from the regular categories. Restore and uninstall retain confirmation prompts. The automatic-saving note is beneath the customization toggle. Save, rename and delete preset actions are removed from the menus; settings continue to save automatically. Existing saved presets remain selectable for compatibility.
 
 ## Shared settings and customization
 

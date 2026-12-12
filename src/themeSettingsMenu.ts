@@ -681,7 +681,6 @@ function manageThemeItems(): MenuItem[] {
   const th=S().theme;
   const imported=th==="frame"?[]:[...themeFileItems(th),...lookOptionItems(th).filter(item=>item.settingsCategory==="files")];
   return [
-    {label:"Changes are saved automatically.",disabled:true},
     ...(imported.length?[group("Imported files",()=>imported)]:[]),
     ...(nativeSettings.get(th)??[]).filter(item=>item.settingsSection==="theme"),
     confirmSetting("Restore this theme’s settings",()=>resetThemeSettings(th)),
@@ -708,14 +707,14 @@ export function themeSettingsItems(): MenuItem[] {
     return [scope,...items,...(remaining.length?[{label:"Specific to this theme · always saved separately",disabled:true},...remaining]:[])];
   };
   const customization=toggle("Customize shared settings for this theme",()=>themeCustomizationEnabled(),setThemeCustomization);
-  customization.description="Off: shared controls apply to all themes. On: keep a separate copy for this theme. Turning off keeps your custom values for later.";
+  customization.description="Off: shared controls apply to all themes. On: keep a separate copy for this theme. Turning off keeps your custom values for later. Changes are saved automatically.";
   return [customization,
     group("Screen and layout",()=>category("screen")),
     group("Games and covers",()=>category("games")),
     group("Sound and music",()=>[...category("audio"),themeOpt("Background music","backgroundMusic",[{id:true,name:"On"},{id:false,name:"Off"}]),group("Music playback",()=>musicPlaybackItems().map(item=>Object.defineProperty(item,"scope",{get:()=>themeCustomizationEnabled()?"This theme only":"All themes"})))]),
     group("Startup",()=>category("startup")),
     group("Plugin behavior",pluginBehaviorItems),
-    group("Manage this theme",manageThemeItems),
+    ...manageThemeItems().map((item,index)=>Object.assign(item,{sectionBreak:index===0})),
   ].map(item=>Object.assign(item,{settingsMenu:true}));
 }
 export function settingsMenuItems():MenuItem[] { return themeSettingsItems(); }
