@@ -13,8 +13,7 @@ try{
   window.__previewSettings={onboardingDone:true,theme:'reading',hubStyle:'neutral',bootIntro:false,themeStartupIntros:{x360:false}};
  });
  await page.goto(process.env.XBOX_PACK_PREVIEW||url+'?theme=reading&still=1');
- await page.waitForFunction(()=>window.__openHubAudit||window.__openMarketplace);
- const hub=()=>page.evaluate(()=>window.__openHubAudit?window.__openHubAudit():window.__openMarketplace());
+ const hub=()=>page.getByRole('button',{name:'Hub',exact:true}).first().click();
  await hub();await page.getByRole('button',{name:/Xbox 360 · NXE/}).first().waitFor();
  assert.equal(await page.locator('.dht-hub-card').filter({hasText:'Xbox 360 ·'}).count(),4);
  assert.equal(await page.locator('.dht-hub-card').filter({hasText:'Original Xbox'}).count(),1);
