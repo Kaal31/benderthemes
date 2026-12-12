@@ -37,5 +37,5 @@ Source: https://steamdeckrepo.com/api/posts/all (8,743 entries in this snapshot)
 - Xbox 360 has 21 title matches, including both 2005-era and later clips. Original ER3bL is explicitly described as 2005–2010; visually verify Ez1Xn before assigning Kinect/Metro.
 - PS2 PDkKY is explicitly a Unity remake. PSP YGJAW transitions to a Steam logo. Wii U EraXn is a recreation with Nintendo-style fonts. These are candidates, not claims of unmodified console footage.
 - Four 3DS title matches exist. A suitable branding clip still needs visual review; avoid labelling a Nintendo DS clip as 3DS.
-- Bonus-theme matches include Overlord OP (Ygg5Y, 10s), Naruto / Pain's Planetary Devastation (n5vvr, 42s), Minecraft clips, and Windows 7. No exact dedicated match established for iOS 6, GameAmp, Santa Express, Onyx/Silver, iiSU, or the custom fantasy layouts.
+- Authored theme matches include Overlord OP (Ygg5Y, 10s), Naruto / Pain's Planetary Devastation (n5vvr, 42s), Minecraft clips, and Windows 7. No exact dedicated match established for iOS 6, GameAmp, Santa Express, Onyx/Silver, iiSU, or the custom fantasy layouts.
 - No full video files downloaded. Checks read at most 32 bytes per candidate.

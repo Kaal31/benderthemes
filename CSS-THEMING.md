@@ -55,7 +55,7 @@ State is exposed as attributes: `[data-selected="true"]` on the focused item, `d
 | `--dht-n3ds-page-bg` | Background of the 3DS look's other pages (any CSS background) | dotted pale grey |
 | `--dht-n3ds-store-bg` | Background of the 3DS look's store (eShop) | pale cream gradient |
 | `--dht-n3ds-library-rows` | Rows of the 3DS look's library page grid, 1–6 (it scrolls sideways like the HOME Menu) | `6` |
-| `--dht-iisu-ring` | iiSU style (bonus): focus ring of icons, dock, game screen, the options menu and the iiSU pages / store / music / captures | the "Theme colour" option (sky `#8fd2ff`) |
+| `--dht-iisu-ring` | iiSU style: focus ring of icons, dock, game screen, the options menu and the iiSU pages / store / music / captures | the "Theme colour" option (sky `#8fd2ff`) |
 | `--dht-iisu-bg` | iiSU style page background behind everything (any CSS background); with the light scheme also the background of the pages, store, music and captures | dot grid on `#f2f3f7` (light) / `#16181f` (dark) |
 | `--dht-iisu-text` / `--dht-iisu-sub` | iiSU text colour of pills, hints, titles / secondary text (breadcrumb, empty message); also on the iiSU pages, store and media screens | `#3a3d4a` / `#6c7182` light, white / translucent white dark |
 | `--dht-iisu-pill` / `--dht-iisu-pill-edge` | Background / border colour of the iiSU pills (top bars, dock, hints, game screen buttons; on the pages: title, Back, tabs, footer, search field) | white gradient / `#00000012` light, glass dark |
@@ -157,7 +157,7 @@ Internal and may change without notice: `--dht-tilt-x`, `--dht-tilt-y` (device t
 - `.dht-x360-tile`: the tiles.
 - `.dht-x360-skin`: a `display: contents` wrapper around the Metro home; carries `data-dht-from-skin="x360"` while an Xbox 360 theme file's wallpaper or colour is in use. In NXE and Kinect the wallpaper `.dht-x360n-bg` carries the same attribute when it comes from the theme file. Theme files live in `skins/x360/` (STFS packages, content type Theme); a chosen gamer picture replaces the profile picture in Blades and NXE.
 
-**Aero (bonus)**
+**Aero**
 - `.dht-aero-bg` (also `.aero-desktop`): the 1280×960 canvas with the wallpaper; the glass shell is one SVG (`.aero-frame`) drawn with the `--dht-aero-*` colours.
 - `.dht-aero-tab[data-active][data-focus]`: top tabs. `.dht-aero-nav[data-active][data-focus]`: side menu.
 - `.dht-aero-hero`: the hero card. `.dht-aero-play[data-focus]`: the Play button. `.dht-aero-all`: the All Games panel.
@@ -175,7 +175,7 @@ Internal and may change without notice: `--dht-tilt-x`, `--dht-tilt-y` (device t
 - `.dht-xbox-button[data-selected][data-name]`: main menu bars. `.dht-xbox-header`: panel title (SETTINGS / MEMORY).
 - `.dht-xbox-row[data-selected][data-name]`: list rows in the Memory (games) and Settings panels.
 
-**Alien Dial (bonus)**
+**Alien Dial**
 - `.dht-dial-bg`: the background. `.dht-dial-dial` and `.dht-dial-core`: the dial and its core.
 - `.dht-dial-tile[data-selected]`: covers. `.dht-dial-refl`: their floor reflections.
 - `.dht-dial-tab[data-selected]`: Library / Store / Settings.
@@ -227,7 +227,7 @@ Internal and may change without notice: `--dht-tilt-x`, `--dht-tilt-y` (device t
 - `.dht-page-footer`: the button hints (the Switch and 3DS looks draw their own text with `::after`).
 - Store: `.dht-store[data-dht-store-skin]` with `.dht-store-grid` / `.dht-store-list` / `.dht-store-page`, `.dht-store-title`, `.dht-store-tab[data-selected]`, `.dht-store-tile[data-selected]`, `.dht-store-action[data-selected]`, `.dht-store-prompt`. Music and captures: `.dht-media[data-theme]` with `.dht-media-head`, `.dht-media-title`, `.dht-media-tabs`, `.dht-media-panel`, `.dht-media-row[data-on]`, `.dht-media-tile[data-on]`, `.dht-media-ctl`, `.dht-media-hints`.
 
-**iiSU style (bonus)** (`src/themes/Iisu.tsx`; notes in `handoff-notes/iisu-theme.md`). Everything sits in `.dht-iisu[data-scheme="light|dark"][data-tab="home|collections|achievements|friends|apps"][data-zone="content|dock|game"][data-browse="pages|grid|row|wide|cards"]`.
+**iiSU style** (`src/themes/Iisu.tsx`; notes in `handoff-notes/iisu-theme.md`). Everything sits in `.dht-iisu[data-scheme="light|dark"][data-tab="home|collections|achievements|friends|apps"][data-zone="content|dock|game"][data-browse="pages|grid|row|wide|cards"]`.
 - `.dht-iisu-bg`: the page background; `.dht-iisu-confetti` the scattered shapes ("Dots and shapes" background); `.dht-iisu-art` the game art background with its wash.
 - Top bars: `.dht-iisu-pill` on every pill; `.dht-iisu-online` (friends online), `.dht-iisu-title` (focused item), `.dht-iisu-status` (clock, date, battery), `.dht-iisu-avatar`.
 - `.dht-iisu-panel` holds `.dht-iisu-tiles` with `.dht-iisu-tile[data-selected][data-name][data-card="game|place|jump|while|favs"]` (also `.dht-tile`); the wide cards draw `.dht-iisu-card[data-card]` with `.dht-iisu-card-label`. `.dht-iisu-pages` holds the page dots (`span[data-selected]`), `.dht-iisu-crumb` the "Collections › name" line, `.dht-iisu-empty` the empty-library message, `.dht-iisu-row-title` the name under the single row.
@@ -283,7 +283,7 @@ or switching a theme, or changing the Hub style, restyles the open Hub. Otherwis
 
 **Which theme (Hub style):** the setting `hubStyle` (the "Hub style" control in the Hub header, or Theme options → Global settings) is
 `auto` (default), `neutral` or a console theme id. `auto` takes the console theme home the Hub was opened on (Theme options → Hub, the
-missing-pack prompt); opened from Quick Access, a link, the Steam overlay or a bonus theme home it is neutral. A fixed id is always used
+missing-pack prompt); opened from Quick Access, a link, the Steam overlay or a authored theme home it is neutral. A fixed id is always used
 when that theme is installed. `data-hub-source` on the Hub says why: `auto` (opened-on theme), `setting` (fixed choice) or `none` (neutral).
 Changing the choice inside the open Hub applies the next time it opens.
 
@@ -347,7 +347,7 @@ Plugins such as **ProtonDB Badges** or **HLTB for Deck** add their badges to Ste
 
 Deck Home Themes also shows its own badges inside the themes. The Steam Deck rating comes from Steam, and the ProtonDB tier from protondb.com. Both can be switched off in Quick Access, or hidden with CSS (`.dht-badges { display: none !important; }`).
 
-**Hub styling and intros are for console looks only:** `.dht-hub[data-hub-styled]` / `data-hub-theme` are set only for the Sony, Microsoft and Nintendo looks; bonus looks, community interfaces and the Community interface keep the neutral Hub (`data-hub-theme="default"`) and get no generic intro reveal.
+**Hub styling and intros are for console looks only:** `.dht-hub[data-hub-styled]` / `data-hub-theme` are set only for the Sony, Microsoft and Nintendo looks; authored themes, community interfaces and the Community interface keep the neutral Hub (`data-hub-theme="default"`) and get no generic intro reveal.
 
 ## Game artwork scaling
 

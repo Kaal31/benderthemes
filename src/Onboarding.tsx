@@ -65,7 +65,7 @@ export function Onboarding() {
   const s = getSettings();
   const sampleGames = useMemo(() => loadLibrary("all", "recent", 4).games.filter(g => !g.hidden).slice(0, 4), []);
   const previewTheme = step === 0 ? s.theme : chosen.id;
-  // The Hub deliberately uses neutral styling for bonus themes; onboarding
+  // The Hub deliberately uses neutral styling for authored themes; onboarding
   // previews their own registered palette without that console-only restriction.
   const shown = previewTheme === "x360" ? hubStyle(previewTheme, s.x360?.style) : HUB_STYLES[previewTheme];
   const key = previewTheme === "x360" ? hubThemeKey(previewTheme, s.x360?.style) : previewTheme;

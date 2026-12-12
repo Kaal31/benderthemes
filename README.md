@@ -46,7 +46,7 @@ The gallery has **39 recordings covering all 35 named themes**, with separate pr
 | <img src="docs/gallery/gameamp.gif" width="260" alt="GameAmp animated home preview"><br>**GameAmp** | <img src="docs/gallery/blue-glass.gif" width="260" alt="Blue Glass animated home preview"><br>**Blue Glass** | <img src="docs/gallery/aero.gif" width="260" alt="Aero animated home preview"><br>**Aero** |
 | <img src="docs/gallery/aero2.gif" width="260" alt="Aero V2 animated home preview"><br>**Aero V2** | <img src="docs/gallery/onyx.gif" width="260" alt="Onyx Wheel animated home preview"><br>**Onyx Wheel** | <img src="docs/gallery/silver.gif" width="260" alt="Silver Wheel animated home preview"><br>**Silver Wheel** |
 
-### Atmospheric and bonus themes
+### Atmospheric authored themes
 
 | | | |
 | :---: | :---: | :---: |
@@ -70,7 +70,7 @@ The gallery has **39 recordings covering all 35 named themes**, with separate pr
 | Nintendo · 6 | Wii, Wii U (Home Menu and Wara Wara Plaza), Switch, Nintendo 3DS, GameCube, WiiFlow Default |
 | Xbox · 2 | Original Xbox; Xbox 360 with Blades, NXE, Kinect and Metro dashboard styles |
 | Desktop, media and wheels · 9 | iOS 6 Classic, Old Big Picture, Old Beta Big Picture, GameAmp, Blue Glass, Aero, Aero V2, Onyx Wheel, Silver Wheel |
-| Atmospheric and bonus · 9 | Reading Room, Alien Dial, Floating Castle, Republic Office, Block Worlds, Six Paths, Nazarick, iiSU, Santa Express |
+| Atmospheric authored themes · 9 | Reading Room, Alien Dial, Floating Castle, Republic Office, Block Worlds, Six Paths, Nazarick, iiSU, Santa Express |
 
 On a fresh install, **PSP is the default downloaded theme**. Use the Hub to download and activate the other themes individually, so you keep only the themes you use. Imported console skins and community layouts are additional options, rather than extra built-in themes.
 

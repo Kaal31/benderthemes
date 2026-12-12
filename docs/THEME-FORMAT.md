@@ -53,7 +53,7 @@ A user theme with the same id as a shipped one replaces it. The built-in themes 
 **Fields**
 
 - **`id`:** lowercase letters, digits, `-` and `:`, up to 64 characters.
-- **`company`:** one of `Sony`, `Microsoft`, `Nintendo`, `Bonus` or `Community`. It is the group the theme appears under in Presets, and the default is `Community`.
+- **`company`:** one of `Sony`, `Microsoft`, `Nintendo`, `Authored themes` or `Community`. It is the group the theme appears under in Presets, and the default is `Community`.
 - **`layout`:** any layout id: `wii`, `wiiu`, `vita`, `ps2`, `ps3`, `psp`, `ps4`, `ps5`, `xbox`, `x360`, `aero`, `aero2`, `dial`, `castle`, `republic`, `nazarick`, `pain`, `minecraft`, or `frame` (a community interface, below).
 - **`layoutOptions`:** currently `x360Style` (`blades`, `nxe`, `kinect` or `metro`) and `vitaLook` (`""` or `sakura`).
 - **Paths:** relative to the theme folder. `..`, absolute paths and backslashes are refused.

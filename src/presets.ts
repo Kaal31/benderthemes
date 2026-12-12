@@ -261,7 +261,7 @@ export interface ConsoleRow {
   company: PresetGroup;
   presets: Preset[];
 }
-/** Console order of the switcher's up/down axis; bonus looks follow in their built-in order, installed themes last. */
+/** Console order of the switcher's up/down axis; authored themes follow in their built-in order, installed themes last. */
 const CONSOLE_ORDER = ["wii", "wiiu", "switch", "n3ds", "ps1", "ps2", "ps3", "psp", "ps4", "ps5", "vita", "xbox", "x360"];
 const CONSOLE_NAMES: Record<string, string> = { wiiflow: "WiiFlow", wii: "Wii", wiiu: "Wii U", switch: "Switch", n3ds: "3DS", ps1: "PS1", ps2: "PS2", ps3: "PS3", psp: "PSP", ps4: "PS4", ps5: "PS5", vita: "PS Vita", xbox: "Xbox", x360: "Xbox 360" };
 

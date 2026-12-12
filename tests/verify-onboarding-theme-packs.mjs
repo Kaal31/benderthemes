@@ -32,7 +32,7 @@ try {
  }
  await page.goto(preview+'?theme=ios6&bugs=1&onboarding=1&still=1');
  await page.getByRole('button',{name:'Get started',exact:true}).click();
- for(const name of ['iiSU style (bonus)','iOS 6 Classic']){
+ for(const name of ['iiSU style','iOS 6 Classic']){
   await page.locator('.dht-ob-item').filter({hasText:name}).focus();
   for(const edge of ['first','last']){
    const items=page.locator('.dht-ob-item');

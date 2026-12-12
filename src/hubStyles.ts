@@ -98,7 +98,7 @@ export const HUB_STYLES: Record<string, HubStyle> = {
 };
 
 /** The style of a theme; an unknown id gets the default. `x360Style` picks the Xbox 360 dashboard era. */
-/** Console themes (Sony, Microsoft, Nintendo looks) get the themed Hub and the generic intro; bonus looks, community
+/** Console themes (Sony, Microsoft, Nintendo looks) get the themed Hub and the generic intro; authored themes, community
  *  interfaces and anything else keep the neutral Hub and no reveal. */
 const CONSOLE_COMPANIES = ["Sony", "Microsoft", "Nintendo"];
 export function isConsoleTheme(theme: string | undefined): boolean {

@@ -17,12 +17,12 @@ try {
  }
  await page.close();
  const hub=await browser.newPage({viewport:{width:1304,height:1000}});
- await hub.addInitScript(items=>{let value;Object.defineProperty(window,'__themeCatalog',{configurable:true,get:()=>value,set:x=>{value={...x,themes:items.map(([id,name])=>({id,name,theme:['blue-glass','gameamp'].includes(id)?'frame':id,description:`${name} · bonus theme`,size:0,version:'preview',compatible:true,poster:`/out/bonus-hub-previews/posters/${id}.png`,preview:`/out/bonus-hub-previews/posters/${id}.png`}))};}});},items);
+ await hub.addInitScript(items=>{let value;Object.defineProperty(window,'__themeCatalog',{configurable:true,get:()=>value,set:x=>{value={...x,themes:items.map(([id,name])=>({id,name,theme:['blue-glass','gameamp'].includes(id)?'frame':id,description:`${name} · authored theme`,size:0,version:'preview',compatible:true,poster:`/out/bonus-hub-previews/posters/${id}.png`,preview:`/out/bonus-hub-previews/posters/${id}.png`}))};}});},items);
  await hub.goto(url+'?still=1&protondb=0');await hub.waitForFunction(()=>window.__updateTheme);
  await hub.evaluate(()=>window.__updateTheme({hubStyle:'neutral'}));
  await hub.getByRole('button',{name:'Hub',exact:true}).first().click();
  await hub.locator('.market-card').filter({has:hub.locator('.market-art[data-theme="castle"]')}).click();
  await hub.evaluate(()=>Promise.all([...document.querySelectorAll('.dht-market img')].map(i=>i.decode().catch(()=>{}))));
  await hub.locator('.dht-market').screenshot({path:`${output}/bonus-theme-badges.png`});
- console.log('Captured bonus Hub feature badges with real home posters; no ProtonDB');
+ console.log('Captured authored theme feature badges with real home posters; no ProtonDB');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

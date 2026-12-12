@@ -1,4 +1,4 @@
-// Our bonus looks only. Tags describe the supplied experience, not an arbitrary
+// Our authored themes only. Tags describe the supplied experience, not an arbitrary
 // video's import support or whether the user currently has animations enabled.
 export type BonusFeature = "interactive" | "video" | "animated" | "static";
 export const BONUS_THEME_FEATURES: Readonly<Record<string, readonly BonusFeature[]>> = {

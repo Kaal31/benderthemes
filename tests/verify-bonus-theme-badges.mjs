@@ -16,6 +16,11 @@ try {
  const page=await browser.newPage({viewport:{width:1304,height:1000}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(url+'?protondb=1&still=1');await page.waitForFunction(()=>window.__updateTheme);
  await page.getByRole('button',{name:'Hub',exact:true}).first().click();await page.locator('.market-card').first().waitFor();
+ await page.getByRole('tab',{name:'Authored themes',exact:true,selected:true}).waitFor();
+ const hub=page.locator('.dht-market');
+ assert.doesNotMatch(await hub.innerText(),/\bbonus\b/i,'Authored theme cards and descriptions use the current naming');
+ assert.equal(await hub.getByLabel('Bonus theme features',{exact:true}).count(),0);
+ assert.ok(await hub.getByLabel('Authored theme features',{exact:true}).count()>0);
  for(const id of ['aero','aero2','dial','castle','republic','minecraft','pain','nazarick','iisu','onyx','silver']){
   const card=page.locator('.market-card').filter({has:page.locator(`.market-art[data-theme="${id}"]`)});
   await card.waitFor();assert.equal(await card.locator('.dht-hub-feature-badge').count(),features.bonusThemeFeatures(id).length,id);
@@ -33,5 +38,5 @@ try {
   const clipped=await page.locator('.dht-hub-feature-badge').evaluateAll(els=>els.filter(el=>el.getBoundingClientRect().width>el.parentElement.getBoundingClientRect().width).length);
   assert.equal(clipped,0,style);
  }
- assert.deepEqual(errors,[]);console.log('PASS bonus-only feature labels, console exclusions, detail badges, six Hub styles and no ProtonDB');
+ assert.deepEqual(errors,[]);console.log('PASS Authored themes naming, feature badges in six Hub styles, and no ProtonDB');
 }finally{await browser.close();await new Promise(r=>server.close(r));}

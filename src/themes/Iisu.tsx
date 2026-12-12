@@ -1,6 +1,6 @@
 import {t} from "../i18n";
 import {BackgroundMedia} from "../WallpaperMedia";
-// iiSU-style home (a bonus look after the iiSU emulation frontend for Android):
+// iiSU-style home (a authored theme after the iiSU emulation frontend for Android):
 // a white (or dark) page with a soft dot grid, rounded square icons in three
 // rows that scroll sideways, mixed-size cards ("Jump back in!", "Been a
 // while...", "Your Favorites"), pill-shaped status bars along the top, a dock

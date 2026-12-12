@@ -268,7 +268,7 @@ export const SKINS: Record<KbLook, Skin> = {
     press: "#d5ff6a", pressText: "#172d08", toggle: "#89b923", toggleText: "#fff", glyphs: "light", focusGlyphs: "dark",
   },
   iisu: {
-    name: "iiSU", ref: "iiSU launcher (bonus look, light scheme): white pills on the dot grid, sky-blue focus ring",
+    name: "iiSU", ref: "iiSU launcher (authored theme, light scheme): white pills on the dot grid, sky-blue focus ring",
     font: `var(--dht-font, "Nunito", "Segoe UI", Arial, sans-serif)`, panel: "radial-gradient(#0000000f 1px,#0000 1.5px) 0 0/18px 18px,#f2f3f7", radius: "14px", gap: [1, 1.5],
     key: "#ffffff", keyText: "#3a3d4a", keyShift: "#9a9fb0", keyBorder: "1px solid #0000001a", keyShadow: "0 2px 6px #0000000f",
     fn: "#e8eaf1", fnText: "#3a3d4a", enter: "var(--dht-iisu-ring, #8fd2ff)", enterText: "#10304a",
@@ -276,7 +276,7 @@ export const SKINS: Record<KbLook, Skin> = {
     press: "#dff1ff", pressText: "#10304a", toggle: "var(--dht-iisu-ring, #8fd2ff)", toggleText: "#10304a", glyphs: "dark", focusGlyphs: "dark", weight: 600,
   },
   aero: {
-    name: "Aero (bonus)", ref: "Aero bonus look: glossy blue glass keys, lime highlight",
+    name: "Aero", ref: "Aero authored theme: glossy blue glass keys, lime highlight",
     font: `"Segoe UI", Arial, sans-serif`, panel: "linear-gradient(180deg,var(--dht-aero-blue-hi, #158eff) 0%,var(--dht-aero-blue, #0660d5) 45%,var(--dht-aero-blue-lo, #003b9e) 100%)", radius: "6px", gap: [1, 1],
     key: "#1a5fc0", keyImg: "linear-gradient(180deg,#ffffff55 0%,#ffffff22 49%,#00000010 50%,#ffffff18 100%)", keyText: "#ffffff", keyShift: "#cfe3ff", keyBorder: "1px solid #ffffff66",
     fn: "#0e4aa3", fnImg: "linear-gradient(180deg,#ffffff40 0%,#ffffff14 49%,#0000 50%)", fnText: "#ffffff",
@@ -285,7 +285,7 @@ export const SKINS: Record<KbLook, Skin> = {
     press: "#ffffff", pressText: "#003b9e", toggle: "var(--dht-aero-lime, #b9f400)", toggleText: "#163000", glyphs: "light", focusGlyphs: "dark", textShadow: "0 1px 1px #00000060",
   },
   minecraft: {
-    name: "Minecraft (bonus)", ref: "Block-game bonus look: stone-grey buttons with dark outlines, white shadowed text",
+    name: "Minecraft", ref: "Block-game authored theme: stone-grey buttons with dark outlines, white shadowed text",
     font: `BlockWorlds, "Courier New", monospace`, panel: "repeating-conic-gradient(#6a6a6a 0 25%,#727272 0 50%) 0 0/16px 16px", radius: "0", gap: [1, 1],
     key: "#8b8b8b", keyImg: "linear-gradient(180deg,#a8a8a8 0 2px,#8b8b8b 2px calc(100% - 3px),#585858 calc(100% - 3px))", keyText: "#ffffff", keyShift: "#d0d0d0", keyBorder: "2px solid #1d1d1d",
     fn: "#6f6f6f", fnText: "#ffffa0",
@@ -365,7 +365,7 @@ export const SKINS: Record<KbLook, Skin> = {
     press: "#ffffff", pressText: "#10202a", toggle: "#a8c9ec", toggleText: "#10202a", glyphs: "light", focusGlyphs: "dark", weight: 500,
   },
   neutral: {
-    name: "Neutral (bonus looks)", ref: "Shared skin for the bonus looks and community interfaces: soft dark keys, rounded, white focus",
+    name: "Neutral (authored themes)", ref: "Shared skin for the authored themes and community interfaces: soft dark keys, rounded, white focus",
     font: `var(--dht-font, "Motiva Sans", "Segoe UI", Arial, sans-serif)`, panel: "linear-gradient(180deg,#1d2026 0%,#15171c 100%)", radius: "8px", gap: [1, 1],
     key: "#2b2f37", keyText: "#eceef2", keyShift: "#8d93a0", keyShadow: "inset 0 1px 0 #ffffff10",
     fn: "#22252c", fnText: "#c9ced8",
@@ -374,7 +374,7 @@ export const SKINS: Record<KbLook, Skin> = {
   },
 };
 
-// Material refinements: retain console palettes and reserve ornament for bonus looks.
+// Material refinements: retain console palettes and reserve ornament for authored themes.
 Object.assign(SKINS.onyx, { radius: "8px", keyImg: "linear-gradient(180deg,#363a40,#22262b)", keyBorder: "1px solid #4a515b", keyShadow: "inset 0 1px 0 #ffffff16, inset 0 -2px 0 #00000055", focusShadow: "inset 0 0 0 2px #c6eaff, 0 0 8px #76c8ff55", keyShift: "#b8c4d2" });
 Object.assign(SKINS.silver, { keyImg: "linear-gradient(180deg,#ffffff,#edf0f4 65%,#d5dbe2)", keyText: "#283847", keyBorder: "1px solid #9faab7", keyShadow: "inset 0 1px 0 #ffffff, inset 0 -2px 0 #b8c2cc", focusText: "#ffffff", enterText: "#ffffff", focusGlyphs: "light", focusShadow: "inset 0 0 0 2px #a4d9ff", keyShift: "#657383" });
 Object.assign(SKINS.dial, { radius: "4px", keyImg: "linear-gradient(165deg,#435862,#263842 60%,#1c2b34)", keyBorder: "1px solid #56717d", keyShadow: "inset 0 1px 0 #ffffff22, inset 0 -2px 0 #08151f80", focusShadow: "inset 0 0 0 2px #dcfcff, 0 0 8px #6be8ff55", keyShift: "#93b8c8" });

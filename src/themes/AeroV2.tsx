@@ -1,6 +1,6 @@
 import { t as localText } from "../i18n";
 import {WallpaperVideo} from "../WallpaperMedia";
-// Aero (bonus): Frutiger-Aero "Steam Deck" desktop. This is the ChatGPT remake
+// Aero: Frutiger-Aero "Steam Deck" desktop. This is the ChatGPT remake
 // the user made from the 1.5 build, ported back into the source: blue glass
 // shell, lime pills, profile + side navigation, hero card with Play, Continue
 // Playing row, activity rail and its own footer. Drawn on a 1280×960 canvas

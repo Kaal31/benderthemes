@@ -1,4 +1,4 @@
-// iiSU-style bonus look: tabs (L1/R1 and the dock), pad navigation with mixed-size tiles,
+// iiSU-style authored theme: tabs (L1/R1 and the dock), pad navigation with mixed-size tiles,
 // the game screen Ⓐ opens, collections, the empty library, the look's options and focus restore.
 // Needs the preview build: PYTHON=python3 node preview/build.mjs (then git checkout theme-catalog.json).
 import { mkdirSync } from 'node:fs';

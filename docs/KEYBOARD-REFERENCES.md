@@ -34,4 +34,4 @@ Open `out/kb-shots/gallery.html`. The gallery includes all 25 configured themes 
 
 Label layout update: controller glyphs use intrinsic aspect ratio in a separate flex slot; labels truncate instead of colliding. All skins use uniform internal gutters without changing Steam hit areas. Verified 130 theme/width combinations (1280, 1152, 1024, 960, 800 pixels) with enlarged fallback text using tests/verify-keyboard-label-layout.mjs.
 
-Visual refinement: default internal gutter reduced to 1px; character and shifted-symbol typography separated; bonus materials and focus edges refined. Interactive slider remains available. Console palettes and hit geometry retained.
+Visual refinement: default internal gutter reduced to 1px; character and shifted-symbol typography separated; authored theme materials and focus edges refined. Interactive slider remains available. Console palettes and hit geometry retained.

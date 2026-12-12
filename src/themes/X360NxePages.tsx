@@ -7,7 +7,7 @@ import {NxeButtonHint,NxeWordmark} from './X360NxeIcons';
 import {nxeRect,nxeReference,nxeRowPitch} from './X360NxeReference';
 import {NxeFocus} from './X360NxeFocus';
 import {useNxeWindow} from './X360NxeWindow';
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {GameArt,useHome} from '../common';
 import {Press,pushModalInput,useStage} from '../input';
 import {Game,achievements,fmtPlaytime,openSteam} from '../library';
@@ -23,6 +23,7 @@ export function NxePages({page,initialGame,initialSection='',onClose,onExitStart
  const api=useHome(),{W,H}=useStage(),s=api.settings;
  const [section,setSection]=useState(initialSection),[selected,setSelected]=useState(0),[filter,setFilter]=useState(()=>gameChoice(s,'library').source);
  const collectionNav=useRef<HTMLDivElement>(null);
+ const rowList=useRef<HTMLDivElement>(null);
  const [previewGame,setPreviewGame]=useState<Game|null>(initialGame??null);
  const [previewPanel,setPreviewPanel]=useState(0);
  const [achievementGame,setAchievementGame]=useState<Game|null>(null);
@@ -109,7 +110,12 @@ export function NxePages({page,initialGame,initialSection='',onClose,onExitStart
   ];
  }
  const index=Math.min(selected,Math.max(0,rows.length-1)),current=rows[index];
- const change=(delta:number)=>{const next=Math.max(0,Math.min(rows.length-1,index+delta));setSelected(next);playSound(next===index?'end':'move');};
+ const change=(delta:number)=>{
+  const last=Math.max(0,rows.length-1);
+  const move=(from:number)=>Math.max(0,Math.min(last,Math.min(last,from)+delta));
+  setSelected(move);
+  playSound(move(index)===index?'end':'move');
+ };
  const handler=useRef<(p:Press)=>boolean>(()=>true);
  handler.current=({btn})=>{
   if(windowMotion.isClosing())return true;
@@ -122,7 +128,15 @@ export function NxePages({page,initialGame,initialSection='',onClose,onExitStart
   return true;
  };
  useEffect(()=>{if(api.busy)return;return pushModalInput(p=>handler.current(p));},[api.busy]);
- useEffect(()=>{document.querySelector('[data-nxe-page] [aria-selected="true"]')?.scrollIntoView({block:'nearest'});},[index,section,filter,previewGame?.appid]);
+ useLayoutEffect(()=>{
+  const list=rowList.current;
+  const row=list?.querySelector<HTMLElement>('[aria-selected="true"]');
+  if(!list||!row)return;
+  // Measure in the list's unscaled coordinates. The dashboard can live in a separate Steam window.
+  const top=row.offsetTop,bottom=top+row.offsetHeight;
+  if(top<list.scrollTop)list.scrollTop=top;
+  else if(bottom>list.scrollTop+list.clientHeight)list.scrollTop=bottom-list.clientHeight;
+ },[index,page,section,activeView.id,previewGame?.appid,achievementGame?.appid]);
  useEffect(()=>{collectionNav.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:'nearest',inline:'nearest'});},[activeView.id]);
  const k=Math.min(W/1280,H/720),ox=(W-1280*k)/2,oy=(H-720*k)/2;
  const key=(event:React.KeyboardEvent)=>{const keys:Record<string,Press['btn']>={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',Enter:'a',' ':'a',Escape:'b'};const btn=keys[event.key];if(btn){event.preventDefault();event.stopPropagation();handler.current({btn,repeat:event.repeat});}};
@@ -140,7 +154,7 @@ export function NxePages({page,initialGame,initialSection='',onClose,onExitStart
    <div className="dht-nxe-page-panel" style={{position:'absolute',...panel,background:regular?'#344750':'linear-gradient(115deg,#344750,#253741)',border:'1px solid #6d818966',borderRadius:4,boxShadow:'0 2px 4px #0005,inset 0 1px 1px #d9f5ff22',display:'flex'}}>
     <div style={{position:'absolute',left:regular?16:nxeRect(listRect).left-panel.left,top:regular?20:nxeRect(listRect).top-panel.top,width:regular?418:nxeRect(listRect).width,height:regular?442:achievementPage?468:496,padding:0,minHeight:0,display:'flex',flexDirection:'column'}}>
      {page==='library'&&!previewGame&&<div ref={collectionNav} role="navigation" aria-label="Library collections" style={{display:'flex',gap:5,marginBottom:16,overflowX:'auto',flexShrink:0}}>{libraryViews.map(view=><button key={view.id} aria-pressed={activeView.id===view.id} title={`${view.name} (${view.games.length})`} onClick={()=>chooseView(view.id)} style={{border:0,padding:'10px 14px',font:'inherit',fontSize:19,whiteSpace:'nowrap',flexShrink:0,color:'#fff',cursor:'pointer',background:activeView.id===view.id?'#628f13':'#1f3039'}}>{view.name}</button>)}</div>}
-     <div role="listbox" aria-label={title+' options'} style={{position:'relative',overflowY:'auto',flex:1}}><NxeFocus selected={index} motion={!!api.settings.animations}/>
+     <div ref={rowList} role="listbox" aria-label={title+' options'} style={{position:'relative',overflowY:'auto',flex:1}}><NxeFocus selected={index} motion={!!api.settings.animations}/>
       {rows.map((row,i)=><button role="option" aria-selected={i===index} tabIndex={i===index?0:-1} key={row.name} onFocus={()=>setSelected(i)} onMouseEnter={()=>setSelected(i)} onClick={row.run} style={{display:'flex',alignItems:'center',justifyContent:'space-between',width:'100%',height:achievementPage||page==='library'?69:nxeRowPitch,padding:'0 6px',boxSizing:'border-box',textAlign:'left',font:'inherit',fontSize:nxeReference.row.fontPt*1.5,color:'inherit',border:0,borderBottom:'1px solid #81949b33',borderRadius:3,cursor:'pointer',outline:'none',background:'transparent',position:'relative',boxShadow:i===index?'inset 0 0 0 1px #dbef7c66':undefined}}>{(achievementPage||page==='library')&&games[i]?<><GameArt g={games[i]} kind="portrait" style={{width:48,height:48,objectFit:'cover',marginRight:12,flexShrink:0}}/><span style={{flex:1,minWidth:0}}><span style={{display:'block',whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{row.name}</span><small style={{display:'block',fontSize:15,opacity:.75}}>{fmtPlaytime(games[i].playtime,games[i].lastPlayed)}</small></span><span style={{fontSize:18,marginLeft:12}}>{(()=>{const progress=achievements(games[i]);return page==='library'?row.value:progress?`${progress.unlocked} / ${progress.total}`:'';})()}</span></>:<><span>{row.name}</span><span style={{fontSize:15,opacity:.8,marginLeft:15}}>{row.value}</span></>}</button>)}
       {!rows.length&&<p style={{padding:15}}>No games in this view.</p>}
      </div>

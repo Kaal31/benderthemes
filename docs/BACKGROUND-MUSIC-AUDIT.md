@@ -1,8 +1,8 @@
-# Bonus theme features and customization
+# Authored theme features and customization
 
-Hub feature badges describe our bonus looks only. Console themes do not get these labels. **Static** describes the backdrop, even when menus animate. **Interactive** describes extra touch-wheel, 3D-model or dashboard interactions. **Video background** identifies bundled looping backdrops; custom MP4/WebM and image/GIF overrides are supported for those video layouts.
+Hub feature badges describe our authored themes only. Console themes do not get these labels. **Static** describes the backdrop, even when menus animate. **Interactive** describes extra touch-wheel, 3D-model or dashboard interactions. **Video background** identifies bundled looping backdrops; custom MP4/WebM and image/GIF overrides are supported for those video layouts.
 
-| Bonus look | Hub labels | Custom image / swapping |
+| Authored theme | Hub labels | Custom image / swapping |
 | --- | --- | --- |
 | Onyx Wheel / Silver Wheel | Interactive, Static | No shared background picker; fixed textured body |
 | Aero / Aero v2 | Static | Yes |

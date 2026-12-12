@@ -1,6 +1,6 @@
 # Silver Wheel
 
-Select Silver Wheel (bonus) in ThemeHub or the L1 theme switcher.
+Select Silver Wheel in ThemeHub or the L1 theme switcher.
 
 Circle a finger on the left touchpad to browse; no press is needed. Clockwise advances and counterclockwise goes back, with twelve steps per revolution. A plays the selected game; X opens options; Y opens Steam game options. D-pad left/right and dragging the on-screen ring also browse.
 

@@ -557,23 +557,23 @@ export function MenuView({
   }, [selected, menu.stack.length]);
   const [retained,setRetained]=useState<MenuLevel|undefined>();
   const liveTop=menu.stack[menu.stack.length-1];
+  const centered=!!((liveTop??retained)?.settingsMenu||(liveTop??retained)?.optionsPopup);
   useEffect(()=>{
-    if((variant==="old-big-picture"||variant==="old-beta-big-picture")&&liveTop)setRetained(liveTop);
+    if((variant==="castle"||variant==="old-big-picture"||variant==="old-beta-big-picture")&&liveTop)setRetained(liveTop);
   },[variant,liveTop]);
   useEffect(()=>{
     if(variant!=="old-big-picture"&&variant!=="old-beta-big-picture")return;
     const node=panel.current;if(!node)return;
     const disabled=!getSettings().animations||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if(disabled){if(!menu.isOpen)setRetained(undefined);return;}
-    const opened={opacity:1,translate:"0px"};
-    const closed={opacity:0,translate:"-45px"};
+    const opened=centered?{opacity:1,transform:"translate(-50%,-50%) scale(1)"}:{opacity:1,translate:"0px"};
+    const closed=centered?{opacity:0,transform:"translate(-50%,-50%) scale(.98)"}:{opacity:0,translate:"-45px"};
     const motion=node.animate(menu.isOpen?[closed,opened]:[opened,closed],{duration:menu.isOpen?220:170,easing:"cubic-bezier(.2,.7,.2,1)",fill:"both"});
     motion.onfinish=()=>{if(!menu.isOpen)setRetained(undefined);};
     return()=>motion.cancel();
-  },[menu.isOpen,variant]);
+  },[menu.isOpen,variant,centered]);
   useEffect(()=>{
     if(variant!=="castle")return;
-    if(liveTop)setRetained(liveTop);
     const node=panel.current;if(!node)return;
     const disabled=!getSettings().animations||window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if(disabled&&!menu.isOpen){setRetained(undefined);return;}
@@ -582,7 +582,7 @@ export function MenuView({
     const motion=node.animate(menu.isOpen?[closed,opened]:[opened,closed],{duration:disabled?0:250,easing:"ease",fill:"forwards"});
     motion.onfinish=()=>{if(!menu.isOpen)setRetained(undefined);};
     return()=>motion.cancel();
-  },[menu.isOpen,variant,liveTop?.title]);
+  },[menu.isOpen,variant]);
   useEffect(()=>{
     if(!exitDuration)return;
     if(liveTop){setRetained(liveTop);return;}
@@ -713,6 +713,7 @@ export function MenuView({
   const cinematic = variant === "castle" || variant === "republic";
   const st = cinematic ? {panel:{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",minWidth:420,padding:18,background:variant==="castle"?"#eff8ffff":"#071019f5",border:"1px solid #e5c470",boxShadow:"0 15px 70px #0009"} as CSSProperties,item:(on:boolean)=>({fontSize:22,padding:"12px 22px",color:on?"#302400":variant==="castle"?"#30455c":"#e8d7af",background:on?"linear-gradient(100deg,#ffe579,#d4b157)":"transparent"}),title:{padding:12,fontSize:20,color:variant==="castle"?"#30455c":"#e8d7af"}} : (styles[variant] ?? styles.ps5);
   const centeredOptions = !!top.optionsPopup && !settingsMenu;
+  const sharedCenterMotion=centered&&(settingsMenu||!wrapPanel)&&variant!=="castle"&&variant!=="old-big-picture"&&variant!=="old-beta-big-picture";
   const panelMinWidth = appearance?.panel?.minWidth ?? st.panel.minWidth;
   const optionsPlacement: CSSProperties = centeredOptions ? {
     position:"absolute",left:"50%",top:"50%",right:"auto",bottom:"auto",transform:"translate(-50%,-50%)",
@@ -740,14 +741,15 @@ export function MenuView({
   );
   return (
     <div className="dht-menu-backdrop" aria-hidden={!menu.isOpen} onClick={(e) => e.target === e.currentTarget && menu.handle({ btn: "b", repeat: false })} style={{ position: "absolute", inset: 0, zIndex: 50, pointerEvents:menu.isOpen?"auto":"none", background: variant === "xmb" ? "transparent" : "rgba(0,0,0,0.25)",...appearance?.backdrop, ...(settingsMenu?{zIndex:6000}:{}) }}>
+      {sharedCenterMotion&&<style>{`@keyframes dhtCenteredMenuIn{from{opacity:0;transform:translate(-50%,-50%) scale(.98)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}.dht-menu[data-center-motion]{animation:none!important}@media(prefers-reduced-motion:no-preference){.dht-menu[data-center-motion="on"]{animation:dhtCenteredMenuIn 180ms ease-out both!important}}`}</style>}
       {appearance?.capture&&<div className="dht-menu-capture" style={{position:"absolute",inset:0,pointerEvents:"none",...appearance.capture}}/>}
       {appearance?.mask&&<div className="dht-menu-mask" style={{position:"absolute",inset:0,pointerEvents:"none",...appearance.mask}}/>}
       {appearance?.bottomShadow&&<div className="dht-menu-bottom-shadow" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottomShadow}}/>}
       {appearance?.bottomMask&&<div className="dht-menu-bottom-mask" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottomMask}}/>}
       {appearance?.bottom&&<div className="dht-menu-bottom" style={{position:"absolute",left:0,right:0,bottom:0,height:80,pointerEvents:"none",...appearance.bottom}}/>}
-      {((settingsMenu?undefined:wrapPanel)??((content:ReactNode)=>content))(<div className={`dht-menu dht-menu--${variant}`} data-settings-menu={settingsMenu || undefined} data-options-popup={top.optionsPopup || undefined} ref={panel} style={{...st.panel,...appearance?.panel, ...(variant==="retrovision"?{"--dht-settings-font":"Consolas,monospace"} as CSSProperties:{}), maxHeight:settingsMenu?"82%":variant==="ps4"||variant==="psp"||variant==="switch"?"100%":"82%", overflowY:settingsMenu?"hidden":appearance?.panel?.overflowY??"auto", ...(settingsMenu?{position:"absolute" as const,left:"50%",top:"50%",right:"auto",bottom:"auto",transform:"translate(-50%,-50%)",display:"flex",flexDirection:"column" as const,padding:16,minHeight:0,width:"min(680px, 88%)",maxWidth:"88%",fontFamily:variant==="retrovision"?"Consolas,monospace":"Segoe UI, Arial, sans-serif"}:{}), ...optionsPlacement, boxSizing:"border-box", justifyContent:variant==="psp"?"center":"flex-start"}}>
+      {((settingsMenu?undefined:wrapPanel)??((content:ReactNode)=>content))(<div className={`dht-menu dht-menu--${variant}`} data-settings-menu={settingsMenu || undefined} data-options-popup={top.optionsPopup || undefined} data-center-motion={sharedCenterMotion?(getSettings().animations?'on':'off'):undefined} ref={panel} style={{...st.panel,...appearance?.panel, ...(variant==="retrovision"?{"--dht-settings-font":"Consolas,monospace"} as CSSProperties:{}), maxHeight:settingsMenu?"82%":variant==="ps4"||variant==="psp"||variant==="switch"?"100%":"82%", overflowY:settingsMenu?"hidden":appearance?.panel?.overflowY??"auto", ...(settingsMenu?{position:"absolute" as const,left:"50%",top:"50%",right:"auto",bottom:"auto",transform:"translate(-50%,-50%)",display:"flex",flexDirection:"column" as const,padding:16,minHeight:0,width:"min(680px, 88%)",maxWidth:"88%",fontFamily:variant==="retrovision"?"Consolas,monospace":"Segoe UI, Arial, sans-serif"}:{}), ...optionsPlacement, boxSizing:"border-box", justifyContent:variant==="psp"?"center":"flex-start"}}>
         {variant === "psp" && <>
-          <style>{centeredOptions ? "@keyframes dhtPspMenuIn{from{translate:45px;opacity:0}}" : "@keyframes dhtPspMenuIn{from{transform:translateX(100%)}}"}</style>
+          <style>{"@keyframes dhtPspMenuIn{from{transform:translateX(100%)}}"}</style>
           {/* the panel: dark glass, its opacity profile from the theme's picture; the bright left edge */}
           <div style={{ position: "absolute", inset: 0, zIndex: -1, background: "#000", opacity: art?.panel ? 0.95 : 0.6, ...(art?.panel ? { WebkitMaskImage: `url("${art.panel}")`, maskImage: `url("${art.panel}")`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" } : {}) }} />
           <div style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 2, zIndex: -1, background: "linear-gradient(#fff0,#ffffffd0 15%,#ffffffd0 85%,#fff0)", boxShadow: "0 0 6px #fff8" }} />

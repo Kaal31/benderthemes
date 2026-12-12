@@ -4,6 +4,7 @@
 import { callable } from "@decky/api";
 import { useEffect, useState } from "react";
 import { setSettingsBackend } from "./diag";
+import { COMPANIES, type Company } from "./engine/manifest";
 import { migrateUserPreset, StoredPreset } from "./lookState";
 
 export type X360Style = "blades" | "nxe" | "kinect" | "metro";
@@ -46,8 +47,8 @@ export const THEMES: { id: ThemeId; name: string; blurb: string }[] = [
   {id:"retrovision",name:"Retrovision",blurb:"A late-night 3D bedroom with a CRT and your Steam games on VHS"},
   {id:"feisar-home",name:"Feisar Home",blurb:"Anti-gravity hangar with glass game cards and a reflective floor"},
   {id:"reading",name:"Reading Room",blurb:"A sunset room, pinned paper panels and an ordered day/night wallpaper cycle"},
-  {id:"onyx",name:"Onyx Wheel (bonus)",blurb:"Black textured body, cover flow and circular touch navigation"},
-  {id:"silver",name:"Silver Wheel (bonus)",blurb:"Brushed aluminum, reflected covers and circular wheel navigation"},
+  {id:"onyx",name:"Onyx Wheel",blurb:"Black textured body, cover flow and circular touch navigation"},
+  {id:"silver",name:"Silver Wheel",blurb:"Brushed aluminum, reflected covers and circular wheel navigation"},
   {id:"wii",name:"Wii",blurb:"Channel grid, curved system bar and channel launch banners"},
   {id:"wiiu",name:"Wii U",blurb:"Rounded software tiles and colorful system shortcuts"},
   {id:"switch",name:"Switch",blurb:"Square game tiles with a bright focus frame; .nxtheme themes"},
@@ -60,16 +61,16 @@ export const THEMES: { id: ThemeId; name: string; blurb: string }[] = [
   { id: "ps5", name: "PS5", blurb: "Games / Media home with hero art" },
   { id: "xbox", name: "Xbox", blurb: "Original dashboard with the green orb" },
   { id: "x360", name: "Xbox 360", blurb: "Blades, NXE, Kinect or Metro dashboard" },
-  { id: "aero", name: "Aero (bonus)", blurb: "Glossy sky-blue dashboard with glass panels" },
-  { id: "aero2", name: "Aero v.2 (bonus)", blurb: "Sculpted glossy panels and integrated landscape sections" },
-  { id: "dial", name: "Alien Dial (bonus)", blurb: "Sculpted metal hourglass dial with a reflected game carousel" },
-  {id:"castle",name:"Floating Castle (bonus)",blurb:"Skyborne glass interface over a live cloudscape"},
-  {id:"republic",name:"Galactic Republic (bonus)",blurb:"Gold-trimmed command desk over a live cityscape"},
-  {id:"nazarick",name:"Nazarick (bonus)",blurb:"Gothic gold and violet, with a guardian for every destination"},
-  {id:"pain",name:"Six Paths (bonus)",blurb:"Purple moonlight, orbital featured game and cinematic library"},
-  {id:"minecraft",name:"Block Worlds (bonus)",blurb:"Voxel sunset, block panels and a customizable 3D player"},
+  { id: "aero", name: "Aero", blurb: "Glossy sky-blue dashboard with glass panels" },
+  { id: "aero2", name: "Aero v.2", blurb: "Sculpted glossy panels and integrated landscape sections" },
+  { id: "dial", name: "Alien Dial", blurb: "Sculpted metal hourglass dial with a reflected game carousel" },
+  {id:"castle",name:"Floating Castle",blurb:"Skyborne glass interface over a live cloudscape"},
+  {id:"republic",name:"Galactic Republic",blurb:"Gold-trimmed command desk over a live cityscape"},
+  {id:"nazarick",name:"Nazarick",blurb:"Gothic gold and violet, with a guardian for every destination"},
+  {id:"pain",name:"Six Paths",blurb:"Purple moonlight, orbital featured game and cinematic library"},
+  {id:"minecraft",name:"Block Worlds",blurb:"Voxel sunset, block panels and a customizable 3D player"},
   {id:"ps1",name:"PS1",blurb:"BIOS menu, memory cards of pixel save icons and the CD Player"},
-  {id:"iisu",name:"iiSU style (bonus)",blurb:"Glass icon grid over game art, pill bars and a colourful dock"},
+  {id:"iisu",name:"iiSU style",blurb:"Glass icon grid over game art, pill bars and a colourful dock"},
   {id:"native",name:"Community native layout",blurb:"A trusted community React layout running inside ThemeHub"},
   {id:"frame",name:"Community interface",blurb:"A community theme's own interface, running sealed off from Steam"},
 ];
@@ -258,7 +259,7 @@ export interface Settings {
   dismissedFirmware?: string;
   achievementPopups?: boolean;
   firmwareNotifications?: boolean;
-  presetCompany?: "Sony" | "Microsoft" | "Nintendo" | "Bonus" | "Community" | "My presets";
+  presetCompany?: Company;
   minecraftSkin?: string;
   minecraftFollowFocus?: boolean;
   minecraftWaitForSwipe?: boolean;
@@ -569,7 +570,8 @@ function merge(saved: any): Settings {
   if (s.wiiuView!=="plaza") s.wiiuView="grid";
   s.minecraftSlim = s.minecraftSlim === true;
   s.minecraftWaitForSwipe = s.minecraftWaitForSwipe === true;
-  if (!["Sony","Microsoft","Nintendo","Bonus","Community"].includes(s.presetCompany)) delete s.presetCompany; // "My presets" (before v2): saved presets are listed with their look now
+  if (saved?.presetCompany === "Bonus") s.presetCompany = "Authored themes";
+  if (s.presetCompany && !COMPANIES.includes(s.presetCompany)) delete s.presetCompany; // "My presets" (before v2): saved presets are listed with their look now
   if (typeof s.activeTheme !== "string" || s.activeTheme.length > 64) s.activeTheme = "";
   s.mix = Object.fromEntries(Object.entries(s.mix && typeof s.mix === "object" ? s.mix : {}).filter(([k, v]) => k.length <= 64 && v && typeof v === "object").slice(0, 500)
     .map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([slot, from]) => slot.length <= 32 && typeof from === "string" && from.length <= 320))]));

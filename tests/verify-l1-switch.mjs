@@ -59,7 +59,7 @@ try {
   const rows = await p.evaluate(() => window.__consoleRows());
   const keys = rows.map((r) => r.key);
   assert.deepEqual(keys.slice(0, 12), ["wii", "wiiu", "switch", "n3ds", "ps1", "ps2", "ps3", "psp", "ps4", "ps5", "vita", "xbox"], "console order");
-  assert.ok(keys.indexOf("iisu") > keys.indexOf("xbox") && keys.indexOf("aero") > keys.indexOf("xbox"), "bonus looks after the consoles");
+  assert.ok(keys.indexOf("iisu") > keys.indexOf("xbox") && keys.indexOf("aero") > keys.indexOf("xbox"), "authored themes after the consoles");
   const dataRows = keys.filter((k) => k.startsWith("theme:"));
   dataRows.forEach((k) => assert.ok(keys.indexOf(k) > keys.indexOf("iisu"), "installed themes last"));
   assert.deepEqual(rows.find((r) => r.key === "switch").presets.map((x) => x.name), ["Default", "Aqua Wave", "Dusk"]);

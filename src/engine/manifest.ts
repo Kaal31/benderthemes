@@ -9,8 +9,8 @@ export const THEME_SCHEMA = 1;
 /** Layouts are the engine's own interfaces. "frame" runs a community interface in a sealed iframe. */
 export type LayoutId = ThemeId;
 
-export type Company = "Sony" | "Microsoft" | "Nintendo" | "Bonus" | "Community";
-export const COMPANIES: Company[] = ["Sony", "Microsoft", "Nintendo", "Bonus", "Community"];
+export type Company = "Sony" | "Microsoft" | "Nintendo" | "Authored themes" | "Community";
+export const COMPANIES: Company[] = ["Sony", "Microsoft", "Nintendo", "Authored themes", "Community"];
 
 /** Everything a theme can supply, and so everything that can be swapped between themes. */
 export type SlotKind = "wallpaper" | "sounds" | "music" | "bootVideo" | "launchVideo" | "accent" | "font" | "icons";
@@ -90,7 +90,11 @@ export function validateManifest(raw: unknown, layouts: readonly string[]): { ok
   const theme: ThemeManifest = { schema: THEME_SCHEMA, id: m.id, name: m.name.trim(), layout: m.layout };
   if (typeof m.author === "string") theme.author = m.author.slice(0, 64);
   if (typeof m.description === "string") theme.description = m.description.slice(0, 280);
-  if (COMPANIES.includes(m.company)) theme.company = m.company;
+  if (m.company === "Bonus") {
+    theme.company = "Authored themes";
+    theme.name = theme.name.replace(/\s+\(bonus\)$/i, '') || theme.name;
+  }
+  else if (COMPANIES.includes(m.company)) theme.company = m.company;
   const lo = m.layoutOptions;
   if (lo && typeof lo === "object") {
     const opts: LayoutOptions = {};

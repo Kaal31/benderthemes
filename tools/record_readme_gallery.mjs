@@ -8,7 +8,7 @@ const groups={
  Nintendo:[['wii','Wii'],['wiiu','Wii U'],['switch','Switch'],['n3ds','Nintendo 3DS'],['gamecube','GameCube'],['wiiflow-default','WiiFlow Default']],
  Xbox:[['xbox','Original Xbox'],['x360-blades','Xbox 360 · Blades','x360','blades'],['x360-nxe','Xbox 360 · NXE','x360','nxe'],['x360-kinect','Xbox 360 · Kinect','x360','kinect'],['x360','Xbox 360 · Metro','x360','metro']],
  Desktop:[['ios6','iOS 6 Classic'],['old-big-picture','Old Big Picture'],['old-beta-big-picture','Old Beta Big Picture'],['gameamp','GameAmp'],['blue-glass','Blue Glass'],['aero','Aero'],['aero2','Aero V2'],['onyx','Onyx Wheel'],['silver','Silver Wheel']],
- Bonus:[['reading','Reading Room'],['dial','Alien Dial'],['castle','Floating Castle'],['republic','Republic Office'],['minecraft','Block Worlds'],['pain','Six Paths'],['nazarick','Nazarick'],['iisu','iiSU'],['santa-express','Santa Express']],
+ "Authored themes":[['reading','Reading Room'],['dial','Alien Dial'],['castle','Floating Castle'],['republic','Republic Office'],['minecraft','Block Worlds'],['pain','Six Paths'],['nazarick','Nazarick'],['iisu','iiSU'],['santa-express','Santa Express']],
  Extras:[['wiiu-plaza','Wii U · Wara Wara Plaza','wiiu','plaza']]
 };
 const entries=Object.entries(groups).flatMap(([group,rows])=>rows.map(([id,name,theme=id,variant])=>({id,name,theme,variant,group})));

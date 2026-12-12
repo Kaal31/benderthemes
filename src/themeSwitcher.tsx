@@ -1,6 +1,6 @@
 // Hold L2 / R2 + direction on the home: a quick theme switcher.
 //   L2 / R2 + up/down     the previous / next console (its last selected skin): Wii, Wii U, Switch, 3DS, PS1 … Xbox,
-//                    then the bonus looks, then installed themes.
+//                    then the authored themes, then installed themes.
 //   L2 / R2 + left/right  that console's looks: its default, its other built-in looks (Original Xbox and Xbox 360 eras, Vita Sakura),
 //                    its theme files (.p3t, .ptf, .nxtheme, .utheme, …) and the user's saved presets based on it.
 // The HUD names the place ("PS3 · ZenGarden.p3t (3/12)"). Stepping only moves the HUD's cursor; the preset is applied

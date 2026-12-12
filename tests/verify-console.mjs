@@ -12,7 +12,7 @@ for(const theme of themes){
  await page.locator('[data-dht-root]').screenshot({path:`preview/audit-${theme}.png`});
  await page.evaluate(()=>window.__openPlace('settings'));await page.locator('.dht-destination[data-place=settings]').waitFor();
  await page.getByText('Presets',{exact:true}).last().click();
- assert.deepEqual(await page.locator('.dht-menu-item > span:first-child').allTextContents(),['Sony','Microsoft','Bonus']);
+ assert.deepEqual(await page.locator('.dht-menu-item > span:first-child').allTextContents(),['Sony','Microsoft','Authored themes']);
  await page.keyboard.press('Escape');await page.keyboard.press('Escape');
  if(theme!=='ps2'){
   await page.evaluate(()=>window.__openPlace('library'));await page.locator('.dht-destination[data-place=library]').waitFor();

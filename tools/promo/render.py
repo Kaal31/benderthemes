@@ -16,7 +16,7 @@ FOOT = ""
 # ---------------------------------------------------------------- palette / type
 BG0, BG1 = (9, 10, 22), (30, 16, 58)
 CYAN, MAGENTA, AMBER, WHITE = (60, 220, 255), (255, 79, 216), (255, 184, 64), (255, 255, 255)
-FAMILY = {"PlayStation": (70, 130, 255), "Xbox": (80, 215, 110), "Nintendo": (255, 80, 90), "Bonus": AMBER}
+FAMILY = {"PlayStation": (70, 130, 255), "Xbox": (80, 215, 110), "Nintendo": (255, 80, 90), "Authored themes": AMBER}
 
 
 @lru_cache(None)
@@ -549,12 +549,12 @@ def sec_minecraft(t):
     else:
         img = fr
     img = bottom_scrim(img, 0.85, 0.9).convert("RGBA")
-    name_tag(img, "Bonus looks", "Block Worlds", "Voxel sunset & a 3D player", max(0, u - 0.35), 1.65, AMBER)
+    name_tag(img, "Authored themes", "Block Worlds", "Voxel sunset & a 3D player", max(0, u - 0.35), 1.65, AMBER)
     brand_bug(img, t, 1.0); test_note(img, t)
     # 'bonus' chip
     k = out_back(lin(u, 0.5, 0.8))
     if k > 0:
-        f = font("black", 30); chip = "+ 9 BONUS LOOKS"; tw = text_w(chip, f, 3)
+        f = font("black", 30); chip = "+ 9 AUTHORED THEMES"; tw = text_w(chip, f, 3)
         L = Image.new("RGBA", (int(tw) + 50, 60), (0, 0, 0, 0)); d = ImageDraw.Draw(L)
         d.rounded_rectangle((0, 0, tw + 49, 59), 12, fill=AMBER + (255,)); L.alpha_composite(text_layer(chip, f, (20, 14, 6), 3), (25, 10))
         L = L.rotate(4 * (1 - k) - 3, expand=True, resample=Image.BICUBIC)
