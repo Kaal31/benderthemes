@@ -1,3 +1,4 @@
+import {SafeImage} from '../SafeImage';
 import {useEffect,useRef,useState} from "react";
 import type {CSSProperties} from "react";
 import {gameIconUrls,openSteam,type Game,type SteamPlace} from '../library';
@@ -7,7 +8,7 @@ interface XboxMenuArt{kind:string;x:number;y:number;width:number;height:number;t
 function XboxLayoutImage({image,source,game}:{image?:string;source?:string;game?:Game}){
  const kind=xboxGameImageKind(source??''),urls=image?[image]:game&&kind?[...new Set([...(kind==='icon'?gameIconUrls(game):[]),...game.art.portrait,...game.art.landscape])]:[];
  const key=urls.join('|'),[state,setState]=useState({key,index:0}),index=state.key===key?state.index:0;
- return urls[index]?<img src={urls[index]} alt="" draggable={false} onError={()=>setState({key,index:index+1})} style={{width:'100%',height:'100%',objectFit:'contain'}}/>:null;
+ return urls[index]?<SafeImage src={urls[index]} alt="" draggable={false} onError={()=>setState({key,index:index+1})} style={{width:'100%',height:'100%',objectFit:'contain'}}/>:null;
 }
 function XboxNode({node,style,children,animate,onActivate}:{node:XboxLayout["nodes"][number];style:CSSProperties;children:React.ReactNode;animate:boolean;onActivate?:()=>void}){
  const ref=useRef<HTMLDivElement>(null);

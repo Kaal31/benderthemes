@@ -1,3 +1,4 @@
+import {SafeImage} from '../SafeImage';
 import {X360ImportedScene} from "./X360ImportedScene";
 import {AuroraCoverflow} from "./AuroraCoverflow";
 import {useX360Skin} from "../skins";
@@ -234,7 +235,7 @@ function X360MetroHome() {
       <div className="dht-x360-skin" data-dht-from-skin={look.bg || look.accent ? "x360" : undefined} style={{ display: "contents", ...look.vars } as CSSProperties}>
         <div className="dht-x360-bg" style={{ position: "absolute", inset: 0, background: `var(--dht-x360-bg, ${look.bg || a.background ? `url("${look.bgFor(X360_SECTION[pv.name] ?? "home") ?? a.background}") center/cover` : "linear-gradient(180deg, #6e6e6e 0%, #9a9a9a 55%, #c4c4c4 100%)"})` }} />
         {wall && <BackgroundMedia src={wall} style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} />}
-        {!wall && a["bottom-vignette"] && <img src={a["bottom-vignette"]} aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: W, height: H * 300 / 720, pointerEvents: "none" }} />}
+        {!wall && a["bottom-vignette"] && <SafeImage src={a["bottom-vignette"]} aria-hidden="true" style={{ position: "absolute", left: 0, bottom: 0, width: W, height: H * 300 / 720, pointerEvents: "none" }} />}
 
 
         <div aria-hidden="true" style={{position:'absolute',left:0,right:0,top:H*.56,bottom:0,background:'linear-gradient(180deg,transparent,#bdbdbd66 18%,#181818bb 100%)',pointerEvents:'none'}}/>
@@ -302,7 +303,7 @@ function X360MetroHome() {
                 ) : (
                   <>
                     <div style={{ position: "absolute", left: 14, top: 14 }}>
-                      {a[ICO[t.icon ?? "apps"] ?? ""] ? <img src={a[ICO[t.icon ?? "apps"]!]} style={{ width: t.h > 200 ? 64 : 40, height: t.h > 200 ? 64 : 40, display: "block" }} /> : <Icon name={t.icon ?? "apps"} size={t.h > 200 ? 64 : 40} color="#fff" />}
+                      {a[ICO[t.icon ?? "apps"] ?? ""] ? <SafeImage src={a[ICO[t.icon ?? "apps"]!]} style={{ width: t.h > 200 ? 64 : 40, height: t.h > 200 ? 64 : 40, display: "block" }} /> : <Icon name={t.icon ?? "apps"} size={t.h > 200 ? 64 : 40} color="#fff" />}
                     </div>
                     <div style={{ ...label, fontSize: 20 }}>{t.label}</div>
                   </>
@@ -326,7 +327,7 @@ function X360MetroHome() {
         {/* button legend */}
         <div style={{ position: "absolute", left: 90 * k, bottom: H*.08, display: "flex", gap: 30, alignItems: "center", fontFamily: FONT, fontSize: 18, color: "#fff", textShadow: SHADOW }}>
           {([["legend-a", "select"], ["legend-y", "options"]] as const).map(([img, text]) => (
-            <span key={img} style={{ display: "flex", alignItems: "center", gap: 6 }}>{a[img] && <img src={a[img]} style={{ width: 32, height: 32 }} />}{text}</span>
+            <span key={img} style={{ display: "flex", alignItems: "center", gap: 6 }}>{a[img] && <SafeImage src={a[img]} style={{ width: 32, height: 32 }} />}{text}</span>
           ))}
         </div>
         <MenuView menu={menu} variant="x360" />

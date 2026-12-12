@@ -1,3 +1,4 @@
+import {SafeImage} from '../SafeImage';
 import {authoredXboxIcon} from "./authoredConsoleArtwork";
 import {useXboxArtwork} from "./xboxFallbackArtwork";
 import {cabinetWallpapers,useCabinetWallpaper} from "../x360Cabinet";
@@ -178,15 +179,15 @@ export function KinectHome() {
       <div key={e.key} className="dht-x360n-card dht-tile" role="button" tabIndex={on?0:-1} aria-label={e.label} onKeyDown={event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();event.stopPropagation();e.run();}}} data-selected={on} data-name={e.label} onClick={() => (on ? e.run() : setSels((m) => ({ ...m, [chan.id]: i })))}
         style={{ position: "absolute", left, top: ROW_Y, width: w, height: SLOT_H, transition: `left ${anim}, transform ${anim}, opacity ${anim}`, transform: on ? "scale(1.04)" : "none", transformOrigin: "50% 60%", zIndex: on ? 10 : 1, opacity: i < sel ? 0.55 : 1, cursor: "pointer", WebkitBoxReflect: "below 2px linear-gradient(transparent 78%, rgba(255,255,255,.18))" } as CSSProperties}>
         {/* SlotSideShadow on the right edge */}
-        {a.slotsideshadow && <img src={a.slotsideshadow} aria-hidden="true" style={{ position: "absolute", left: w - 74, top: 0, width: 148, height: SLOT_H, opacity: 0.6, pointerEvents: "none" }} />}
+        {a.slotsideshadow && <SafeImage src={a.slotsideshadow} aria-hidden="true" style={{ position: "absolute", left: w - 74, top: 0, width: 148, height: SLOT_H, opacity: 0.6, pointerEvents: "none" }} />}
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: glass ? `#f4f6f2 url("${glass}") center/100% 100%` : "linear-gradient(180deg,#ffffff,#e4e8e0)", boxShadow: on ? "0 0 0 3px #fff, 0 0 18px 4px rgba(190,255,90,.75)" : "0 2px 6px rgba(0,0,0,.25)" }}>
           {e.game ? (
             <GameArt g={e.game} kind="portrait" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <>
               <div style={{ position: "absolute", left: 0, top: 0, width: w, height: ART_H, overflow: "hidden", background: "linear-gradient(180deg,#bcd3e4,#e9f0f4)" }}>
-                {authoredIcon?<div style={{position:"absolute",inset:0,display:"grid",placeItems:"center"}}><img data-icon-source="independent-fallback" src={authoredIcon} alt="" style={{width:106,height:106}}/></div>:e.key==="home"||e.key==="steamhome"?<div data-kinect-home-icon style={{position:"absolute",inset:0,display:"grid",placeItems:"center"}}><KinectHomeIcon/></div>:art ? <img src={art} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={e.glyph ?? "folder"} size={110} color="#5a8f17" /></div>}
-                {a["slot-gradient"] && <img src={a["slot-gradient"]} aria-hidden="true" style={{ position: "absolute", left: -2, bottom: -2, width: w + 4, height: 154, opacity: 0.35 }} />}
+                {authoredIcon?<div style={{position:"absolute",inset:0,display:"grid",placeItems:"center"}}><SafeImage data-icon-source="independent-fallback" src={authoredIcon} alt="" style={{width:106,height:106}}/></div>:e.key==="home"||e.key==="steamhome"?<div data-kinect-home-icon style={{position:"absolute",inset:0,display:"grid",placeItems:"center"}}><KinectHomeIcon/></div>:art ? <SafeImage src={art} style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name={e.glyph ?? "folder"} size={110} color="#5a8f17" /></div>}
+                {a["slot-gradient"] && <SafeImage src={a["slot-gradient"]} aria-hidden="true" style={{ position: "absolute", left: -2, bottom: -2, width: w + 4, height: 154, opacity: 0.35 }} />}
               </div>
               <div style={{ position: "absolute", left: 18, right: 18, top: ART_H + 16, color: "#3a3a3a", fontSize: 24, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.label}</div>
               {e.sub && <div style={{ position: "absolute", left: 18, right: 18, top: ART_H + 52, color: "#777", fontSize: 16, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{e.sub}</div>}
@@ -199,7 +200,7 @@ export function KinectHome() {
 
   const legend = (img: string | undefined, letter: string, color: string, text: string) => (
     <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
-      {img ? <img src={img} style={{ width: 32, height: 32 }} /> : <span style={{ width: 28, height: 28, borderRadius: "50%", background: `radial-gradient(circle at 35% 30%, #fff, ${color} 60%)`, color: "#000", fontSize: 15, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{letter}</span>}
+      {img ? <SafeImage src={img} style={{ width: 32, height: 32 }} /> : <span style={{ width: 28, height: 28, borderRadius: "50%", background: `radial-gradient(circle at 35% 30%, #fff, ${color} 60%)`, color: "#000", fontSize: 15, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{letter}</span>}
       <span>{text}</span>
     </span>
   );
@@ -208,8 +209,8 @@ export function KinectHome() {
     <ThemeRoot onInput={onInput} hints={{ a: "Select", y: "Options" }}>
       <Stage background="#7fb21a">
         <style>{`@keyframes dhtKinectGuide{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:none}} @media(prefers-reduced-motion:reduce){.dht-x360n-card,.dht-x360n-channel,[data-kinect-channel]{animation:none!important;transition:none!important}}`}</style>
-        {cabinet.background?<><div style={{position:"absolute",inset:0,background:"#242624"}}/><img className="dht-kinect-cabinet-wallpaper" src={cabinet.background} alt="" style={{position:"absolute",left:ox,top:oy,width:1280*k,height:720*k,objectFit:"contain"}}/></>:wall || look.bg || a.background ? <BackgroundMedia src={wall ?? look.bgFor(X360_SECTION[chan.id] ?? "home") ?? a.background} className="dht-x360n-bg" data-dht-from-skin={!wall && look.bg ? "x360" : undefined} style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} /> : <div className="dht-x360n-bg" style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 45%, #d4ef2a 0%, #8cc21c 45%, #3f7d10 100%)" }} />}
-        {!cabinet.background&&!wall&&!look.bg&&(a["aura-floor"]?<img aria-hidden="true" src={a["aura-floor"]} style={{position:'absolute',inset:0,width:W,height:H,pointerEvents:'none'}}/>:<div aria-hidden="true" style={{position:'absolute',inset:0,background:'linear-gradient(to bottom,transparent 38%,#f0f3ed00 45%,#eff2eb 70%,#a0a5a0 100%)',pointerEvents:'none'}}/>)}
+        {cabinet.background?<><div style={{position:"absolute",inset:0,background:"#242624"}}/><SafeImage className="dht-kinect-cabinet-wallpaper" src={cabinet.background} alt="" style={{position:"absolute",left:ox,top:oy,width:1280*k,height:720*k,objectFit:"contain"}}/></>:wall || look.bg || a.background ? <BackgroundMedia src={wall ?? look.bgFor(X360_SECTION[chan.id] ?? "home") ?? a.background} className="dht-x360n-bg" data-dht-from-skin={!wall && look.bg ? "x360" : undefined} style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} /> : <div className="dht-x360n-bg" style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 45%, #d4ef2a 0%, #8cc21c 45%, #3f7d10 100%)" }} />}
+        {!cabinet.background&&!wall&&!look.bg&&(a["aura-floor"]?<SafeImage aria-hidden="true" src={a["aura-floor"]} style={{position:'absolute',inset:0,width:W,height:H,pointerEvents:'none'}}/>:<div aria-hidden="true" style={{position:'absolute',inset:0,background:'linear-gradient(to bottom,transparent 38%,#f0f3ed00 45%,#eff2eb 70%,#a0a5a0 100%)',pointerEvents:'none'}}/>)}
         {cabinet.error&&<div role="status" style={{position:"absolute",right:20,bottom:20,zIndex:80}}>Cabinet wallpaper unavailable. Try selecting it again.</div>}
         <div style={{ position: "absolute", left: ox, top: oy, width: 1280, height: 720, transform: `scale(${k})`, transformOrigin: "0 0", fontFamily: FONT, color: cabinetInk??INK }}>
           {/* Kinect reference: small signed-in name and gamer picture at
@@ -218,7 +219,7 @@ export function KinectHome() {
             <span style={{paddingTop:2,minWidth:0}}><span data-kinect-profile-name style={{display:'block',fontFamily:'"Segoe UI",Arial,sans-serif',fontSize:20,fontWeight:400,letterSpacing:'.1px',lineHeight:'25px',maxWidth:280,overflow:'hidden',whiteSpace:'nowrap',textOverflow:'ellipsis',textShadow:cabinetInk==='#343c37'?'0 1px #fff5':TEXT_SHADOW}}>{api.user}</span><span data-kinect-profile-status style={{display:'flex',justifyContent:'flex-end',alignItems:'center',gap:6,fontSize:14,lineHeight:'20px',opacity:.9}}><span aria-hidden="true" style={{fontSize:8}}>●</span>{st.online?'Online':'Offline'}{st.notifications!==undefined&&<><Icon name="bell" size={13}/><span aria-label={`${st.notifications} notifications`}>{st.notifications}</span></>}</span></span>
             <span style={{position:'relative',display:'grid',placeItems:'center',width:64,height:64,flexShrink:0,background:'#7b9869',border:'1px solid #39453888',boxSizing:'border-box',boxShadow:'inset 0 0 0 1px #fff5,0 1px 2px #0003',color:'#fff',fontSize:30}} aria-hidden={!profilePicture}>
               <span aria-hidden="true">{api.user.trim().charAt(0).toUpperCase()}</span>
-              {profilePicture&&<img src={profilePicture} alt="Gamer picture" onError={event=>{event.currentTarget.style.visibility='hidden';}} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'}}/>}
+              {profilePicture&&<SafeImage src={profilePicture} alt="Gamer picture" onError={event=>{event.currentTarget.style.visibility='hidden';}} style={{position:'absolute',inset:0,width:'100%',height:'100%',objectFit:'cover'}}/>}
             </span>
           </button>
           {/* channel list: current name lowest and 1.2× larger, the following ones above it about 35px apart */}
@@ -252,7 +253,7 @@ export function KinectHome() {
 
           {/* your avatar, standing on the floor in front of the far panels */}
           <div aria-hidden="true" style={{ position: "absolute", left: page==="profile"?620:970, top: 192, width: 280, height: 420, zIndex: 50, pointerEvents: "none" }}>
-            {customProfilePicture()?<img src={customProfilePicture()} alt="Custom profile picture" style={{width:"100%",height:"100%",objectFit:"contain"}}/>:(!avatarOpen&&!legacyOpen&&(!page||page==="profile")&&<MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} framing="nxe" animate={s.animations}/>)}
+            {customProfilePicture()?<SafeImage src={customProfilePicture()} alt="Custom profile picture" style={{width:"100%",height:"100%",objectFit:"contain"}}/>:(!avatarOpen&&!legacyOpen&&(!page||page==="profile")&&<MetroAvatar revision={avatarRevision} fallback={fallbackAvatar} framing="nxe" animate={s.animations}/>)}
           </div>
           {/* button legend */}
           <div style={{ position: "absolute", left: LIST_X, top: 632, height: 32,visibility:page?"hidden":undefined, display: "flex", gap: 34, alignItems: "center", fontSize: 18, textShadow: TEXT_SHADOW }}>

@@ -1,6 +1,7 @@
+import {SafeImage} from '../SafeImage';
 import {X360PageEra} from './X360PageEra';
 import {useAssets} from '../assets';
-import {useContext,CSSProperties,ReactNode} from 'react';
+import {useContext,useState,CSSProperties,ReactNode} from 'react';
 import {nxeIcons,NxeIconName} from './nxeIcons.generated';
 import {useHome} from '../common';
 import {NxeCornerMark} from './NxeCornerMark';
@@ -13,7 +14,9 @@ export function useNxeIcons(){
 }
 export function NxeOriginalIcon({name,size=32,style}:{name:NxeIconName;size?:number;style?:CSSProperties}){
  const icons=useNxeIcons();
- return <img data-nxe-original-icon={name} data-nxe-artwork={icons[name]===nxeIcons[name]?"fallback":"original"} src={icons[name]} alt="" aria-hidden="true" draggable={false} style={{width:size,height:size,objectFit:'contain',flexShrink:0,...style}}/>;
+ const [failed,setFailed]=useState<string>();
+ const src=failed===icons[name]?nxeIcons[name]:icons[name];
+ return <SafeImage data-nxe-original-icon={name} data-nxe-artwork={src===nxeIcons[name]?"fallback":"original"} src={src} onError={()=>setFailed(icons[name])} alt="" aria-hidden="true" draggable={false} style={{width:size,height:size,objectFit:'contain',flexShrink:0,...style}}/>;
 }
 export function NxeButtonHint({button,label,size=24}:{button:'a'|'b'|'x'|'y';label:ReactNode;size?:number}){
  return <span style={{display:'inline-flex',alignItems:'center',gap:5,verticalAlign:'middle',whiteSpace:'nowrap'}}><NxeOriginalIcon name={`button-${button}`} size={size}/><span>{label}</span></span>;

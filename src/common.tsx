@@ -1,4 +1,5 @@
 import { localizeLabel, t } from "./i18n";
+import {SafeImage} from './SafeImage';
 import {useContinueBackground,ContinueBackgroundLayer} from "./continueBackgrounds";
 import {artworkMode,artworkThemeKey,useSquareArtwork} from './squareArtwork';
 import {WiiuGameIcon} from './themes/WiiuGameIcon';
@@ -60,12 +61,13 @@ export function GameFilterButton({page="home"}:{page?:"home"|"library"}) {
 // ───────────── images ─────────────
 const loadedArtSources = new Map<string, number>();
 export function preferredArtSource(srcs: string[]): string | undefined {
-  return srcs[loadedArtSources.get(JSON.stringify(srcs)) ?? 0];
+  const candidates=srcs.filter(src=>!!src.trim());
+  return candidates[loadedArtSources.get(JSON.stringify(candidates)) ?? 0];
 }
 
 /** <img> that walks through candidate URLs until one loads; shows `fallback` when none do. */
 export function Img({
-  srcs,
+  srcs: suppliedSrcs,
   style,
   className,
   fallback,
@@ -81,6 +83,7 @@ export function Img({
   position?: string;
   rememberSource?: boolean;
 }) {
+  const srcs=suppliedSrcs.filter(src=>!!src.trim());
   const key = rememberSource ? JSON.stringify(srcs) : srcs.join("|");
   const preferred = rememberSource ? loadedArtSources.get(key) ?? 0 : 0;
   const [attempt, setAttempt] = useState({ key, i: preferred, retry: false });
@@ -88,9 +91,10 @@ export function Img({
   const {i, retry} = attempt.key === key ? attempt : {i: preferred, retry: false};
   if (i >= srcs.length) return <>{fallback !== undefined ? fallback : <div className={className} style={{ ...style, background: "linear-gradient(135deg,#2a3346,#151b26)" }} />}</>;
   return (
-    <img
+    <SafeImage
       className={className}
       src={srcs[i]}
+      fallback={fallback !== undefined ? fallback : <div className={className} style={{...style,background:"linear-gradient(135deg,#2a3346,#151b26)"}}/>}
       draggable={false}
       onLoad={rememberSource ? () => {
         loadedArtSources.delete(key);
@@ -339,12 +343,12 @@ const P: Record<IconName, ReactNode> = {
 export function Icon({ name, size = 24, color = "currentColor", style }: { name: IconName; size?: number; color?: string; style?: CSSProperties }) {
   // a theme's own picture for this spot (icon set or picked by hand, see src/engine/registry.ts)
   const url = iconUrl(name);
-  if (url) return <img src={url} width={size} height={size} alt="" draggable={false} data-dht-icon={name} style={{ display: "block", objectFit: "contain", ...style }} />;
-  return (
+  const fallback = (
     <svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke={color} strokeWidth={0} style={{ display: "block", ...style }}>
       {P[name]}
     </svg>
   );
+  return url ? <SafeImage src={url} fallback={fallback} width={size} height={size} alt="" draggable={false} data-dht-icon={name} style={{display:"block",objectFit:"contain",...style}}/> : fallback;
 }
 
 /** Battery glyph used by several status bars. */

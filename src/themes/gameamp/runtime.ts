@@ -29,18 +29,22 @@ export function mountGameAmp(document,window,pages,services,emit,size,timers){
   if(!g)return null;
   const kinds=portrait?['portrait','landscape','hero']:['landscape','portrait','hero'];
   const candidates=[...new Set(kinds.flatMap(kind=>g.art?.[kind]||[]))].filter(url=>{try{return ['http:','https:','file:','data:','blob:'].includes(new URL(url,location.href).protocol);}catch{return false;}});
-  if(!candidates.length&&!g.shortcut){const f=document.createElement('span');f.className='fallback';f.textContent=g.name.slice(0,1);return f;}
-  const img=document.createElement('img');img.alt='';let next=0;
-  const fallback=()=>{const f=document.createElement('span');f.className='fallback';f.textContent=g.name.slice(0,1);img.replaceWith(f);};
-  const advance=()=>{if(next<candidates.length){img.src=candidates[next++];return;}
-   img.onerror=null;
-   if(!g.shortcut){fallback();return;}
+  // Keep the letter in place while URLs fail or host artwork is resolving.
+  // A connected <img> can paint the browser's broken-image glyph between
+  // retries. Only insert it once the selected source has actually decoded.
+  const fallback=document.createElement('span');fallback.className='fallback';fallback.textContent=g.name.slice(0,1);
+  if(!candidates.length&&!g.shortcut)return fallback;
+  const img=document.createElement('img');img.alt='';let next=0,hostAttempt=false,revision=0;
+  const advance=()=>{revision++;if(next<candidates.length){img.src=candidates[next++];return;}
+   if(!g.shortcut||hostAttempt)return;
+   hostAttempt=true;
    const kind=portrait?'portrait':'landscape',key=g.appid+':'+kind;
    let resolved=resolvedArtwork.get(key);
    if(!resolved){resolved=services('gameArtwork',{appid:g.appid,kind}).then(r=>r?.url||'').catch(()=>'');if(resolvedArtwork.size>=64)resolvedArtwork.delete(resolvedArtwork.keys().next().value);resolvedArtwork.set(key,resolved);}
-   resolved.then(url=>{if(url){img.onerror=fallback;img.src=url;}else fallback();});
+   resolved.then(url=>{if(url){revision++;img.src=url;}});
   };
-  img.onerror=advance;advance();return img;
+  img.onload=async()=>{const loaded=revision;try{await img.decode();if(loaded===revision&&img.naturalWidth>0)fallback.replaceWith(img);}catch{if(loaded===revision)advance();}};
+  img.onerror=advance;advance();return fallback;
  }
  let shelfKey='',albumKey='';
  function hours(n){n=Math.max(0,Number(n)||0);return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0');}

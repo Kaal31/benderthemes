@@ -1,3 +1,4 @@
+import {SafeImage} from '../SafeImage';
 import { t as localText } from "../i18n";
 import {bladesSmallFallback} from "./xboxFallbackArtwork";
 import {useConvectionFont} from './convectionFont';
@@ -32,7 +33,7 @@ type Entry = { key: string; label: string; sub?: string; icon?: IconName; img?: 
 
 function Btn({ img, letter, color }: { img?: string; letter: string; color: string }) {
   return img ? (
-    <img src={img} style={{ width: 26, height: 26, display: "block" }} />
+    <SafeImage src={img} style={{ width: 26, height: 26, display: "block" }} />
   ) : (
     <span style={{ width: 24, height: 24, borderRadius: "50%", background: `radial-gradient(circle at 35% 30%, #fff, ${color} 60%)`, color: "#000", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{letter}</span>
   );
@@ -214,33 +215,33 @@ export function BladesHome() {
               <BladesWashEdge cap={original["background-overlay-whitewash-left-ws"]} tile={original["background-overlay-whitewash-centertile-ws"]} offsets={washOffsets} leftOffsets={washLeftOffsets} width={W-washLeft-washRight}/>
             </div>
           </div>
-          <img className="dht-blades-outer-left" src={original["blades-runner-left"]} aria-hidden="true" style={{position:"absolute",left:-83,top:0,width:180,height:H,zIndex:0}}/>
-          <img className="dht-blades-outer-right" src={original["blades-runner-right"]} aria-hidden="true" style={{position:"absolute",right:-83,top:0,width:180,height:H,zIndex:19}}/>
+          <SafeImage className="dht-blades-outer-left" src={original["blades-runner-left"]} aria-hidden="true" style={{position:"absolute",left:-83,top:0,width:180,height:H,zIndex:0}}/>
+          <SafeImage className="dht-blades-outer-right" src={original["blades-runner-right"]} aria-hidden="true" style={{position:"absolute",right:-83,top:0,width:180,height:H,zIndex:19}}/>
           {BLADES.map((bl,i)=>{
             
             const isLeft=i<=blade;
             const x=isLeft?26+i*TAB:W-100-(BLADES.length-1-i)*TAB;
             const side=isLeft?"left":"right";
             return <button key={bl.id} className="dht-x360b-tab" data-blade-index={i} data-right={!isLeft} aria-label={bl.label} onClick={()=>changeBlade(i)} aria-hidden={i===blade} tabIndex={i===blade?-1:0} style={{position:"absolute",left:x,opacity:i===blade?0:1,pointerEvents:i===blade?"none":"auto",transition:s.animations?`left ${slide}`:undefined,top:0,width:94,height:H,border:0,padding:0,background:"transparent",zIndex:20+(isLeft?i+1:BLADES.length-i)}}>
-              <img src={original[`blades-size${Math.min(3,isLeft?i+1:BLADES.length-i)}-${side}-nf`]} aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}/>
+              <SafeImage src={original[`blades-size${Math.min(3,isLeft?i+1:BLADES.length-i)}-${side}-nf`]} aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}/>
               <span style={{position:"absolute",top:H*.275,left:isLeft?44:29,writingMode:"vertical-rl",fontSize:17,lineHeight:1,whiteSpace:"nowrap",letterSpacing:0,color:"#4c4c50",textTransform:"lowercase"}}>{bl.label}</span>
             </button>;
           })}
-          <div className="dht-blades-active-edge" style={{position:"absolute",left:"calc(var(--dht-blade-x) - 44px)",top:0,width:78,height:H,zIndex:40,pointerEvents:"none"}}><img src={original["blades-size4-header"]} aria-hidden="true" style={{width:"100%",height:"100%",filter:"none"}}/><span className="dht-blades-active-label" style={{position:"absolute",left:38,top:H*.235,writingMode:"vertical-rl",fontSize:17,lineHeight:1,whiteSpace:"nowrap",letterSpacing:0,color:"#4c4c50",textTransform:"lowercase"}}>{b.label}</span></div>
+          <div className="dht-blades-active-edge" style={{position:"absolute",left:"calc(var(--dht-blade-x) - 44px)",top:0,width:78,height:H,zIndex:40,pointerEvents:"none"}}><SafeImage src={original["blades-size4-header"]} aria-hidden="true" style={{width:"100%",height:"100%",filter:"none"}}/><span className="dht-blades-active-label" style={{position:"absolute",left:38,top:H*.235,writingMode:"vertical-rl",fontSize:17,lineHeight:1,whiteSpace:"nowrap",letterSpacing:0,color:"#4c4c50",textTransform:"lowercase"}}>{b.label}</span></div>
           <div className="dht-x360b-blade" data-blade={b.id} style={{position:"absolute",left:"var(--dht-blade-x)",top:0,width:bodyW,height:H,zIndex:10,overflow:"hidden"}}>
             <div className="dht-blade-content" style={{position:"absolute",inset:0}}>
             <div style={{position:"absolute",left:39,top:H*.06,fontSize:26,color:"#f7ede1",textShadow:"0 1px 2px #663d17"}}>{b.label=== "Xbox Live" ? "Xbox LIVE" : b.label}</div>
             <div className="dht-blades-profile" style={{position:"absolute",left:36,top:H*.135,width:column,height:H*.2,backgroundImage:texture("gamecard_home-silver"),backgroundSize:"100% 100%",boxSizing:"border-box",padding:"12px 28px"}}>
               <div style={{fontSize:24,fontWeight:600,overflow:"hidden",whiteSpace:"nowrap",textOverflow:"ellipsis"}}>{api.user}</div>
               <div style={{display:"flex",alignItems:"center",gap:14,marginTop:6}}>
-                {customProfilePicture()||pickedPic||a.avatar?<img src={customProfilePicture()??pickedPic??a.avatar} alt="" style={{width:58,height:58,objectFit:"contain",border:"2px solid #a58555",background:"#726f60"}}/>:<Icon name="user" size={52} color="#776648"/>}
+                {customProfilePicture()||pickedPic||a.avatar?<SafeImage src={customProfilePicture()??pickedPic??a.avatar} alt="" style={{width:58,height:58,objectFit:"contain",border:"2px solid #a58555",background:"#726f60"}}/>:<Icon name="user" size={52} color="#776648"/>}
                 <div style={{flex:1,minWidth:0,fontSize:19,lineHeight:1.16}}><div style={{display:"flex",justifyContent:"space-between"}}><span>Games</span><span>{api.library.games.length}</span></div><div style={{display:"flex",justifyContent:"space-between"}}><span>{localText("friendsOnline")}</span><span>{st.friendsOnline??"—"}</span></div><div style={{display:"flex",justifyContent:"space-between"}}><span>{localText("notifications")}</span><span>{st.notifications??"—"}</span></div></div>
               </div>
             </div>
             {list.slice(firstRow,firstRow+visibleRows).map((e,k)=>{
               const i=firstRow+k,on=i===sel;
               return <button key={e.key} className="dht-x360b-item" data-selected={on} aria-pressed={on} data-name={e.label} onClick={()=>{setSels(m=>({...m,[b.id]:i}));playSound("select");e.run();}} style={{position:"absolute",left:38,top:H*.355+k*rowH,width:column-4,height:rowH,border:0,padding:"0 13px",display:"flex",alignItems:"center",gap:14,textAlign:"left",backgroundImage:texture(on?"button-focus":"button-nofocus"),backgroundColor:"transparent"}}>
-                {e.game?<GameArt g={e.game} kind="portrait" style={{width:31,height:39,objectFit:"cover"}}/>:original[({friends:"icon-network",msg:"icon-messages",community:"icon-connecttokai",store:"icon-apps",dl:"icon-update",tiles:"icon-custom",lib:"icon-games",ach:"icon-trophy",shots:"icon-pictures",browser:"icon-computer",settings:"icon-system",home:"icon-xbmc",presets:"icon-custom",steamhome:"icon-xbmc",power:"icon-power"} as Record<string,string>)[e.key]??"icon-games"]?<img src={original[({friends:"icon-network",msg:"icon-messages",community:"icon-connecttokai",store:"icon-apps",dl:"icon-update",tiles:"icon-custom",lib:"icon-games",ach:"icon-trophy",shots:"icon-pictures",browser:"icon-computer",settings:"icon-system",home:"icon-xbmc",presets:"icon-custom",steamhome:"icon-xbmc",power:"icon-power"} as Record<string,string>)[e.key]??"icon-games"]} style={{width:27,height:27,objectFit:"contain"}}/>:<Icon name={e.icon??"folder"} size={27} color="#fff7da"/>}
+                {e.game?<GameArt g={e.game} kind="portrait" style={{width:31,height:39,objectFit:"cover"}}/>:original[({friends:"icon-network",msg:"icon-messages",community:"icon-connecttokai",store:"icon-apps",dl:"icon-update",tiles:"icon-custom",lib:"icon-games",ach:"icon-trophy",shots:"icon-pictures",browser:"icon-computer",settings:"icon-system",home:"icon-xbmc",presets:"icon-custom",steamhome:"icon-xbmc",power:"icon-power"} as Record<string,string>)[e.key]??"icon-games"]?<SafeImage src={original[({friends:"icon-network",msg:"icon-messages",community:"icon-connecttokai",store:"icon-apps",dl:"icon-update",tiles:"icon-custom",lib:"icon-games",ach:"icon-trophy",shots:"icon-pictures",browser:"icon-computer",settings:"icon-system",home:"icon-xbmc",presets:"icon-custom",steamhome:"icon-xbmc",power:"icon-power"} as Record<string,string>)[e.key]??"icon-games"]} style={{width:27,height:27,objectFit:"contain"}}/>:<Icon name={e.icon??"folder"} size={27} color="#fff7da"/>}
                 <span style={{fontSize:23,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{e.label}</span>
               </button>;
             })}

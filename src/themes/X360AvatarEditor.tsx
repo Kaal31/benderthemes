@@ -1,3 +1,4 @@
+import {SafeImage} from '../SafeImage';
 import { t } from "../i18n";
 import {customProfilePicture} from "../profilePicture";
 // The NXE avatar creator (2008), after the console's own: a short intro, the
@@ -394,7 +395,7 @@ function Grid({ items, sel }: { items: Item[]; sel: number }) {
               {it.color !== undefined ? (
                 <div style={{ position: "absolute", inset: 8, background: hex(it.color), boxShadow: "inset 0 0 0 1px rgba(0,0,0,.25), inset 0 8px 14px rgba(255,255,255,.25)" }} />
               ) : thumbs[j] ? (
-                <img src={thumbs[j]} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
+                <SafeImage src={thumbs[j]} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />
               ) : (
                 <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", padding: 6, textAlign: "center", fontSize: 13, color: "#334" }}>{it.label}</div>
               )}
@@ -423,7 +424,7 @@ function tile(on: boolean): CSSProperties {
 function Legend({ img, letter, color, text }: { img?: string; letter: string; color: string; text: string }) {
   return (
     <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-      {img ? <img src={img} style={{ width: 28, height: 28 }} /> : <span style={{ width: 24, height: 24, borderRadius: "50%", background: `radial-gradient(circle at 35% 30%, #fff, ${color} 60%)`, color: "#000", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{letter}</span>}
+      {img ? <SafeImage src={img} style={{ width: 28, height: 28 }} /> : <span style={{ width: 24, height: 24, borderRadius: "50%", background: `radial-gradient(circle at 35% 30%, #fff, ${color} 60%)`, color: "#000", fontSize: 13, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center" }}>{letter}</span>}
       {text}
     </span>
   );

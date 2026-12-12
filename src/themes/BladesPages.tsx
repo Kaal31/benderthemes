@@ -1,3 +1,4 @@
+import {SafeImage} from '../SafeImage';
 import {BladesRecessedList,BladesRow as Row} from "./BladesRecessedList";
 import {useEffect,useLayoutEffect,useRef,useState} from "react";
 import {GameArt,MenuItem,themeMenu,useHome,useMenu} from "../common";
@@ -110,8 +111,8 @@ export function BladesPages({initial,assets,animate,handle,onExitStart,onClose}:
     {focus?.game&&<div style={{fontSize:21,marginTop:20}}>Last played {fmtLastPlayed(focus.game.lastPlayed)}</div>}
    </div>}
    <div style={{position:'absolute',right:W*.11,bottom:H*.045,display:'flex',flexDirection:'column',gap:3,fontSize:23,color:'#f8f8e8'}}>
-    <button onClick={back} aria-label="Back" style={{border:0,background:'transparent',color:'inherit',font:'inherit',display:'flex',justifyContent:'flex-end',gap:8,alignItems:'center'}}>Back<img src={assets['button-b']} style={{width:26,height:26}}/></button>
-    <button onClick={()=>activate(sel)} aria-label="Select" style={{border:0,background:'transparent',color:'inherit',font:'inherit',display:'flex',justifyContent:'flex-end',gap:8,alignItems:'center'}}>Select<img src={assets['button-a']} style={{width:26,height:26}}/></button>
+    <button onClick={back} aria-label="Back" style={{border:0,background:'transparent',color:'inherit',font:'inherit',display:'flex',justifyContent:'flex-end',gap:8,alignItems:'center'}}>Back<SafeImage src={assets['button-b']} style={{width:26,height:26}}/></button>
+    <button onClick={()=>activate(sel)} aria-label="Select" style={{border:0,background:'transparent',color:'inherit',font:'inherit',display:'flex',justifyContent:'flex-end',gap:8,alignItems:'center'}}>Select<SafeImage src={assets['button-a']} style={{width:26,height:26}}/></button>
    </div>
   </div>
   <BladesGuide menu={menu} assets={assets} animate={motion} side="left" compact/>

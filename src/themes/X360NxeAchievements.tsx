@@ -1,3 +1,4 @@
+import {SafeImage} from '../SafeImage';
 import {useEffect,useRef,useState} from 'react';
 import {Game,openAchievements} from '../library';
 import {useAchievementList} from '../activity';
@@ -19,7 +20,7 @@ export function NxeAchievements({game,onBack}:{game:Game;onBack:()=>void}){
     <div style={{flex:1,minWidth:0,fontSize:19}}><div style={{fontSize:24}}>{game.name}</div><div style={{marginTop:8}}>{current?.name??(list.total?`${list.unlocked} / ${list.total} unlocked`:'Achievement details are not available from Steam.')}</div><div style={{fontSize:17,opacity:.8,marginTop:5}}>{current?.desc}</div>{current&&<small>{current.achieved?'Unlocked'+(current.time?' · '+new Date(current.time*1000).toLocaleDateString():''):'Locked'}</small>}</div>
    </div>
    <div ref={grid} role="listbox" aria-label="Game achievements" style={{position:'absolute',left:38,top:180,width:796,height:315,display:'grid',gridTemplateColumns:'repeat(8,90px)',gridAutoRows:90,gap:10,overflowY:'auto',alignContent:'start'}}>
-    {list.items.map((achievement,i)=><button key={achievement.id} role="option" aria-label={achievement.name} aria-selected={index===i} onFocus={()=>setSelected(i)} onMouseEnter={()=>setSelected(i)} onClick={()=>setSelected(i)} style={{padding:6,border:index===i?'4px solid #a5d64a':'4px solid #4b606b',background:achievement.achieved?'#243b45':'#182a33',color:'inherit',cursor:'pointer',font:'inherit',overflow:'hidden'}}>{achievement.image?<img src={achievement.image} alt="" style={{width:'100%',height:'100%',objectFit:'contain',opacity:achievement.achieved?1:.45}}/>:<span style={{fontSize:13}}>{achievement.name}</span>}</button>)}
+    {list.items.map((achievement,i)=><button key={achievement.id} role="option" aria-label={achievement.name} aria-selected={index===i} onFocus={()=>setSelected(i)} onMouseEnter={()=>setSelected(i)} onClick={()=>setSelected(i)} style={{padding:6,border:index===i?'4px solid #a5d64a':'4px solid #4b606b',background:achievement.achieved?'#243b45':'#182a33',color:'inherit',cursor:'pointer',font:'inherit',overflow:'hidden'}}>{achievement.image?<SafeImage src={achievement.image} alt="" style={{width:'100%',height:'100%',objectFit:'contain',opacity:achievement.achieved?1:.45}}/>:<span style={{fontSize:13}}>{achievement.name}</span>}</button>)}
    </div>
    {!list.items.length&&<div style={{position:'absolute',left:28,top:210,width:780,fontSize:21,lineHeight:1.5}}><p>{list.total?`${list.unlocked} of ${list.total} achievements unlocked. Individual achievement information is not available here.`:'No individual achievement information is available for this game.'}</p><button onClick={()=>openAchievements(game)} style={{...nxeButton,width:420}}>View Achievements in Steam</button></div>}
   </div>

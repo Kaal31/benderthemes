@@ -1,3 +1,4 @@
+import {SafeImage} from '../SafeImage';
 import {callable} from '@decky/api';
 import {updateSettings} from '../settings';
 import {useSteamStatus} from '../steam';
@@ -32,7 +33,7 @@ function ImportedFsdAvatar({node,assets}:{node:XuiNode;assets:Record<string,stri
  if(!url||!p)return <div style={{position:'absolute',left:240,top:240,width:200,height:380}}><ImportedAvatar/></div>;
  return <div data-fsd-avatar style={{position:'absolute',inset:0}}>
   <style>{'[data-fsd-avatar]:has([data-avatar-engine="ready"]) > [data-fsd-avatar-placeholder]{visibility:hidden}'}</style>
-  <img data-fsd-avatar-placeholder src={url} alt='' style={{position:'absolute',...(imageRect??{left:p.Position?.[0]??0,top:p.Position?.[1]??0,width:p.Width,height:p.Height})}}/>
+  <SafeImage data-fsd-avatar-placeholder src={url} alt='' style={{position:'absolute',...(imageRect??{left:p.Position?.[0]??0,top:p.Position?.[1]??0,width:p.Width,height:p.Height})}}/>
   {bounds&&<div data-fsd-avatar-bounds style={{position:'absolute',...bounds}}><MetroAvatar framing='nxe' animate={animate} fallback={null}/></div>}
  </div>;
 }
@@ -188,7 +189,7 @@ export function X360ImportedScene({skin}:{skin:X360Skin&XuiSceneSkin}){
   }else if(className==='XuiImage'||className==='XuiImagePresenter'||className==='XuiNineGrid'||className==='XuiControl'&&!!image&&!p.Visual){
    // Halo's full-canvas mountain layers fill the authored bounds in the release screenshot.
    const haloWallpaper=auroraMain&&skin.name==='Halo'&&p.SizeMode===4&&p.Width>=1280&&p.Height===720&&/^images\/background\/01\.(?:jpg|png)$/.test(resourceKey(p.ImagePath??''));
-   content=id==='BackgroundImage'&&skin.sceneEffects?.wallpaper&&skin.background&&(p.Width??0)>=1000&&(p.Height??0)>=600?<XuiWallpaperEffect image={skin.background} effect={skin.sceneEffects.wallpaper} motion={api.settings.animations} width={p.Width??1280} height={p.Height??720}/>:image?<img src={image} alt="" style={{width:'100%',height:'100%',objectFit:recentGame?'cover':(p.SizeMode===0||haloWallpaper||tabbedDashboard&&id==='profileBoarder')?'fill':'contain'}}/>:null}
+   content=id==='BackgroundImage'&&skin.sceneEffects?.wallpaper&&skin.background&&(p.Width??0)>=1000&&(p.Height??0)>=600?<XuiWallpaperEffect image={skin.background} effect={skin.sceneEffects.wallpaper} motion={api.settings.animations} width={p.Width??1280} height={p.Height??720}/>:image?<SafeImage src={image} alt="" style={{width:'100%',height:'100%',objectFit:recentGame?'cover':(p.SizeMode===0||haloWallpaper||tabbedDashboard&&id==='profileBoarder')?'fill':'contain'}}/>:null}
   else if(/XuiText|XuiMarquee|XuiLabel/.test(className)){
    const identity=id.toLowerCase();let label=auroraMain&&id==='textDiscTitle'&&selectedGame?selectedGame.name:String(text??'');
    if(context.browser&&identity==='currentpath')label=folder.path??folder.error??'Loading local folders…';
