@@ -693,7 +693,8 @@ export function themeSettingsItems(): MenuItem[] {
   const category=(kind:"screen"|"games"|"audio"|"startup")=>{
     const unique=uniqueSettingItems().filter(item=>(item.settingsCategory??"screen")===kind);
     const sections=customizeSections();
-    let items=kind==="startup"?[...startupItems(),...(S().theme==="psp"?pspClipItems(pspFile(S())||S().bootIntro||S().gameBoot||""):[])]:sections[kind];
+    let items=kind==="startup"?[...startupItems(),...(S().theme==="psp"?legacyGlobalSettingsItems().find(item=>item.label==="PSP intro and game start clips")!.sub!():[])]:sections[kind];
+    if(kind==="games"&&["ps3","psp"].includes(S().theme))items.push(group("Folders and trailers",()=>legacyGlobalSettingsItems().find(item=>item.label==="XMB folders and trailers · PS3 / PSP")!.sub!()));
     // Remove wrappers whose label only repeats their parent category.
     items=items.flatMap(item=>["Appearance","Library and layout","Covers and focus"].includes(item.label)?item.sub?.()??[]:[item]);
     if(kind==="screen")items=items.filter(item=>item.label!=="Startup");

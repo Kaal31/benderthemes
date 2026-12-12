@@ -3,6 +3,7 @@ import { getSettings, ThemeId, updateSettings } from "./settings";
 import { resourcesChanged,resourcesChangedOnClose } from "./marketplaceState";
 import { refreshPresets,refreshInventory,getPresets,presetAvailable,applyPreset } from "./presets";
 import {invalidateThemeResources} from "./themeResources";
+import {themeCatalog} from "./themePacks";
 const remove = callable<[ident: string], { success: boolean; error?: string }>("theme_remove");
 /** Choose before removal; apply only after it succeeds, so a failed delete never changes the home. */
 export async function prepareThemeRemoval(theme:ThemeId,dataTheme?:string):Promise<()=>void>{
@@ -30,5 +31,12 @@ export async function deleteTheme(theme: ThemeId, packId: string = theme, dataTh
   if(deferResources)resourcesChangedOnClose();else resourcesChanged();
 }
 export function deleteCurrentTheme() {
-  void deleteTheme(getSettings().theme).catch(error => toaster.toast({ title: "Could not delete theme", body: String(error) }));
+  const s=getSettings();
+  void (async()=>{
+    if((s.theme==="frame"||s.theme==="native")&&s.activeTheme){
+      const catalog=await themeCatalog(false);
+      const pack=catalog.themes.find(p=>p.frameTheme===s.activeTheme);
+      await deleteTheme(s.theme,pack?.id??"local:"+s.activeTheme,s.activeTheme);
+    }else await deleteTheme(s.theme);
+  })().catch(error => toaster.toast({ title: "Could not delete theme", body: String(error) }));
 }

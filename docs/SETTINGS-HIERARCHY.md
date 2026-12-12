@@ -15,3 +15,7 @@ Music shuffle, repeat and crossfade use the same scope as other shared sound set
 ## Validation
 
 Run node preview/build-qam.mjs, then node tests/verify-quick-access-settings.mjs (the unified-settings regression suite). It checks scope isolation, disabled and re-enabled copies, serialized reload, reset, legacy overrides, Xbox era isolation, music playback, global Hub style, advanced controls, updates, resource management and focused label contrast. Tests capture screenshots and a WebM in out/unified-settings. Dashboard navigation, screensaver, NXE capsule, localization, supported-plugin and native Quick Access tests cover the surrounding flows.
+
+## Connection audit
+
+Run `node tests/verify-settings-connections.mjs` for an inventory of every registered settings tree, all 19 shared controls in both scopes, assigned page overrides, save-call/reload behavior with a persistent browser fixture, XMB trailer controls, resource submenus, channel selection and selected-theme uninstall. The audit writes screenshots, a recording and the traversed menu paths under `out/settings-connection-audit`. Reset keeps Xbox/Vita variants and selected files, resets the selected startup controls, and preserves unrelated themes.

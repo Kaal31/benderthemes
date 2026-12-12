@@ -5,7 +5,7 @@
 //
 // A page is drawn by the same code as before; it just receives the settings of
 // the theme chosen for it (its layout and that layout's own settings).
-import type { Settings } from "../settings";
+import {getRawSettings,STANDARD_KEYS,withThemeOptions,type Settings} from "../settings";
 import type { Destination } from "../destinations";
 import { findTheme } from "./registry";
 import { t } from "../i18n";
@@ -47,11 +47,12 @@ export function pageSettings(s: Settings, page: PageId): Settings {
   const t = pageTheme(s, page);
   if (!t) return s;
   const o = t.layoutOptions ?? {};
-  return {
+  return withThemeOptions({
     ...s,
+    ...Object.fromEntries(STANDARD_KEYS.map(key=>[key,getRawSettings()[key]])),
     theme: t.layout,
     activeTheme: t.id,
     ...(o.x360Style ? { x360: { ...s.x360, style: o.x360Style } } : {}),
     ...(o.vitaLook !== undefined ? { vita: { ...s.vita, look: o.vitaLook } } : {}),
-  };
+  });
 }

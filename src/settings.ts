@@ -885,10 +885,20 @@ export function resetThemeSettings(theme: ThemeId) {
       music: drop(p.music), musicPacks: drop(p.musicPacks), wallpapers: drop(p.wallpapers), videoBackgrounds: drop(p.videoBackgrounds),
       gameArtworkModes: Object.fromEntries(Object.entries(p.gameArtworkModes??{}).filter(([key])=>key!==theme&&!((theme==="frame"||theme==="native")&&key===p.activeTheme))), storeSections: drop(p.storeSections), themeCollections: drop(p.themeCollections), libraryCollections: drop(p.libraryCollections),
     };
+    // Reset the selected look's controls without changing its identity or downloaded resources.
+    const look=lookIdOf(p),startupKey=p.activeTheme||theme;
+    out.themeStartupIntros=Object.fromEntries(Object.entries(p.themeStartupIntros??{}).filter(([key])=>key!==startupKey));
+    const introKey=JSON.stringify([look,fileOf(p,theme)]);
+    out.skinIntroVideos=Object.fromEntries(Object.entries(p.skinIntroVideos??{}).filter(([key])=>key!==introKey));
+    if(theme==="feisar-home"||theme==="retrovision") {
+      const frameData={...p.frameData},saved=frameData[theme] as {shipFolder?:string}|undefined;
+      if(theme==="feisar-home"&&saved?.shipFolder)frameData[theme]={shipFolder:saved.shipFolder};else delete frameData[theme];
+      out.frameData=frameData;
+    }
     const fx = { ...p.themeFx };
     const keys: string[] = [];
     if (theme === "vita") {
-      out.vita = { ...DEFAULTS.vita, folders: p.vita.folders, order: p.vita.order, skin: p.vita.skin };
+      out.vita = { ...DEFAULTS.vita, look:p.vita.look, folders: p.vita.folders, order: p.vita.order, skin: p.vita.skin };
       keys.push(`vita:${p.vita.skin}`);
     }
     if (theme === "psp" || theme === "ps3") {
@@ -903,7 +913,7 @@ export function resetThemeSettings(theme: ThemeId) {
     if (theme === "n3ds") { out.n3dsCursor = "3ds"; out.n3dsTop = "show"; out.n3dsArrows = "show"; out.n3dsHandle = "show"; if (p.n3dsSkin) keys.push(`n3ds:${p.n3dsSkin}`); }
     if (theme === "x360") {
       // like the other consoles: the theme package and gamer picture in use stay, their switches go back to defaults
-      out.x360 = { ...DEFAULTS.x360, ...(p.x360?.skin ? { skin: p.x360.skin } : {}), ...(p.x360?.gamerpic ? { gamerpic: p.x360.gamerpic } : {}) };
+      out.x360 = { ...DEFAULTS.x360, style:p.x360.style, ...(p.x360?.skin ? { skin: p.x360.skin } : {}), ...(p.x360?.gamerpic ? { gamerpic: p.x360.gamerpic } : {}) };
       if (p.x360?.skin) keys.push(`x360:${p.x360.skin}`);
     }
     if (theme === "dial") out.dial = { ...DEFAULTS.dial };

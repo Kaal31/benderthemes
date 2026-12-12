@@ -57,7 +57,7 @@ try {
   await p.evaluate(() => window.__seedSettings({ theme: 'x360', x360: { style: 'blades', guideSide: 'left', skin: 'F8E5.pkg', gamerpic: 'Pic.pkg' }, themeFx: { 'x360:F8E5.pkg': { labels: false }, 'x360:Other.pkg': { labels: false } } }));
   await p.evaluate(() => window.__resetThemeSettings('x360'));
   const r = await p.evaluate(() => window.__getThemeSettings());
-  assert.deepEqual(r.x360, { style: 'metro', guideSide: 'right', skin: 'F8E5.pkg', gamerpic: 'Pic.pkg' });
+  assert.deepEqual(r.x360, { style: 'blades', guideSide: 'right', skin: 'F8E5.pkg', gamerpic: 'Pic.pkg' });
   assert.deepEqual(Object.keys(r.themeFx), ['x360:Other.pkg']);
   assert.deepEqual(errors, []);
   console.log('settings hardening ok');
