@@ -30,7 +30,7 @@ import { openSteam } from "./library";
 import { CASE_THEMES } from "./CaseArt";
 import { MONTH_NAMES, PS3_MONTHS } from "./color";
 import { cleanN3dsLayout, N3DS_LAYOUT, N3DS_SLOTS, storeSectionOn } from "./settings";
-import { FOOTER_MODES, FX_DEFAULT, MAX_USER_PRESETS, getRawSettings, setThemeOption, StandardKey, getSettings, pspFile, resetAllSettings, resetThemeSettings, Settings, SMOOTH_LEVELS, updateDial, DialMotion, themeFx, ThemeFx, ThemeId, THEMES, TITLE_MODES, updateSettings, updateThemeFx, updateVita, VITA_LOOKS, X360_STYLES } from "./settings";
+import { themeCustomizationEnabled, setThemeCustomization, setSharedOption, FOOTER_MODES, FX_DEFAULT, getRawSettings, StandardKey, getSettings, pspFile, resetAllSettings, resetThemeSettings, Settings, SMOOTH_LEVELS, updateDial, DialMotion, themeFx, ThemeFx, ThemeId, THEMES, TITLE_MODES, updateSettings, updateThemeFx, updateVita, VITA_LOOKS, X360_STYLES } from "./settings";
 import { listWallpapers, refreshPacks } from "./steam";
 import { cachedP3tSkin, cachedPspSkin, installMusicDecoder, listSkins, loadPspSkin, loadVitaSkin, musicDecoderStatus } from "./skins";
 import { ART_EDGES, BUBBLE_STYLES } from "./themes/vitaBubble";
@@ -44,7 +44,7 @@ import { layoutCaps } from "./engine/assets";
 import { PAGES } from "./engine/pages";
 import { importSwitchResources, importSwitchThemeFile, listSwitchThemes, switchFxKey } from "./switchThemes";
 import { listWiiuThemes, importWiiuFiles } from "./wiiuThemes";
-import { applyPreset, currentLook, currentPresetId, deleteUserPreset, getPresets, lookPresets, presetGroups, renamePreset, saveUserPreset } from "./presets";
+import { applyPreset, currentLook, currentPresetId, getPresets, presetGroups } from "./presets";
 import { playSound } from "./steam";
 
 // the themed home registers how it opens this menu (over the current theme)
@@ -87,7 +87,6 @@ function choice<T>(label: string, options: { id: T; name: string }[], get: () =>
     sub: () => [...options.map((o) => ({ label: o.name, get checked() { return get() === o.id; }, afterAction:"back", action: () => set(o.id) }) as MenuItem), ...(note ? [{ label: note, disabled: true } as MenuItem] : [])],
   } as MenuItem;
 }
-const VOLUME_VALUES=Array.from({length:21},(_,i)=>i*5);
 function numericSetting(label:string,min:number,max:number,step:number,get:()=>number,set:(value:number)=>void,unit=""):MenuItem {
   const row=choice(label,Array.from({length:Math.round((max-min)/step)+1},(_,i)=>({id:min+i*step,name:String(min+i*step)+unit})),get,set);
   Object.defineProperty(row,"value",{get:()=>String(get())+unit});
@@ -474,6 +473,7 @@ function slotItem(c: SlotControl): MenuItem {
   const caps = layoutCaps(S());
   return {
     get label() { return `${c.label}: ${nameOf(c)}`; },
+    scope:"This theme",
     sub: () => [
       ...c.special.map((o) => pick(o.id, o.name)),
       // the asset browser: every installed source that has something for this slot
@@ -487,12 +487,9 @@ function slotItem(c: SlotControl): MenuItem {
 }
 /** A standard option with this look's own value (shown in its slot, e.g. Background → Brightness). */
 function themeOpt<K extends StandardKey>(label: string, key: K, options: { id: Settings[K]; name: string }[]): MenuItem {
-  const th = () => S().theme;
-  const R = () => getRawSettings();
-  return {
-    get label() { const own = R().themeOptions[th()]?.[key]; const v = own === undefined ? R()[key] : own; return `${label}: ${options.find((o) => o.id === v)?.name ?? String(v)}`; },
-    sub: () => options.map((o) => ({ label: o.name, get checked() { const own = R().themeOptions[th()]?.[key]; return (own === undefined ? R()[key] : own) === o.id; }, action: () => setThemeOption(th(), key, o.id) }) as MenuItem),
-  } as MenuItem;
+  const row=choice(label,options,()=>S()[key],v=>setSharedOption(S().theme,key,v));
+  Object.defineProperty(row,"scope",{get:()=>themeCustomizationEnabled()?"This theme only":"All themes"});
+  return row;
 }
 
 /** Customize: the slots of the preset in use that its look draws (capability table), then the look's theme file,
@@ -506,7 +503,7 @@ function startupItems():MenuItem[] {
   const items:MenuItem[]=[];
   items.push(categorized(toggle("Startup intro",()=>S().themeStartupIntros?.[S().activeTheme||th]!==false,v=>updateSettings(p=>({themeStartupIntros:{...p.themeStartupIntros,[S().activeTheme||th]:v}}))),"startup"));
   items.push(categorized(group('Startup video for this skin',introVideoItems),'startup'));
-  return items;
+  return items.map(item=>Object.assign(item,{scope:"This theme"}));
 }
 export function retrovisionCassetteItems(): MenuItem[] {
   const get = () => readCassetteSettings(getRawSettings().frameData.retrovision);
@@ -569,7 +566,7 @@ function customizeSections(): Record<"screen" | "games" | "audio", MenuItem[]> {
     clock,
 
     group("Background",()=>[
-      ...backgrounds.map(slotItem),
+      ...backgrounds.flatMap(c=>{const item=slotItem(c);return [{...item,get label(){return "Background source";},sub:()=>item.sub!().filter(row=>!/^Video playback:|^Brightness:|^Colour:/.test(row.label))},...item.sub!().filter(row=>/^Video playback:|^Brightness:|^Colour:/.test(row.label))];}),
       ...background.sub!().filter(item => !backgrounds.length ||
         !(caps.brightness && item.label.startsWith("Brightness:")) &&
         !(caps.tint && item.label.startsWith("Colour:")) &&
@@ -584,7 +581,7 @@ function customizeSections(): Record<"screen" | "games" | "audio", MenuItem[]> {
           value=>{const id=activeTheme(S())!.id;updateSettings(p=>({frameData:{...p.frameData,[id]:{...(p.frameData[id] as Record<string,unknown> ?? {}),extendInterface:value}}}));})] : []),
     ]),
     ...other.filter(c=>!["sounds","music"].includes(c.id)).map(slotItem),
-    group("Startup",startupItems),
+    group("Startup",()=>[...startupItems(),...(th==="psp"?pspClipItems(pspFile(S())||S().bootIntro||S().gameBoot||""):[])]),
     ...(th !== "frame" ? [group("Pages", pageItems)] : []),
     group("Store sections", () => (["themes", "plugins"] as const).map(k => toggle(k === "themes" ? "Themes (packs and theme files)" : "Plugins (Spotlight)", () => storeSectionOn(S(), th, k), v => updateSettings(p => ({storeSections:{...p.storeSections,[th]:{...p.storeSections?.[th],[k]:v}}}))))),
     group("Screensaver", screensaverItems),
@@ -682,41 +679,61 @@ function additionalThemeItems(): MenuItem[] {
 }
 function manageThemeItems(): MenuItem[] {
   const th=S().theme;
-  const presets = presetItems();
   const imported=th==="frame"?[]:[...themeFileItems(th),...lookOptionItems(th).filter(item=>item.settingsCategory==="files")];
   return [
-    group("Presets",()=>presets.filter(item=>item.settingsSection !== "theme")),
-
-    ...(imported.length?[group("Imported theme files",()=>imported)]:[]),
-    ...(nativeSettings.get(th) ?? []).filter(item=>item.settingsSection === "theme"),
-    group("Reset or delete", () => [
-      ...presets.filter(item=>item.settingsSection === "theme"),
-      confirmSetting("Reset this theme’s inherited overrides",() => updateSettings(p=>({themeOptions:{...p.themeOptions,[th]:{}}}))),
-      ...resetGroup().sub!(),
-    ]),
+    {label:"Changes are saved automatically.",disabled:true},
+    ...(imported.length?[group("Imported files",()=>imported)]:[]),
+    ...(nativeSettings.get(th)??[]).filter(item=>item.settingsSection==="theme"),
+    confirmSetting("Restore this theme’s settings",()=>resetThemeSettings(th)),
+    confirmSetting("Uninstall this theme",deleteCurrentTheme),
   ];
 }
 
-/** Per-theme configuration. Global settings are a sibling at every Options entry point. */
+/** One settings tree shared by Quick Access and every themed Options menu. */
 export function themeSettingsItems(): MenuItem[] {
-  const unique=uniqueSettingItems();
-  return [
-    ...(unique.length?[group("Unique settings",uniqueSettingItems)]:[]),
-    group("Appearance",()=>customizeSections().screen.filter(item=>item.label!=="Startup")),
-    group("Games and artwork",()=>customizeSections().games),
-    group("Audio",()=>customizeSections().audio),
-    group("Startup",startupItems),
-    group("Presets and imported files",()=>manageThemeItems().filter(item=>item.label!=="Reset or delete")),
-    group("Reset this theme",()=>manageThemeItems().find(item=>item.label==="Reset or delete")!.sub!()),
-  ].map(item=>({...item,settingsMenu:true}));
+  const category=(kind:"screen"|"games"|"audio"|"startup")=>{
+    const unique=uniqueSettingItems().filter(item=>(item.settingsCategory??"screen")===kind);
+    const sections=customizeSections();
+    let items=kind==="startup"?[...startupItems(),...(S().theme==="psp"?pspClipItems(pspFile(S())||S().bootIntro||S().gameBoot||""):[])]:sections[kind];
+    // Remove wrappers whose label only repeats their parent category.
+    items=items.flatMap(item=>["Appearance","Library and layout","Covers and focus"].includes(item.label)?item.sub?.()??[]:[item]);
+    if(kind==="screen")items=items.filter(item=>item.label!=="Startup");
+    const scope={get label(){return themeCustomizationEnabled()?"Shared controls apply only to this theme":"Shared controls apply to all themes";},disabled:true};
+    const remaining:MenuItem[]=[];
+    for(const item of unique){
+      const existing=items.find(row=>row.label===item.label&&row.sub&&item.sub);
+      if(existing){const shared=existing.sub!,own=item.sub!;existing.sub=()=>[...shared(),{label:"Specific to this theme",disabled:true},...own()];}
+      else remaining.push(item);
+    }
+    return [scope,...items,...(remaining.length?[{label:"Specific to this theme · always saved separately",disabled:true},...remaining]:[])];
+  };
+  const customization=toggle("Customize shared settings for this theme",()=>themeCustomizationEnabled(),setThemeCustomization);
+  customization.description="Off: shared controls apply to all themes. On: keep a separate copy for this theme. Turning off keeps your custom values for later.";
+  return [customization,
+    group("Screen and layout",()=>category("screen")),
+    group("Games and covers",()=>category("games")),
+    group("Sound and music",()=>[...category("audio"),themeOpt("Background music","backgroundMusic",[{id:true,name:"On"},{id:false,name:"Off"}]),group("Music playback",()=>musicPlaybackItems().map(item=>Object.defineProperty(item,"scope",{get:()=>themeCustomizationEnabled()?"This theme only":"All themes"})))]),
+    group("Startup",()=>category("startup")),
+    group("Plugin behavior",pluginBehaviorItems),
+    group("Manage this theme",manageThemeItems),
+  ].map(item=>Object.assign(item,{settingsMenu:true}));
 }
+export function settingsMenuItems():MenuItem[] { return themeSettingsItems(); }
+/** Compatibility entry point; every host now opens the same settings tree. */
+export function globalSettingsItems():MenuItem[] { return themeSettingsItems(); }
+export function resourceSettingsItems():MenuItem[] { return legacyGlobalSettingsItems().filter(item=>item.label==="Original console artwork"); }
 
-/** Shared landing page for Settings buttons, including native and imported theme hosts. */
-export function settingsMenuItems():MenuItem[] {
+function pluginBehaviorItems():MenuItem[] {
+  const defaults=globalDefaults();
+  const look=defaults.find(item=>item.label==="Look · all themes")!.sub!().filter(item=>!['Clock and date','Background','Themed store'].includes(item.label));
+  const legacy=legacyGlobalSettingsItems();
   return [
-    ...(S().theme==="retrovision"?[{...group("Settings cassette",retrovisionCassetteItems),settingsMenu:true}]:[]),
-    {...group("Theme settings",themeSettingsItems),settingsMenu:true},
-    {...group("Global settings",globalSettingsItems),settingsMenu:true},
+    {label:"Always applies to the plugin. Theme customization does not change this scope.",disabled:true},
+    ...look,
+    ...defaults.filter(item=>item.label==="Game launch and theme rotation"),
+    ...legacy.filter(item=>['Profile · all themes','Notifications'].includes(item.label)),
+    group("Steam integration",()=>legacy.find(item=>item.label==="Integration")!.sub!().filter(item=>!['Themed Quick Access','Themed home screen'].includes(item.label))),
+    ...legacy.filter(item=>item.label==="Recovery").map(item=>group("Recovery",()=>item.sub!().filter(row=>row.label!=="Hub"))),
   ];
 }
 
@@ -774,25 +791,9 @@ function pageItems(): MenuItem[] {
  * with a value for this theme only. "All themes" uses Global settings' value.
  */
 function standardItems(th: ThemeId): MenuItem[] {
-  const R = () => getRawSettings();
   const opt = <K extends StandardKey>(label: string, key: K, options: { id: Settings[K]; name: string }[]): MenuItem => {
-    const all = () => options.find((o) => o.id === R()[key])?.name ?? String(R()[key]);
-    const choices = [{ id: "__all__" as const, name: "" }, ...options];
-    return {
-      get label() {
-        const own = R().themeOptions[th]?.[key];
-        return `${label}: ${own === undefined ? `${all()} (all themes)` : options.find((o) => o.id === own)?.name ?? String(own)}`;
-      },
-      scope:"This theme",
-      get value(){const own=R().themeOptions[th]?.[key];return own===undefined?`Inherited · ${all()}`:options.find(o=>o.id===own)?.name??String(own);},
-      sub: () => choices.map((o) => ({
-        label: o.id === "__all__" ? `Like all themes (${all()})` : o.name,
-        get checked() { const own = R().themeOptions[th]?.[key]; return o.id === "__all__" ? own === undefined : own === o.id; },
-        afterAction:"back", action: () => setThemeOption(th, key, o.id === "__all__" ? undefined : (o.id as Settings[K])),
-      }) as MenuItem),
-    } as MenuItem;
+    return themeOpt(label,key,options);
   };
-  const vol = [...VOLUME_VALUES].reverse().map((v) => ({ id: v, name: v ? `${v}%` : "Muted" }));
   return [
     group("Clock and date", () => [
       ...(th==="switch"?[]:th==="ps1"?[choice("Clock",[{id:true,name:"Show"},{id:false,name:"Hide"}],()=>style<boolean>(S(),"ps1","clock"),v=>setStyle("ps1","clock",v))]:[opt("Clock", "clockShown", [{ id: true, name: "Show" }, { id: false, name: "Hide" }])]),
@@ -811,8 +812,8 @@ function standardItems(th: ThemeId): MenuItem[] {
     ]),
     group("Sound", () => [
       opt("Navigation sounds", "sounds", [{ id: true, name: "On" }, { id: false, name: "Off" }]),
-      opt("Sound volume", "sfxVolume", vol),
-      opt("Music volume", "musicVolume", vol),
+      numericSetting("Sound volume",0,100,5,()=>S().sfxVolume,v=>setSharedOption(th,"sfxVolume",v),"%"),
+      numericSetting("Music volume",0,100,5,()=>S().musicVolume,v=>setSharedOption(th,"musicVolume",v),"%"),
     ]),
     group("Games", () => [
       opt("Download status", "downloadStatus", [{ id: true, name: "Show while downloading" }, { id: false, name: "Hide" }]),
@@ -847,30 +848,13 @@ function iconItems(): MenuItem[] {
   ];
 }
 
-/** Presets: this look's presets (L2 / R2 + left / right steps through them), every other look's, then save / rename / delete. */
+/** Theme switching retains existing saved looks; preset-management actions are no longer exposed. */
 export function presetItems(): MenuItem[] {
-  const cur = currentPresetId(S());
-  const look = currentLook(S());
-  const mine = lookPresets(look);
-  const p = getPresets().find((x) => x.id === cur);
-  const pick = (x: { id: string; label: string }) => ({ label: x.label, checked: x.id === cur, afterAction:"close", action: () => (playSound("tab"), applyPreset(getPresets().find((y) => y.id === x.id)!)) }) as MenuItem;
-  const name = p?.label ?? look;
-  const rename = (): void => {
-    const typed = typeof window !== "undefined" && (window as any).prompt ? (window as any).prompt("Preset name", name) : null;
-    if (typed) renamePreset(cur, typed);
-  };
-  const confirm = (label: string, yes: string, run: () => void): MenuItem => ({ label, sub: () => [{ label: yes, afterAction:"back", action: run }, { label: "Cancel", afterAction:"back", action: () => {} }] });
-  return [
-    ...mine.map(pick),
-    group("Other themes", () => presetGroups().map((g) => ({ label: g.name, checked: g.presets.some((x) => x.id === cur), sub: () => g.presets.map(pick) }) as MenuItem)),
-    S().userPresets.filter((u) => u.id.startsWith("my:")).length < MAX_USER_PRESETS
-      ? { label: "Save as new preset", action: () => void saveUserPreset() }
-      : { label: `${MAX_USER_PRESETS} saved presets is the most · delete one first`, disabled: true },
-    { label: `Rename ${name}`, action: rename },
-    ...(p?.origin === "saved"
-      ? [{...confirm(`Delete ${name}`, "Delete this saved preset", () => deleteUserPreset(cur)), settingsSection: "theme" as const}]
-      : p?.user ? [{...confirm(`Reset ${name}`, "Forget this preset's changes", () => deleteUserPreset(cur)), settingsSection: "theme" as const}] : []),
-  ];
+  const current=currentPresetId(S());
+  return presetGroups().map(company=>group(company.name,()=>company.presets.map(p=>({
+    label:p.label,get checked(){return p.id===current;},afterAction:"close" as const,
+    action:()=>{playSound("tab");applyPreset(p);},
+  }))));
 }
 
 // ── options shared by every theme (the same as in Steam's Quick Access) ──
@@ -948,7 +932,7 @@ export function supportedPluginItems(): MenuItem[] {
  });
 }
 
-export function globalSettingsItems(): MenuItem[] {
+function legacyGlobalSettingsItems(): MenuItem[] {
   return [
     ...(supportedPluginItems().length?[group("Supported plugins",supportedPluginItems)]:[]),
     group("XMB folders and trailers · PS3 / PSP",()=>[

@@ -1505,5 +1505,13 @@
   "boomboxVolume": "Volume do rádio",
   "advancedWeatherEffects": "Efeitos climáticos avançados",
   "hideThemeFooter": "Ocultar rodapé",
-  "cassetteCaseSounds": "Sons de fitas e estojos"
+  "cassetteCaseSounds": "Sons de fitas e estojos",
+  "menuUnifiedSettings": "Configurações",
+  "menuScreenLayout": "Tela e disposição",
+  "menuGamesCovers": "Jogos e capas",
+  "menuSoundMusic": "Som e música",
+  "menuPluginBehavior": "Comportamento do plugin",
+  "menuManageTheme": "Gerenciar este tema",
+  "menuCustomizeShared": "Personalizar configurações compartilhadas para este tema",
+  "menuAdvancedSettings": "Configurações avançadas"
 }

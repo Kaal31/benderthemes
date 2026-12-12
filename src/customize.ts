@@ -4,7 +4,7 @@ import {downloadableAudio,downloadAudio,refreshAudioCatalog} from "./audioDownlo
 // Customize: the slots of the preset in use, offered only where the look draws them (LAYOUT_SLOTS in
 // src/engine/assets.ts), each with every compatible asset from every installed source, grouped by source.
 // The same controls drive the △ / Y menu (themeSettingsMenu.ts) and Quick Access (index.tsx).
-import { getRawSettings, getSettings, setThemeOption, Settings, ThemeId, THEMES, themeFx, updateSettings, updateThemeFx } from "./settings";
+import { getSettings, setSharedOption, Settings, ThemeId, THEMES, themeFx, updateSettings, updateThemeFx } from "./settings";
 import { autoPack, getPacks, listWallpapers, musicFile, refreshPacks, sfxCoverage } from "./steam";
 import { activeTheme, allThemes, hasSlot, setMix } from "./engine/registry";
 import { AssetGroup, assetGroups, AssetSlot, FileKind, isAssetRef, LAYOUT_SLOTS, layoutCaps, refreshHubSets, slotOffered } from "./engine/assets";
@@ -91,7 +91,6 @@ function backgroundControl(page?:string): SlotControl | null {
         updateSettings(p=>({mix:{...p.mix,[t.id]:{...p.mix[t.id],[`wallpaper:${page}`]:v||"none"}}}));
         return;
       }
-      const raw = getRawSettings();
       updateSettings((p) => {
         const wallpapers = { ...p.wallpapers };
         delete wallpapers[th];
@@ -104,7 +103,7 @@ function backgroundControl(page?:string): SlotControl | null {
         }
         return { wallpapers, mix, ...(th === "ps4" ? { ps4GameBackgrounds: v === "@art" } : {}) };
       });
-      if (c?.gameArt && th !== "ps4") setThemeOption(th, "gameArt", v === "@art" ? true : raw.gameArt ? false : undefined);
+      if (c?.gameArt && th !== "ps4") setSharedOption(th, "gameArt", v === "@art");
       if (hasFile && fxKey) updateThemeFx(fxKey, { background: v === "" });
     },
   };

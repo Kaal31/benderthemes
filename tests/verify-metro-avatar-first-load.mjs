@@ -46,8 +46,8 @@ try {
   await nxe.getByText('Press any button to skip',{exact:true}).waitFor({state:'hidden'});
   await nxe.evaluate(()=>window.__openThemeSettings());
   const settings=nxe.locator('.dht-menu[data-settings-menu="true"]');
-  await settings.getByRole('button',{name:/^Theme settings/}).click();
-  await settings.getByRole('button',{name:/^Unique settings/}).click();
+
+  await settings.getByRole('button',{name:/^Screen and layout/}).click();
   await settings.getByRole('button',{name:/^Avatar renderer/}).click();
   await settings.getByRole('button',{name:/^Legacy avatars/}).click();
   await nxe.locator('.dht-x360-avatar').waitFor();

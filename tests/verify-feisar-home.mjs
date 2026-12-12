@@ -91,8 +91,7 @@ try{
  await failed.keyboard.press('m');
  const menu=failed.locator('.dht-menu-backdrop[aria-hidden=false] .dht-menu').last();
  const row=label=>menu.getByText(label,{exact:true});
- await row('Theme settings').click();
- await row('Unique settings').click();
+ await row('Screen and layout').click();
  await row('Optional ship models').click();
  const retry=row('Download ship pack from GitFlic');
  await retry.click();

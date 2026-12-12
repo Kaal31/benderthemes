@@ -4,7 +4,7 @@ import {ButtonItem,DropdownItem,Focusable,PanelSection,PanelSectionRow,SliderFie
 import {callable} from "@decky/api";
 import {ReactNode,useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {MenuItem} from "./common";
-import {supportedPluginItems,globalAudioItems,globalSettingsItems,refreshThemeLists,themeSettingsItems} from "./themeSettingsMenu";
+import {resourceSettingsItems,supportedPluginItems,globalAudioItems,globalSettingsItems,refreshThemeLists,themeSettingsItems} from "./themeSettingsMenu";
 import {applyPreset,currentLook,presetAvailable,PRESET_GROUPS,refreshPresets,usePresets} from "./presets";
 import {THEMES,onSettingsChange,updateSettings,useSettings} from "./settings";
 import {openMarketplace} from "./marketplaceState";
@@ -19,7 +19,7 @@ import {useAvatarRendererMode} from './x360AvatarSettings';
 const communityProgress=callable<[],PackProgress>("community_progress");
 type Page="theme"|"global"|"audio"|"downloads"|"troubleshooting"|"plugins";
 type Level={title:string;items:()=>MenuItem[];selected?:number;scroll?:number};
-const TITLES:Record<Page,string>={theme:"Theme settings",global:"Global settings",audio:"Audio · all themes",downloads:"Downloads",troubleshooting:"Troubleshooting",plugins:"Supported plugins"};
+const TITLES:Record<Page,string>={theme:"Settings",global:"Global settings",audio:"Audio · all themes",downloads:"Downloads",troubleshooting:"Troubleshooting",plugins:"Supported plugins"};
 
 /** Render the same live definitions used by every themed settings menu. */
 function SettingRow({item,activate}:{item:MenuItem;activate:()=>void}) {
@@ -55,7 +55,7 @@ function DownloadStatus(){
   </>;
 }
 
-export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:ReactNode;importTheme:ReactNode;updates:ReactNode}){
+export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:ReactNode;importTheme:ReactNode;updates:(advanced:boolean)=>ReactNode}){
   useAvatarRendererMode();
   useLoadedPluginNames();
   const s=useSettings(),failure=useHomeFailure(),presets=usePresets();
@@ -68,7 +68,7 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
   useEffect(()=>{refreshThemeLists();void refreshPresets();return onSettingsChange(()=>rerender(v=>v+1));},[]);
   const setRootPage=(next:Page)=>{
     returnFocus.current=next;
-    const items=next==="theme"?themeSettingsItems:next==="global"?globalSettingsItems:next==="audio"?globalAudioItems:next==="plugins"?supportedPluginItems:()=>[];
+    const items=next==="theme"?themeSettingsItems:next==="global"?globalSettingsItems:next==="audio"?globalAudioItems:next==="plugins"?supportedPluginItems:next==="downloads"?resourceSettingsItems:()=>[];
     setLevels([{title:localizeLabel(TITLES[next]),items}]);setPage(next);
   };
   const scrollHost=()=>{
@@ -118,12 +118,17 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
         </>}
       </PanelSection>
     </>:<><PanelSection>
-      <PanelSectionRow><ButtonItem layout="below" onClick={()=>{openMarketplace();Navigation.Navigate("/deck-home-themes");Navigation.CloseSideMenus();}}>{localizeLabel("Open ThemeHub")}</ButtonItem></PanelSectionRow>
-      <PanelSectionRow><DropdownItem label={t("settingsTheme")} rgOptions={looks} selectedOption={activeLook} onChange={o=>{const preset=presets.find(p=>p.id===o.data);if(preset)applyPreset(preset);}}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed home screen")} checked={s.enabled} onChange={v=>updateSettings({enabled:v})}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed Quick Access")} checked={s.quickAccessSkin!==false} onChange={v=>updateSettings({quickAccessSkin:v})}/></PanelSectionRow>
-      {(["theme","global","audio",...(supportedPluginItems().length?["plugins"]:[]),"downloads","troubleshooting"] as Page[]).map(next=><PanelSectionRow key={next}><div data-qam-page={next}><ButtonItem layout="below" onClick={()=>open(next)}>{localizeLabel(TITLES[next])} ›</ButtonItem></div></PanelSectionRow>)}
+      <PanelSectionRow><ToggleField label={localizeLabel("Themed store")} checked={s.themedStore!==false} onChange={themedStore=>updateSettings({themedStore})}/></PanelSectionRow>
+      <PanelSectionRow><ToggleField label={localizeLabel("Disable screensavers for all themes")} checked={s.screensaversDisabled===true} onChange={screensaversDisabled=>updateSettings({screensaversDisabled})}/></PanelSectionRow>
+    </PanelSection><div data-qam-updates="">{updates(s.advancedSettings===true)}</div><PanelSection>
+      <PanelSectionRow><ButtonItem layout="below" onClick={()=>{openMarketplace();Navigation.Navigate("/deck-home-themes");Navigation.CloseSideMenus();}}>{localizeLabel("Open ThemeHub")}</ButtonItem></PanelSectionRow>
+      <PanelSectionRow><DropdownItem label={t("settingsTheme")} rgOptions={looks} selectedOption={activeLook} onChange={o=>{const preset=presets.find(p=>p.id===o.data);if(preset)applyPreset(preset);}}/></PanelSectionRow>
+      <PanelSectionRow><div data-qam-page="theme"><ButtonItem layout="below" onClick={()=>open("theme")}>{localizeLabel("Settings")} ›</ButtonItem></div></PanelSectionRow>
+      <PanelSectionRow><ToggleField label={localizeLabel("Advanced settings")} description={localizeLabel("Show supported plugins, downloads, release channel and troubleshooting.")} checked={s.advancedSettings===true} onChange={advancedSettings=>updateSettings({advancedSettings})}/></PanelSectionRow>
+      {s.advancedSettings&&([...(supportedPluginItems().length?["plugins"]:[]),"downloads","troubleshooting"] as Page[]).map(next=><PanelSectionRow key={next}><div data-qam-page={next}><ButtonItem layout="below" onClick={()=>open(next)}>{localizeLabel(TITLES[next])} ›</ButtonItem></div></PanelSectionRow>)}
       {failure&&<PanelSectionRow><div role="status" style={{padding:14,color:"#ffb4a7"}}>{failure}</div></PanelSectionRow>}
-    </PanelSection><div data-qam-updates="">{updates}</div></>}
+    </PanelSection></>}
   </Focusable>;
 }

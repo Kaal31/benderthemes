@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
+import {launch} from './browser.mjs';
+import {startPreviewServer} from '../preview/server.mjs';
+const out='out/unified-settings';mkdirSync(out,{recursive:true});
+const {server,url}=await startPreviewServer(),browser=await launch();
+try {
+ const context=await browser.newContext({viewport:{width:480,height:800},recordVideo:{dir:out+'/recordings',size:{width:480,height:800}}});
+ const p=await context.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
+ await p.addInitScript(()=>{const latest={channel:'experimental',version:'1.10.11',build:128,tag:'experimental-128',assetUrl:'https://example.test/plugin.zip'};window.__pluginUpdateStatus={success:true,currentChannel:'experimental',channelKnown:true,currentVersion:'1.10.11',currentBuild:126,releases:[latest,{...latest,channel:'stable',tag:'stable'}],latest,updateAvailable:true,stale:false};});
+ await p.goto(new URL('/preview/qam.html?theme=wiiu&plugins=Continue,DeckScapes',url).href);await p.waitForFunction(()=>window.__qamRawSettings);
+ const panel=p.locator('.dht-qam-panel'),btn=name=>panel.getByRole('button',{name,exact:true}),toggle=name=>panel.getByRole('checkbox',{name,exact:true}),back=async()=>btn('← Back').click();
+ const main=async()=>{for(let i=0;i<8&&await btn('← Back').count();i++)await back()};
+ const open=async()=>{await main();await btn('Settings ›').click()};
+ await panel.getByText('Update available: 1.10.11 · build 128',{exact:true}).waitFor();
+ assert.deepEqual((await panel.getByRole('checkbox').all()).length,5);
+ const labels=await panel.getByRole('checkbox').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')));
+ assert.deepEqual(labels.slice(0,4),['Themed home screen','Themed Quick Access','Themed store','Disable screensavers for all themes']);
+ assert.equal(await btn('Downloads ›').count(),0);assert.equal(await panel.getByRole('combobox',{name:'Release channel',exact:true}).count(),0);
+ assert.equal(await panel.getByRole('combobox',{name:/Install.*version/i}).count(),0);
+ assert.equal(await btn('Global settings ›').count(),0);assert.equal(await btn('Theme settings ›').count(),0);
+ await p.screenshot({path:out+'/quick-access.png'});
+ await toggle('Advanced settings').check();await btn('Downloads ›').waitFor();await panel.getByRole('combobox',{name:'Release channel',exact:true}).waitFor();
+ await p.screenshot({path:out+'/advanced.png'});await toggle('Advanced settings').uncheck();assert.equal(await btn('Downloads ›').count(),0);
+ await open();assert.equal(await toggle('Customize shared settings for this theme').isChecked(),false);await p.screenshot({path:out+'/settings-shared.png'});
+ const audio=async()=>btn('Sound and music ›').click();const volume=()=>panel.getByRole('slider',{name:'Sound volume',exact:true});
+ await audio();await volume().fill('65');assert.equal(await p.evaluate(()=>window.__qamRawSettings().sfxVolume),65);await back();
+ await toggle('Customize shared settings for this theme').check();await audio();await volume().fill('30');assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),30);assert.equal(await p.evaluate(()=>window.__qamRawSettings().sfxVolume),65);
+ await btn('Music playback ›').click();await toggle('Shuffle').check();assert.equal(await p.evaluate(()=>window.__qamSettings().musicShuffle),true);assert.equal(await p.evaluate(()=>window.__qamRawSettings().musicShuffle),false);await back();
+ await p.screenshot({path:out+'/theme-only-audio.png'});await main();
+ await p.evaluate(()=>window.__qamUpdate({theme:'ps5',activeTheme:'ps5'}));await open();assert.equal(await toggle('Customize shared settings for this theme').isChecked(),false);await audio();assert.equal(await volume().inputValue(),'65');await back();await toggle('Customize shared settings for this theme').check();await audio();await volume().fill('25');await main();
+ await p.evaluate(()=>window.__qamUpdate({theme:'wiiu',activeTheme:'wiiu'}));await open();await audio();assert.equal(await volume().inputValue(),'30');await back();await toggle('Customize shared settings for this theme').uncheck();await audio();assert.equal(await volume().inputValue(),'65');await volume().fill('55');await back();await toggle('Customize shared settings for this theme').check();await audio();assert.equal(await volume().inputValue(),'30');
+ await p.evaluate(()=>window.__qamSeed(JSON.parse(JSON.stringify(window.__qamRawSettings()))));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),30);
+ await main();await open();await btn('Manage this theme ›').click();assert.equal(await panel.getByRole('button',{name:/^Save as|^Rename|^Delete.*preset|^Saved setups/i}).count(),0);await p.screenshot({path:out+'/manage-theme.png'});
+ await p.evaluate(()=>window.__qamResetTheme('wiiu'));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),55);await main();await p.evaluate(()=>window.__qamUpdate({theme:'ps5',activeTheme:'ps5'}));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),25);
+ // Upgrades retain legacy overrides until the user explicitly returns to shared values.
+ await p.evaluate(()=>window.__qamSeed({theme:'wiiu',sfxVolume:70,themeOptions:{wiiu:{sfxVolume:20}}}));await open();assert.equal(await toggle('Customize shared settings for this theme').isChecked(),true);assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),20);await toggle('Customize shared settings for this theme').uncheck();assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),70);await toggle('Customize shared settings for this theme').check();assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),20);
+ // Dashboard eras are distinct customization targets, despite sharing one layout.
+ await main();await p.evaluate(()=>window.__qamSeed({theme:'x360',activeTheme:'x360:nxe',x360:{style:'nxe'},sfxVolume:80}));await open();await toggle('Customize shared settings for this theme').check();await audio();await volume().fill('35');await main();await p.evaluate(()=>window.__qamUpdate({activeTheme:'x360:kinect',x360:{...window.__qamRawSettings().x360,style:'kinect'}}));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),80);
+ // Imported files sharing a console layout must not share customization copies.
+ await main();await p.evaluate(()=>window.__qamSeed({theme:'wiiu',activeTheme:'wiiu',wiiuTheme:'Forest.utheme',sfxVolume:80}));await open();await toggle('Customize shared settings for this theme').check();await audio();await volume().fill('40');await main();await p.evaluate(()=>window.__qamUpdate({wiiuTheme:'Ocean.utheme'}));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),80);await p.evaluate(()=>window.__qamUpdate({wiiuTheme:'Forest.utheme'}));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),40);await p.evaluate(()=>window.__qamSeed(JSON.parse(JSON.stringify(window.__qamRawSettings()))));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),40);
+ // Advanced tools remain functional without duplicating the main settings routes.
+ await main();await toggle('Advanced settings').check();await btn('Downloads ›').click();await btn('Original console artwork ›').waitFor();await p.getByText('No active downloads',{exact:true}).waitFor();await main();await btn('Troubleshooting ›').click();await btn('Rescan packs and theme files').click();await p.getByText('Packs and theme files refreshed.',{exact:true}).waitFor();await main();
+ await open();await btn('Plugin behavior ›').click();await btn('Steam integration ›').click();await btn('Keyboard ›').click();await toggle('Themed keyboard').check();await panel.getByRole('slider',{name:'Keyboard spacing (px)',exact:true}).fill('2.5');assert.equal(await p.evaluate(()=>window.__qamRawSettings().keyboardSpacing),2.5);await main();
+ // A preset must not change the plugin-wide Hub style, even if an old saved setup contains it.
+ await main();await p.evaluate(()=>window.__qamSeed({theme:'ps5',hubStyle:'neutral',userPresets:[{id:'my:9',name:'Legacy Hub style',base:'wiiu',theme:'wiiu',diff:{hubStyle:'ps3'}}]}));await p.evaluate(()=>window.__qamApplyPreset('my:9'));assert.equal(await p.evaluate(()=>window.__qamRawSettings().hubStyle),'neutral');
+ // Invalid stored override values cannot reach theme renderers.
+ await p.evaluate(()=>window.__qamSeed({theme:'wiiu',themeSharedSettings:{wiiu:{enabled:true,values:{sort:'invalid',sfxVolume:999,musicRepeat:'bad',enabled:false}}}}));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),80);assert.equal(await p.evaluate(()=>window.__qamSettings().sort),'recent');
+ // All registered theme roots render with the same single settings hierarchy.
+ for(const theme of ['wii','wiiu','ps5','ps3','psp','x360','retrovision','feisar-home','switch','gameamp']){await main();await p.evaluate(theme=>window.__qamUpdate({theme,activeTheme:theme}),theme);await open();if(['ps5','feisar-home'].includes(theme)){await toggle('Customize shared settings for this theme').focus();await p.screenshot({path:out+'/focused-toggle-'+theme+'.png'});const color=await toggle('Customize shared settings for this theme').evaluate(e=>getComputedStyle(e.closest('.qam-field').querySelector('.qam-field-label')).color);assert.equal(color,theme==='ps5'?'rgb(23, 26, 34)':'rgb(42, 44, 72)');}await btn('Screen and layout ›').waitFor();assert.equal(await btn('Unique settings ›').count(),0);await btn('Screen and layout ›').click();await p.screenshot({path:out+'/screen-'+theme+'.png'});}
+ assert.deepEqual(errors,[]);await p.close();await context.close();console.log('PASS unified menu, advanced visibility, updates, shared edits, retained overrides, reload, reset, legacy migration and Xbox era isolation');
+} finally {await browser.close();server.closeAllConnections();server.close();}

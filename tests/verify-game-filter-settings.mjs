@@ -13,26 +13,24 @@ try {
     await page.evaluate(() => window.__openThemeSettings());
     const menu = page.locator('.dht-menu');
     await menu.waitFor();
-    const item = name => menu.getByText(name, {exact:true});
-    assert.deepEqual(await menu.locator('.dht-menu-item > span:first-child').allTextContents(),
-      ['Theme settings','Global settings']);
-
-    await item('Theme settings').click();
+    const item = name => name==="Startup video for this skin" ? menu.locator(".dht-menu-item").filter({has:page.getByText(name,{exact:false})}) : menu.getByText(name,{exact:true});
+    await page.screenshot({path:'out/unified-settings/filter-'+theme+'.png'});
+    await item('Screen and layout').waitFor();
     assert.equal(await item('Global settings').count(),0);
     if (theme === 'feisar-home') {
-      await item('Unique settings').click();
+      await item('Screen and layout').click();
       await item('Optional ship models').waitFor();
       await page.keyboard.press('Escape');
     }
     await item('Startup').click();
     await item('Startup video for this skin').waitFor();
     await page.keyboard.press('Escape');
-    await item('Appearance').click();
+    await item('Screen and layout').click();
     assert.equal(await item('Background').count(),1);
     await page.keyboard.press('Escape');
 
-    await item('Games and artwork').click();
-    await item('Library and layout').click();
+    await item('Games and covers').click();
+
     await item('Collections').click();
     await item('Home games').waitFor();
     await item('Library games').click();

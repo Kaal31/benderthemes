@@ -10,9 +10,9 @@ try{
  const open=async()=>{
   await page.evaluate(()=>window.__openThemeSettings());
   const menu=page.locator('.dht-menu');
-  await menu.getByText('Theme settings',{exact:true}).click();
-  await menu.getByText('Games and artwork',{exact:true}).click();
-  await menu.getByText('Covers and focus',{exact:true}).click();
+
+  await menu.getByText('Games and covers',{exact:true}).click();
+
   await menu.getByText('Game artwork',{exact:true}).click();
  };
  await open();

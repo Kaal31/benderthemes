@@ -3,9 +3,10 @@ import {setPreviewLoadedPlugins} from "../src/pluginPresence";
 // Built by preview/build-qam.mjs with the visible control stand-ins of preview/stubs/qam-ui.tsx.
 import {buildQuickAccessCss,quickAccessSkin} from "../src/quickAccessSkins";
 import { createRoot } from "react-dom/client";
-import {THEMES,getSettings,updateSettings,seedSettings} from "../src/settings";
+import {THEMES,getSettings,getRawSettings,updateSettings,seedSettings,resetThemeSettings} from "../src/settings";
 import {themeSettingsItems,globalSettingsItems} from "../src/themeSettingsMenu";
 import plugin from "../src/index";
+import {applyPreset,getPresets} from "../src/presets";
 import { setLibrarySource } from "../src/library";
 const params = new URLSearchParams(location.search);
 (window as any).__isThemePreview=true;
@@ -18,7 +19,7 @@ if(params.has("plugins"))(window as any).__installedPluginNames=params.get("plug
 };
 setLibrarySource({ allApps: () => [], collections: () => [] });
 const p = (plugin as any)();
-Object.assign(window,{__qamPlugins:setPreviewLoadedPlugins,__qamThemes:THEMES,__qamDispose:p.onDismount,__qamSkinCss:buildQuickAccessCss,__qamSkin:quickAccessSkin,__qamSettings:getSettings,__qamUpdate:updateSettings,__qamSeed:seedSettings,__qamThemeItems:themeSettingsItems,__qamGlobalItems:globalSettingsItems});
+Object.assign(window,{__qamPlugins:setPreviewLoadedPlugins,__qamThemes:THEMES,__qamDispose:p.onDismount,__qamSkinCss:buildQuickAccessCss,__qamSkin:quickAccessSkin,__qamSettings:getSettings,__qamRawSettings:getRawSettings,__qamResetTheme:resetThemeSettings,__qamApplyPreset:(id:string)=>{const preset=getPresets().find(p=>p.id===id);if(!preset)throw new Error("Unknown preset");applyPreset(preset);},__qamUpdate:updateSettings,__qamSeed:seedSettings,__qamThemeItems:themeSettingsItems,__qamGlobalItems:globalSettingsItems});
 function HeaderIcon({label,path}:{label:string;path:string}) {
   return <button className="DialogButton" aria-label={label} style={{height:28,width:40,minWidth:0,padding:'10px 12px'}}>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true" style={{marginTop:-4,display:'block'}}><path d={path}/></svg>

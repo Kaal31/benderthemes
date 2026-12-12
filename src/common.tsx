@@ -16,7 +16,7 @@ import type { LocalVideo } from "./media";
 import { playSound } from "./steam";
 import { CaseArt, CASE_THEMES } from "./CaseArt";
 import { getSettings, updateSettings, Settings, ThemeId } from "./settings";
-import { mediaMenuItem, presetItems, retrovisionCassetteItems, themeSettingsItems, globalSettingsItems } from "./themeSettingsMenu";
+import { mediaMenuItem, presetItems, retrovisionCassetteItems, themeSettingsItems } from "./themeSettingsMenu";
 import { style as themeStyle } from "./engine/themeStyles";
 import { iconUrl } from "./engine/registry";
 import {useAvatarRendererMode} from './x360AvatarSettings';
@@ -423,7 +423,7 @@ export function collectionMenu(theme: ThemeId, page: "home" | "library" = "home"
 }
 
 // Keep contextual actions and a single entry into the shared settings tree.
-const SETTINGS_ALIAS = /^(presets|home screen settings|home settings|theme options|theme settings|global settings|reset theme settings|delete theme)$/i;
+const SETTINGS_ALIAS = /^(settings|presets|home screen settings|home settings|theme options|theme settings|global settings|reset theme settings|delete theme)$/i;
 export function optionsMenu(items: MenuItem[]): MenuItem[] {
   const own = items.filter(item => !SETTINGS_ALIAS.test(item.label) && !item.settingsSection);
   const context=own.filter(item=>!/^(Show notifications|Show game details|Custom theme:|Plaza advice$|Reset Plaza layout$)/i.test(item.label)).map(item=>
@@ -433,8 +433,7 @@ export function optionsMenu(items: MenuItem[]): MenuItem[] {
     ]}:item);
   return [...context,mediaMenuItem(),
     ...(getSettings().theme==="retrovision"?[{label:"Settings cassette",settingsMenu:true,sub:retrovisionCassetteItems}]:[]),
-    {label:"Theme settings",settingsMenu:true,sub:themeSettingsItems},
-    {label:"Global settings",settingsMenu:true,sub:globalSettingsItems},
+    {label:"Settings",settingsMenu:true,sub:themeSettingsItems},
   ];
 }
 

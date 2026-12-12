@@ -71,7 +71,7 @@ function AddThemeRow() {
 }
 
 function Panel() {
-  return <QuickAccessPanel diagnostics={<Diagnostics />} importTheme={<AddThemeRow />} updates={<Updates showCommunityUpdates={false} onManageThemes={() => { openMarketplace(); Navigation.Navigate(ROUTE); Navigation.CloseSideMenus(); }} />} />;
+  return <QuickAccessPanel diagnostics={<Diagnostics />} importTheme={<AddThemeRow />} updates={advanced=><Updates advanced={advanced} showCommunityUpdates={false} onManageThemes={() => { openMarketplace(); Navigation.Navigate(ROUTE); Navigation.CloseSideMenus(); }} />} />;
 }
 
 function Diagnostics() {

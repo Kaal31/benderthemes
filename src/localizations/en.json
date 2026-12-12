@@ -1505,5 +1505,13 @@
   "boomboxVolume": "Boombox volume",
   "advancedWeatherEffects": "Advanced weather effects",
   "hideThemeFooter": "Hide footer",
-  "cassetteCaseSounds": "Cassette and case sounds"
+  "cassetteCaseSounds": "Cassette and case sounds",
+  "menuUnifiedSettings": "Settings",
+  "menuScreenLayout": "Screen and layout",
+  "menuGamesCovers": "Games and covers",
+  "menuSoundMusic": "Sound and music",
+  "menuPluginBehavior": "Plugin behavior",
+  "menuManageTheme": "Manage this theme",
+  "menuCustomizeShared": "Customize shared settings for this theme",
+  "menuAdvancedSettings": "Advanced settings"
 }

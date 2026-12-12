@@ -55,7 +55,7 @@ import { createPortal } from "react-dom";
 import { anyMenuOpen, collectionMenu, HomeApi, HomeCtx, MenuView, useMenu } from "./common";
 import { Game, launchGame, loadLibrary, openGamePage, setStoreOpener, useGameVisibilityRevision } from "./library";
 import { presentationVariables, PRESENTATION_CSS } from "./themePresentation";
-import { getSettings, pspFile, ThemeId, THEMES, updateSettings, useSettings, useSettingsLoaded } from "./settings";
+import { getSettings, pspFile, ThemeId, updateSettings, useSettings, useSettingsLoaded } from "./settings";
 import { playSound, refreshPacks, restoreFooter, restoreHeader, useHiddenFooter, useHiddenHeader, useHomeMusic, userName } from "./steam";
 import { currentPresetId, refreshPresets } from "./presets";
 import { bump, diag, logInfo, reportError } from "./diag";
@@ -370,9 +370,8 @@ function ThemedHomeContent({ standalone }: { standalone?: boolean }) {
   useEffect(() => { refreshThemeLists(); }, [s.theme]);
   useEffect(() => (themeMenu.isOpen ? pushModalInput((p) => themeMenu.handle(p)) : undefined), [themeMenu.isOpen]);
   const openThemeSettings = () => {
-    const name = engineTheme?.name ?? THEMES.find((t) => t.id === s.theme)?.name ?? s.theme;
     // the same as the options menu (△ / Y): this theme's options, then everything shared by all themes
-    themeMenu.open(settingsMenuItems(), `${name} options`, { page: true, refresh:settingsMenuItems });
+    themeMenu.open(settingsMenuItems(), "Settings", { page: true, refresh:settingsMenuItems });
   };
   useEffect(() => { setThemeSettingsOpener(openThemeSettings); return () => setThemeSettingsOpener(null); });
   useEffect(()=>{setDestinationOpener(d=>transitionPage(s,()=>{if(d.place==="media"&&s.theme!=="reading"){setOverlay({kind:"shots"});setDestination(null);}else if(d.place==="music"&&s.theme!=="reading"){setOverlay({kind:"music"});setDestination(null);}else{setOverlay(null);setDestination(d);}},doc));return()=>{setDestinationOpener(null);};},[s.theme,s.animations,doc]);

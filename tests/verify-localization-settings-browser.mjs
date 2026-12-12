@@ -18,8 +18,8 @@ const browser = await launch();
 const { server, url } = await startPreviewServer();
 try {
   for (const [locale, labels] of [
-    ["en", { settings: "Theme settings", unique: "Unique settings", room: "Room interface", library: "Library", home: "Home", tape: "CASSETTE AND CASE SOUNDS", off: "OFF" }],
-    ["pt-BR", { settings: "Configurações do tema", unique: "Configurações exclusivas", room: "Interface do quarto", library: "Biblioteca", home: "Início", tape: "SONS DE FITAS E CAIXAS", off: "DESLIGADO" }],
+    ["en", { settings: "Settings", unique: "Screen and layout", room: "Room interface", library: "Library", home: "Home", tape: "CASSETTE AND CASE SOUNDS", off: "OFF" }],
+    ["pt-BR", { settings: "Configurações", unique: "Tela e disposição", room: "Interface do quarto", library: "Biblioteca", home: "Início", tape: "SONS DE FITAS E CAIXAS", off: "DESLIGADO" }],
   ]) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = [];

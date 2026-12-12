@@ -71,13 +71,12 @@ export async function installFirmware(release: Release, status: Status) {
   } catch (error) { await cancel().catch(() => {}); throw error; }
 }
 
-export function Updates({ onManageThemes, showCommunityUpdates = true }: { onManageThemes: () => void; showCommunityUpdates?: boolean }) {
+export function Updates({ onManageThemes, showCommunityUpdates = true, advanced = true }: { onManageThemes: () => void; showCommunityUpdates?: boolean; advanced?: boolean }) {
   const lang = useLocalization();
   const community = useCommunityUpdates();
   const [themeChecking, setThemeChecking] = useState(false);
   const [themeError, setThemeError] = useState("");
   const [status, setStatus] = useState<Status | null>(null);
-  const [tag, setTag] = useState("");
   const [channel,setChannel]=useState("");
   const [checkError, setCheckError] = useState("");
   const [checking, setChecking] = useState(false);
@@ -133,8 +132,7 @@ export function Updates({ onManageThemes, showCommunityUpdates = true }: { onMan
   }, []);
   const channelReleases=status?.releases.filter(r=>channelOf(r)===channel)??[];
   const channels=["stable","beta","experimental","optimization-testing"].filter(c=>status?.releases.some(r=>channelOf(r)===c));
-  useEffect(()=>{setTag(previous=>channelReleases.some(r=>r.tag===previous)?previous:channelReleases[0]?.tag??"");},[channel,status]);
-  const selected = channelReleases.find(r => r.tag === tag);
+  const selected = channelReleases[0];
   const switching=!!selected&&channelOf(selected)!==(status?.currentChannel??"stable");
   const install = async (release: Release) => {
     if (busy || !status) return;
@@ -157,7 +155,7 @@ export function Updates({ onManageThemes, showCommunityUpdates = true }: { onMan
     }
   };
   const order = selected && status ? releaseOrder(selected,status) : 0;
-  return <><PanelSection title={showCommunityUpdates ? lang("communityThemeUpdates") : "Theme Hub"}>{showCommunityUpdates && <>
+  return <>{showCommunityUpdates&&<PanelSection title={showCommunityUpdates ? lang("communityThemeUpdates") : "Theme Hub"}>{showCommunityUpdates && <>
     <style>{COMMUNITY_UPDATE_CSS}</style>
     <PanelSectionRow><section className="dht-theme-updates" aria-label="Community update summary" aria-busy={themeChecking}>
       <div className="dht-tu-summary">
@@ -177,7 +175,8 @@ export function Updates({ onManageThemes, showCommunityUpdates = true }: { onMan
     <PanelSectionRow><div className="dht-tu-action dht-tu-primary"><ButtonItem layout="below" onClick={onManageThemes}>{lang("qamHub")}</ButtonItem></div></PanelSectionRow>
     <PanelSectionRow><div className="dht-tu-action dht-tu-secondary"><ButtonItem layout="below" disabled={themeChecking} onClick={() => { setThemeChecking(true); setThemeError(""); void checkCommunityUpdates(true).catch(e => setThemeError(String(e))).finally(() => setThemeChecking(false)); }}>{themeChecking ? lang("checkingThemes") : lang("checkCommunityThemeUpdates")}</ButtonItem></div></PanelSectionRow>
     {themeError && <PanelSectionRow><div className="dht-tu-error" role="alert">{themeError}</div></PanelSectionRow>}
-  </PanelSection><PanelSection title={lang("pluginUpdate")}>
+  </PanelSection>}<PanelSection title={lang("pluginUpdate")}>
+    <PanelSectionRow><ButtonItem layout="below" disabled={busy || checking} onClick={() => void load()}>{checking ? lang("checking") : lang("checkPluginUpdate")}</ButtonItem></PanelSectionRow>
     <PanelSectionRow><div role="status" style={{ fontSize: 12, lineHeight: 1.5 }}>
       <div>{lang("installedVersion")}: {status ? releaseLabel({tag:"",version:status.currentVersion,assetUrl:"",notes:"",build:status.currentBuild,attempt:status.currentAttempt}) : checking ? lang("checking") : "Unavailable"}</div>
       <div>{checkError || (checking ? lang("checkingGitHub") : status?.stale ? `${status.error}. Showing saved releases; latest version is unverified.`
@@ -188,22 +187,19 @@ export function Updates({ onManageThemes, showCommunityUpdates = true }: { onMan
     {status?.updateAvailable && status.latest && <PanelSectionRow>
       <ButtonItem layout="below" disabled={busy || checking} onClick={() => void install(status.latest!)}>{lang("updateTo")} {releaseLabel(status.latest)}</ButtonItem>
     </PanelSectionRow>}
-    {!!status?.releases.length && <>
+    {advanced&&!!status?.releases.length && <>
       <PanelSectionRow><DropdownItem label={lang("releaseChannel")} description={lang("releaseChannelDesc")}
         rgOptions={channels.map(c=>({data:c,label:c==="stable"?"Stable":c==="beta"?"Beta":c==="experimental"?"Experimental":"Optimization testing"}))}
         selectedOption={channel} onChange={o=>setChannel(String(o.data))} disabled={busy||checking}/></PanelSectionRow>
-      <PanelSectionRow><DropdownItem label={lang("installVersion")} description={lang("installVersionDesc")}
-        rgOptions={channelReleases.map(r => ({ data: r.tag, label: releaseLabel(r) }))} selectedOption={tag}
-        onChange={o => setTag(String(o.data))} disabled={busy || checking} /></PanelSectionRow>
       {!(status.updateAvailable&&selected?.tag===status.latest?.tag)&&<PanelSectionRow><ButtonItem layout="below" disabled={busy || checking || !selected} onClick={() => selected && void install(selected)}>
         {switching ? lang("switchChannelTo", { channel }) : order > 0 ? lang("updateTo") : order < 0 ? lang("downgradeTo") : lang("reinstall")} {selected?releaseLabel(selected):""}
       </ButtonItem></PanelSectionRow>}
       {(order < 0||switching) && <PanelSectionRow><div style={{ fontSize: 12 }}>{lang("channelSwitchNotice")}</div></PanelSectionRow>}
     </>}
-    <PanelSectionRow><ButtonItem layout="below" disabled={busy || checking} onClick={() => void load()}>{checking ? lang("checking") : lang("checkPluginUpdate")}</ButtonItem></PanelSectionRow>
+
     {busy && downloading.current && <PanelSectionRow><ProgressBarWithInfo layout="inline" nProgress={progress} sOperationText={message} /></PanelSectionRow>}
     {message && <PanelSectionRow><div style={{ fontSize: 12, overflowWrap: "anywhere" }}>{message}</div></PanelSectionRow>}
-  </PanelSection><SpotlightUpdates/></>;
+  </PanelSection>{(showCommunityUpdates||advanced)&&<SpotlightUpdates/>}</>;
 }
 
 const COMMUNITY_UPDATE_CSS = `

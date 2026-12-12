@@ -113,6 +113,8 @@ export function buildQuickAccessCss(s:Settings):string {
  const fields=selectors(under(root,g,'Field'),`${root} .qam-row`);
  const labels=selectors(under(root,g,'FieldLabel'),`${root} [data-qam-control] label`);
  const desc=selectors(under(root,g,'FieldDescription'),`${root} .qam-description`);
+ const nativeField=under(root,g,'Field'),nativeText=selectors(token(g,'FieldLabel'),token(g,'FieldDescription'));
+ const nativeFocus=nativeField?`${nativeField}:is(:focus-within,.gpfocus)`:null;
  const tab=under(root,q,'Tab'),tabs=under(root,q,'Tabs'),active=token(q,'ActiveTab')??token(q,'Selected');
  const header=under(root,q,'HeaderContainer'), nativeTitle=under(root,q,'Title');
  const titleIcon=nativeTitle?`${nativeTitle} > :is(button,.DialogButton,[role="button"]):has(svg)`:null;
@@ -127,8 +129,9 @@ ${root} .dht-qam-heading{background:${skin.surface}!important;color:${skin.text}
 ${title}{color:${skin.accent}!important;letter-spacing:.045em;font-weight:700}
 ${fields}{border-color:${skin.edge}!important;border-radius:${skin.radius}px}
 ${labels}{color:${skin.text}!important}
+${nativeFocus?`${nativeFocus}{background:${s.theme==="feisar-home"?"transparent":skin.focus}!important;color:${s.theme==="feisar-home"?skin.text:skin.focusText}!important}${nativeText?`${nativeFocus} :is(${nativeText}){color:${s.theme==="feisar-home"?skin.text:skin.focusText}!important}`:""}`:""}
 ${root} .qam-row:focus-within{background:${skin.focus}!important;color:${skin.focusText}!important}
-${root} .qam-row:focus-within label,${root} .qam-row:focus-within .qam-description{color:${skin.focusText}!important}
+${root} .qam-row:focus-within :is(label,.qam-field-label,.qam-description){color:${s.theme==="feisar-home"?skin.text:skin.focusText}!important}
 ${desc}{color:${skin.sub}!important}
 ${value}{background:${skin.button}!important;color:${skin.buttonText??skin.text}!important;border:1px solid ${skin.edge}!important;border-radius:${Math.min(skin.radius,8)}px!important}
 ${root} .qam-options{background:${skin.surface}!important;color:${skin.text}!important}

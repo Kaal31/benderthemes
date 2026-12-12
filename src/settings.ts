@@ -5,7 +5,7 @@ import { callable } from "@decky/api";
 import { useEffect, useState } from "react";
 import { setSettingsBackend } from "./diag";
 import { COMPANIES, type Company } from "./engine/manifest";
-import { migrateUserPreset, StoredPreset } from "./lookState";
+import { migrateUserPreset, StoredPreset, lookIdOf, fileOf } from "./lookState";
 
 export type X360Style = "blades" | "nxe" | "kinect" | "metro";
 export const X360_STYLES: { id: X360Style; name: string }[] = [
@@ -212,7 +212,7 @@ const cleanPages = (v: any): Settings["pages"] =>
  * Standard options: every theme has them, with a value of its own (Theme options →
  * Standard options). A theme without its own value uses the one for all themes.
  */
-export const STANDARD_KEYS = ["clockShown", "clock24", "clockSeconds", "dateFormat", "bgBrightness", "animations", "bgQuality", "tint", "gameArt", "downloadStatus", "sounds", "sfxVolume", "musicVolume", "aAction", "sort"] as const;
+export const STANDARD_KEYS = ["clockShown", "clock24", "clockSeconds", "dateFormat", "bgBrightness", "animations", "bgQuality", "tint", "gameArt", "downloadStatus", "sounds", "sfxVolume", "musicVolume", "backgroundMusic", "musicShuffle", "musicRepeat", "musicCrossfade", "aAction", "sort"] as const;
 export type StandardKey = (typeof STANDARD_KEYS)[number];
 export type DateFormat = "MDY" | "DMY" | "YMD";
 export type StandardOptions = Pick<Settings, StandardKey>;
@@ -302,6 +302,8 @@ export interface Settings {
   downloadStatus: boolean; // the corner status while something downloads
   /** Standard options with a value for one theme only. */
   themeOptions: Partial<Record<ThemeId, Partial<StandardOptions>>>;
+  /** Shared controls can be customized independently for each installed look/dashboard. */
+  themeSharedSettings: Record<string, { enabled: boolean; values: Partial<StandardOptions> }>;
   /** Each theme's own options (src/engine/themeStyles.ts), by theme and option key. */
   styles: Partial<Record<string, Record<string, StyleValue>>>;
   profileName: string; // "" = ask Steam
@@ -385,6 +387,7 @@ export interface Settings {
   storeSections: Partial<Record<ThemeId, StoreSections>>;
   keyboardSpacing?: number; // Key inset in px, 0–5; default 1 (global, persisted).
   quickAccessSkin?: boolean; // Style all Quick Access tabs for the active theme; default on.
+  advancedSettings?: boolean;
   keyboardSkin?: boolean; // Steam's on-screen keyboard skinned like the active look (src/keyboardSkins.ts); off unless set to true (global)
   // PSP theme files whose boot intro / game-start clip is used, "" = none. One of each at a time;
   // it stays in use while other themes are active.
@@ -495,6 +498,7 @@ export const DEFAULTS: Settings = {
   gameArt: false,
   downloadStatus: true,
   themeOptions: {},
+  themeSharedSettings: {},
   styles: {},
   profileName: "",
   sounds: true,
@@ -588,6 +592,11 @@ function merge(saved: any): Settings {
   s.downloadStatus = s.downloadStatus !== false;
   s.themeOptions = Object.fromEntries(Object.entries(s.themeOptions && typeof s.themeOptions === "object" ? s.themeOptions : {}).filter(([k, v]) => k.length <= 16 && v && typeof v === "object")
     .map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([key, val]) => (STANDARD_KEYS as readonly string[]).includes(key) && ["boolean", "number", "string"].includes(typeof val)))]));
+  s.advancedSettings = s.advancedSettings === true;
+  s.themeSharedSettings = Object.fromEntries(Object.entries(s.themeSharedSettings && typeof s.themeSharedSettings === "object" ? s.themeSharedSettings : {}).filter(([key, entry]: [string, any]) => key.length <= 512 && entry && typeof entry === "object").slice(0, 256).map(([key, entry]: [string, any]) => [key, {
+    enabled: entry.enabled === true,
+    values: cleanSharedOptions(entry.values),
+  }]));
   s.styles = Object.fromEntries(Object.entries(s.styles && typeof s.styles === "object" ? s.styles : {}).filter(([k, v]) => k.length <= 16 && v && typeof v === "object").slice(0, 40)
     .map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([key, val]) => key.length <= 32 && (["boolean", "number"].includes(typeof val) || (typeof val === "string" && val.length <= 80))).slice(0, 60))]));
   s.iconPicks = Object.fromEntries(Object.entries(s.iconPicks && typeof s.iconPicks === "object" ? s.iconPicks : {}).filter(([k, v]) => k.length <= 16 && v && typeof v === "object").slice(0, 40)
@@ -751,6 +760,25 @@ export async function initSettings() {
   emit();
 }
 
+/** Only recognized, valid shared values may overlay the renderer's settings. */
+function cleanSharedOptions(value: any): Partial<StandardOptions> {
+  const out: Record<string,unknown> = {};
+  for(const key of STANDARD_KEYS) {
+    const v=value?.[key];
+    if(typeof v!==typeof DEFAULTS[key])continue;
+    if(typeof v==="number"&&(!Number.isFinite(v)||v<0||v>(key==="musicCrossfade"?12:100)))continue;
+    if(key==="bgBrightness"&&v<30)continue;
+    if(key==="dateFormat"&&!["MDY","DMY","YMD"].includes(v))continue;
+    if(key==="sort"&&!["recent","alpha","playtime"].includes(v))continue;
+    if(key==="aAction"&&!["theme","launch","details"].includes(v))continue;
+    if(key==="bgQuality"&&!["full","half"].includes(v))continue;
+    if(key==="musicRepeat"&&!["off","all","one"].includes(v))continue;
+    if(key==="tint"&&!(v===""||v==="month"||/^#[0-9a-f]{6}$/i.test(v)))continue;
+    out[key]=v;
+  }
+  return out as Partial<StandardOptions>;
+}
+
 /** For the browser preview: start from given settings without a backend. */
 export function seedSettings(s: Partial<Settings>) {
   current = merge(s);
@@ -761,14 +789,44 @@ export function seedSettings(s: Partial<Settings>) {
 /** The settings as themes see them: the theme on screen's own standard options over the shared ones. */
 let view: Settings = DEFAULTS;
 let viewOf: Settings | null = null;
+let viewKey = "";
 export function withThemeOptions(s: Settings, theme: ThemeId = s.theme): Settings {
-  const own = s.themeOptions?.[theme];
+  const entry = s.themeSharedSettings?.[sharedSettingsKey(s, theme)];
+  const own = entry ? (entry.enabled ? entry.values : undefined) : s.themeOptions?.[theme];
   return own && Object.keys(own).length ? { ...s, ...own } : s;
 }
+export function sharedSettingsKey(s: Settings = current, theme: ThemeId = s.theme):string {
+  const state=theme===s.theme?s:{...s,theme},look=lookIdOf(state),file=fileOf(state,theme);
+  return file&&file!=="-"?look+"|"+file:look;
+}
+export function themeCustomizationEnabled(s: Settings = current, theme: ThemeId = s.theme): boolean {
+  const entry = s.themeSharedSettings?.[sharedSettingsKey(s, theme)];
+  // Preserve existing customizations when upgrading; new themes use shared defaults.
+  return entry ? entry.enabled : !!Object.keys(s.themeOptions?.[theme] ?? {}).length;
+}
+export function setThemeCustomization(enabled: boolean) {
+  updateSettings(s => {
+    const key = sharedSettingsKey(s), previous = s.themeSharedSettings[key];
+    const effective = withThemeOptions(s);
+    const values = previous?.values ?? Object.fromEntries(STANDARD_KEYS.map(k => [k, effective[k]])) as Partial<StandardOptions>;
+    return { themeSharedSettings: { ...s.themeSharedSettings, [key]: { enabled, values } } };
+  });
+}
+/** A shared control edits global values until this look explicitly enables customization. */
+export function setSharedOption<K extends StandardKey>(theme: ThemeId, key: K, value: Settings[K]) {
+  if (!themeCustomizationEnabled(current, theme)) { updateSettings({ [key]: value } as Partial<Settings>); return; }
+  updateSettings(s => {
+    const id = sharedSettingsKey(s, theme), previous = s.themeSharedSettings[id];
+    const values = previous?.values ?? Object.fromEntries(STANDARD_KEYS.map(k => [k, withThemeOptions(s, theme)[k]])) as Partial<StandardOptions>;
+    return { themeSharedSettings: { ...s.themeSharedSettings, [id]: { enabled: true, values: { ...values, [key]: value } } } };
+  });
+}
 export const getSettings = () => {
-  if (viewOf !== current) {
+  const key=sharedSettingsKey(current);
+  if (viewOf !== current || viewKey !== key) {
     view = withThemeOptions(current);
     viewOf = current;
+    viewKey = key;
   }
   return view;
 };
@@ -822,6 +880,7 @@ export function resetThemeSettings(theme: ThemeId) {
       return r;
     };
     const out: Partial<Settings> = {
+      themeSharedSettings: Object.fromEntries(Object.entries(p.themeSharedSettings).filter(([key])=>key!==sharedSettingsKey(p,theme))),
       iconSizes: drop(p.iconSizes), protondbThemes: Object.fromEntries(Object.entries(p.protondbThemes).filter(([key])=>key!==theme&&!key.startsWith(`${theme}:`)&&!(p.theme===theme&&key===p.activeTheme))), titles: drop(p.titles), coverStyles: drop(p.coverStyles), packs: drop(p.packs),
       music: drop(p.music), musicPacks: drop(p.musicPacks), wallpapers: drop(p.wallpapers), videoBackgrounds: drop(p.videoBackgrounds),
       gameArtworkModes: Object.fromEntries(Object.entries(p.gameArtworkModes??{}).filter(([key])=>key!==theme&&!((theme==="frame"||theme==="native")&&key===p.activeTheme))), storeSections: drop(p.storeSections), themeCollections: drop(p.themeCollections), libraryCollections: drop(p.libraryCollections),
