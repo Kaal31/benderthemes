@@ -35,13 +35,17 @@ class ThemePackagingTests(unittest.TestCase):
             with patch.object(packaging, 'ROOT', root), patch.object(packaging, 'audio_catalog', return_value=[]):
                 packaging.build()
                 catalog = json.loads((root / 'theme-catalog.json').read_text())
-                pack, = catalog['themes']
-                self.assertEqual(pack['id'], 'x360')
-                self.assertEqual(pack['resources'], ['sounds/DHT Verified Xbox 360 UI/RareAchievementStart.wav'])
-                archive = root / 'out/themes' / packaging.asset_filename('x360', pack['version'])
-                self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), pack['sha256'])
-                with zipfile.ZipFile(archive) as z:
-                    self.assertEqual(set(z.namelist()), set(pack['resources'] + ['notices/third-party/LICENSE.txt']))
-                    self.assertEqual(sum(i.file_size for i in z.infolist()), pack['unpackedSize'])
-                offline = packaging.offline_catalog()
-                self.assertEqual(offline['themes'][0]['resources'], pack['resources'])
+                packs = {pack['id']: pack for pack in catalog['themes']}
+                offline = {pack['id']: pack for pack in packaging.offline_catalog()['themes']}
+                self.assertEqual(set(packs), {'x360-nxe', 'x360-kinect', 'x360-metro'})
+                self.assertEqual(set(offline), set(packs))
+                resources = ['sounds/DHT Verified Xbox 360 UI/RareAchievementStart.wav']
+                for pack_id, pack in packs.items():
+                    with self.subTest(pack_id=pack_id):
+                        self.assertEqual(pack['resources'], resources)
+                        self.assertEqual(offline[pack_id]['resources'], resources)
+                        archive = root / 'out/themes' / packaging.asset_filename(pack_id, pack['version'])
+                        self.assertEqual(hashlib.sha256(archive.read_bytes()).hexdigest(), pack['sha256'])
+                        with zipfile.ZipFile(archive) as z:
+                            self.assertEqual(set(z.namelist()), set(resources + ['notices/third-party/LICENSE.txt']))
+                            self.assertEqual(sum(i.file_size for i in z.infolist()), pack['unpackedSize'])
