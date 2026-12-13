@@ -12,7 +12,7 @@ const stubs={
 
 };
 
-const bundle=await build({stdin:{contents:`import React from 'react';import {createRoot} from 'react-dom/client';import {Updates,installType} from './src/Updates';window.installType=installType;createRoot(document.getElementById('root')).render(React.createElement(Updates,{showCommunityUpdates:false,onManageThemes:()=>{window.managedThemes=true;}}));`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'iife',jsx:'automatic',plugins:[{name:'decky-fixtures',setup(b){b.onResolve({filter:/^@decky\//},a=>({path:a.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:stubs[a.path],loader:'tsx',resolveDir:process.cwd()}));}}]});
+const bundle=await build({stdin:{contents:`import React from 'react';import {createRoot} from 'react-dom/client';import {Updates,installType} from './src/Updates';window.installType=installType;const root=createRoot(document.getElementById('root'));window.renderUpdates=(advanced=false,showCommunityUpdates=false)=>root.render(React.createElement(Updates,{advanced,showCommunityUpdates,onManageThemes:()=>{window.managedThemes=true;}}));window.renderUpdates();`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'iife',jsx:'automatic',plugins:[{name:'decky-fixtures',setup(b){b.onResolve({filter:/^@decky\//},a=>({path:a.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:stubs[a.path],loader:'tsx',resolveDir:process.cwd()}));}}]});
 
 const browser=await launch();
 
@@ -24,7 +24,7 @@ try{
 
   const rel=(channel,version,build)=>({channel,version,build,attempt:1,tag:`${channel}-v${version}-${build}-1`,assetUrl:`https://github.com/Kaal31/benderthemes/releases/download/${channel}-v${version}-${build}-1/DeckHomeThemes-v${version}.zip`,notes:''});
 
-  window.statusFixture={success:true,currentVersion:'2.0.0',currentChannel:'beta',channelKnown:true,currentBuild:5,currentAttempt:1,releases:[{...rel('stable','3.0.0',0),tag:'v3.0.0'},rel('beta','2.0.0',6),rel('experimental','1.0.0',9)],latest:rel('beta','2.0.0',6),updateAvailable:true,stale:false};
+  window.statusFixture={success:true,currentVersion:'2.0.0',currentChannel:'beta',channelKnown:true,currentBuild:5,currentAttempt:1,releases:[{...rel('stable','3.0.0',0),tag:'v3.0.0'},rel('beta','2.0.0',6),rel('experimental','1.0.0',8),rel('experimental','1.0.0',10),rel('experimental','1.0.0',9)],latest:rel('beta','2.0.0',6),updateAvailable:true,stale:false};
 
   window.DeckyBackend={call:(...args)=>{(window.installs??=[]).push(args);return Promise.resolve();}};
 
@@ -32,21 +32,27 @@ try{
 
  await page.addScriptTag({content:bundle.outputFiles[0].text});
 
- const channel=page.getByLabel('Release channel');await channel.waitFor();
+ await page.getByRole('button',{name:'Update to 2.0.0 · build 6',exact:true}).waitFor();
+ const channel=page.getByLabel('Release channel');
+ assert.equal(await channel.count(),0,'channel switch is hidden without advanced settings');
+ assert.equal(await page.getByLabel('Install version').count(),0,'version picker was removed');
  assert.equal(await page.getByRole('heading',{name:/up to date|updates available/}).count(),0,'QAM community badge removed');
+ assert.equal(await page.getByRole('button',{name:'Check community theme updates',exact:true}).count(),0,'community controls stay out of the compact update panel');
+ await page.evaluate(()=>window.renderUpdates(true,true));
+ await channel.waitFor();
  await page.getByRole('button',{name:'Check community theme updates',exact:true}).waitFor();
  await page.getByRole('button',{name:'Hub',exact:true}).click();
  assert.equal(await page.evaluate(()=>window.managedThemes),true,'community section opens Hub theme management');
 
  assert.equal(await channel.inputValue(),'beta','installed channel selected instead of globally newest stable');
 
- assert.match(await page.getByLabel('Install version').textContent(),/build 6/);
+ assert.equal(await page.getByLabel('Install version').count(),0,'advanced settings do not restore the old version picker');
 
  assert.equal(await page.evaluate(()=>window.installType(window.statusFixture.releases[1],window.statusFixture)),2,'same version newer build is an update');
 
  await channel.selectOption('experimental');
 
- assert.match(await page.getByLabel('Install version').textContent(),/1.0.0 \u00b7 build 9/);
+ await page.getByRole('button',{name:'Switch to experimental 1.0.0 · build 10',exact:true}).waitFor();
 
  assert.equal(await page.evaluate(()=>window.installs?.length??0),0,'selecting channel does not install');
 
@@ -56,7 +62,7 @@ try{
 
  const call=await page.evaluate(()=>window.installs[0]);
 
- assert.equal(call[0],'utilities/install_plugin');assert.equal(call[5],1,'cross-channel lower version uses replacement');assert.match(call[1],/experimental-v1.0.0-9-1/);
+ assert.equal(call[0],'utilities/install_plugin');assert.equal(call[5],1,'cross-channel lower version uses replacement');assert.match(call[1],/experimental-v1.0.0-10-1/,'channel switch selects the latest build even when releases are unsorted');
 
  await page.reload();await page.setContent('<div id="root"></div>');
 
@@ -87,7 +93,7 @@ try{
  assert.deepEqual(errors,[],'updater panel renders without uncaught errors');
  console.log('PASS timeout recovery, retry and unknown installed channel');
 
- console.log('PASS updater UI: current channel, filtered versions, build ordering, explicit switching and lower-version replacement');
+ console.log('PASS updater UI: compact updates, advanced channel switch, latest release selection and lower-version replacement');
 
 }finally{await browser.close();}
 

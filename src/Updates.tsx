@@ -130,7 +130,7 @@ export function Updates({ onManageThemes, showCommunityUpdates = true, advanced 
       api?.removeEventListener?.("loader/plugin_download_finish", finish);
     };
   }, []);
-  const channelReleases=status?.releases.filter(r=>channelOf(r)===channel).sort((a,b)=>releaseOrder(b,status)-releaseOrder(a,status))??[];
+  const channelReleases=status?.releases.filter(r=>channelOf(r)===channel).sort((a,b)=>compare(b.version,a.version)||(b.build??0)-(a.build??0)||(b.attempt??0)-(a.attempt??0))??[];
   const channels=["stable","beta","experimental","optimization-testing"].filter(c=>status?.releases.some(r=>channelOf(r)===c));
   const selected = channelReleases[0];
   const switching=!!selected&&channelOf(selected)!==(status?.currentChannel??"stable");
