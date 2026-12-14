@@ -11,11 +11,12 @@ const json=Buffer.concat([doc,Buffer.alloc((4-doc.length%4)%4,32)]),glb=Buffer.a
 glb.write('glTF');glb.writeUInt32LE(2,4);glb.writeUInt32LE(glb.length,8);glb.writeUInt32LE(json.length,12);glb.write('JSON',16);json.copy(glb,20);glb.writeUInt32LE(binary.length,20+json.length);glb.write('BIN\0',24+json.length);binary.copy(glb,28+json.length);
 writeFileSync('out/feisar-test/ship.glb',glb);
 const {server,url}=await startPreviewServer(),browser=await launch();
+const previewUrl=process.env.PREVIEW_DOCUMENT?new URL(process.env.PREVIEW_DOCUMENT,url).href:url;
 try{
- const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];
+ const page=await browser.newPage({viewport:{width:1280,height:800},...(process.env.FEISAR_RECORD?{recordVideo:{dir:'out/feisar-test/recordings',size:{width:1280,height:800}}}:{})}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.addInitScript(()=>{window.__testFeisarDownloadedShips=[location.origin+'/out/feisar-test/ship.glb'];});
- await page.goto(url+'?theme=feisar-home&still=1',{waitUntil:'domcontentloaded'});
+ await page.goto(previewUrl+'?theme=feisar-home&still=1',{waitUntil:'domcontentloaded'});
  const canvas=page.locator('.fh-3d canvas');await canvas.waitFor();
  const stats=()=>canvas.evaluate(el=>el.feisarStats());
  const checkArtwork=async()=>{for(const face of await canvas.evaluate(el=>el.feisarArtwork()))for(const [x,y,u,v] of face.points){
@@ -26,6 +27,24 @@ try{
  await page.waitForFunction(()=>!document.querySelector('.fh-model-status'));
  assert.equal(await page.evaluate(()=>window.__getThemeSettings().frameData['feisar-home']?.shipFolder),undefined,'Default ship pack needs no manually assigned folder');
  await page.waitForTimeout(700);
+ // Dismiss a preview and immediately navigate, as in the Deck recording. The
+ // returning preview belongs to the old card, not the newly selected card.
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().rowPosition===0);
+ await page.keyboard.press('Enter');
+ await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().preview===1);
+ const first=await stats();
+ await page.keyboard.press('Escape');await page.keyboard.press('ArrowRight');
+ await page.waitForTimeout(100);
+ const moving=await stats();
+ await page.screenshot({path:`out/feisar-test/rapid-return-${process.env.FEISAR_REVIEW_LABEL??'fixed'}.png`});
+ assert.notEqual(moving.selected,first.selected);
+ assert(moving.rowPosition<.95,'New selection must move immediately while the previous preview returns');
+ if(moving.preview>0)assert(moving.visibleLeft.includes(first.selected),'Returning cover must not disappear when selection advances');
+ await page.keyboard.press('ArrowLeft');
+ const reverseStart=await stats();await page.waitForTimeout(100);const reverseEnd=await stats();
+ assert.equal(reverseEnd.selected,first.selected);
+ assert(Math.abs(reverseEnd.rowPosition)<Math.abs(reverseStart.rowPosition)||reverseEnd.rowPosition===0,'Reversing during the return must not freeze the original cover again');
+ await page.waitForFunction(()=>{const s=document.querySelector('.fh-3d canvas').feisarStats();return s.preview===0&&s.rowPosition===0;});
  // Holding Left at the first cover may enter the menu once, never fold/unfold it repeatedly.
  await page.keyboard.down('ArrowLeft');for(let i=0;i<5;i++)await page.keyboard.down('ArrowLeft');await page.keyboard.up('ArrowLeft');
  assert.equal(await page.evaluate(()=>window.__getThemeSettings().frameData['feisar-home']?.menuFolded??false),false,'Held Left must not fold the menu after entering it');
@@ -83,7 +102,7 @@ try{
    window.__feisarInstallError='Test network failure';
    window.__capturedPreviewToasts=[];
  });
- await failed.goto(url+'?theme=feisar-home&still=1&embed=1',{waitUntil:'domcontentloaded'});
+ await failed.goto(previewUrl+'?theme=feisar-home&still=1&embed=1',{waitUntil:'domcontentloaded'});
  await failed.locator('.fh-3d canvas').waitFor();
  await failed.waitForFunction(()=>window.__capturedPreviewToasts.includes('Feisar ship models unavailable'));
  assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),1);
@@ -103,5 +122,5 @@ try{
  await failed.waitForFunction(()=>window.__capturedPreviewToasts.includes('Feisar ship pack enabled'));
  assert.equal(await failed.evaluate(()=>window.__feisarInstallCalls),3);
  assert.equal(await failed.evaluate(()=>window.__getThemeSettings().frameData['feisar-home']?.shipFolder),'@downloaded');
- console.log('PASS Feisar: automatic ship download/retry, reverse-scroll resource reuse, forward preview, gamepad actions, exact return slot and paused/resumed fly-bys');
+ console.log('PASS Feisar: rapid preview dismissal/navigation/reversal, automatic ship download/retry, reverse-scroll resource reuse, forward preview, gamepad actions, exact return slot and paused/resumed fly-bys');
 }finally{await browser.close();server.closeAllConnections();server.close();}

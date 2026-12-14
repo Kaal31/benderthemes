@@ -752,6 +752,7 @@ class Engine {
   cardFrame=cardGeometry(frameGeometry);
   cardFace=cardGeometry(faceGeometry);
   previewProgress=0;
+  previewCard: number | null = null;
   cardCreates=0;
   playButton=document.createElement("button");
   private playMatrix=new THREE.Matrix4();
@@ -911,6 +912,7 @@ class Engine {
   update(p: Props) {
     const prev = this.props;
     this.props = p;
+    if(p.preview&&!prev.preview)this.previewCard=p.games[p.sel]?.appid??null;
     if (prev.plate !== p.plate) paintFrosted(this.frosted, p.plate, () => !this.disposed && this.props.plate === p.plate);
     if (prev.height !== p.height || prev.scale !== p.scale) {
       this.resize();
@@ -1131,6 +1133,9 @@ class Engine {
     const { sel, active, launching } = this.props;
     this.previewProgress+=((this.props.preview?1:0)-this.previewProgress)*(1-Math.exp(-dt*10));
     if(Math.abs(this.previewProgress-(this.props.preview?1:0))<.001)this.previewProgress=this.props.preview?1:0;
+    if(this.props.preview&&this.previewCard===null)this.previewCard=this.props.games[sel]?.appid??null;
+    if(this.previewProgress===0&&!this.props.preview)this.previewCard=null;
+    const previewCard=this.previewCard===null?undefined:this.cards.get(this.previewCard);
     this.away += ((this.props.away ? 1 : 0) - this.away) * (1 - Math.exp(-dt * 8));
     const awayK = this.away < 0.002 ? 0 : this.away;
     const ease = 1 - Math.exp(-dt * 9);
@@ -1140,7 +1145,10 @@ class Engine {
     for (const c of this.cards.values()) {
       if(c.parked)continue;
       const target = c.dead ? (c.pos < 0 ? -1.7 : 5.7) : c.index - sel - (scrub ?? 0);
-      if(!(this.previewProgress>0&&c.index===sel)){
+      // A return can overlap the next selection. Keep it attached to the cover
+      // that opened the preview, and let the new selection move immediately.
+      const ownsPreview=c===previewCard;
+      if(!(this.props.preview&&ownsPreview)){
         c.pos = scrub !== undefined ? target : c.pos + (target - c.pos) * ease;
         if(Math.abs(c.pos-target)<.001)c.pos=target;
       }
@@ -1149,7 +1157,7 @@ class Engine {
         continue;
       }
       const s = slotAt(c.pos);
-      const preview=c.index===sel?this.previewProgress:0;
+      const preview=ownsPreview?this.previewProgress:0;
       this.shape(c, s);
       const hero = Math.max(0, 1 - Math.abs(c.pos));
       const isHero = !c.dead && c.index === sel;
@@ -1158,10 +1166,10 @@ class Engine {
       // faded by the time it reaches its slot, so no ghost sliver of it (or its reflection) shows at the right edge
       const last = 3.2 + this.fold;
       const fadeRow = c.pos < -1 ? Math.max(0, 1 + (c.pos + 1) / 0.6) : c.pos > last ? Math.max(0, 1 - (c.pos - last) / 0.55) : 1;
-      const fade = fadeRow * (1 - awayK) * (c.index===sel?1:1-this.previewProgress);
+      const fade = fadeRow * (1 - awayK) * (ownsPreview||c.index===sel?1:1-this.previewProgress);
       // Moving the menu's depth can expose the previous cover before its fade finishes.
       // Keep that cover (and its reflection) hidden for the complete out-and-back move.
-      const hiddenLeft=c.index<sel&&(!!this.props.preview||this.previewProgress>0);
+      const hiddenLeft=!!previewCard&&c.index<previewCard.index&&(!!this.props.preview||this.previewProgress>0);
       c.group.visible = fade > 0.003 && !hiddenLeft;
       const lift = isHero && launching ? 0.5 : 0;
       // Move only in depth: no recentering, lifting, rotation or resizing of the selected slab.
@@ -1189,7 +1197,7 @@ class Engine {
     const e = f * f * (3 - 2 * f);
     // Preserve the menu's projection by scaling about the camera, while moving its
     // physical plane behind the cover's entire forward path. No folding or row shift.
-    const menuDepth=this.props.preview||this.previewProgress>0?2.4:1;
+    const menuDepth=(this.props.preview||this.previewProgress>0)&&previewCard?.index===sel?2.4:1;
     this.menuPivot.scale.setScalar(menuDepth);
     this.menuPivot.position.set(HINGE_X*menuDepth,1.2*(1-menuDepth),MENU_Z*menuDepth);
     this.menuPivot.rotation.y = -e * 1.62; // a little past edge-on: nothing of it stays on screen
