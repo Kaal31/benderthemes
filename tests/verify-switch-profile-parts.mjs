@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {chromium} from 'playwright';
+import {mkdirSync} from 'node:fs';
 const entry=`import React from 'react';import {createRoot} from 'react-dom/client';import {SwitchProfile} from './src/themes/SwitchProfile';import {SwitchNativeContext} from './src/themes/SwitchWidgetTree';
 const atlas=document.createElement('canvas');atlas.width=1;atlas.height=10;const ctx=atlas.getContext('2d'),pixels=ctx.createImageData(1,10);for(let i=0;i<10;i++)pixels.data.set([255,255,255,20*(i+1)],i*4);ctx.putImageData(pixels,0,0);
 const picture={source:atlas.toDataURL(),texture:'number-atlas',material:'P_GTNum_00',uv:[0,0,1,0,0,.1,1,.1],transform:[0,0,0,1,1],wrapS:0,wrapT:4};
@@ -13,7 +14,10 @@ try{
  assert.equal(await digits.count(),3);assert.deepEqual(await page.locator('[data-widget-pane^="L_Num_"]').evaluateAll(els=>els.map(el=>getComputedStyle(el).display)),['none','none','block']);
  assert.equal(await digits.last().evaluate(el=>getComputedStyle(el).width),'12px');assert.equal(await digits.last().evaluate(el=>getComputedStyle(el).height),'17px');
  assert.equal(await canvases.last().evaluate(el=>el.getContext('2d').getImageData(0,0,1,1).data[3]),80,'Digit 3 must select the fourth native atlas row');
+ await page.getByRole('button',{name:'Profile'}).focus();
+ await page.addStyleTag({content:'button:focus{outline:none}'});
  const box=await digits.last().boundingBox();assert(box.x<800&&box.y<500,'Referenced roots must reset standalone transforms');
+ mkdirSync('out/switch-profile-review',{recursive:true});await page.screenshot({path:'out/switch-profile-review/native-parts.png'});
  const pixel=await page.screenshot({clip:{x:Math.floor(box.x+box.width/2),y:Math.floor(box.y+box.height/2),width:1,height:1}});
  const rgb=await page.evaluate(async b64=>{const image=new Image();image.src='data:image/png;base64,'+b64;await image.decode();const c=document.createElement('canvas');c.width=c.height=1;const context=c.getContext('2d');context.drawImage(image,0,0);return [...context.getImageData(0,0,1,1).data];},pixel.toString('base64'));assert.deepEqual(rgb,[121,255,121,255],'Both alpha registers must tint the atlas: black alpha 80 plus (255 - 80) times the sampled 80/255 alpha');
  await page.evaluate(()=>window.paint(42,false,1));await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-widget-pane="L_Num_01"]')).display!=='none');
