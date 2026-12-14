@@ -7,6 +7,7 @@ export const BONUS_THEME_FEATURES: Readonly<Record<string, readonly BonusFeature
   castle:["video"], republic:["video"], minecraft:["interactive"],
   pain:["static"], nazarick:["video"], iisu:["static"],
   "blue-glass":["interactive","static"], gameamp:["interactive","static"],
+  "paper-home":["interactive","animated"],
 };
 export const BONUS_FEATURE_LABELS: Record<BonusFeature,{label:string;description:string}> = {
   interactive:{label:"Interactive",description:"Extra interactive controls, such as a touch wheel, 3D player or movable dashboard elements."},

@@ -22,6 +22,7 @@ export const BUILTIN_THEMES: ThemeManifest[] = [
   t("old-big-picture", "Old Big Picture", "Authored themes", "old-big-picture"),
 
   t("retrovision", "Retrovision", "Authored themes", "retrovision"),
+  t("paper-home", "Paper Home", "Authored themes", "paper-home"),
   t("feisar-home", "Feisar Home", "Authored themes", "feisar-home"),
   t("reading","Reading Room","Authored themes","reading"),
   t("onyx", "Onyx Wheel", "Authored themes", "onyx"),

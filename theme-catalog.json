@@ -1352,6 +1352,7 @@
       "url": "https://github.com/Kaal31/deckthemes-assets/releases/download/feisar-home-v1.0.0/ThemeAssets-feisar-home-v1.0.0.zip"
     }
   ],
+  "bundledGallery": ["paper-home"],
   "gallery": {
     "sha256": "05181fa4efae4a84d377b2907450aa983d7f131144f6401fe9bd24b196e12018",
     "size": 18917645,

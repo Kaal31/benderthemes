@@ -1621,14 +1621,16 @@ class Plugin:
         result = await asyncio.to_thread(theme_store.catalog, bool(refresh))
         result["themes"] = [pack for pack in result["themes"] if not pack.get("optionalArtwork")]
         gallery = await asyncio.to_thread(theme_store.gallery)
-        # art: every theme in the gallery, also the built-in ones without a pack (Wii, iiSU), keyed by theme id
+        # The shipped artwork is available even if the published gallery cannot be fetched.
+        files = {path.name: path for path in gallery.iterdir()} if gallery else {}
+        files.update(theme_store.bundled_gallery())
         art = {}
-        if gallery and await _ensure_server():
-            for name in sorted(os.listdir(gallery)):
+        if files and await _ensure_server():
+            for name, path in sorted(files.items()):
                 ident, _, ext = name.rpartition(".")
                 if ext in ("gif", "jpg") and theme_store.ID.fullmatch(ident):
                     key = f"hub-{ident}-{ext}"
-                    _vi.files[key] = os.path.join(gallery, name)
+                    _vi.files[key] = str(path)
                     art.setdefault(ident, {})["preview" if ext == "gif" else "poster"] = _vi.url(f"f/{key}")
             for pack in result["themes"]:
                 artwork = art.get(pack["id"], art.get('x360', {}) if pack.get('dashboard')=='metro' else {})

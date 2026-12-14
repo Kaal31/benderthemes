@@ -334,6 +334,21 @@ def names(relative):
     return sorted(found)
 
 
+def bundled_gallery():
+    """Read built-in previews from the shipped catalog, independently of any online cache."""
+    plugin = Path(decky.DECKY_PLUGIN_DIR)
+    identities = read_json(plugin / "theme-catalog.json").get("bundledGallery", [])
+    files = {}
+    for ident in identities if isinstance(identities, list) else []:
+        if not isinstance(ident, str) or not ID.fullmatch(ident):
+            continue
+        for ext in ("gif", "jpg"):
+            path = plugin / "defaults" / "hub-previews" / f"{ident}.{ext}"
+            if path.is_file():
+                files[path.name] = path
+    return files
+
+
 _gallery_lock = threading.Lock()
 
 def gallery():

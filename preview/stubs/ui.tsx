@@ -104,7 +104,9 @@ export const Navigation = {
   NavigateToExternalWeb: (u: string) => toast(`Browser → ${u}`),
   OpenPowerMenu: () => toast("Power menu"),
   OpenMainMenu: () => toast("Steam menu"),
-  OpenQuickAccessMenu: () => toast("Quick Access → Deck Home Themes settings"),
+  OpenQuickAccessMenu: () => {
+    if (window.dispatchEvent(new Event("preview-native-qam", { cancelable: true }))) toast("Quick Access → Deck Home Themes settings");
+  },
   CloseSideMenus: () => {},
 };
 export const showContextMenu = () => toast("Steam's game menu");

@@ -20,7 +20,7 @@ export const VITA_LOOKS: { id: VitaLook; name: string }[] = [
   { id: "sakura", name: "Sakura" },
 ];
 
-export type ThemeId = "retrovision" | "feisar-home" | "reading" | "ios6" | "gameamp" | "santa-express" | "old-big-picture" | "old-beta-big-picture" | "native" | "onyx" | "silver" | "frame" | "wii" | "wiiu" | "switch" | "n3ds" | "vita" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "x360" | "aero" | "aero2" | "xbox" | "dial" | "castle" | "republic" | "minecraft" | "pain" | "nazarick" | "ps1" | "iisu";
+export type ThemeId = "paper-home" | "retrovision" | "feisar-home" | "reading" | "ios6" | "gameamp" | "santa-express" | "old-big-picture" | "old-beta-big-picture" | "native" | "onyx" | "silver" | "frame" | "wii" | "wiiu" | "switch" | "n3ds" | "vita" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "x360" | "aero" | "aero2" | "xbox" | "dial" | "castle" | "republic" | "minecraft" | "pain" | "nazarick" | "ps1" | "iisu";
 export type StyleValue = string | number | boolean;
 export type SortMode = "recent" | "alpha" | "playtime";
 export type AAction = "theme" | "launch" | "details";
@@ -45,6 +45,7 @@ export const THEMES: { id: ThemeId; name: string; blurb: string }[] = [
   {id:"old-big-picture",name:"Old Big Picture",blurb:"Classic Steam blue dashboard, carousel and native library pages"},
 
   {id:"retrovision",name:"Retrovision",blurb:"A late-night 3D bedroom with a CRT and your Steam games on VHS"},
+  {id:"paper-home",name:"Paper Home",blurb:"Papercraft dashboard with hanging covers, hand-cut pages and paper sounds"},
   {id:"feisar-home",name:"Feisar Home",blurb:"Anti-gravity hangar with glass game cards and a reflective floor"},
   {id:"reading",name:"Reading Room",blurb:"A sunset room, pinned paper panels and an ordered day/night wallpaper cycle"},
   {id:"onyx",name:"Onyx Wheel",blurb:"Black textured body, cover flow and circular touch navigation"},
@@ -894,7 +895,7 @@ export function resetThemeSettings(theme: ThemeId) {
     }};
     const introKey=JSON.stringify([look,fileOf(p,theme)]);
     out.skinIntroVideos=Object.fromEntries(Object.entries(p.skinIntroVideos??{}).filter(([key])=>key!==introKey));
-    if(theme==="feisar-home"||theme==="retrovision") {
+    if(theme==="feisar-home"||theme==="retrovision"||theme==="paper-home") {
       const frameData={...p.frameData},saved=frameData[theme] as {shipFolder?:string}|undefined;
       if(theme==="feisar-home"&&saved?.shipFolder)frameData[theme]={shipFolder:saved.shipFolder};else delete frameData[theme];
       out.frameData=frameData;

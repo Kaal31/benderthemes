@@ -158,6 +158,8 @@ def build():
         # Source-only builds keep the complete published gallery instead of
         # replacing it with whichever preview files happen to exist locally.
         catalog["gallery"] = pinned_gallery
+    if previous.get("bundledGallery"):
+        catalog["bundledGallery"] = previous["bundledGallery"]
     payload = json.dumps(catalog, indent=2) + "\n"
     (out / "theme-catalog.json").write_text(payload, encoding="utf-8")
     (ROOT / "theme-catalog.json").write_text(payload, encoding="utf-8")

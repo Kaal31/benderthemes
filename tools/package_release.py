@@ -26,6 +26,14 @@ elif os.environ.get("USE_PUBLISHED_ASSETS") == "1":
     shutil.copyfile(root/'asset-catalog.json', root/'theme-catalog.json')
 else:
     build_themes()
+# Keep built-in previews listed even for private and offline builds that use a different pack catalog.
+if ONLINE or OFFLINE:
+    shipped_catalog = root / "theme-catalog.json"
+    shipped_data = json.loads(shipped_catalog.read_text(encoding="utf-8"))
+    source_data = json.loads((root / "asset-catalog.json").read_text(encoding="utf-8"))
+    if source_data.get("bundledGallery"):
+        shipped_data["bundledGallery"] = source_data["bundledGallery"]
+        shipped_catalog.write_text(json.dumps(shipped_data, indent=2) + "\n", encoding="utf-8")
 # INCLUDE_TEST_STOCK=1: TEST builds only. Puts the owner's own Wii U menu files (5.5.5 US, local-material/wiiu-stock,
 # Nintendo data) into the ZIP as defaults/skins/wiiu-stock, so Wii U themes work without importing a dump.
 # Never publish such a build; default builds do not include them.

@@ -599,6 +599,11 @@ export function MenuView({
   const top = liveTop ?? retained!;
   const settingsMenu=!!top.settingsMenu;
   const styles: Record<string, { panel: CSSProperties; item: (sel: boolean, dis?: boolean) => CSSProperties; title?: CSSProperties }> = {
+    "paper-home": {
+      panel:{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",width:520,padding:18,background:"#f1e3c9",color:"#321f14",border:"2px solid #98734b",boxShadow:"5px 8px 0 #49331b70",fontFamily:"Georgia,serif"},
+      item:(on,disabled)=>({padding:"10px 16px",fontSize:20,background:on?"#245e57":"transparent",color:on?"#fff8e7":disabled?"#785f4b":"#321f14",borderBottom:"1px dashed #98734b7d"}),
+      title:{padding:"4px 12px 14px",fontSize:23,color:"#245e57"},
+    },
     reading: {
       panel:{position:"absolute",left:"50%",top:"50%",transform:"translate(-50%,-50%)",minWidth:480,padding:22,background:"#e8d1ac",color:"#423628",border:"1px solid #f9e6c5",borderRadius:6,boxShadow:"0 16px 65px #21120799",fontFamily:'"Segoe Print",cursive'},
       item:(on,disabled)=>({fontSize:22,padding:"13px 20px",borderRadius:4,color:disabled?"#998b74":on?"#fff0d4":"#423628",background:on?"#4b5940":"transparent"}),

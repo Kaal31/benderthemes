@@ -1,6 +1,7 @@
 import {quickAccessMenuClasses,quickAccessControlsClasses,gamepadDialogClasses,gamepadSliderClasses} from "@decky/ui";
 import {getSettings,onSettingsChange,type Settings} from "./settings";
 import {steamDocuments} from "./keyboardSkins";
+import {paperVars} from "./themes/paper/paper/textures";
 import {activeTheme} from "./engine/registry";
 
 export interface QuickAccessSkin {background:string;surface:string;button:string;buttonText?:string;text:string;sub:string;accent:string;focus:string;focusText:string;edge:string;radius:number;font:string}
@@ -13,6 +14,7 @@ export const QUICK_ACCESS_SKINS:Record<string,QuickAccessSkin>={
  "santa-express":dark("radial-gradient(ellipse at top,#a83724,#490b09 80%)","#ffe0a9",{surface:"#65180f",button:"linear-gradient(#a62b1c,#570d08)",text:"#fff0da",sub:"#edbc9a",focus:"linear-gradient(#ffe6a8,#bc8a3e)",focusText:"#4e180b",edge:"#b77c55",radius:18,font:'Georgia,serif'}),
  "old-big-picture":dark("linear-gradient(#164761,#07182c)","#8edcff",{surface:"#123448",button:"linear-gradient(#31576b,#193746)",text:"#d8edf4",sub:"#a3c4d5",focus:"linear-gradient(#8ed9ed,#4d8da9)",focusText:"#092c3c",radius:2}),
  "old-beta-big-picture":dark("radial-gradient(ellipse at top,#164761,#07182c)","#8edcff",{surface:"#143d51",button:"linear-gradient(#375f70,#1d3e50)",text:"#d8edf4",sub:"#a3c4d5",focus:"linear-gradient(#99e4ef,#559ab4)",focusText:"#103242",radius:2}),
+ "paper-home":light("#b9905f","#245e57",{surface:"#f1e3c9",button:"#f6ecd8",text:"#321f14",sub:"#604637",focus:"#245e57",focusText:"#fff8e7",edge:"#98734b",radius:3,font:"Georgia,serif"}),
  retrovision:dark("repeating-linear-gradient(0deg,#000a3022 0 1px,transparent 1px 3px),linear-gradient(145deg,#200057,#21285a 65%,#000a30)","#ffff00",{surface:"#21285a",button:"linear-gradient(#323766,#21285a)",text:"#e6e8ff",sub:"#b9c8ff",focus:"linear-gradient(#5a55c8,#2a26c8 60%,#0202c8)",focusText:"#ffff00",edge:"#8ffdfa66",radius:0,font:'Consolas,monospace'}),
  "feisar-home":light("linear-gradient(112deg,#e0e3ec,#e9ebf2 67%,#d9dde9)","#ad152e",{surface:"#e4e7f0",button:"linear-gradient(112deg,#f9faff,#d9deea)",text:"#2a2c48",sub:"#4a506b",focus:"#ad152e",focusText:"#fff",edge:"#9a9fb5",radius:0,font:'Montserrat,"Segoe UI",Arial,sans-serif'}),
  reading:light("repeating-linear-gradient(0deg,#e8d1ac 0 3px,#e5cda733 3px 4px),#e8d1ac","#4b5940",{surface:"#ead7b7",button:"#f2e2c7",text:"#423628",sub:"#705d43",focus:"#4b5940",focusText:"#fff0d4",edge:"#b29b76",radius:4,font:'Georgia,serif'}),
@@ -122,6 +124,36 @@ export function buildQuickAccessCss(s:Settings):string {
  const surfaces=selectors(under(root,q,'AllTabContents'),under(root,q,'TabContentColumn'),under(root,q,'TabGroupPanel'),under(root,q,'BackgroundAnimation'));
  const value=selectors(under(root,g,"FieldLabelValue"),under(root,g,"LabelFieldValue"),`${root} .qam-dropdown-value`);
  const rail=under(root,g,'ToggleRail'),knob=under(root,g,'ToggleSwitch'),on=token(g,'On'),track=under(root,sl,'SliderTrack'),handle=under(root,sl,'SliderHandle');
+ const paper=s.theme==="paper-home"?paperVars():null;
+ const paperTitle=selectors(header,nativeTitle,pluginHeader,root+" .dht-qam-heading");
+ const paperButtons=root+" :is(button,.DialogButton,[role=button]):not("+root+" "+(token(q,"Tab")??".preview-qam-tab")+")";
+ const paperActive=tab?selectors(...["ActiveTab","Selected"].map(key=>token(q,key)).filter(Boolean).map(state=>tab+state)):"";
+ // Paper Home's original kraft board, teal tabs and cream cartridge paper.
+ const paperCss=paper?`
+${root}{--ph-qam-kraft:${paper["--kraft"]??"none"};--ph-qam-page:${paper["--page"]??"none"};--ph-qam-teal:${paper["--teal"]??"none"};background:var(--ph-qam-kraft),#b9905f!important;background-size:384px!important;color:#4e3222!important}
+${tabs?`${tabs}{background:var(--ph-qam-teal),#4d8a86!important;background-size:384px!important;box-shadow:inset -4px 0 8px #28180c66!important}`:""}
+${tab?`${tab}{color:#fbf6ea!important;background:transparent!important;border-color:transparent!important;border-radius:3px!important}
+${tab} svg{filter:drop-shadow(0 1px 0 #281e168c)}
+${tab}:is(:focus-visible,.gpfocus){outline:2px dashed #fbf6ea!important;outline-offset:-4px;background:#fbf6ea1f!important}`:""}
+${paperActive?`${paperActive}{background:var(--ph-qam-page),#efe0c2!important;background-size:384px!important;color:#4e3222!important;box-shadow:0 2px 0 #4e32224d,0 3px 6px #28180c59!important;transform:rotate(-2deg)}`:""}
+${surfaces?`${surfaces}{background:var(--ph-qam-page),#efe0c2!important;background-size:384px!important;box-shadow:-5px 0 12px #28180c59!important;color:#4e3222!important}`:""}
+${root}.dht-qam-panel{background:var(--ph-qam-page),#efe0c2!important;background-size:384px!important}
+${paperTitle}{background:var(--ph-qam-page),#efe0c2!important;color:#4e3222!important;font-variant:small-caps;letter-spacing:.06em!important;border-bottom:2px dashed #4e322259!important;text-shadow:0 1px 0 #ffffff80}
+${title}{color:#a4512f!important;font-variant:small-caps;letter-spacing:.14em!important}
+${paperButtons}{background:var(--ph-qam-page),#f6ecd6!important;background-size:384px!important;color:#4e3222!important;border:0!important;border-radius:3px!important;font-variant:small-caps;box-shadow:0 2px 0 #4e322259,0 3px 6px #28180c40!important}
+${paperButtons}:is(:focus-visible,.gpfocus),${root} .gpfocus .DialogButton{background:var(--ph-qam-teal),#4d8a86!important;color:#fbf6ea!important;outline:2px dashed #4e3222!important}
+${":is("+fields+"):focus-within"}{background:#fffdf6b3!important;outline:2px dashed #4d8a86!important;outline-offset:-2px}
+${root} .qam-row:focus-within :is(label,.qam-field-label,.qam-description){color:#4e3222!important}
+${desc}{font-style:italic}
+${root} [class*="WithBottomSeparator"]::after{background:repeating-linear-gradient(90deg,#4e322259 0 6px,transparent 6px 11px)!important}
+${root} .gpfocus{animation:none!important}
+${rail?`${rail}{background:#a98257!important;border:none!important;box-shadow:inset 0 1px 3px #3c22128c!important}`:""}
+${knob?`${knob}{background:#fbf6ea!important;box-shadow:0 1px 2px #28180c80!important}`:""}
+${rail&&on?`${root} ${on} ${token(g,"ToggleRail")}{background:var(--ph-qam-teal),#4d8a86!important;background-size:128px!important}`:""}
+${track?`${track}{background:#a98257!important;box-shadow:inset 0 1px 2px #3c221280!important}`:""}
+${handle?`${handle}{background:#fbf6ea!important;border:2px solid #4d8a86!important}`:""}
+${root} ::-webkit-scrollbar-thumb{background:#a98257!important;border-radius:3px!important}
+`:"";
  return `
 ${root}{--dht-qam-text:${skin.text};--dht-qam-accent:${skin.accent};background:${skin.background}!important;color:${skin.text}!important;font-family:${skin.font}!important}
 ${root} *:not(svg):not(path){font-family:${skin.font}!important}
@@ -160,7 +192,7 @@ ${handle?`${handle}{background:${skin.accent}!important}`:''}
 ${titleIcon?`${titleIcon},${titleIcon}.gpfocus{display:grid!important;place-items:center!important;padding:0!important;border:1px solid ${skin.edge}!important;text-align:center!important;text-indent:0!important;box-sizing:border-box;line-height:1!important;flex-shrink:0}${titleIcon} svg{position:static!important;inset:auto!important;transform:none!important;display:block!important;margin:0!important}`:''}
 ${s.theme==='x360'&&s.x360.style==='blades'?`${rail}{background:#8399a7!important;border:1px solid #4a697f!important}${knob}{background:#fff!important;box-shadow:0 1px 2px #153b5588!important}${rail&&on?`${root} ${on} ${token(g,'ToggleRail')}{background:#245f8e!important;border-color:#174365!important}`:''}`:''}
 ${tab?`${tab},${tab}.gpfocus{position:relative;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;text-align:center!important;text-indent:0!important;border-width:1px!important;box-sizing:border-box;line-height:1!important}${tab} svg{position:static!important;inset:auto!important;transform:none!important;display:block;flex-shrink:0;margin:0!important}${tab}>:not(svg){display:flex;align-items:center;justify-content:center}${tab}::before,${tab}::after{pointer-events:none}`:''}
-`;
+`+paperCss;
 
 }
 

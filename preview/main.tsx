@@ -318,6 +318,18 @@ function App() {
     return () => { w.DeckyBackend = backend; };
   }, [demoCartridge]);
 
+  const [paperQam, setPaperQam] = useState(false);
+  useEffect(() => {
+    if (s.theme !== "paper-home") { setPaperQam(false); return; }
+    const open = (event: Event) => { event.preventDefault(); setPaperQam(true); };
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setPaperQam(false); };
+    window.addEventListener("preview-native-qam", open);
+    window.addEventListener("keydown", close);
+    return () => {
+      window.removeEventListener("preview-native-qam", open);
+      window.removeEventListener("keydown", close);
+    };
+  }, [s.theme]);
   const [size, setSize] = useState({ w: 1280, h: 800 });
   useEffect(() => {
     const fit = () => {
@@ -371,6 +383,12 @@ function App() {
       <div style={{ position: "relative", width: size.w, height: size.h, margin: edgeToEdge ? "0" : "0 12px", transform: "translateZ(0)", overflow: "hidden", borderRadius: edgeToEdge ? 0 : 10, boxShadow: "0 10px 40px #000" }}>
         {s.enabled || marketplace.opened ? <ThemedHome standalone /> : <div style={{ padding: 70, background: "#162331", height: "100%", boxSizing: "border-box" }}><h1>Steam Home restored</h1><p>The deleted theme is hidden. Open Hub to download it again.</p><button onClick={() => openMarketplace()}>Open Hub</button></div>}
       </div>
+      {paperQam && (
+        <aside aria-label="Paper Home Quick Access" style={{ position:"fixed", inset:0, zIndex:10000 }}>
+          <button type="button" aria-label="Close Quick Access" onClick={() => setPaperQam(false)} style={{ position:"absolute", inset:0, width:"100%", background:"#2e1c0e80", border:0 }} />
+          <iframe title="Paper Home Quick Access" src="./qam.html?theme=paper-home&nativeStructure=1" style={{ position:"absolute", top:0, right:0, width:"min(416px, 100vw)", height:"100%", border:0 }} />
+        </aside>
+      )}
       <Toast />
     </div>
   );

@@ -9,6 +9,7 @@ import {runRoomAction} from "./themes/retrovision/roomControls";
 import {downloadShipPack,selectShipFolder} from "./themes/feisar/assets";
 import {getSettings as getFeisarSettings, updateSettings as updateFeisarSettings} from "./themes/feisar/settings";
 import {callable, toaster} from '@decky/api';
+import {getSettings as getPaperSettings,updateSettings as updatePaperSettings} from "./themes/paper/settings";
 import {cabinetWallpapers} from "./x360Cabinet";
 import {avatarRendererMode,refreshAvatarRendererMode,setAvatarRendererMode} from './x360AvatarSettings';
 import {consoleArtworkItems} from './consoleArtwork';
@@ -529,6 +530,17 @@ function uniqueSettingItems(): MenuItem[] {
       { label: "Toggle desk lamp", afterAction: "close", action: () => runRoomAction("lamp") },
       { label: "Watch TV", afterAction: "close", action: () => runRoomAction("tv") },
       { label: "L2 / R2 switch themes; L1 / R1 change room angle", disabled: true },
+    ]));
+  }
+  if(th==="paper-home"){
+    own.push(group("Paper Home",()=>[
+      numericSetting("Cover swing",0,200,10,()=>getPaperSettings().swing,swing=>updatePaperSettings({swing}),"%"),
+      toggle("Draught",()=>getPaperSettings().breeze,breeze=>updatePaperSettings({breeze})),
+      toggle("Hero print",()=>getPaperSettings().heroPrint,heroPrint=>updatePaperSettings({heroPrint})),
+      toggle("Draw backgrounds in",()=>getPaperSettings().heroDraw,heroDraw=>updatePaperSettings({heroDraw})),
+      toggle("Paper pages",()=>getPaperSettings().pages,pages=>updatePaperSettings({pages})),
+      toggle("Paper sounds",()=>getPaperSettings().sounds,sounds=>updatePaperSettings({sounds})),
+      numericSetting("Paper sound volume",0,100,5,()=>getPaperSettings().volume,volume=>updatePaperSettings({volume}),"%"),
     ]));
   }
   if(th==="feisar-home"){
