@@ -28,7 +28,18 @@ with zipfile.ZipFile(root / f"out/DeckHomeThemes-v{version}.zip") as plugin:
         assert "DeckHomeThemes/" + name in plugin.namelist(), f"Missing screensaver runtime: {name}"
     assert plugin.testzip() is None
     core_defaults = ("DeckHomeThemes/defaults/assets/console-intros/", "DeckHomeThemes/defaults/sounds/DHT Onyx iPod/")
-    assert not any(n.startswith("DeckHomeThemes/bundle/") or (n.startswith("DeckHomeThemes/defaults/") and not n.startswith(core_defaults)) for n in plugin.namelist()), "Optional theme resources leaked into the installer"
+    # Built-in themes can carry their own small Hub previews. Only explicitly
+    # declared previews belong in the installer; downloadable galleries stay out.
+    bundled_previews = {
+        f"DeckHomeThemes/defaults/hub-previews/{ident}.{ext}"
+        for ident in catalog.get("bundledGallery", []) if ident in builtins
+        for ext in ("gif", "jpg")
+    }
+    unexpected = [n for n in plugin.namelist() if n.startswith("DeckHomeThemes/bundle/") or
+                  (n.startswith("DeckHomeThemes/defaults/") and not n.startswith(core_defaults) and n not in bundled_previews)]
+    assert not unexpected, f"Optional theme resources leaked into the installer: {unexpected}"
+    for name in bundled_previews:
+        assert name in plugin.namelist(), f"Missing built-in Hub preview: {name}"
     assert json.loads(plugin.read("DeckHomeThemes/theme-catalog.json")) == catalog
     assert json.loads(plugin.read("DeckHomeThemes/package.json"))["version"] == version
     for manifest in (root / "themes").glob("*/theme.json"):
@@ -52,7 +63,7 @@ for theme in catalog["themes"]:
         assert sum(item.file_size for item in pack.infolist()) == theme["unpackedSize"]
     assert not any(name.startswith("assets/hub/") for name in pack.namelist())
 with zipfile.ZipFile(root / f"out/DeckHomeThemes-v{version}.zip") as plugin:
-    assert not any("hub-previews/" in n for n in plugin.namelist())
+    assert not any("hub-previews/" in n and n not in bundled_previews for n in plugin.namelist())
 gallery = root / "out/themes/HubPreviews.zip"
 assert hashlib.sha256(gallery.read_bytes()).hexdigest() == catalog["gallery"]["sha256"]
 with zipfile.ZipFile(gallery) as z:
