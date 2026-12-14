@@ -19,6 +19,11 @@ try{
  await page.goto(previewUrl+'?theme=feisar-home&still=1',{waitUntil:'domcontentloaded'});
  const canvas=page.locator('.fh-3d canvas');await canvas.waitFor();
  const stats=()=>canvas.evaluate(el=>el.feisarStats());
+ const nextFrame=async()=>{
+  const before=await stats();
+  await page.waitForFunction(time=>document.querySelector('.fh-3d canvas').feisarStats().frameTime>time,before.frameTime);
+  return stats();
+ };
  const checkArtwork=async()=>{for(const face of await canvas.evaluate(el=>el.feisarArtwork()))for(const [x,y,u,v] of face.points){
   assert(Math.abs(u-(x/(face.size[0]-.13)+.5))<1e-5,'Artwork U must follow the current morphed face');
   assert(Math.abs(v-(y/(face.size[1]-.13)+.5))<1e-5,'Artwork V must follow the current morphed face');
@@ -34,14 +39,15 @@ try{
  await page.waitForFunction(()=>document.querySelector('.fh-3d canvas').feisarStats().preview===1);
  const first=await stats();
  await page.keyboard.press('Escape');await page.keyboard.press('ArrowRight');
- await page.waitForTimeout(100);
- const moving=await stats();
+ const navigating=await stats();
+ assert(navigating.preview>0,'Exercise navigation before the preview return finishes');
+ const moving=await nextFrame();
  await page.screenshot({path:`out/feisar-test/rapid-return-${process.env.FEISAR_REVIEW_LABEL??'fixed'}.png`});
  assert.notEqual(moving.selected,first.selected);
  assert(moving.rowPosition<.95,'New selection must move immediately while the previous preview returns');
  if(moving.preview>0)assert(moving.visibleLeft.includes(first.selected),'Returning cover must not disappear when selection advances');
  await page.keyboard.press('ArrowLeft');
- const reverseStart=await stats();await page.waitForTimeout(100);const reverseEnd=await stats();
+ const reverseStart=await stats(),reverseEnd=await nextFrame();
  assert.equal(reverseEnd.selected,first.selected);
  assert(Math.abs(reverseEnd.rowPosition)<Math.abs(reverseStart.rowPosition)||reverseEnd.rowPosition===0,'Reversing during the return must not freeze the original cover again');
  await page.waitForFunction(()=>{const s=document.querySelector('.fh-3d canvas').feisarStats();return s.preview===0&&s.rowPosition===0;});
