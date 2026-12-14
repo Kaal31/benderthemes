@@ -112,6 +112,7 @@ jobs:
       - run: node tests/verify-bundled-store-layout.mjs
       - run: node tests/verify-big-picture-navigation.mjs
       - run: node tests/verify-ios-touch-navigation.mjs
+      - run: node tests/verify-ios6-drag-geometry.mjs
       - run: node tests/verify-home-scaling.mjs
       - run: node tests/verify-bundled-viewport.mjs
       - run: node tests/verify-native-controller-ownership.mjs
