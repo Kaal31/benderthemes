@@ -591,7 +591,7 @@ function merge(saved: any): Settings {
   s.gameArt = s.gameArt === true;
   s.downloadStatus = s.downloadStatus !== false;
   s.themeOptions = Object.fromEntries(Object.entries(s.themeOptions && typeof s.themeOptions === "object" ? s.themeOptions : {}).filter(([k, v]) => k.length <= 16 && v && typeof v === "object")
-    .map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([key, val]) => (STANDARD_KEYS as readonly string[]).includes(key) && ["boolean", "number", "string"].includes(typeof val)))]));
+    .map(([k, v]: [string, any]) => [k, cleanSharedOptions(v)]));
   s.advancedSettings = s.advancedSettings === true;
   s.themeSharedSettings = Object.fromEntries(Object.entries(s.themeSharedSettings && typeof s.themeSharedSettings === "object" ? s.themeSharedSettings : {}).filter(([key, entry]: [string, any]) => key.length <= 512 && entry && typeof entry === "object").slice(0, 256).map(([key, entry]: [string, any]) => [key, {
     enabled: entry.enabled === true,
@@ -888,6 +888,10 @@ export function resetThemeSettings(theme: ThemeId) {
     // Reset the selected look's controls without changing its identity or downloaded resources.
     const look=lookIdOf(p),startupKey=p.activeTheme||theme;
     out.themeStartupIntros=Object.fromEntries(Object.entries(p.themeStartupIntros??{}).filter(([key])=>key!==startupKey));
+    const saver=p.themeScreensavers?.[startupKey];
+    if(saver)out.themeScreensavers={...p.themeScreensavers,[startupKey]:{
+      mode:"steam",media:saver.media,labels:saver.labels,duration:15,shuffle:false,fit:"contain",transition:"fade",
+    }};
     const introKey=JSON.stringify([look,fileOf(p,theme)]);
     out.skinIntroVideos=Object.fromEntries(Object.entries(p.skinIntroVideos??{}).filter(([key])=>key!==introKey));
     if(theme==="feisar-home"||theme==="retrovision") {

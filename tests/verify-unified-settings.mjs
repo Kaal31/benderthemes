@@ -11,9 +11,11 @@ try {
  await p.goto(new URL('/preview/qam.html?theme=wiiu&plugins=Continue,DeckScapes',url).href);await p.waitForFunction(()=>window.__qamRawSettings);
  const panel=p.locator('.dht-qam-panel'),btn=name=>panel.getByRole('button',{name,exact:true}),toggle=name=>panel.getByRole('checkbox',{name,exact:true}),back=async()=>btn('← Back').click();
  const main=async()=>{for(let i=0;i<8&&await btn('← Back').count();i++)await back()};
- const open=async()=>{await main();await btn('Settings ›').click()};
+ const open=async()=>{await p.evaluate(()=>new Promise(requestAnimationFrame));await main();await btn('Screen and layout ›').waitFor()};
  await panel.getByText('Update available: 1.10.11 · build 128',{exact:true}).waitFor();
- assert.deepEqual((await panel.getByRole('checkbox').all()).length,5);
+ assert.deepEqual((await panel.getByRole('checkbox').all()).length,6);
+ assert.equal(await btn('Settings ›').count(),0,'Settings is an inline section, not an entry button');
+ await panel.locator('.qam-section-title').getByText('Settings',{exact:true}).waitFor();
  const labels=await panel.getByRole('checkbox').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')));
  assert.deepEqual(labels.slice(0,4),['Themed home screen','Themed Quick Access','Themed store','Disable screensavers for all themes']);
  assert.equal(await btn('Downloads ›').count(),0);assert.equal(await panel.getByRole('combobox',{name:'Release channel',exact:true}).count(),0);
@@ -22,9 +24,12 @@ try {
  await p.screenshot({path:out+'/quick-access.png'});
  await toggle('Advanced settings').check();await btn('Downloads ›').waitFor();await panel.getByRole('combobox',{name:'Release channel',exact:true}).waitFor();
  await p.screenshot({path:out+'/advanced.png'});await toggle('Advanced settings').uncheck();assert.equal(await btn('Downloads ›').count(),0);
- await open();assert.equal(await toggle('Customize shared settings for this theme').isChecked(),false);await p.screenshot({path:out+'/settings-shared.png'});
+ await open();assert.equal(await toggle('Customize shared settings for this theme').isChecked(),false);await toggle('Customize shared settings for this theme').scrollIntoViewIfNeeded();await p.screenshot({path:out+'/settings-shared.png'});
  const audio=async()=>btn('Sound and music ›').click();const volume=()=>panel.getByRole('slider',{name:'Sound volume',exact:true});
  await audio();await volume().fill('65');assert.equal(await p.evaluate(()=>window.__qamRawSettings().sfxVolume),65);await back();
+ assert.equal(await panel.getAttribute('data-qam-page-active'),'home','Back returns directly to the main Quick Access page');
+ assert.equal(await btn('Check for updates').count(),1,'main-page update controls remain present after returning');
+ assert.equal(await btn('Sound and music ›').evaluate(e=>e===document.activeElement),true,'Back restores focus to the inline subcategory');
  await toggle('Customize shared settings for this theme').check();await audio();await volume().fill('30');assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),30);assert.equal(await p.evaluate(()=>window.__qamRawSettings().sfxVolume),65);
  await btn('Music playback ›').click();await toggle('Shuffle').check();assert.equal(await p.evaluate(()=>window.__qamSettings().musicShuffle),true);assert.equal(await p.evaluate(()=>window.__qamRawSettings().musicShuffle),false);await back();
  await p.screenshot({path:out+'/theme-only-audio.png'});await main();

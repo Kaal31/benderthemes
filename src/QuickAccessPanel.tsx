@@ -6,7 +6,7 @@ import {ReactNode,useEffect,useLayoutEffect,useRef,useState} from "react";
 import type {MenuItem} from "./common";
 import {resourceSettingsItems,supportedPluginItems,globalAudioItems,globalSettingsItems,refreshThemeLists,themeSettingsItems} from "./themeSettingsMenu";
 import {applyPreset,currentLook,presetAvailable,PRESET_GROUPS,refreshPresets,usePresets} from "./presets";
-import {THEMES,onSettingsChange,updateSettings,useSettings} from "./settings";
+import {THEMES,onSettingsChange,sharedSettingsKey,updateSettings,useSettings} from "./settings";
 import {openMarketplace} from "./marketplaceState";
 import {showNativeSteamHome,showThemedHomeAgain} from "./Home";
 import {retryHome,useHomeFailure} from "./compatibility";
@@ -71,6 +71,13 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
     const items=next==="theme"?themeSettingsItems:next==="global"?globalSettingsItems:next==="audio"?globalAudioItems:next==="plugins"?supportedPluginItems:next==="downloads"?resourceSettingsItems:()=>[];
     setLevels([{title:localizeLabel(TITLES[next]),items}]);setPage(next);
   };
+  const settingsTarget=sharedSettingsKey(s),previousTarget=useRef(settingsTarget);
+  useLayoutEffect(()=>{
+    if(previousTarget.current===settingsTarget)return;
+    previousTarget.current=settingsTarget;
+    // Nested rows can capture a layout or imported file. Rebuild before they can edit the old target.
+    if(page==="theme"||page==="global"||page==="audio"){returnFocus.current="setting-0";setPage(null);setLevels([]);}
+  },[settingsTarget,page]);
   const scrollHost=()=>{
     const panel=root.current;
     for(let node=panel?.parentElement;node;node=node.parentElement){
@@ -85,12 +92,20 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
     const host=root.current;if(!host)return;
     const focusKey=page?String(levels[levels.length-1]?.selected??0):returnFocus.current;
     const wrapper=host.querySelector<HTMLElement>(page?`[data-qam-setting="${focusKey}"]`:`[data-qam-page="${focusKey}"]`);
-    const target=wrapper?.querySelector<HTMLElement>('button,input,[tabindex="0"],[role="button"]');
+    const firstEnabled=(container:Element|null|undefined)=>Array.from(container?.querySelectorAll<HTMLElement>('button,input,[tabindex="0"],[role="button"]')??[]).find(element=>!element.matches(':disabled')&&!element.closest('[aria-disabled="true"]'));
+    const target=firstEnabled(wrapper)??(page?Array.from(host.querySelectorAll('[data-qam-setting]')).map(firstEnabled).find(Boolean):undefined);
     target?.focus({preventScroll:true});
     const scroll=scrollHost();
     if(scroll)scroll.scrollTop=page?levels[levels.length-1]?.scroll??0:pageScroll.current.root??0;
   },[page,levels.length]);
   const open=(next:Page)=>{pageScroll.current.root=scrollHost()?.scrollTop??0;setRootPage(next);};
+  const openSetting=(item:MenuItem,index:number)=>{
+    if(item.disabled)return;
+    if(!item.sub){item.action?.();return;}
+    pageScroll.current.root=scrollHost()?.scrollTop??0;
+    returnFocus.current="setting-"+index;
+    setLevels([{title:localizeLabel(item.label.split(":")[0]),items:item.sub}]);setPage("theme");
+  };
   const activate=(item:MenuItem,index:number)=>{
     if(item.disabled)return;remember();const level=levels[levels.length-1];if(level)level.selected=index;
     if(item.sub){setLevels(v=>[...v,{title:localizeLabel(item.label.split(":")[0]),items:item.sub!}]);return;}
@@ -102,7 +117,7 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
   return <Focusable ref={root} className="dht-qam-panel" data-qam-page-active={page??"home"} style={{minWidth:0,paddingBottom:"max(16px, env(safe-area-inset-bottom))"}} onKeyDown={e=>{if(page&&e.key==="Escape"&&!((e.target as HTMLElement).closest('input,textarea,select'))){e.preventDefault();e.stopPropagation();back();}}} onCancel={e=>{if(page){e.preventDefault();e.stopPropagation();back();}}}>
     {page?<>
       <div className="dht-qam-heading" style={{background:"#0e141b",padding:12,borderBottom:"1px solid #ffffff30"}}>
-        <div style={{fontSize:12,opacity:.7,marginBottom:6}}>{[localizeLabel("Quick Access"),...levels.slice(0,-1).map(l=>l.title)].join(" › ")}</div>
+        <div style={{fontSize:12,opacity:.7,marginBottom:6}}>{[localizeLabel("Quick Access"),...(page==="theme"?[localizeLabel("Settings")]:[]),...levels.slice(0,-1).map(l=>l.title)].join(" › ")}</div>
         <ButtonItem layout="below" onClick={back}>← {t("back")}</ButtonItem>
       </div>
       <PanelSection title={level?.title}>
@@ -125,7 +140,9 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
     </PanelSection><div data-qam-updates="">{updates(s.advancedSettings===true)}</div><PanelSection>
       <PanelSectionRow><ButtonItem layout="below" onClick={()=>{openMarketplace();Navigation.Navigate("/deck-home-themes");Navigation.CloseSideMenus();}}>{localizeLabel("Open ThemeHub")}</ButtonItem></PanelSectionRow>
       <PanelSectionRow><DropdownItem label={t("settingsTheme")} rgOptions={looks} selectedOption={activeLook} onChange={o=>{const preset=presets.find(p=>p.id===o.data);if(preset)applyPreset(preset);}}/></PanelSectionRow>
-      <PanelSectionRow><div data-qam-page="theme"><ButtonItem layout="below" onClick={()=>open("theme")}>{localizeLabel("Settings")} ›</ButtonItem></div></PanelSectionRow>
+    </PanelSection><PanelSection title={localizeLabel("Settings")}>
+      {themeSettingsItems().map((item,index)=><PanelSectionRow key={index}><div data-qam-page={"setting-"+index} style={item.sectionBreak?{marginTop:18,paddingTop:10,borderTop:"1px solid currentColor"}:undefined}><SettingRow item={item} activate={()=>openSetting(item,index)}/></div></PanelSectionRow>)}
+    </PanelSection><PanelSection>
       <PanelSectionRow><ToggleField label={localizeLabel("Advanced settings")} description={localizeLabel("Show supported plugins, downloads, release channel and troubleshooting.")} checked={s.advancedSettings===true} onChange={advancedSettings=>updateSettings({advancedSettings})}/></PanelSectionRow>
       {s.advancedSettings&&([...(supportedPluginItems().length?["plugins"]:[]),"downloads","troubleshooting"] as Page[]).map(next=><PanelSectionRow key={next}><div data-qam-page={next}><ButtonItem layout="below" onClick={()=>open(next)}>{localizeLabel(TITLES[next])} ›</ButtonItem></div></PanelSectionRow>)}
       {failure&&<PanelSectionRow><div role="status" style={{padding:14,color:"#ffb4a7"}}>{failure}</div></PanelSectionRow>}

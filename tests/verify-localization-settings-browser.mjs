@@ -30,7 +30,7 @@ try {
 
     await page.goto(new URL("/preview/qam.html?theme=retrovision&nativeStructure=1", url).href);
     const qam = page.locator(".dht-qam-panel");
-    await qam.getByRole("button", { name: labels.settings + " ›", exact: true }).click();
+    await qam.locator('.qam-section-title').getByText(labels.settings,{exact:true}).waitFor();
     await qam.getByRole("button", { name: labels.unique + " ›", exact: true }).click();
     await qam.getByRole("button", { name: labels.room + " ›", exact: true }).click();
     assert.equal(await qam.getByRole("checkbox", { name: labels.tape, exact: true }).count(), 0);

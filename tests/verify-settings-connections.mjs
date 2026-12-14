@@ -13,7 +13,32 @@ try {
  await page.goto(new URL('/preview/qam.html?theme=ps3',url).href);await page.waitForFunction(()=>window.__qamAudit?.allThemes().some(t=>t.id==='audit-frame')&&window.__qamAudit.allThemes().some(t=>t.id==='audit-native'));
  const panel=page.locator('.dht-qam-panel'),btn=name=>panel.getByRole('button',{name,exact:true}),toggle=name=>panel.getByRole('checkbox',{name,exact:true});
  const home=async()=>{for(let i=0;i<12&&await btn('← Back').count();i++)await btn('← Back').click()};
- const open=async()=>{await home();await btn('Settings ›').click()};
+ const open=async()=>{await page.evaluate(()=>new Promise(requestAnimationFrame));await home();await btn('Screen and layout ›').waitFor()};
+ // Reading menu definitions must not launch filesystem/network rescans on every render.
+ assert.equal(await page.evaluate(()=>{
+   let scans=0;Object.defineProperty(window,'__startupSplashes',{configurable:true,get(){scans++;return {}}});
+   for(let i=0;i<5;i++)for(const item of window.__qamThemeItems())item.sub?.();
+   delete window.__startupSplashes;return scans;
+ }),0,'menu reads do not rescan installed resources');
+ await open();await btn('Startup ›').click();await btn('Startup controls apply only to this theme').waitFor();
+ assert.equal(await page.evaluate(()=>!!document.activeElement?.closest('[data-qam-setting]')&&!document.activeElement.matches(':disabled')),true,'category focus skips the disabled scope note');
+ assert.equal(await btn('Shared controls apply to all themes').count(),0,'startup scope does not claim to be global');
+ await page.screenshot({path:out+'/startup-scope.png'});
+ // A theme change must discard submenu callbacks bound to the previous theme.
+ await page.evaluate(()=>window.__qamSeed({theme:'wiiu',activeTheme:'wiiu',sfxVolume:80,themeSharedSettings:{wiiu:{enabled:true,values:{sfxVolume:25}},ps5:{enabled:true,values:{sfxVolume:45}}}}));
+ await open();await btn('Sound and music ›').click();
+ await page.evaluate(()=>window.__qamUpdate({theme:'ps5',activeTheme:'ps5'}));
+ await btn('Sound and music ›').waitFor();await btn('Sound and music ›').click();
+ await panel.getByRole('slider',{name:'Sound volume',exact:true}).fill('50');
+ assert.deepEqual(await page.evaluate(()=>[window.__qamRawSettings().themeSharedSettings.wiiu.values.sfxVolume,window.__qamRawSettings().themeSharedSettings.ps5.values.sfxVolume]),[25,50],'theme switch does not retain callbacks for the old customization target');
+ await page.screenshot({path:out+'/switched-theme-audio.png'});
+ await page.evaluate(()=>window.__qamSeed({theme:'wiiu',activeTheme:'wiiu',wiiuTheme:'Forest.utheme'}));
+ await open();await btn('Startup ›').click();await btn('Startup video for this skin ›').click();
+ await page.evaluate(()=>window.__qamUpdate({wiiuTheme:'Ocean.utheme'}));
+ await btn('Startup ›').waitFor();assert.equal(await btn('Use theme / packaged intro').count(),0,'switching imported files leaves the old assignment submenu');
+ await page.evaluate(()=>window.__qamSeed({theme:'wiiu',activeTheme:'wiiu',themeScreensavers:{wiiu:{mode:'custom',media:['a'.repeat(64)+'.webm'],duration:60,shuffle:true,fit:'cover',transition:'none'}}}));
+ await open();await btn('Screen and layout ›').click();await btn('Screensaver ›').click();await btn('Mode · This theme’s media ›').waitFor();await page.screenshot({path:out+'/screensaver-before-restore.png'});
+ await open();await btn('Restore this theme’s settings ›').click();await btn('Confirm: Restore this theme’s settings').click();await btn('Screen and layout ›').click();await btn('Screensaver ›').click();await btn('Mode · Steam default ›').waitFor();await page.screenshot({path:out+'/screensaver-after-restore.png'});
  for(const theme of ['ps3','psp']){await home();await page.evaluate(theme=>window.__qamUpdate({theme,activeTheme:theme}),theme);await open();await btn('Games and covers ›').click();await btn('Folders and trailers ›').click();await toggle('Animated game icons').check();await toggle('Trailer sound').check();assert.deepEqual(await page.evaluate(()=>[window.__qamSettings().trailers.preview,window.__qamSettings().trailers.sound]),[true,true]);await page.screenshot({path:out+'/trailers-'+theme+'.png'});if(theme==='psp'){await open();await btn('Startup ›').click();await btn('Source themes ›').waitFor();await page.screenshot({path:out+'/psp-startup.png'});}}
  await home();await toggle('Advanced settings').check();await btn('Downloads ›').click();await page.getByText('No active downloads',{exact:true}).waitFor();await btn('Original console artwork ›').click();assert.equal(await page.getByText('No active downloads',{exact:true}).count(),0);await page.screenshot({path:out+'/resource-submenu.png'});await home();await panel.getByRole('combobox',{name:'Release channel',exact:true}).click();await panel.locator('.qam-options').getByText('Stable',{exact:true}).click();await btn('Switch to stable 1.10.11 · build 150').waitFor();assert.equal(await btn('Switch to stable 1.10.11 · build 100').count(),0);await page.screenshot({path:out+'/release-channel.png'});
  const report=await page.evaluate(()=>{
@@ -24,6 +49,14 @@ try {
   a.setThemeCustomization(false);for(const key of a.STANDARD_KEYS)a.setSharedOption('wiiu',key,cases[key]);
   for(const key of a.STANDARD_KEYS)if(window.__qamRawSettings()[key]!==cases[key])throw Error('Shared edit: '+key);
   checks.push('All '+a.STANDARD_KEYS.length+' shared controls write to the correct scope');
+  window.__qamSeed({theme:'wiiu',sort:'alpha',sfxVolume:70,themeOptions:{wiiu:{sort:'invalid',sfxVolume:999,musicRepeat:'invalid',clockShown:false}}});
+  if(window.__qamSettings().sort!=='alpha'||window.__qamSettings().sfxVolume!==70||window.__qamSettings().musicRepeat!=='off'||window.__qamSettings().clockShown!==false)throw Error('Invalid legacy overrides reached the renderer or valid legacy values were lost');
+  checks.push('Legacy theme overrides validate values without discarding valid customization');
+  const media='a'.repeat(64)+'.webm',saver={mode:'custom',media:[media],labels:{[media]:'Saved clip'},duration:60,shuffle:true,fit:'cover',transition:'none'};
+  window.__qamSeed({theme:'wiiu',activeTheme:'wiiu',themeScreensavers:{wiiu:saver,ps5:saver},screensaversDisabled:true});
+  window.__qamResetTheme('wiiu');const restored=window.__qamRawSettings();
+  if(restored.themeScreensavers.wiiu.mode!=='steam'||restored.themeScreensavers.wiiu.duration!==15||restored.themeScreensavers.wiiu.shuffle||restored.themeScreensavers.wiiu.fit!=='contain'||restored.themeScreensavers.wiiu.transition!=='fade'||restored.themeScreensavers.wiiu.media[0]!==media||restored.themeScreensavers.wiiu.labels[media]!=='Saved clip'||restored.themeScreensavers.ps5.mode!=='custom'||!restored.screensaversDisabled)throw Error('Screensaver reset lost media, affected another theme/global settings, or left custom controls active');
+  checks.push('Restore resets screensaver controls while retaining imported media and other themes');
   // An assigned library page must use its theme’s controls, not the home’s active copy.
   window.__qamSeed({theme:'ps5',activeTheme:'ps5',sfxVolume:80,themeSharedSettings:{ps5:{enabled:true,values:{sfxVolume:20}},wiiu:{enabled:true,values:{sfxVolume:45}}},pages:{library:'wiiu'}});
   if(a.pageSettings(window.__qamSettings(),'library').sfxVolume!==45)throw Error('Assigned page ignored its own overrides');

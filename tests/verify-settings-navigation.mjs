@@ -1,10 +1,12 @@
 // Run after building the browser preview. SETTINGS_PREVIEW can point to a dedicated QA bundle.
 import assert from 'node:assert/strict';
+import {mkdirSync} from 'node:fs';
 import {launch} from './browser.mjs';
 import {startPreviewServer} from '../preview/server.mjs';
 const {server,url}=await startPreviewServer(),browser=await launch();
+const out='out/settings-navigation';mkdirSync(out,{recursive:true});
 try {
-  const page=await browser.newPage({viewport:{width:1280,height:800}});
+  const page=await browser.newPage({viewport:{width:1280,height:800},recordVideo:{dir:out+'/recordings',size:{width:1280,height:800}}});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const menu=()=>page.locator('.dht-menu-backdrop[aria-hidden=false] .dht-menu').last();
   const row=name=>menu().locator('.dht-menu-item').filter({has:page.getByText(name,{exact:true})}).first();
@@ -19,6 +21,8 @@ try {
     await open(['Screen and layout']);
     assert.equal(await row('Global settings').count(),0,theme+' uses one settings tree');
     assert.match(await menu().locator('.dht-settings-heading').innerText(),/Settings.*Screen and layout/s);
+    assert.notEqual(await menu().locator('[data-selected=true]').getAttribute('aria-disabled'),'true',theme+' submenu entry skips disabled scope notes');
+    await page.screenshot({path:out+'/entry-'+theme+'.png'});
     const box=await menu().boundingBox();assert.ok(box.y>=0&&box.y+box.height<=801,theme+' settings fit Deck');
     const stage=await menu().locator('..').boundingBox();
     assert.ok(Math.abs((box.x+box.width/2)-(stage.x+stage.width/2))<2,theme+' settings stay centered horizontally');
@@ -44,7 +48,10 @@ try {
       await row('Close').waitFor();
       await row('Close').click();assert.equal(await menu().count(),0,'Switch Information dialog must open and close from a nested action');
     }
-    console.log('PASS',theme,'grouping, value return, selection, fixed heading, Back and Deck bounds');
+    await open(['Screen and layout']);
+    await page.evaluate(()=>window.__updateTheme({theme:'wiiu',activeTheme:'wiiu',wiiuTheme:'Changed.utheme'}));
+    await menu().waitFor({state:'hidden'});
+    console.log('PASS',theme,'grouping, value return, selection, fixed heading, Back, target-change dismissal and Deck bounds');
   }
   assert.deepEqual(errors,[]);
 } finally {await browser.close();server.closeAllConnections();server.close();}

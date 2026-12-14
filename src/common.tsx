@@ -15,7 +15,7 @@ import { Game, Library, listCollectionsForSettings } from "./library";
 import type { LocalVideo } from "./media";
 import { playSound } from "./steam";
 import { CaseArt, CASE_THEMES } from "./CaseArt";
-import { getSettings, updateSettings, Settings, ThemeId } from "./settings";
+import { getSettings, onSettingsChange, sharedSettingsKey, updateSettings, Settings, ThemeId } from "./settings";
 import { mediaMenuItem, presetItems, retrovisionCassetteItems, themeSettingsItems } from "./themeSettingsMenu";
 import { style as themeStyle } from "./engine/themeStyles";
 import { iconUrl } from "./engine/registry";
@@ -444,6 +444,11 @@ export function useMenu() {
   const [stack, setStack] = useState<MenuLevel[]>([]);
   const ref = useRef(stack);
   ref.current = stack;
+  const target=useRef(sharedSettingsKey());
+  useEffect(()=>onSettingsChange(()=>{
+    const next=sharedSettingsKey();
+    if(next!==target.current){target.current=next;setStack([]);}
+  }),[]);
   /** page: a settings picker inside the theme's own interface (Presets, Clock, Audio…) — it shows only
    *  its own entries, not the context menu's shared extras (icon size, Hub, Delete theme…). */
   const open = (items: MenuItem[], title?: string, opts?: { page?: boolean;body?:ReactNode;refresh?:()=>MenuItem[] }) => {
@@ -483,7 +488,8 @@ export function useMenu() {
       if (!it || it.disabled) return true;
       if (it.sub) {
         const items = it.sub();
-        setStack([...st, { title: it.label.split(":")[0], items, settingsMenu:top.settingsMenu || it.settingsMenu, optionsPopup:top.optionsPopup, refresh:it.sub, sel: Math.max(0, items.findIndex((x) => x.checked && !x.disabled)) }]);
+        const checked=items.findIndex(x=>x.checked&&!x.disabled);
+        setStack([...st, { title: it.label.split(":")[0], items, settingsMenu:top.settingsMenu || it.settingsMenu, optionsPopup:top.optionsPopup, refresh:it.sub, sel: checked>=0?checked:Math.max(0,items.findIndex(x=>!x.disabled)) }]);
         playSound("select");
       } else {
         playSound("select");

@@ -521,7 +521,6 @@ export function retrovisionCassetteItems(): MenuItem[] {
   ];
 }
 function uniqueSettingItems(): MenuItem[] {
-  refreshThemeLists();
   const th = S().theme;
   const own = lookOptionItems(th);
   if(th === "retrovision") {
@@ -555,7 +554,6 @@ function uniqueSettingItems(): MenuItem[] {
   ];
 }
 function customizeSections(): Record<"screen" | "games" | "audio", MenuItem[]> {
-  refreshThemeLists();
   const th=S().theme;
   const controls=customizeControls().filter(c=>c.id!=="file");
   const backgrounds = controls.filter(c=>c.id==="wallpaper" || c.id.startsWith("wallpaper:"));
@@ -698,7 +696,7 @@ export function themeSettingsItems(): MenuItem[] {
     // Remove wrappers whose label only repeats their parent category.
     items=items.flatMap(item=>["Appearance","Library and layout","Covers and focus"].includes(item.label)?item.sub?.()??[]:[item]);
     if(kind==="screen")items=items.filter(item=>item.label!=="Startup");
-    const scope={get label(){return themeCustomizationEnabled()?"Shared controls apply only to this theme":"Shared controls apply to all themes";},disabled:true};
+    const scope={get label(){return kind==="startup"?"Startup controls apply only to this theme":themeCustomizationEnabled()?"Shared controls apply only to this theme":"Shared controls apply to all themes";},disabled:true};
     const remaining:MenuItem[]=[];
     for(const item of unique){
       const existing=items.find(row=>row.label===item.label&&row.sub&&item.sub);
