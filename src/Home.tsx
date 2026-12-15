@@ -189,7 +189,7 @@ export function HomeSwitch({ original }: { original: ReactNode }) {
   useEffect(() => bump("homePatchRenders"), []);
   if (!loaded || !s.enabled || steamShown || failure) return <>
     {original}
-    {loaded && s.steamHomeWallpaper && <SteamHomeWallpaper file={s.steamHomeWallpaper} />}
+    {loaded && s.steamHomeWallpaperEnabled && s.steamHomeWallpaper && <SteamHomeWallpaper file={s.steamHomeWallpaper} />}
   </>;
   return (
     <SafeBoundary

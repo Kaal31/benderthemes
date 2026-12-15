@@ -6,55 +6,76 @@ import {startPreviewServer} from '../preview/server.mjs';
 const bundle=await build({stdin:{contents:`
 import {createRoot} from 'react-dom/client';
 import {HomeSwitch} from './src/Home';
-import {seedSettings,updateSettings} from './src/settings';
+import {QuickAccessPanel} from './src/QuickAccessPanel';
+import {getSettings,seedSettings,updateSettings} from './src/settings';
 import {setWallpaperOverride} from './src/steam';
 import {useState} from 'react';
 seedSettings({enabled:false,steamHomeWallpaper:'wall.webm'});
 setWallpaperOverride(name=>name==='wall.webm'?'/tests/fixtures/media/animated-wallpaper.webm':'/preview/missing.png');
+window.__wallSettings=getSettings;
 window.__wallFile=file=>updateSettings({steamHomeWallpaper:file});
 function TestHome(){
- const [game,setGame]=useState(1);
- return <HomeSwitch original={<main style={{position:'absolute',inset:0}}>
-  <div key={game} className="hero" style={{position:'absolute',inset:0}}>
-   <img src={'/preview/game'+game+'_hero.jpg'} style={{width:'100%',height:'100%'}}/>
-  </div>
+ const [game,setGame]=useState(Number(new URLSearchParams(location.search).get('game') ?? 1));
+ window.__switchHero=setGame;
+ return <><HomeSwitch original={<main style={{position:'absolute',inset:0}}>
+  {game===-1 && <div className="gamepadhomerecentgames_RecentGamesBackgroundContainer_fixture" style={{position:'absolute',inset:0,background:'#111'}}>
+   <div className="gamepadhomerecentgames_RecentGamesBackground_fixture" style={{position:'absolute',inset:0,background:'#222'}}/>
+  </div>}
+  {(game<=0?[]:game===2?[1,2]:[game]).map(id=><div key={id} className="hero" style={{position:'absolute',inset:0}}>
+   <img src={'/preview/game'+id+'_hero.jpg'} style={{width:'100%',height:'100%',opacity:id===2?.15:1}}/>
+  </div>)}
   <button style={{position:'relative'}} onClick={()=>setGame(game+1)}>Next game</button>
- </main>}/>;
+ </main>}/>
+ <aside style={{position:'absolute',right:0,top:0,overflow:'auto',height:180,width:300}}>
+  <QuickAccessPanel diagnostics={null} importTheme={null} updates={()=>null}/>
+ </aside></>;
 }
 createRoot(document.getElementById('root')).render(<TestHome/>);
-`,loader:'tsx',resolveDir:process.cwd()},bundle:true,write:false,format:'iife',jsx:'automatic',alias:{'@decky/ui':'./preview/stubs/ui.tsx','@decky/api':'./preview/stubs/api.ts'}});
+`,loader:'tsx',resolveDir:process.cwd()},bundle:true,write:false,format:'iife',jsx:'automatic',alias:{'@decky/ui':'./preview/stubs/qam-ui.tsx','@decky/api':'./preview/stubs/api.ts'}});
 const {server,url}=await startPreviewServer(),browser=await launch();
 try{
  const p=await browser.newPage({viewport:{width:1280,height:800}}), errors=[];
  p.on('pageerror',e=>errors.push(e.message));
- await p.route('**/preview/preview.html',route=>route.fulfill({contentType:'text/html',body:'<div id="root"></div><script>'+bundle.outputFiles[0].text.replaceAll('</script','<\\/script')+'</script>'}));
+ await p.route(/\/preview\/preview\.html(?:\?|$)/,route=>route.fulfill({contentType:'text/html; charset=utf-8',body:'<div id="root"></div><script>'+bundle.outputFiles[0].text.replaceAll('</script','<\\/script')+'</script>'}));
  await p.goto(url);
  const video=p.locator('.dht-steam-home-wallpaper');
  const hero=p.locator('img[data-dht-steam-wall-hero]');
  await hero.waitFor({state:'attached'});
  await p.waitForFunction(()=>{const v=document.querySelector('video');return v&&!v.paused&&v.currentTime>0});
  const checkpoint=await video.evaluate(async v=>{
-  v.dataset.persisted='yes';
-  v.currentTime=v.duration*.55;
+  const layer=v.parentElement;
+  v.playbackRate=.25;
+  v.currentTime=v.duration*.45;
   await new Promise(resolve=>v.addEventListener('seeked',resolve,{once:true}));
-  v.dispatchEvent(new Event('timeupdate'));
-  // Emulate CEF resetting the playhead when Steam replaces the hero parent.
-  const insert=Element.prototype.insertBefore;
-  Element.prototype.insertBefore=function(node,before){
-   const result=insert.call(this,node,before);
-   if(node instanceof HTMLElement&&node.hasAttribute('data-dht-steam-wallpaper-layer')&&node.contains(v)){
-    v.currentTime=0;
-    Element.prototype.insertBefore=insert;
-   }
-   return result;
-  };
+  v.dataset.persisted='yes';
+  window.__wallParent=layer.parentElement;
+  window.__wallReconnected=false;
+  new MutationObserver(records=>{
+   if (records.some(r=>[...r.removedNodes].includes(layer))) window.__wallReconnected=true;
+  }).observe(layer.parentElement,{childList:true});
   return v.currentTime;
  });
+ const layer=video.locator('..');
+ const before=await layer.boundingBox();
+ assert.deepEqual(before,{x:0,y:0,width:1280,height:800});
  await p.getByRole('button',{name:'Next game'}).click();
- await p.waitForFunction(()=>document.querySelector('img[data-dht-steam-wall-hero]')?.src.includes('game2_hero'));
- assert.equal(await video.getAttribute('data-persisted'),'yes','The player survives a Steam hero remount');
- assert(await video.evaluate((v,time)=>v.currentTime>=time-.12,checkpoint),'The playhead resumes near its pre-swap position');
- await p.waitForFunction(()=>{const v=document.querySelector('video');return v&&!v.paused&&v.currentTime>0});
+ await p.waitForFunction(()=>document.querySelectorAll('img[data-dht-steam-wall-hero]').length===2);
+ assert.equal(await p.locator('.hero img').evaluateAll(images=>images.every(img=>getComputedStyle(img).visibility==='hidden')),true,'Neither Steam hero can flash during its crossfade');
+ await p.evaluate(()=>window.__switchHero(0));
+ await p.locator('.hero').waitFor({state:'detached'});
+ assert.equal(await layer.evaluate(el=>getComputedStyle(el).visibility),'visible','Wallpaper stays visible between heroes');
+ assert.deepEqual(await layer.boundingBox(),before);
+ await p.evaluate(()=>window.__switchHero(-1));
+ const shortcutBackground=p.locator('[class*="RecentGamesBackground_fixture"]');
+ await shortcutBackground.waitFor({state:'attached'});
+ assert.equal(await shortcutBackground.evaluate(el=>getComputedStyle(el).visibility),'hidden');
+ assert.equal(await shortcutBackground.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgba(0, 0, 0, 0)');
+ assert.equal(await layer.evaluate(el=>getComputedStyle(el).visibility),'visible');
+ await p.evaluate(()=>window.__switchHero(3));
+ await hero.waitFor({state:'attached'});
+ assert.equal(await video.getAttribute('data-persisted'),'yes','The same video survives a Steam hero remount');
+ assert.equal(await layer.evaluate(el=>el.parentElement===window.__wallParent&&!window.__wallReconnected),true,'The media layer remains attached to its original parent');
+ assert(await video.evaluate((v,time)=>!v.paused&&v.currentTime>=time-.1,checkpoint),'Playback continues through the swaps');
  await p.evaluate(()=>window.__wallFile('bad.png'));
  await hero.waitFor({state:'detached'});
  await p.evaluate(()=>window.__wallFile('wall.webm'));
@@ -62,6 +83,19 @@ try{
  await p.evaluate(()=>window.__wallFile(''));
  await video.waitFor({state:'detached'});
  assert.equal(await p.locator('.hero img').evaluate(img=>getComputedStyle(img).visibility),'visible');
+ for (const game of [-1,0]) {
+  await p.goto(url+'?game='+game);
+  await p.waitForFunction(()=>{const v=document.querySelector('video');return v&&!v.paused&&v.currentTime>0});
+  assert.equal(await layer.evaluate(el=>getComputedStyle(el).visibility),'visible','Wallpaper plays on first load with a non-Steam shortcut focused');
+  const toggle=p.getByRole('checkbox',{name:'Steam Home background',exact:true});
+  assert.equal(await toggle.isChecked(),true);
+  await toggle.uncheck();
+  await video.waitFor({state:'detached'});
+  assert.equal(await p.evaluate(()=>window.__wallSettings().steamHomeWallpaper),'wall.webm');
+  if (game===-1) await shortcutBackground.waitFor({state:'visible'});
+  await toggle.check();
+  await p.waitForFunction(()=>{const v=document.querySelector('video');return v&&!v.paused&&v.currentTime>0});
+ }
  assert.deepEqual(errors,[]);
- console.log('PASS original Steam Home route, video playback, remount, broken media fallback and restore');
+ console.log('PASS original Steam Home route, uninterrupted Steam and non-Steam playback, Quick Access toggle, and broken media fallback');
 }finally{await browser.close();server.closeAllConnections();server.close();}

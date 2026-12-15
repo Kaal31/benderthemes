@@ -320,6 +320,7 @@ export interface Settings {
   musicCrossfade: number; // seconds, 0 = off, 1–12
   wallpapers: Partial<Record<ThemeId, string>>; // file name in the wallpapers folder
   steamHomeWallpaper: string;
+  steamHomeWallpaperEnabled: boolean;
   gameBackgrounds?: Partial<Record<ThemeId,Record<string,string>>>;
   wallpaperDim: number; // 0–80 %
   maxGames: number; // cap for very large libraries
@@ -513,6 +514,7 @@ export const DEFAULTS: Settings = {
   sfxVolume: 80,
   wallpapers: {},
   steamHomeWallpaper: "",
+  steamHomeWallpaperEnabled: true,
   wallpaperDim: 25,
   maxGames: 400,
   animations: true,
@@ -647,6 +649,7 @@ function merge(saved: any): Settings {
   if (typeof s.startupSplash !== "string" || s.startupSplash.length > 300) s.startupSplash = "";
   if (typeof s.bootIntro !== "string" || s.bootIntro.length > 300) s.bootIntro = "";
   if (typeof s.steamHomeWallpaper !== "string" || s.steamHomeWallpaper.length > 300) s.steamHomeWallpaper = "";
+  s.steamHomeWallpaperEnabled = saved?.steamHomeWallpaperEnabled !== false;
   s.onboardingDone = saved?.onboardingDone !== false;
   s.hubStartupAnimation = saved?.hubStartupAnimation === true;
   s.hubStartupSeen = typeof saved?.hubStartupSeen === "boolean" ? saved.hubStartupSeen : saved?.onboardingDone !== false;

@@ -5,31 +5,39 @@ import { BackgroundMedia } from "./WallpaperMedia";
 import { useResourceRevision } from "./marketplaceState";
 
 const HERO_SELECTOR = 'img[src*="library_hero"],img[src*="_hero."],img[src*="/hero."]';
+const HERO_ATTRIBUTE = "data-dht-steam-wall-hero";
+const BACKGROUND_CONTAINER = '[class*="gamepadhomerecentgames_RecentGamesBackgroundContainer_"]';
+const BACKGROUND_LAYER = '[class*="gamepadhomerecentgames_RecentGamesBackground_"]';
+const CONTAINER_ATTRIBUTE = "data-dht-steam-wall-background";
 const STYLE = `
-[data-dht-steam-wall-host][data-dht-steam-wall-relative]{position:relative}
-[data-dht-steam-wall-hero]{visibility:hidden!important}
+[${HERO_ATTRIBUTE}]{visibility:hidden!important}
+[${CONTAINER_ATTRIBUTE}]{background:none!important}
 `;
+
+function placeLayer(layer: HTMLDivElement, rect: DOMRect, view: Window) {
+  // The route's containing block can be scaled independently of the Steam window.
+  const offsetParent = layer.offsetParent as HTMLElement | null;
+  const body = layer.ownerDocument.body;
+  const parent = offsetParent === body && view.getComputedStyle(body).position === "static" ? null : offsetParent;
+  const box = parent?.getBoundingClientRect();
+  const scaleX = (box && parent?.offsetWidth ? box.width / parent.offsetWidth : 1) || 1;
+  const scaleY = (box && parent?.offsetHeight ? box.height / parent.offsetHeight : 1) || 1;
+  const left = box ? (rect.left - box.left) / scaleX - parent!.clientLeft + parent!.scrollLeft : rect.left + view.scrollX;
+  const top = box ? (rect.top - box.top) / scaleY - parent!.clientTop + parent!.scrollTop : rect.top + view.scrollY;
+  layer.style.left = `${left}px`;
+  layer.style.top = `${top}px`;
+  layer.style.width = `${rect.width / scaleX}px`;
+  layer.style.height = `${rect.height / scaleY}px`;
+}
 
 /** This mounts only alongside the original Steam Home route. */
 export function SteamHomeWallpaper({file}: {file: string}) {
   const marker = useRef<HTMLSpanElement>(null);
   const [wallpaper, setWallpaper] = useState<{file:string; src:string} | null>(null);
-  const [hero, setHero] = useState<HTMLImageElement | null>(null);
   const [layer, setLayer] = useState<HTMLDivElement | null>(null);
-  const [ready, setReady] = useState("");
-  const playback = useRef({src:"", time:0});
+  const [ready, setReady] = useState<HTMLVideoElement | HTMLImageElement | null>(null);
   const revision = useResourceRevision();
   const src = wallpaper?.file === file ? wallpaper.src : "";
-
-  // Reconnecting a video can reset CEF's decoder even when React retains its
-  // DOM node. Keep a checkpoint for the same wallpaper across Steam hero swaps.
-  const restorePlayback = (video: HTMLVideoElement) => {
-    const saved = playback.current;
-    if (saved.src === src && saved.time > .25 && video.currentTime < .1 &&
-        video.readyState >= 1 && saved.time < video.duration) {
-      video.currentTime = saved.time;
-    }
-  };
 
   useEffect(() => {
     let active = true;
@@ -39,110 +47,94 @@ export function SteamHomeWallpaper({file}: {file: string}) {
     return () => { active = false; };
   }, [file, revision]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const scope = marker.current?.parentElement;
-    const view = scope?.ownerDocument.defaultView;
-    if (!scope || !view || !src) return;
-    let frame = 0;
-    const scan = () => {
-      frame = 0;
-      const minWidth = view.innerWidth * .55, minHeight = view.innerHeight * .44;
-      const candidates = Array.from(scope.querySelectorAll<HTMLImageElement>(HERO_SELECTOR))
-        .filter(img => {
-          if (!img.parentElement || img.closest('[data-dht-root]')) return false;
-          const rect = img.getBoundingClientRect();
-          const style = view.getComputedStyle(img);
-          return rect.width >= minWidth && rect.height >= minHeight &&
-            rect.right > 0 && rect.bottom > 0 && rect.left < view.innerWidth &&
-            rect.top < view.innerHeight && Number(style.opacity) > .25 &&
-            (style.visibility === "visible" || img.hasAttribute("data-dht-steam-wall-hero"));
-        });
-      setHero(current => current && candidates.includes(current) ? current : candidates[0] ?? null);
-    };
-    const schedule = () => { if (!frame) frame = view.requestAnimationFrame(scan); };
-    const observer = new MutationObserver(schedule);
-    observer.observe(scope, {subtree:true, childList:true, attributes:true, attributeFilter:["src","srcset","class","style"]});
-    view.addEventListener("resize", schedule);
-    scope.addEventListener("load", schedule, true);
-    scope.addEventListener("transitionend", schedule);
-    schedule();
-    return () => {
-      observer.disconnect();
-      view.removeEventListener("resize", schedule);
-      scope.removeEventListener("load", schedule, true);
-      scope.removeEventListener("transitionend", schedule);
-      if (frame) view.cancelAnimationFrame(frame);
-    };
-  }, [src]);
-
-  useEffect(() => {
-    const doc = marker.current?.ownerDocument;
-    if (!doc) return;
-    const node = doc.createElement("div");
+    if (!scope) return;
+    const node = scope.ownerDocument.createElement("div");
     node.dataset.dhtSteamWallpaperLayer = "";
-    node.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none;visibility:hidden";
+    node.style.cssText = "position:absolute;overflow:hidden;pointer-events:none;visibility:hidden";
     node.setAttribute("aria-hidden", "true");
+    // Keep the player outside Steam's rotating hero containers for its entire lifetime.
+    scope.prepend(node);
     setLayer(node);
     return () => node.remove();
   }, []);
 
-  const host = hero?.parentElement;
   useLayoutEffect(() => {
-    if (!host || !hero || !src || !layer) return;
-    const view = host.ownerDocument.defaultView;
-    layer.style.zIndex = view?.getComputedStyle(hero).zIndex ?? "auto";
-    host.setAttribute("data-dht-steam-wall-host", "");
-    if (view?.getComputedStyle(host).position === "static") {
-      host.setAttribute("data-dht-steam-wall-relative", "");
-    }
-    if (layer.parentElement !== host) host.insertBefore(layer, hero);
+    const scope = marker.current?.parentElement;
+    const view = scope?.ownerDocument.defaultView;
+    if (!scope || !view || !layer || !src) return;
+    const mediaReady = !!ready && layer.contains(ready);
+    let anchor: Element | undefined;
+    let lastHero: DOMRect | undefined;
+    let masked = new Set<Element>();
+    let containers = new Set<Element>();
+    const resize = new ResizeObserver(() => scan());
+    const scan = () => {
+      const candidates = new Map<Element, DOMRect>();
+      for (const img of scope.querySelectorAll(`${HERO_SELECTOR},${BACKGROUND_LAYER}`)) {
+        if (layer.contains(img) || img.closest("[data-dht-root]")) continue;
+        const rect = img.getBoundingClientRect();
+        if (rect.width < view.innerWidth * .55 || rect.height < view.innerHeight * .44 ||
+            rect.right <= 0 || rect.bottom <= 0 || rect.left >= view.innerWidth || rect.top >= view.innerHeight) continue;
+        candidates.set(img, rect);
+      }
+      const backgroundContainers = new Set(scope.querySelectorAll(BACKGROUND_CONTAINER));
+      const hero = anchor && candidates.has(anchor) ? anchor : candidates.keys().next().value;
+      const container = backgroundContainers.values().next().value;
+      const next = hero ?? container;
+      if (next !== anchor) {
+        if (anchor) resize.unobserve(anchor);
+        anchor = next;
+        if (anchor) resize.observe(anchor);
+      }
+      // Steam can crossfade two heroes or briefly have neither in the tree. Keep
+      // the last valid geometry and hide both heroes as soon as they are inserted.
+      const heroRect = hero && candidates.get(hero);
+      if (heroRect) lastHero = heroRect;
+      const containerRect = container?.getBoundingClientRect();
+      const rect = heroRect ??
+        (containerRect?.width && containerRect.height ? containerRect : lastHero) ??
+        new DOMRect(0, 0, view.innerWidth, view.innerHeight);
+      placeLayer(layer, rect, view);
+      if (!mediaReady) return;
+      layer.style.visibility = "visible";
+      for (const node of containers) if (!backgroundContainers.has(node)) node.removeAttribute(CONTAINER_ATTRIBUTE);
+      for (const node of backgroundContainers) if (!containers.has(node)) node.setAttribute(CONTAINER_ATTRIBUTE, "");
+      containers = backgroundContainers;
+      for (const img of masked) if (!candidates.has(img)) img.removeAttribute(HERO_ATTRIBUTE);
+      for (const img of candidates.keys()) if (!masked.has(img)) img.setAttribute(HERO_ATTRIBUTE, "");
+      masked = new Set(candidates.keys());
+    };
+    const observer = new MutationObserver(mutations => {
+      if (mutations.some(({target}) => !layer.contains(target))) scan();
+    });
+    observer.observe(scope, {subtree:true, childList:true, attributes:true, attributeFilter:["src","srcset","class","style"]});
+    resize.observe(scope);
+    view.addEventListener("resize", scan);
+    view.addEventListener("scroll", scan, true);
+    scope.addEventListener("load", scan, true);
+    scope.addEventListener("transitionend", scan);
+    scan();
     return () => {
-      host.removeAttribute("data-dht-steam-wall-host");
-      host.removeAttribute("data-dht-steam-wall-relative");
+      observer.disconnect();
+      resize.disconnect();
+      view.removeEventListener("resize", scan);
+      view.removeEventListener("scroll", scan, true);
+      scope.removeEventListener("load", scan, true);
+      scope.removeEventListener("transitionend", scan);
+      for (const img of masked) img.removeAttribute(HERO_ATTRIBUTE);
+      for (const node of containers) node.removeAttribute(CONTAINER_ATTRIBUTE);
+      layer.style.visibility = "hidden";
     };
-  }, [host, hero, src, layer]);
-
-  useLayoutEffect(() => {
-    if (!host || !src) layer?.remove();
-  }, [host, src, layer]);
-
-  useEffect(() => {
-    const video = layer?.querySelector("video");
-    if (!video || !src) return;
-    if (playback.current.src !== src) playback.current = {src, time:0};
-    const save = () => {
-      // A zero produced by a decoder reset must not overwrite the checkpoint
-      // before the new metadata arrives. Normal loop playback still advances it.
-      if (!video.isConnected || video.readyState < 2 || video.seeking) return;
-      if (video.currentTime >= .1) playback.current.time = video.currentTime;
-    };
-    const restore = () => restorePlayback(video);
-    video.addEventListener("timeupdate", save);
-    video.addEventListener("loadedmetadata", restore);
-    restore();
-    return () => {
-      video.removeEventListener("timeupdate", save);
-      video.removeEventListener("loadedmetadata", restore);
-    };
-  }, [layer, src, host]);
-
-  useLayoutEffect(() => {
-    if (!hero || !layer) return;
-    const visible = !!src && ready === src;
-    layer.style.visibility = visible ? "visible" : "hidden";
-    if (visible) hero.setAttribute("data-dht-steam-wall-hero", "");
-    return () => {
-      hero.removeAttribute("data-dht-steam-wall-hero");
-    };
-  }, [hero, layer, src, ready]);
+  }, [layer, src, ready]);
 
   return <>
     <span ref={marker} hidden aria-hidden="true" />
     {layer && src && createPortal(<>
       <style>{STYLE}</style>
       <BackgroundMedia key={src} src={src} className="dht-steam-home-wallpaper"
-        paused={!host} playbackAnchor={hero}
-        onReady={() => setReady(src)} onError={() => setReady("")} />
+        onReady={setReady} onError={() => setReady(null)} />
     </>, layer)}
   </>;
 }

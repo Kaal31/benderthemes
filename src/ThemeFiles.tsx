@@ -237,7 +237,7 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
   const staticFile = staticBackground && fileList?.[0]
     ? installedOnly ? current?.id : savedFiles[savedKey(fileList[0])]
     : undefined;
-  const onSteamHome = !!staticFile && settings.steamHomeWallpaper === staticFile;
+  const onSteamHome = settings.steamHomeWallpaperEnabled && !!staticFile && settings.steamHomeWallpaper === staticFile;
   const themeWallpaperAction = staticFile && matchesThemeWallpaper(settings,staticFile)
     ? "Remove from the current theme"
     : "Use as theme wallpaper";
@@ -246,7 +246,7 @@ export function ThemeFiles({ inputRef, initialKind = "psp", authoredContent, onK
   const actions = sourcePageAction + Number(!installedOnly);
   const pressAction = (i: number) => {
     if (staticFile && i === steamHomeAction) {
-      updateSettings({steamHomeWallpaper:onSteamHome?"":staticFile});
+      updateSettings(onSteamHome ? {steamHomeWallpaper:""} : {steamHomeWallpaper:staticFile,steamHomeWallpaperEnabled:true});
       setMessage({ok:true,text:onSteamHome?"Steam Home artwork restored.":"Set as the wallpaper for the original Steam Home."});
       return;
     }

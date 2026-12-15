@@ -968,7 +968,7 @@ function legacyGlobalSettingsItems(): MenuItem[] {
     group("Integration",()=>[
       toggle("Themed Quick Access",()=>S().quickAccessSkin!==false,v=>updateSettings({quickAccessSkin:v})),
       toggle("Themed home screen",()=>S().enabled,v=>updateSettings({enabled:v})),
-      choice("Steam Home wallpaper",[{id:"",name:"Steam default"},...[...new Set([...lists.steamWalls,S().steamHomeWallpaper].filter(Boolean))].map(id=>({id,name:id}))],()=>S().steamHomeWallpaper,v=>updateSettings({steamHomeWallpaper:v})),
+      choice("Steam Home wallpaper",[{id:"",name:"Steam default"},...[...new Set([...lists.steamWalls,S().steamHomeWallpaper].filter(Boolean))].map(id=>({id,name:id}))],()=>S().steamHomeWallpaper,v=>updateSettings(v?{steamHomeWallpaper:v,steamHomeWallpaperEnabled:true}:{steamHomeWallpaper:""})),
       group("Keyboard",()=>[
         toggle("Themed keyboard",()=>S().keyboardSkin===true,v=>updateSettings({keyboardSkin:v})),
         ...(S().keyboardSkin?[numericSetting("Keyboard spacing (px)",0,5,.5,()=>S().keyboardSpacing??1,v=>updateSettings({keyboardSpacing:v}))]:[]),

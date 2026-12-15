@@ -134,6 +134,7 @@ export function QuickAccessPanel({diagnostics,importTheme,updates}:{diagnostics:
       </PanelSection>
     </>:<><PanelSection>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed home screen")} checked={s.enabled} onChange={v=>updateSettings({enabled:v})}/></PanelSectionRow>
+      <PanelSectionRow><ToggleField label={t("steamHomeBackgroundToggle")} checked={s.steamHomeWallpaperEnabled} onChange={steamHomeWallpaperEnabled=>updateSettings({steamHomeWallpaperEnabled})}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed Quick Access")} checked={s.quickAccessSkin!==false} onChange={v=>updateSettings({quickAccessSkin:v})}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Themed store")} checked={s.themedStore!==false} onChange={themedStore=>updateSettings({themedStore})}/></PanelSectionRow>
       <PanelSectionRow><ToggleField label={localizeLabel("Disable screensavers for all themes")} checked={s.screensaversDisabled===true} onChange={screensaversDisabled=>updateSettings({screensaversDisabled})}/></PanelSectionRow>
