@@ -4,9 +4,16 @@ import {startPreviewServer} from '../preview/server.mjs';
 const {server,url}=await startPreviewServer(),browser=await launch();
 try{
  const page=await browser.newPage({viewport:{width:1280,height:800}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(url+'?theme=vita&still=1');await page.locator('[data-dht-root]').waitFor();
+ const previewUrl=process.env.PREVIEW_DOCUMENT?new URL(process.env.PREVIEW_DOCUMENT,url).href:url;
+ await page.goto(previewUrl+'?theme=vita&still=1&embed=1');await page.locator('[data-dht-root]').waitFor();
  await page.evaluate(()=>window.__updateTheme({theme:'santa-express',activeTheme:'santa-express',animations:true}));
  const host=page.locator('[data-react-theme="santa-express"]');await host.waitFor();
+ for(const [width,height] of [[1280,800],[1280,720],[1024,768]]){
+  await page.setViewportSize({width,height});
+  await page.waitForFunction(()=>{const host=document.querySelector('[data-react-theme="santa-express"]'),stage=host?.querySelector('#stage');if(!stage)return false;const a=host.getBoundingClientRect(),b=stage.getBoundingClientRect();return ['top','bottom','left','right'].every(edge=>Math.abs(a[edge]-b[edge])<1);});
+  await host.screenshot({path:`out/native-themes/santa-fill-${width}x${height}.png`});
+ }
+ await page.setViewportSize({width:1280,height:800});
  assert.equal(await host.locator('.caption').count(),0,'title hidden by default');assert.equal(await host.locator('iframe').count(),0);assert.equal(await host.evaluate(n=>n.shadowRoot),null);
  const selected=()=>host.locator('.card[aria-current=true]');const first=await selected().getAttribute('data-appid');
  await selected().focus();await page.keyboard.press('ArrowRight');await page.waitForTimeout(400);
