@@ -12,31 +12,79 @@ const dock:{label:string;icon:IconName;place?:SteamPlace}[]=[{label:"Home",icon:
 export function GlassHome({ios=false}:{ios?:boolean}){return <Stage><GlassSurface ios={ios}/></Stage>;}
 function GlassSurface({ios}:{ios:boolean}){
  const api=useHome(),{H}=useStage(),clock=useClock(),status=useSteamStatus(),player=usePlayer();
- const games=api.lib.games,[index,setIndex]=useState(0),[zone,setZone]=useState<"games"|"recent"|"dock">("games"),[nav,setNav]=useState(0),[drawer,setDrawer]=useState(0),[dragging,setDragging]=useState(false);
+ const games=api.lib.games,[index,setIndex]=useState(0),[recentIndex,setRecentIndex]=useState(0),[zone,setZone]=useState<"games"|"recent"|"dock">("games"),[nav,setNav]=useState(0),[drawer,setDrawer]=useState(0),[dragging,setDragging]=useState(false);
  const columns=ios?6:8,rows=ios?3:2,perPage=columns*rows;
  const id=ios?"ios6":"blue-glass";
  const utilities=[...dock.slice(1),{label:"Media",icon:"photo" as const,place:"media" as const},{label:"Web",icon:"globe" as const,place:"browser" as const},{label:"Notifications",icon:"bell" as const,place:"notifications" as const}];
  const order=useAppOrder(id,[...games.map(g=>`game:${g.appid}`),...utilities.map(t=>`nav:${t.place}`)],dock.map(t=>`nav:${t.place??"home"}`));
  const lookup=(key:string)=>key.startsWith("game:")?{key,game:games.find(g=>`game:${g.appid}`===key),item:undefined}:{key,game:undefined,item:[...dock,...utilities].find(t=>`nav:${t.place??"home"}`===key)};
  const apps=order.apps.map(lookup),dockApps=order.dock.map(lookup);
- const appCount=apps.length;
- const selected=Math.min(index,Math.max(0,appCount-1)),game=zone==="recent"?games[selected]:apps[selected]?.game,page=Math.floor(selected/perPage),pages=Math.max(1,Math.ceil(appCount/perPage));
+ const appCount=apps.length,recentGames=ios?[]:games.slice(0,16);
+ const selected=Math.min(index,Math.max(0,appCount-1));
+ const recentSelected=Math.min(recentIndex,Math.max(0,recentGames.length-1));
+ const dockSelected=Math.min(nav,Math.max(0,dockApps.length-1));
+ const game=zone==="recent"?recentGames[recentSelected]:zone==="games"?apps[selected]?.game:undefined;
+ const page=Math.floor(selected/perPage),pages=Math.max(1,Math.ceil(appCount/perPage));
  const gesture=useRef<{x:number;y:number;drawer:boolean;start:number}|null>(null),swiped=useRef(false);
  const recent=useRef<HTMLDivElement>(null);
- useReportFocus(zone!=="dock"?game:undefined);
- const choose=(i:number)=>{setIndex(Math.max(0,Math.min(appCount-1,i)));playSound("move");};
- useEffect(()=>{if(zone==="recent")recent.current?.querySelector(`[data-appid="${game?.appid}"]`)?.scrollIntoView({block:"nearest",inline:"nearest",behavior:"auto"});},[game?.appid,zone]);
+ useReportFocus(game);
+ const choose=(i:number)=>{
+  const next=Math.max(0,Math.min(appCount-1,i));
+  if(next!==selected){setIndex(next);playSound("move");}
+ };
+ useEffect(()=>{
+  if(zone!=="recent")return;
+  const shelf=recent.current,cover=shelf?.children[recentSelected];
+  if(!shelf||!cover)return;
+  const viewport=shelf.getBoundingClientRect(),tile=cover.getBoundingClientRect();
+  const scale=viewport.width/shelf.clientWidth||1;
+  if(tile.left<viewport.left)shelf.scrollLeft+=(tile.left-viewport.left)/scale;
+  else if(tile.right>viewport.right)shelf.scrollLeft+=(tile.right-viewport.right)/scale;
+ },[recentSelected,zone,game?.appid]);
  const input=({btn}:Press)=>{
   if(api.busy)return false;
   if(btn==="menu"||btn==="y"){api.openSettings();return true;}
   if(btn==="b"){if(drawer){setDrawer(0);return true;}if(zone!=="games"){setZone("games");return true;}return false;}
   if(drawer){if(btn==="up")setDrawer(0);else if(btn==="a")musicPlayer.toggle();return true;}
   if(btn==="x"){if(game)api.details(game);return true;}
-  if(btn==="l1"||btn==="r1"){choose(Math.max(0,Math.min(pages-1,page+(btn==="r1"?1:-1)))*perPage);setZone("games");return true;}
-  if(zone==="dock"){if(btn==="left"||btn==="right"){setNav(i=>(i+(btn==="right"?1:dockApps.length-1))%dockApps.length);playSound("move");}else if(btn==="up")setZone(ios?"games":"recent");else if(btn==="a"){const entry=dockApps[nav];if(entry?.game)api.activate(entry.game,()=>api.launch(entry.game!));else if(entry?.item?.place)openSteam(entry.item.place);else setZone("games");}return true;}
-  if(btn==="a"){if(game)api.activate(game,()=>api.launch(game));else if(apps[selected]?.item?.place)openSteam(apps[selected].item!.place!);return true;}
+  if((btn==="l1"||btn==="r1")&&(ios||zone==="games")){
+   choose(Math.max(0,Math.min(pages-1,page+(btn==="r1"?1:-1)))*perPage);
+   setZone("games");
+   return true;
+  }
+  if(zone==="dock"){
+   if((btn==="left"||btn==="right")&&dockApps.length>1){
+    setNav((dockSelected+(btn==="right"?1:dockApps.length-1))%dockApps.length);
+    playSound("move");
+   }else if(btn==="up")setZone(recentGames.length?"recent":"games");
+   else if(btn==="a"){
+    const entry=dockApps[dockSelected];
+    if(entry?.game)api.activate(entry.game,()=>api.launch(entry.game!));
+    else if(entry?.item?.place)openSteam(entry.item.place);
+    else setZone("games");
+   }
+   return true;
+  }
+  if(btn==="a"){
+   if(game)api.activate(game,()=>api.launch(game));
+   else if(zone==="games"&&apps[selected]?.item?.place)openSteam(apps[selected].item!.place!);
+   return true;
+  }
+  if(zone==="recent"){
+   if(btn==="up")setZone("games");
+   else if(btn==="down")setZone(dockApps.length?"dock":"games");
+   else if(btn==="left"||btn==="right"){
+    const next=Math.max(0,Math.min(recentGames.length-1,recentSelected+(btn==="left"?-1:1)));
+    if(next!==recentSelected){setRecentIndex(next);playSound("move");}
+   }
+   return true;
+  }
   if(btn==="up"&&selected%perPage<columns){if(ios)setDrawer(1);return true;}
-  if(btn==="down"&&(zone==="recent"||selected%perPage>=perPage-columns||selected+columns>=appCount)){setZone("dock");return true;}
+  if(btn==="down"&&(selected%perPage>=perPage-columns||selected+columns>=appCount)){
+   if(recentGames.length)setZone("recent");
+   else if(dockApps.length)setZone("dock");
+   return true;
+  }
   if(["left","right","up","down"].includes(btn)){choose(selected+(btn==="left"?-1:btn==="right"?1:btn==="up"?-columns:columns));return true;}return false;
  };
  const endGesture=(e:React.PointerEvent<HTMLDivElement>)=>{const start=gesture.current;gesture.current=null;setDragging(false);if(!start)return;
@@ -53,9 +101,9 @@ function GlassSurface({ios}:{ios:boolean}){
   <div id="dashboard">
    <header onPointerDown={e=>{if(!ios)return;gesture.current={x:e.clientX,y:e.clientY,drawer:true,start:drawer};swiped.current=false;}} onPointerMove={e=>{const g=gesture.current;if(g?.drawer){setDragging(true);setDrawer(Math.max(0,Math.min(1,g.start+(e.clientY-g.y)/(H))));}}} onPointerUp={endGesture} onPointerCancel={()=>{gesture.current=null;setDragging(false);setDrawer(0);}}><div className="brand"><Icon name="steam" size={24}/>{ios?"iPad":"Steam Deck"}<Icon name="wifi" size={20}/></div><time id="clock">{fmtTime(clock,api.settings.clock24)}</time><div className="status">{ios&&<button aria-label="Open Notification Center" onClick={()=>setDrawer(1)} style={{position:"absolute",inset:"0 35%",width:"30%",height:"100%",background:"transparent"}}/>}<button aria-label="Search" onClick={()=>openSteam("search")}><Icon name="search"/></button></div></header>
    <main className="apps-panel"><div className="apps-heading" style={ios?{display:"none"}:{height:42,display:"flex",justifyContent:"space-between"}}><h1>{ios?"Games":"Your Games"}</h1>{!ios&&<GameFilterButton/>}<span>{games.length} games</span></div><div id="apps" onClickCapture={order.click} onPointerMove={order.move} onPointerDown={e=>{order.down(e);gesture.current={x:e.clientX,y:e.clientY,drawer:false,start:0};swiped.current=false;}} onPointerUp={endGesture} onPointerCancel={()=>{order.end();gesture.current=null;}}>{Array.from({length:pages},(_,p)=><div key={p} className="native-app-page" inert={p!==page?true:undefined} style={{"--page":p} as React.CSSProperties}>{apps.slice(p*perPage,(p+1)*perPage).map(({key,game:g,item},i)=><button key={key} className={`game-app ${zone==="games"&&selected===p*perPage+i?"selected":""}`} data-layout-key={key} data-appid={g?.appid} aria-label={g?.name??item?.label} style={{opacity:order.held===key? .4:1}} onClick={()=>{if(swiped.current){swiped.current=false;return;}setIndex(p*perPage+i);setZone("games");if(g)api.activate(g,()=>api.launch(g));else if(item?.place)openSteam(item.place);}}><span className={`cover-frame${g?"":" system-app-art"}`}>{g?<GameArt g={g} kind="portrait" flat style={{width:"100%",height:"100%"}}/>:<Icon name={item?.icon??"apps"} size={68}/>}<span className="glass-shine"/>{g?.shortcut&&<small className="non-steam-badge">Non-Steam</small>}</span><span className="app-label">{g?.name??item?.label}</span></button>)}</div>)}</div></main>
-   {!ios&&<section className="recent"><div className="section-heading"><h2>◷ Recently Played</h2><button className="view-all" onClick={()=>openSteam("library")}>View all games</button></div><div id="shelf" ref={recent}>{games.slice(0,16).map((g,i)=><button key={g.appid} className={`cover ${zone==="recent"&&selected===i?"selected":""}`} data-appid={g.appid} aria-label={g.name} onClick={()=>{setIndex(i);setZone("recent");api.activate(g,()=>api.launch(g));}}><span className="cover-frame"><GameArt g={g} kind="landscape" flat style={{width:"100%",height:"100%"}}/></span><span className="app-label" style={{display:"none"}}>{g.name}</span></button>)}</div></section>}
+   {!ios&&<section className="recent"><div className="section-heading"><h2>◷ Recently Played</h2><button className="view-all" onClick={()=>openSteam("library")}>View all games</button></div><div id="shelf" ref={recent}>{recentGames.map((g,i)=><button key={g.appid} className={`cover ${zone==="recent"&&recentSelected===i?"selected":""}`} data-appid={g.appid} aria-label={g.name} onClick={()=>{setRecentIndex(i);setZone("recent");api.activate(g,()=>api.launch(g));}}><span className="cover-frame"><GameArt g={g} kind="landscape" flat style={{width:"100%",height:"100%"}}/></span><span className="app-label" style={{display:"none"}}>{g.name}</span></button>)}</div></section>}
    {ios&&<div className="springboard-dots">{Array.from({length:pages},(_,i)=><button key={i} className={page===i?"on":""} aria-label={`Page ${i+1}`} aria-current={page===i?"true":undefined} onClick={()=>choose(i*perPage)}/>)}</div>}
-   <footer onPointerDown={order.down} onPointerMove={order.move} onPointerUp={()=>order.end()} onPointerCancel={()=>order.end()} onClickCapture={order.click}>{dockApps.map(({key,game:g,item},i)=><button data-layout-key={key} data-home-dock="true" data-place={item?.place??(g?undefined:"home")} key={key} className={zone==="dock"&&nav===i?"selected":""} aria-label={g?.name??item?.label} style={{opacity:order.held===key? .4:1}} onClick={()=>{setNav(i);if(g)api.activate(g,()=>api.launch(g));else if(item?.place)openSteam(item.place);else setZone("games");}}>{g?<GameArt g={g} kind="portrait" flat style={{width:65,height:65,borderRadius:14}}/>:ios?<span className="ios-dock-art"><Icon name={item?.icon??"home"} size={50}/></span>:<Icon name={item?.icon??"home"} size={34}/>}<span>{g?.name??item?.label}</span></button>)}</footer>
+   <footer onPointerDown={order.down} onPointerMove={order.move} onPointerUp={()=>order.end()} onPointerCancel={()=>order.end()} onClickCapture={order.click}>{dockApps.map(({key,game:g,item},i)=><button data-layout-key={key} data-home-dock="true" data-place={item?.place??(g?undefined:"home")} key={key} className={zone==="dock"&&dockSelected===i?"selected":""} aria-label={g?.name??item?.label} style={{opacity:order.held===key? .4:1}} onClick={()=>{setNav(i);setZone("dock");if(g)api.activate(g,()=>api.launch(g));else if(item?.place)openSteam(item.place);else setZone("games");}}>{g?<GameArt g={g} kind="portrait" flat style={{width:65,height:65,borderRadius:14}}/>:ios?<span className="ios-dock-art"><Icon name={item?.icon??"home"} size={50}/></span>:<Icon name={item?.icon??"home"} size={34}/>}<span>{g?.name??item?.label}</span></button>)}</footer>
    {ios&&<section className={`native-drawer ios-notification-center ${drawer>0?"open":""}`} inert={drawer===0?true:undefined} aria-label="Notification Center" onPointerDown={e=>{if((e.target as HTMLElement).closest("button,input"))return;gesture.current={x:e.clientX,y:e.clientY,drawer:true,start:drawer};}} onPointerMove={e=>{const g=gesture.current;if(g?.drawer){setDragging(true);setDrawer(Math.max(0,Math.min(1,g.start+(e.clientY-g.y)/(H))));}}} onPointerUp={endGesture} onPointerCancel={()=>{gesture.current=null;setDragging(false);setDrawer(drawer>.5?1:0);}}><h2>Notification Center</h2><button className="nc-done" onClick={()=>setDrawer(0)}>Done</button><p>{status.notifications??0} unread notifications · {status.downloads??0} downloads</p><p>{player.album?.tracks[player.index]?.title??"No music playing"}</p><button onClick={()=>musicPlayer.prev()}>◀</button><button onClick={()=>musicPlayer.toggle()}>{player.playing?"Pause":"Play"}</button><button onClick={()=>musicPlayer.next()}>▶</button><p><label>Music volume <input type="range" min={0} max={100} value={api.settings.musicVolume} onChange={e=>updateSettings({musicVolume:Number(e.target.value)})}/></label></p><div className="drawer-handle nc-handle" aria-label="Drag up to close">━━━━</div></section>}
   </div>
  </NativeVisuals></ThemeRoot>;
