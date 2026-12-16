@@ -30,6 +30,20 @@ if (q.has("interactive")) {
   const input = document.querySelector<HTMLInputElement>("main input")!;
   const hitArea = `.${FALLBACK_CLASSES.KeyboardKeyHitArea}`;
   let shift = false, caps = false;
+  const wrap=document.querySelector<HTMLElement>("#kbwrap")!;
+  const contacts=new Map<number,HTMLElement>();
+  wrap.addEventListener('pointerdown',event=>{
+    const key=(event.target as Element).closest(hitArea)?.querySelector<HTMLElement>('[data-key]');
+    if(!key)return;
+    contacts.set(event.pointerId,key);key.classList.add(FALLBACK_CLASSES.Touched);
+  });
+  const release=(event:PointerEvent)=>{
+    const key=contacts.get(event.pointerId);contacts.delete(event.pointerId);
+    if(key&&![...contacts.values()].includes(key))key.classList.remove(FALLBACK_CLASSES.Touched);
+  };
+  window.addEventListener('pointerup',release);
+  window.addEventListener('pointercancel',release);
+  window.addEventListener('blur',()=>{for(const key of contacts.values())key.classList.remove(FALLBACK_CLASSES.Touched);contacts.clear();});
   document.querySelector("#kbwrap")?.addEventListener("click", event => {
     const key = (event.target as Element).closest(hitArea)?.querySelector<HTMLElement>("[data-key]");
     if (!key) return;

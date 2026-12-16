@@ -59,7 +59,7 @@ export function keyboardClasses(): { classes: KbClasses; from: "steam" | "fallba
 }
 
 // ───────────── the skins ─────────────
-export type KbLook = "wii" | "wiiu" | "switch" | "n3ds" | "ps1" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "vita" | "xbox" | "x360" | "x360blades" | "iisu" | "aero" | "minecraft" | "neutral" | "onyx" | "silver" | "aero2" | "dial" | "castle" | "republic" | "nazarick" | "pain" | "frame" | "old-big-picture" | "feisar-home";
+export type KbLook = "paper-home" | "wii" | "wiiu" | "switch" | "n3ds" | "ps1" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "vita" | "xbox" | "x360" | "x360blades" | "iisu" | "aero" | "minecraft" | "neutral" | "onyx" | "silver" | "aero2" | "dial" | "castle" | "republic" | "nazarick" | "pain" | "frame" | "old-big-picture" | "feisar-home";
 interface Skin {
   name: string;
   /** What the skin is based on (shown in the handoff notes / preview sheet). */
@@ -88,6 +88,34 @@ const SONY = `"SST", "SST Roman", "Segoe UI", "Helvetica Neue", Arial, sans-seri
 const NINTENDO = `"Rodin NTLG", "FOT-Rodin Pro", "Arial Rounded MT Bold", "Nunito", Arial, sans-serif`;
 
 export const SKINS: Record<KbLook, Skin> = {
+  "paper-home": {
+    name: "Paper Home", ref: "Cream cut-paper keys on a kraft sheet, brown ink and teal selection",
+    font: 'Georgia, "Noto Serif", "DejaVu Serif", serif',
+    panel: "repeating-linear-gradient(4deg,#7b56340a 0 1px,transparent 1px 5px),radial-gradient(ellipse at 20% 0,#ead3ab,#c4a073)",
+    panelEdge: "inset 0 1px #fbf6eacc,inset 0 3px #79563888,0 -6px 18px #301b1633",
+    radius: "3px 5px 2px 4px", gap: [2, 2],
+    key: "#fbf6ea", keyText: "#4e3222", keyShift: "#8a6d51",
+    keyImg: "repeating-linear-gradient(97deg,#9f744408 0 1px,transparent 1px 4px),linear-gradient(145deg,#fffaf0,#f0e3c9)",
+    keyBorder: "1px solid #93704c", keyShadow: "inset 1px 1px #fffaf0,1px 2px 0 #b58b60,2px 3px 0 #785435,3px 4px 2px #3c221e38",
+    fn: "#e7d4af", fnText: "#654632", fnImg: "repeating-linear-gradient(8deg,#6e4b2c0a 0 1px,transparent 1px 5px)",
+    space: "#f5e8ce", spaceText: "#4e3222",
+    enter: "#a4512f", enterText: "#fff6df",
+    focus: "#4d8a86", focusText: "#fff9e9", focusBorder: "#315f5b",
+    focusImg: "repeating-linear-gradient(97deg,#fff8e910 0 1px,transparent 1px 4px)",
+    focusShadow: "inset 1px 1px #b6d0bc,1px 2px 0 #315f5b,2px 3px 0 #4e3222,3px 4px 3px #3c221e45",
+    press: "#a4512f", pressText: "#fff9e9", toggle: "#a4512f", toggleText: "#fff9e9",
+    glyphs: "dark", focusGlyphs: "light", weight: 500,
+    extra: (S,c)=>`
+      ${S} .${c.KeyboardKey}{transition:transform 180ms cubic-bezier(.2,1.8,.4,1),box-shadow 140ms ease-out,background-color 100ms ease-out}
+      ${S} .${c.KeyboardKey}:nth-child(odd){border-radius:5px 2px 4px 3px}
+      ${S} .${c.KeyboardKey}.${c.KeyboardEnter} img,
+      ${S} .${c.KeyboardKey}.${c.ToggleOn} img,
+      ${S} .${c.KeyboardKey}.${c.Touched} img{filter:none}
+      ${S} .${c.KeyboardKey}.${c.Touched}{transform:translateY(2px) scale(.975);transition-duration:55ms;box-shadow:inset 1px 1px 2px #4e32224d,1px 1px 0 #785435}
+      @media(prefers-reduced-motion:reduce){${S} .${c.KeyboardKey}{transition:none}}
+      ${S} .${c.KeyboardSpacebar}>span{letter-spacing:.08em;font-variant:small-caps}
+    `,
+  },
   "feisar-home": {
     name: "Feisar Home", ref: "Feisar Home's lightweight panels, angled controls and red selection",
     font: '"Montserrat", "Segoe UI", Arial, sans-serif',
@@ -392,7 +420,7 @@ export function keyboardLookFor(s: Pick<Settings, "enabled" | "theme" | "x360"> 
       return s.theme;
     case "x360": return s.x360?.style === "blades" ? "x360blades" : "x360";
     case "aero": return "aero";
-    case "old-big-picture": case "feisar-home": return s.theme;
+    case "paper-home": case "old-big-picture": case "feisar-home": return s.theme;
     default: return "neutral";
   }
 }

@@ -10,9 +10,9 @@ import assert from "node:assert/strict";
 
 const out = process.env.KB_SHOTS || "out/kb-shots";
 mkdirSync(out, { recursive: true });
-const base = pathToFileURL(resolve("preview/keyboard.html")).href;
+const base = pathToFileURL(resolve(process.env.KB_DOCUMENT || "preview/keyboard.html")).href;
 const LOOKS = [["wii"], ["wiiu"], ["switch"], ["n3ds"], ["ps1"], ["ps2"], ["ps3"], ["psp"], ["ps4"], ["ps5"], ["vita"], ["xbox"], ["x360", "metro"], ["x360", "blades"], ["iisu"], ["aero"], ["minecraft"], ["castle"], ["onyx"], ["silver"], ["aero2"], ["dial"], ["republic"], ["nazarick"], ["pain"], ["frame"]];
-LOOKS.push(["old-big-picture"], ["feisar-home"]);
+LOOKS.push(["old-big-picture"], ["feisar-home"], ["paper-home"]);
 const b = await launch();
 const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
 const errors = [];
@@ -36,6 +36,16 @@ for (const [theme, x360] of LOOKS) {
   assert.deepEqual(await geometry(), steamGeometry, `${name}: layout unchanged`);
   await p.locator("#kbwrap").screenshot({ path: `${out}/${name}.png` });
 }
+
+await p.goto(base + "?theme=paper-home&interactive=1");
+const paperKey=p.locator('[data-key="p"]');
+await paperKey.hover();await p.mouse.down();
+await p.waitForFunction(()=>{const s=getComputedStyle(document.querySelector('[data-key="p"]'));return s.transform!=='none'&&s.backgroundColor==='rgb(164, 81, 47)';});
+assert.equal(await paperKey.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(164, 81, 47)','Paper keys change colour while pressed');
+await p.locator('#kbwrap').screenshot({path:`${out}/paper-home-pressed.png`});
+await p.mouse.up();
+await p.waitForFunction(()=>getComputedStyle(document.querySelector('[data-key="p"]')).transform==='none');
+assert.equal(await p.getByRole('textbox',{name:'Try the keyboard'}).inputValue(),'p');
 
 await p.goto(base + "?theme=old-big-picture&interactive=1&touched=g");
 const contact = p.locator("[data-dht-kb-contact]");
