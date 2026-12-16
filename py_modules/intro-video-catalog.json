@@ -1,4 +1,14 @@
 {
+  "psp": {
+    "name": "PSP Style (Fade to Black)",
+    "author": "quantum.",
+    "source": "https://steamdeckrepo.com/post/ErbLO/psp_style_fade_to_black"
+  },
+  "ps5": {
+    "name": "PS5",
+    "author": "𝖘𝖙𝖊𝖋𝖆𝖓",
+    "source": "https://steamdeckrepo.com/post/PDkLD/ps5"
+  },
   "vita": {
     "name": "Vita Boot",
     "author": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
