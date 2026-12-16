@@ -13,11 +13,16 @@ try {
  const main=async()=>{for(let i=0;i<8&&await btn('← Back').count();i++)await back()};
  const open=async()=>{await p.evaluate(()=>new Promise(requestAnimationFrame));await main();await btn('Screen and layout ›').waitFor()};
  await panel.getByText('Update available: 1.10.11 · build 128',{exact:true}).waitFor();
- assert.deepEqual((await panel.getByRole('checkbox').all()).length,6);
  assert.equal(await btn('Settings ›').count(),0,'Settings is an inline section, not an entry button');
  await panel.locator('.qam-section-title').getByText('Settings',{exact:true}).waitFor();
  const labels=await panel.getByRole('checkbox').evaluateAll(es=>es.map(e=>e.getAttribute('aria-label')));
- assert.deepEqual(labels.slice(0,4),['Themed home screen','Themed Quick Access','Themed store','Disable screensavers for all themes']);
+ assert.equal(labels.length,7);
+ assert.deepEqual(labels.slice(0,5),['Themed home screen','Steam Home background','Themed Quick Access','Themed store','Disable screensavers for all themes']);
+ const wallpaper=toggle('Steam Home background');
+ await wallpaper.uncheck();
+ assert.equal(await p.evaluate(()=>window.__qamRawSettings().steamHomeWallpaperEnabled),false);
+ await wallpaper.check();
+ assert.equal(await p.evaluate(()=>window.__qamRawSettings().steamHomeWallpaperEnabled),true);
  assert.equal(await btn('Downloads ›').count(),0);assert.equal(await panel.getByRole('combobox',{name:'Release channel',exact:true}).count(),0);
  assert.equal(await panel.getByRole('combobox',{name:/Install.*version/i}).count(),0);
  assert.equal(await btn('Global settings ›').count(),0);assert.equal(await btn('Theme settings ›').count(),0);
