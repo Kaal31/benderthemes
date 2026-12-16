@@ -6,6 +6,48 @@ if(!url){console.log('SKIP: set METRO_PREVIEW_URL to a preview with installed av
 const bridge=new URL(url).searchParams.get('avatarBridge');assert(bridge);
 const browser=await launch();
 try {
+  // Decky can import the renderer in a hidden document while the portrait lives in Steam's visible UI.
+  const split=await browser.newPage({viewport:{width:1280,height:800}});
+  // Use an empty page served over loopback without mounting the preview UI.
+  await split.goto(new URL('/preview/avatar-test-host.html',url).href);
+  await split.evaluate(async bridge=>{
+    const response=await fetch(bridge+'/x360_engine_status',{method:'POST',headers:{'Content-Type':'application/json'},body:'[]'});
+    const {base}=await response.json();
+    const engine=await import(base+'client/engine.js');
+    const frame=document.createElement('iframe');
+    frame.style.cssText='width:440px;height:560px;border:0';
+    document.body.append(frame);
+    const host=frame.contentDocument.body;
+    Object.assign(host.style,{width:'100vw',height:'100vh',margin:'0'});
+    Object.defineProperty(document,'hidden',{get:()=>true});
+    window.avatarPixels=false;
+
+    const glPrototype=frame.contentWindow.WebGL2RenderingContext.prototype;
+    for(const method of ['drawArrays','drawElements']){
+      const draw=glPrototype[method];
+      glPrototype[method]=function(...args){
+        draw.apply(this,args);
+        if(window.avatarPixels||this.canvas.parentNode!==host||this.getParameter(this.DRAW_FRAMEBUFFER_BINDING))return;
+        const width=this.drawingBufferWidth,height=this.drawingBufferHeight;
+        const pixels=new Uint8Array(16*16*4);
+        this.readPixels(Math.floor(width/2)-8,Math.floor(height/2)-8,16,16,this.RGBA,this.UNSIGNED_BYTE,pixels);
+        window.avatarPixels=pixels.some((value,index)=>index%4===3&&value>20);
+      };
+    }
+
+    const {reference,presets}=await engine.load(base,{dashboard:true});
+    const description=presets[0].description;
+    const assembly=await fetch(bridge+'/x360_engine_build',{
+      method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([description]),
+    });
+    const view=await engine.mount(host,base,{framing:'nxe',animate:false});
+    window.disposeAvatarTest=()=>view.dispose();
+    await view.show(await assembly.json(),description,reference.rig);
+  },bridge);
+  await split.waitForFunction(()=>window.avatarPixels,{},{timeout:8000});
+  await split.evaluate(()=>window.disposeAvatarTest());
+  await split.close();
+
   const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.addInitScript(()=>{
@@ -55,5 +97,10 @@ try {
   await settings.getByRole('button',{name:/^Stock avatars/}).click();
   await nxeCanvas.waitFor({timeout:45000});
   assert.equal(await nxe.locator('.dht-x360-avatar').count(),0);
-  console.log('PASS stock engine loads first, Social canvas stays responsive, and NXE switches between stock and legacy from theme settings');
+  const kinect=await browser.newPage({viewport:{width:1280,height:800}});
+  nxeUrl.searchParams.set('xs','kinect');
+  await kinect.goto(nxeUrl.href);
+  await kinect.locator('[data-avatar-engine="ready"] canvas').first().waitFor({timeout:45000});
+  assert.equal(await kinect.locator('.dht-x360-avatar').count(),0);
+  console.log('PASS stock avatar draws pixels across documents, stays responsive in Metro, switches renderers in NXE and loads in Kinect');
 } finally {await browser.close();}

@@ -5,6 +5,7 @@ import {CSSProperties, ReactNode, useEffect, useRef, useState} from 'react';
 import {callable} from '@decky/api';
 import {pushModalInput, Press, useStage} from '../input';
 import {useAvatarRendererMode} from '../x360AvatarSettings';
+import {logInfo} from '../diag';
 
 type Description = Record<string, any>;
 type Status = {ready:boolean;canInstall?:boolean;freeBytes?:number;requiredFreeBytes?:number;mode?:string;description?:Description;base?:string;installing?:boolean;completed?:number;total?:number;pack?:string;error?:string};
@@ -13,6 +14,14 @@ const installCall=callable<[],Status>('x360_engine_install');
 const buildCall=callable<[description:Description],any>('x360_engine_build');
 const saveCall=callable<[description:Description],Status>('x360_engine_save');
 const runtimes=new Map<string,Promise<any>>();
+let lastDashboardIssue='';
+function logDashboardIssue(reason:string){
+  const message=reason.replace(/http:\/\/127\.0\.0\.1:\d+\/[^/\s]+\/avatar\//g,'avatar/');
+  if(message===lastDashboardIssue)return;
+  lastDashboardIssue=message;
+  logInfo('[xbox-avatar] '+message);
+}
+
 function runtime(base:string,dashboard=false) {
   const key=base+(dashboard?'dashboard':'editor');
   let pending=runtimes.get(key);
@@ -38,7 +47,7 @@ function Preview({base,description,fallback,onError,framing='editor',animate=tru
     if(!stage.current||!version)return;
     let cancelled=false;
     const timer=setTimeout(()=>{Promise.all([runtime(base,dashboard),buildCall(description)]).then(async ([{data},result])=>{
-      if(cancelled)return;if(!result?.items)throw Error('Avatar assembly is unavailable');
+      if(cancelled)return;if(!result?.items)throw Error(result?.error||'Avatar assembly is unavailable');
       await stage.current?.show(result,description,data.reference.rig);
       if(!cancelled){setVisible(true);setFailed(false);}
     }).catch(error=>{if(!cancelled){setFailed(true);setVisible(false);errorRef.current?.(String(error.message||error));}});},120);
@@ -60,14 +69,20 @@ export function MetroAvatar({fallback,revision=0,framing='social',animate=true}:
     const check=async()=>{
       try{
         let next=await statusCall();
+        if(!alive)return;
+        if(next?.mode==='legacy')logDashboardIssue('Legacy renderer selected');
+        else if(next?.error)logDashboardIssue('Stock avatar installation failed: '+next.error);
+        else if(!next?.ready)logDashboardIssue(next?.installing?'Installing stock avatar library':'Stock avatar library is not installed');
+        else if(!next.base)logDashboardIssue('Stock avatar resource server is unavailable');
         if(next?.ready&&next.mode!=='legacy'&&next.base&&!next.description){
           const {data}=await runtime(next.base,true);
+          if(!data.presets[0]?.description)throw Error('No starting avatar is available in the stock library');
           next={...next,description:data.presets[0].description};
         }
         if(!alive)return;
         setStatus(next);setResolved(true);
         if(next?.installing)timer=setTimeout(check,2000);
-      }catch(error){if(alive){console.warn('[DeckHomeThemes] Xbox avatar status is unavailable',error);setStatus(undefined);setResolved(true);}}
+      }catch(error){if(alive){logDashboardIssue('Stock avatar setup failed: '+(error instanceof Error?error.message:String(error)));setStatus(undefined);setResolved(true);}}
     };
     void check();
     return()=>{alive=false;clearTimeout(timer);};
@@ -75,7 +90,7 @@ export function MetroAvatar({fallback,revision=0,framing='social',animate=true}:
   if(!resolved)return null;
   if(!status?.ready||status.mode==='legacy'||!status.base||!status.description)return <>{fallback}</>;
   return <Preview base={status.base} description={status.description} fallback={fallback} framing={framing} animate={animate}
-    onError={message=>console.warn('[DeckHomeThemes] Xbox avatar renderer is unavailable',message)}/>;
+    onError={message=>logDashboardIssue('Stock avatar rendering failed: '+message)}/>;
 }
 
 const categories=[['Starting avatars',0],['Hair',4],['Tops',8],['Bottoms',16],['Shoes',32],['Hats',64],['Accessories',512],['Outfits',0x800000]] as const;

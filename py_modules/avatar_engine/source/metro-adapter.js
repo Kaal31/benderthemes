@@ -17,12 +17,15 @@ export async function load(base,{dashboard=false}={}) {
 export async function mount(host,base,{framing='editor',animate=true}={}) {
   const dashboard=framing==='social'||framing==='nxe';
   configure(base);setLightingMode('console');await loadIrradiance();
-  const renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,premultipliedAlpha:true});
+  // Decky loads the module in SharedJSContext while Steam renders the dashboard in another window.
+  const doc=host.ownerDocument,view=doc.defaultView;
+  const canvas=doc.createElement('canvas');
+  const renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:true,premultipliedAlpha:true});
   // Supersample small embedded portraits even on DPR=1 displays. The browser
   // downsamples the premultiplied image instead of exposing single-pixel stairs.
   renderer.setPixelRatio(2);renderer.setClearColor(0,0);
   renderer.toneMapping=THREE.NoToneMapping;renderer.outputColorSpace=THREE.LinearSRGBColorSpace;
-  const floorShadow=document.createElement('div');floorShadow.dataset.avatarFloorShadow='';
+  const floorShadow=doc.createElement('div');floorShadow.dataset.avatarFloorShadow='';
   floorShadow.style.cssText='position:absolute;pointer-events:none;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.27) 0%,rgba(0,0,0,.13) 36%,transparent 72%);mix-blend-mode:multiply;transform:translate(-50%,-50%);visibility:hidden';
   host.appendChild(floorShadow);
   host.appendChild(renderer.domElement);renderer.domElement.style.cssText='width:100%;height:100%;display:block;position:relative';
@@ -31,7 +34,7 @@ export async function mount(host,base,{framing='editor',animate=true}={}) {
   // The avatar silhouette is drawn offscreen; canvas antialiasing cannot smooth it.
   pipeline.mainTarget.samples=Math.min(4,renderer.capabilities.maxSamples||0);
   pipeline.presentMaterial.uniforms.premultipliedOutput.value=true;
-  let avatar,disposed=false,sequence=0,motion,last=performance.now(),drag=null,yaw=0;
+  let avatar,disposed=false,sequence=0,motion,last=view.performance.now(),drag=null,yaw=0,raf=0;
   if(!dashboard){
     renderer.domElement.onpointerdown=event=>{drag={id:event.pointerId,x:event.clientX};renderer.domElement.setPointerCapture(event.pointerId);};
     renderer.domElement.onpointermove=event=>{if(!drag||drag.id!==event.pointerId)return;yaw+=(event.clientX-drag.x)*.012;drag.x=event.clientX;if(avatar)avatar.rotation.y=yaw;};
@@ -45,9 +48,9 @@ export async function mount(host,base,{framing='editor',animate=true}={}) {
   const fitSilhouette=(force=false)=>{
     if(!avatar||!bounds)return;
     const r=host.getBoundingClientRect();if(!r.width||!r.height)return;
-    let left=Math.max(0,r.left),right=Math.min(innerWidth,r.right);
+    let left=Math.max(0,r.left),right=Math.min(view.innerWidth,r.right);
     for(let el=host.parentElement;el;el=el.parentElement){
-      if(/hidden|clip|auto|scroll/.test(getComputedStyle(el).overflowX)){
+      if(/hidden|clip|auto|scroll/.test(view.getComputedStyle(el).overflowX)){
         const clip=el.getBoundingClientRect();left=Math.max(left,clip.left);right=Math.min(right,clip.right);
       }
     }
@@ -89,8 +92,8 @@ export async function mount(host,base,{framing='editor',animate=true}={}) {
     camera.position.set(target.x,target.y,target.z-distance);camera.lookAt(target);fitKey=null;fitSilhouette(true);
   };
   const resize=()=>{const {width,height}=host.getBoundingClientRect();if(!width||!height)return;camera.aspect=width/height;camera.updateProjectionMatrix();renderer.setSize(width,height,false);pipeline.setSize(width*renderer.getPixelRatio(),height*renderer.getPixelRatio());frame();};
-  const observer=new ResizeObserver(resize);observer.observe(host);resize();
-  const dispose=()=>{if(disposed)return;disposed=true;sequence++;renderer.setAnimationLoop(null);observer.disconnect();if(avatar)disposeAvatar(avatar);pipeline.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();floorShadow.remove();};
+  const observer=new view.ResizeObserver(resize);observer.observe(host);resize();
+  const dispose=()=>{if(disposed)return;disposed=true;sequence++;view.cancelAnimationFrame(raf);observer.disconnect();if(avatar)disposeAvatar(avatar);pipeline.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();floorShadow.remove();};
   try {
     const animations=await loadAnimationIndex();setFaceHalves(animations.faceHalves);
     const still=animations.idle.still??[0,1,2,3];
@@ -104,7 +107,16 @@ export async function mount(host,base,{framing='editor',animate=true}={}) {
   try {
     const response=await runtimeFetch('data/ssao-poisson-512x32-rg8snorm.bin');if(response.ok)pipeline.setPoisson(await response.arrayBuffer());
   } catch(error) {console.warn('[DeckHomeThemes] Xbox avatar lighting samples are unavailable',error);}
-  renderer.setAnimationLoop(()=>{const now=performance.now(),dt=Math.min((now-last)/1000,.05);last=now;if(disposed||document.hidden||!avatar)return;if(animate&&motion){motion.update(dt);applyPose(avatar,motion.pose);setExpression(avatar,motion.expression);}fitSilhouette();pipeline.setAvatar(avatar);pipeline.render(scene,camera);if(now-lastShadow>80){lastShadow=now;updateFloorShadow();}});
+  const draw=now=>{
+    if(disposed)return;
+    raf=view.requestAnimationFrame(draw);
+    const dt=Math.min((now-last)/1000,.05);last=now;
+    if(doc.hidden||!avatar)return;
+    if(animate&&motion){motion.update(dt);applyPose(avatar,motion.pose);setExpression(avatar,motion.expression);}
+    fitSilhouette();pipeline.setAvatar(avatar);pipeline.render(scene,camera);
+    if(now-lastShadow>80){lastShadow=now;updateFloorShadow();}
+  };
+  raf=view.requestAnimationFrame(draw);
   return {
     async show(result,desc,rig) {
       const ticket=++sequence;const next=await createAvatar(result,desc,rig);
