@@ -1,5 +1,6 @@
 import {openSquareArtwork} from '../src/squareArtwork';
 import {startLaunchPortal} from '../src/launchPortal';
+import {setUiDocument} from '../src/cssvars';
 import {startGameSessionReturn,trackThemeGame} from '../src/gameSessionReturn';
 import {gameChoice} from "../src/gameFilters";
 import {previewPadButtons} from "./controllerInput";
@@ -453,7 +454,7 @@ createRoot(document.getElementById("root")!).render(<App />);
 if (params.get("cartridge") === "demo") setPreviewLoadedPlugins(["Cartridge"]);
 
 (window as any).__openSquareArtwork=(appid:number)=>{const game=loadLibraryPreview('all','recent',9999).byId.get(appid);if(game)openSquareArtwork(game)};
-(window as any).__startLaunchPortal=startLaunchPortal;
+Object.assign(window,{__startLaunchPortal:startLaunchPortal,__setLaunchUiDocument:setUiDocument});
 (window as any).__startGameReturn=()=>startGameSessionReturn(()=>window.dispatchEvent(new Event('themehub-game-return')));
 
 if (initialTheme === "old-beta-big-picture" && params.has("daisy")) {

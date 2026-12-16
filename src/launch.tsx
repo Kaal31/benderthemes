@@ -18,7 +18,7 @@ export const launchState = () => state;
 export function dismissLaunch() { teardown(); emit(null); }
 export function useLaunchState() {
   const [value,setValue] = useState(state);
-  useEffect(()=>{ const cb=()=>setValue(state);listeners.add(cb);return()=>{listeners.delete(cb);}; },[]);
+  useEffect(()=>{ const cb=()=>setValue(state);listeners.add(cb);cb();return()=>{listeners.delete(cb);}; },[]);
   return value;
 }
 
@@ -86,17 +86,32 @@ function startGame(game: Game, preview?: (g: Game)=>void) {
   }
   const matches=(id:any)=>String(id)===String(game.appid)||String(id)===game.gameid;
   const register=(owner:any,name:string,cb:Function)=>{try{const r=owner?.[name]?.(cb);if(r)regs.push(r);}catch{}};
+  let taskRevision = 0;
   const task=(name:string)=> {
+    const revision = ++taskRevision;
     if(name==="Failed"||name==="Cancelled") { update(name==="Failed"?"Steam could not start this game.":"Launch cancelled.",true);return; }
-    const labels:Record<string,string>={SynchronizingCloud:"Synchronizing cloud saves…",ProcessingShaderCache:"Preparing shaders…",DownloadingDepots:"Downloading game files…",WaitingGameWindow:"Waiting for game window…",CreatingProcess:"Starting game…",Completed:"Waiting for game window…"};
-    update(labels[name] ?? name.replace(/([a-z])([A-Z])/g,"$1 $2")+"…",false,name.startsWith("Show"));
+    const labels:Record<string,string>={Starting:"Preparing game…",ShowCheckSystem:"Preparing game…",SynchronizingCloud:"Synchronizing cloud saves…",ProcessingShaderCache:"Preparing shaders…",DownloadingDepots:"Downloading game files…",WaitingGameWindow:"Waiting for game window…",CreatingProcess:"Starting game…",Completed:"Waiting for game window…"};
+    const message = labels[name] ?? name.replace(/([a-z])([A-Z])/g,"$1 $2")+"…";
+    // Checking the system is progress. Yield only if Steam reports it is waiting
+    // for input. Keep the old prompt detection as a fallback on older clients.
+    update(message,false,name.startsWith("Show") && name!=="ShowCheckSystem");
+    if(!name.startsWith("Show"))return;
+    try {
+      client?.Apps?.GetGameActionDetails?.(game.appid,(action:{bWaitingForUI?:boolean;strTaskName?:string})=>{
+        if(dead||revision!==taskRevision||state?.failed||!action||typeof action.bWaitingForUI!=="boolean")return;
+        if(action.strTaskName&&action.strTaskName!==name)return;
+        update(message,false,action.bWaitingForUI);
+      });
+    } catch { /* The task name still covers known prompts. */ }
   };
-  register(client?.Apps,"RegisterForGameActionTaskChange",(_a:any,id:any,_b:any,name:string)=>{if(matches(id))task(name);});
+  register(client?.Apps,"RegisterForGameActionTaskChange",(_actionId:number,id:unknown,_action:string,name:string)=>{
+    if(matches(id)&&typeof name==="string")task(name);
+  });
   register(client?.Apps,"RegisterForGameActionShowError",(_a:any,id:any,_b:any,error:string)=>{if(matches(id))update(error||"Steam could not start this game.",true);});
   register(client?.GameSessions,"RegisterForAppLifetimeNotifications",(event:any)=>{if(matches(event.unAppID))update(event.bRunning?"Waiting for game window…":"The game stopped before its window opened.",!event.bRunning);});
   register(client?.System?.UI,"RegisterForFocusChangeEvents",(event:any)=>{
     if(dead)return;
-    if(matches(event.focusedApp?.appid)) { dismissLaunch();return; }
+    if(matches(event.focusedApp?.appid)&&event.focusedApp.windowid!==0) { dismissLaunch();return; }
     // Once a real window exists, release Steam's opaque overlay. Steam/gamescope
     // owns window selection; process-start alone is deliberately insufficient.
     if(event.rgFocusable?.some((app:any)=>matches(app.appid)&&app.windowid)) {

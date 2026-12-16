@@ -496,7 +496,7 @@ function ThemedHomeContent({ standalone }: { standalone?: boolean }) {
       <DownloadStatus settings={s} hidden={!!overlay || !!destination || !!launching || market.opened} />
       <MenuView menu={themeMenu} variant={s.theme === "ps3" ? "xmb" : (s.theme === "frame" || s.theme === "native") ? "ps5" : s.theme} art={s.theme === "psp" ? { panel: cachedPspSkin(pspFile(s))?.visuals?.optionMenu, focus: cachedPspSkin(pspFile(s))?.visuals?.menuFocus } : undefined} />
       {s.theme==="reading"&&<><ReadingVideoPlayer/><ReadingWindowDrag settings={s}/></>}
-      {launching && !launchPortalActive() && <LaunchView value={launching} settings={s}/>}
+      {launching && !launching.waitingUI && !launchPortalActive() && <LaunchView value={launching} settings={s}/>}
       <BootIntro file={s.theme==='psp'||s.theme==='ps3'?s.bootIntro:''} automatic={startupIntroEnabled(s) && !s.startupSplash && !selectedIntroFile(s) && !slotUrl('bootVideo',s)} />
       <ThemeIntro key={introSkinKey(s)} autoTheme={startupIntroEnabled(s) && s.onboardingDone && !market.opened && !api.busy && (!!s.startupSplash || (!slotUrl("bootVideo", s) && (!["old-big-picture","old-beta-big-picture"].includes(s.theme)||introResourcesReady))) ? s.theme : undefined} />
       <VideoIntro identity={introSkinKey(s)} url={startupIntroEnabled(s)&&!s.startupSplash&&s.onboardingDone&&!market.opened&&!api.busy?(selectedIntroFile(s)?importedIntro:slotUrl("bootVideo", s)):null} />
