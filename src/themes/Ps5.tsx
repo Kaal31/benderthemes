@@ -16,7 +16,7 @@ import { Badges } from "../badges";
 import { fmtTime, playSound, useBattery, useClock, useWallpaper } from "../steam";
 import { styleOf } from "../engine/themeStyles";
 import { useReportFocus } from "../focus";
-import {Ps5Logo} from './Ps5Logo';
+import {Ps5Logo,preloadPs5Logo} from './Ps5Logo';
 
 // Welcome-hub style wallpaper colours (shown behind non-game tiles, or always with "Wallpaper colour").
 const WALLS: Record<string, string> = {
@@ -71,6 +71,10 @@ export function Ps5Home() {
   const [tsel, setTsel] = useState(0);
   const cur = tiles[sel];
   const g = cur?.game;
+  const nearbyLogos=JSON.stringify(tiles.slice(Math.max(0,sel-1),sel+3).filter(tile=>tile.game&&tile!==cur).map(tile=>tile.game!.art.logo));
+  useEffect(()=>{
+    for(const srcs of JSON.parse(nearbyLogos) as string[][])void preloadPs5Logo(srcs);
+  },[nearbyLogos]);
   const gameBackgroundPicker=useGameBackgroundPicker(s,"ps5");
   const assignedBackground=useGameBackground(s,"ps5",g);
   useReportFocus(g);
