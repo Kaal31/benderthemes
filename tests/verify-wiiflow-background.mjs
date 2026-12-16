@@ -10,6 +10,7 @@ try{
  await page.evaluate(()=>window.__updateTheme({theme:'frame',activeTheme:'wiiflow-default',animations:false,frameData:{'wiiflow-default':{backgroundFit:'fill'}}}));
  const host=page.locator('[data-native-theme="wiiflow-default"]');await host.waitFor();
  await host.locator('.cover').first().waitFor({state:'attached'});
+ await host.locator('#wiiflow-connecting').waitFor({state:'hidden'});
  await page.evaluate(()=>window.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true})));await page.waitForFunction(()=>getComputedStyle(document.querySelector('[data-native-theme]').shadowRoot.querySelector('footer')).opacity==='1');
  const background=host.locator('#wiiflow-background');await background.waitFor({state:'visible'});
  for(const [width,height] of [[1280,800],[1280,720],[960,600]]){

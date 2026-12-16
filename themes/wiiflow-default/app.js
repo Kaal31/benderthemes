@@ -92,8 +92,20 @@
     const appid=restored?current()?.appid:state.saved?.lastAppid;
     if(!restored){installed=state.saved?.installedOnly===true;flat=state.saved?.flat===true;restored=true;}
     games=all.filter(g=>(!installed||g.installed)&&(!platform||(platform.source==='collection'&&platform.appids.includes(Number(g.appid)))||String(g.pluginMagic||g.platformId||g.platform||'').toLowerCase()===platform.target||platform.source==='all'));selected=Math.max(0,games.findIndex(g=>g.appid===(state.previewAppid||appid)));render();
+    connecting.hidden=true;
+    connecting.style.display='none';
   });
   hub.on('error',message=>{$('subtitle').textContent=String(message);});
+  // Older converted skins kept the connection message inside the 4:3 stage.
+  let connecting=$('wiiflow-connecting');
+  if(!connecting){
+    const empty=$('empty');
+    connecting=empty.cloneNode(true);
+    connecting.id='wiiflow-connecting';
+    connecting.style.cssText='position:absolute;inset:0;z-index:90;display:grid;place-items:center;margin:0;padding:24px;text-align:center;font-size:clamp(18px,3.75vh,36px);color:#ddd;background:radial-gradient(ellipse at 48% -20%,#434648 0,#292c2d 36%,#171919 66%,#0e1010 100%)';
+    document.body.prepend(connecting);
+    empty.hidden=true;
+  }
   function resize(){document.documentElement.style.setProperty('--scale',Math.min(innerWidth/640,innerHeight/480));}
   resize();window.addEventListener('resize',resize);
   document.addEventListener('pointermove',e=>{if(!gameOpen&&!zone){const show=e.clientY>innerHeight*.83||e.clientY<innerHeight*.12;if(document.body.classList.contains('controls')!==show)document.body.classList.toggle('controls',show);}});

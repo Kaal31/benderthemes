@@ -83,7 +83,13 @@ try{
  // The bridge can connect successfully even when no application listener renders.
  await page.route('**/t/wiiflow-handshake-fixture/app.js',route=>route.fulfill({contentType:'text/javascript',body:'ThemeHub.connect();'}));
  await page.reload();await page.waitForFunction(()=>!!window.__updateTheme);await page.evaluate(()=>window.__updateTheme({theme:'frame',activeTheme:'wiiflow-handshake-fixture'}));
- await inner.locator('#empty').filter({hasText:'Connecting'}).waitFor();
+ const connecting=inner.locator('#wiiflow-connecting');
+ await connecting.waitFor();
+ const geometry=await connecting.evaluate(el=>{
+   const rect=el.getBoundingClientRect();
+   return {x:rect.x,y:rect.y,width:rect.width,height:rect.height,viewportWidth:innerWidth,viewportHeight:innerHeight};
+ });
+ assert.deepEqual(geometry,{x:0,y:0,width:geometry.viewportWidth,height:geometry.viewportHeight,viewportWidth:geometry.viewportWidth,viewportHeight:geometry.viewportHeight},'The WiiFlow startup screen covers its entire viewport');
  await page.getByRole('alert').filter({hasText:'library screen did not initialize'}).waitFor({timeout:20000});
  assert.match(await page.getByRole('alert').innerText(),/games received/);
  console.log('PASS a connected SDK with stalled library rendering produces a visible startup error');

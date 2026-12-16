@@ -36,3 +36,18 @@ footer button:is([data-wiiflow-focused=true],:focus-visible){outline:none!import
 footer #options[data-wiiflow-focused=true]{background-image:url('assets/btnconfigs.png')}
 footer #home[data-wiiflow-focused=true]{background-image:url('assets/btndvds.png')}
 footer #layout[data-wiiflow-focused=true]{background-image:url('assets/favoritesoffs.png')}
+
+/* The connection screen uses the viewport, independently of the 4:3 coverflow scene. */
+#wiiflow-connecting {
+  position:absolute;
+  inset:0;
+  z-index:90;
+  display:grid;
+  place-items:center;
+  padding:24px;
+  text-align:center;
+  font-size:clamp(18px, 3.75vh, 36px);
+  color:#ddd;
+  background:radial-gradient(ellipse at 48% -20%,#434648 0,#292c2d 36%,#171919 66%,#0e1010 100%);
+}
+#wiiflow-connecting[hidden]{display:none}

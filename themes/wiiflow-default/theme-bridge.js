@@ -39,7 +39,7 @@
     // A working SDK connection does not prove app.js initialized the library.
     // Check the actual startup placeholder, including when no state arrived.
     startupTimer=setTimeout(()=>{
-      const placeholder=document.getElementById('empty');
+      const placeholder=document.getElementById('wiiflow-connecting')||document.getElementById('empty');
       if(!placeholder||placeholder.hidden||!/connecting/i.test(placeholder.textContent??''))return;
       reportStartupError(state
         ? `WiiFlow connected to ThemeHub, but its library screen did not initialize (${state.games?.length??0} games received).`
