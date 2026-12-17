@@ -15,6 +15,8 @@ function SantaSurface(){
  const api=useHome(),{W,H}=useStage(),status=useSteamStatus(),clock=useClock(),theme=activeTheme(api.settings)!;
  const file=(name:string)=>themeFileUrl(theme,name)!;
  const scaleX=W/1536,scaleY=H/864;
+ // The cabinet fills the screen, but the avatar bezel must scale uniformly.
+ const avatarScale=Math.min(scaleX,scaleY);
  const [failedAvatar,setFailedAvatar]=useState<string|null>(null);
  const games=api.lib.games,[selected,setSelected]=useState(0),[windowStart,setWindowStart]=useState(0),[zone,setZone]=useState<"games"|"nav"|"volume">("games"),[nav,setNav]=useState(0);
  const index=Math.min(selected,Math.max(0,games.length-1)),game=games[index];
@@ -67,7 +69,7 @@ function SantaSurface(){
 `}</style>
   <div aria-hidden="true" style={{position:"absolute",inset:0,background:"#160705"}}/>
   <div ref={snowHost} id="stage" style={{left:0,top:0,transform:`scale(${scaleX},${scaleY})`}}>
-   <div className="steam-avatar">{status.avatar&&failedAvatar!==status.avatar?<img src={status.avatar} alt={api.user} onError={()=>setFailedAvatar(status.avatar??null)}/>:api.user.slice(0,1)}</div>
+   <div className="steam-avatar" style={{transform:`scale(${avatarScale/scaleX},${avatarScale/scaleY})`}}>{status.avatar&&failedAvatar!==status.avatar?<img src={status.avatar} alt={api.user} onError={()=>setFailedAvatar(status.avatar??null)}/>:api.user.slice(0,1)}</div>
    <nav className="side">{(["home","library","friends","store","gear"] as const).map((icon,i)=><button key={icon} className={`metal ${["home","games","friends","store","settings"][i]}`} aria-label={["Home","Library","Friends","Store","Settings"][i]} data-selected={zone==="nav"&&nav===i} onClick={actions[i]}><Icon name={icon} size={i===0?62:35}/></button>)}</nav>
    <div className="top"><time id="clock">{fmtTime(clock,api.settings.clock24)}</time></div>
    <section className="shelf">{saved?.showGameTitle===true&&<div className="caption"><div className="selection-info"><span id="selection">{game?.name??"Your library is empty"}{game?.shortcut?" · Non-Steam":""}</span></div><span id="position">{games.length?index+1:0} / {games.length}</span></div>}
