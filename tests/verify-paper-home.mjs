@@ -7,7 +7,8 @@ try {
   const page=await browser.newPage({viewport:{width:1280,height:800}});
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.goto(url+'?theme=paper-home&embed=1');
+  const previewUrl=process.env.PREVIEW_DOCUMENT?new URL(process.env.PREVIEW_DOCUMENT,url).href:url;
+  await page.goto(previewUrl+'?theme=paper-home&embed=1');
   const home=page.locator('[data-ph-root]');
   await home.waitFor();
   const selected=home.locator('.ph-hang.sel [data-card]');
@@ -66,7 +67,7 @@ try {
   await page.getByText('Draught',{exact:true}).click();
   assert.equal(await page.evaluate(()=>window.__getThemeSettings().frameData['paper-home'].breeze),false);
 
-  await page.goto(url+'?theme=reading&still=1');
+  await page.goto(previewUrl+'?theme=reading&still=1');
   await page.getByRole('button',{name:'Hub',exact:true}).first().click();
   await page.getByRole('tab',{name:'Authored themes',exact:true,selected:true}).waitFor();
   const card=page.locator('.market-card').filter({hasText:'Paper Home'});

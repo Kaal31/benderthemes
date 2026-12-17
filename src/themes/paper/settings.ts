@@ -1,7 +1,7 @@
 import {getSettings as getHub, updateSettings as updateHub, useSettings as useHub} from '../../settings';
 
 export const PAPER_ID='paper-home';
-const defaults={sounds:true,volume:70,breeze:true,swing:100,heroPrint:true,pages:true,heroDraw:true};
+const defaults={sounds:true,volume:70,breeze:true,swing:100,heroPrint:true,pages:true,heroDraw:true,paperMenu:true};
 type PaperSettings=typeof defaults;
 
 function read(frameData:Record<string,unknown>):PaperSettings {

@@ -188,6 +188,7 @@ export const PaperPage = forwardRef<PageApi, { id: PageId; lib: LiveLibrary; w: 
           card("p-sound", <Gear />, "Paper sounds", "Soft flaps on moves and presses", () => updateSettings({ sounds: !st.sounds }), onOff(st.sounds)),
           card("p-vol", <Gear />, "Volume", "How loud the paper is", () => updateSettings({ volume: cyc(st.volume, [25, 50, 70, 100]) }), `${st.volume}`),
           card("p-pages", <Gear />, "Paper pages", "Off: Steam's own Library, Friends and so on", () => updateSettings({ pages: !st.pages }), onOff(st.pages)),
+          card("p-menu", <Gear />, "Paper Steam menu", "Steam button opens the paper menu while home is active", () => updateSettings({paperMenu:!st.paperMenu}), onOff(st.paperMenu)),
         ];
       }
       return STEAM_SETTINGS.map(([k, n, l, to]) => card(`st-${k}`, <Gear />, n, l, () => nav(to)));
@@ -379,7 +380,7 @@ export const PaperPage = forwardRef<PageApi, { id: PageId; lib: LiveLibrary; w: 
   }));
 
   const headW = Math.ceil(w) + 12;
-  const clips = useMemo(() => ({ head: torn(headW, 96, 21, { bottom: 12 }), headFl: torn(headW, 108, 22, { bottom: 16 }), shelf: torn(headW + 4, 70, 24, { bottom: 10 }), board: torn(Math.ceil(w) + 30, Math.ceil(h), 23, { top: 8, left: 6, right: 6 }) }), [headW, w, h]);
+  const clips = useMemo(() => ({ head: torn(headW, 96, 21, { bottom: 12 }), shelf: torn(headW + 4, 70, 24, { bottom: 10 }), board: torn(Math.ceil(w) + 30, Math.ceil(h), 23, { top: 8, left: 6, right: 6 }) }), [headW, w, h]);
   const collName = coll ? lib.collections.find((c) => c.id === coll)?.name : null;
   const title = { library: "Library", friends: "Friends", downloads: "Downloads", settings: "Settings", store: "Store" }[id];
   const queued = dls.items.filter((d) => !d.completed).length;
@@ -420,7 +421,6 @@ export const PaperPage = forwardRef<PageApi, { id: PageId; lib: LiveLibrary; w: 
 
       {/* its header: a teal strip like the home's, with the page's tabs */}
       <div className="ph-pghead" style={{ left: -6, width: headW }}>
-        <div className="fl" style={{ clipPath: clips.headFl }} />
         <div className="s" style={{ clipPath: clips.head }} />
         <div className="ph-pgtitle" style={{ left: 30 + ox + 6 }}>
           {{ library: <Books />, friends: <People />, downloads: <Download />, settings: <Gear />, store: <Store /> }[id]}
@@ -504,7 +504,6 @@ export const PAGES_CSS = `
 .ph-pgshelf{position:absolute;top:76px;height:70px;background:var(--kraft),#a98257;background-size:384px;
  box-shadow:inset 0 -14px 18px rgba(70,40,16,.18)}
 .ph-pghead{position:absolute;top:-4px;height:96px;z-index:2;filter:drop-shadow(2px 3px 1.5px rgba(40,22,8,.45)) drop-shadow(6px 10px 10px rgba(40,22,8,.22))}
-.ph-pghead .fl{position:absolute;left:0;right:0;top:0;height:108px;background:var(--flutes),#9a6f45}
 .ph-pghead .s{position:absolute;inset:0;background:var(--teal),var(--tealc);background-size:384px}
 .ph-pgtitle{position:absolute;top:26px;display:flex;align-items:center;gap:12px;font-size:26px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--core)}
 .ph-pgtitle svg{width:30px;height:30px}

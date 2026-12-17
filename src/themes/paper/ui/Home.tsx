@@ -1,14 +1,16 @@
 // Paper Home: Steam's home laid out as on the Deck (top bar, Recent Games, title, What's New / Friends / Recommended
 // tabs and their rows, button legend), rebuilt in paper. The Recent Games covers are cardboard cut-outs hanging on
 // thin threads (mobile.ts). Proportions follow War at Home's fake Steam home (1280×800, Deck UI scale).
-import { Navigation } from "@decky/ui";
+import { Navigation, Router } from "@decky/ui";
+import {useThemeActive} from '../../../performance';
+import {usePaperSteamButton} from '../steamMenuButton';
 import { Img, useHome } from "../../../common";
 import { ThemeRoot } from "../../../input";
 import { openSteam } from "../../../library";
 import { fmtTime, useBattery, useClock } from "../../../steam";
 import { CSSProperties, ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { usePaperLibrary, usePaperGameAction, type LiveGame } from "../library";
-import { cue } from "../paper/sound";
+import { cue,warmSound } from "../paper/sound";
 import { paperVars, torn } from "../paper/textures";
 import { makeSketch } from "../paper/sketch";
 import { DrawnArt, DRAWN_CSS } from "./drawn";
@@ -102,6 +104,7 @@ export function PaperHome() {
   const [page, setPage] = useState<PageId | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
+  const active=useThemeActive();
   const pageRef = useRef<PageApi>(null);
   const pageTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(pageTimer.current), []);
@@ -277,7 +280,13 @@ export function PaperHome() {
     else openPage("library");
   };
 
-  const menuItems = [
+  const running=(Router as any)?.MainRunningApp;
+  const runningGame=running?.appid?{appid:Number(running.appid),name:String(running.display_name??running.strDisplayName??'Game'),art:api.library.byId.get(Number(running.appid))?.art.landscape}:undefined;
+  const menuItems:{label:string;icon:ReactNode;action:()=>void}[] = [
+    ...(runningGame?[
+      {label:'Resume Game',icon:<House/>,action:()=>{const nav=Navigation as any;if(typeof nav.NavigateToRunningApp==='function')nav.NavigateToRunningApp(true);else (Router as any)?.NavigateToRunningApp?.(true);}},
+      {label:'Exit Game',icon:<Power/>,action:()=>{(globalThis as any).SteamClient?.Apps?.TerminateApp?.(String(runningGame.appid),false);}},
+    ]:[]),
     { label: "Home", icon: <House />, action: () => { if (page && !leaving) closePage(); } },
     { label: "Library", icon: <Books />, action: () => openPage("library") },
     { label: "Store", icon: <Store />, action: () => openPage("store") },
@@ -286,20 +295,25 @@ export function PaperHome() {
     { label: "Friends & Chat", icon: <People />, action: () => openPage("friends") },
     { label: "Settings", icon: <Gear />, action: () => openPage("settings") },
     { label: "Power", icon: <Power />, action: () => Navigation.OpenPowerMenu() },
+    { label: "Native Steam menu", icon: <House />, action: () => showNativeMenu() },
   ];
   const toggleMenu = () => {
     cue(menuIndex === null ? "drop" : "back");
     setMenuIndex(menuIndex === null ? 0 : null);
   };
+  const showNativeMenu=usePaperSteamButton(toggleMenu,active&&!api.busy);
+  useEffect(()=>{if(!active||!s.paperMenu)setMenuIndex(null);},[active,s.paperMenu]);
   const selectMenuItem = (index: number) => {
+    const item=menuItems[index];
     setMenuIndex(null);
     cue("select");
-    menuItems[index].action();
+    item.action();
   };
 
   const pageNow = useRef<{ page: PageId | null; leaving: boolean }>({ page: null, leaving: false });
   pageNow.current = { page, leaving };
   const press = (btn: string) => {
+    warmSound();
     // a page lying over the home takes every button; B on its first level lifts it off
     if (pageNow.current.page) {
       if (pageNow.current.leaving) return;
@@ -383,8 +397,6 @@ export function PaperHome() {
   const clips = useMemo(
     () => ({
       top: torn(stripW, 80, 3, { bottom: 11 }),
-      topFl: torn(stripW, 92, 4, { bottom: 16 }),
-      footFl: torn(stripW, 90, 10, { top: 14 }),
       foot: torn(stripW, 76, 9, { top: 9 }),
       hero: torn(sheetW, SHEET_H, 5, { bottom: 14 }),
       rgl: torn(220, 38, 12, { right: 6, left: 3 }),
@@ -477,7 +489,7 @@ export function PaperHome() {
         if (btn === "b") toggleMenu();
         if (btn === "a") selectMenuItem(menuIndex);
         if (btn === "up" || btn === "down") {
-          setMenuIndex(Math.max(0, Math.min(menuIndex + (btn === "up" ? -1 : 1), menuItems.length - 1)));
+                setMenuIndex(Math.max(0, Math.min(menuIndex + (btn === "up" ? -1 : 1), menuItems.length - 1)));
         }
         return true;
       }
@@ -570,10 +582,6 @@ export function PaperHome() {
               <div className="ph-label" style={{ left: 30, top: 84, clipPath: clips.rgl, transform: "rotate(-1.2deg)", zIndex: 3 }}>Recent Games</div>
 
   {/* the top strip stays put while the page docks; the covers' threads run up under it */}
-            {/* the strip's corrugated cut edge lies behind the threads: they run up across it and under the paper face */}
-            <div className="ph-top ph-topfl" style={{ left: -ox - 6, width: fit.w + 12, transform: `translate3d(0,${dock}px,0)` }}>
-              <div className="fl" style={{ clipPath: clips.topFl }} />
-            </div>
             <div className="ph-top" style={{ left: -ox - 6, width: fit.w + 12, transform: `translate3d(0,${dock}px,0)` }}>
               <div className="s" style={{ clipPath: clips.top }} />
               <div className="ph-who" style={{ left: 30 + ox }}>
@@ -709,7 +717,6 @@ export function PaperHome() {
             )}
 
             <div className="ph-foot">
-              <div className="fl" style={{ clipPath: clips.footFl }} />
               <div className="s" style={{ clipPath: clips.foot }} />
               <div className="ph-fl" style={{ left: 42 + ox, right: 42 + ox }}>
                 <button type="button" aria-label="Steam menu" aria-expanded={menuIndex !== null} onClick={toggleMenu}><b className="ph-g st">STEAM</b>Menu</button>
@@ -722,7 +729,7 @@ export function PaperHome() {
               </div>
             </div>
             {menuIndex !== null && (
-              <PaperSteamMenu height={fit.h} items={menuItems} selected={menuIndex} onSelect={selectMenuItem} onClose={toggleMenu} />
+              <PaperSteamMenu height={fit.h} game={runningGame} items={menuItems} selected={menuIndex} onSelect={selectMenuItem} onClose={toggleMenu} />
             )}
           </div>
         </div>

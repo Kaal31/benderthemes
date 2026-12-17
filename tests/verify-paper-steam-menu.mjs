@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {mkdirSync} from 'node:fs';
+import {launch} from './browser.mjs';
+import {startPreviewServer} from '../preview/server.mjs';
+
+const fixture=await build({stdin:{contents:`
+ import './preview/main';import {Router,Navigation} from '@decky/ui';import {bindPaperSteamMenu} from './src/themes/paper/steamMenuButton';
+ window.__nativeVisibilityCheck=()=>{
+  const result=[];let visible=true,active=true;
+  const nativeStore={GetOpenSideMenu:()=>visible?1:0,ToggleSideMenu(){result.push('native');visible=false;}};
+  const original=nativeStore.ToggleSideMenu;
+  const bound=bindPaperSteamMenu(nativeStore,()=>active,()=>result.push('paper'));
+  nativeStore.ToggleSideMenu(1);nativeStore.ToggleSideMenu(1);active=false;nativeStore.ToggleSideMenu(1);
+  bound.dispose();return {result,restored:nativeStore.ToggleSideMenu===original};
+ };
+ const calls=window.__nativeCalls=[];Navigation.OpenPowerMenu=()=>calls.push('power');
+ const store={OpenMainMenu(){calls.push('main');this.OpenSideMenu(1);},OpenSideMenu(n){calls.push('side:'+n);},ToggleSideMenu(n){calls.push('toggle:'+n);}};
+ window.__originalMain=store.OpenMainMenu;window.__menuStore=store;
+ Router.WindowStore={GamepadUIMainWindowInstance:{MenuStore:store}};
+ window.__setRunning=()=>{Router.MainRunningApp={appid:1000,display_name:'Fixture game'};window.__updateTheme({maxGames:80});};
+ window.__powerCalls=[];window.SteamClient={System:{SuspendPC(){window.__powerCalls.push('sleep');},RestartPC(){window.__powerCalls.push('restart');},ShutdownPC(){window.__powerCalls.push('shutdown');},SwitchToDesktop(){window.__powerCalls.push('desktop');}},Apps:{TerminateApp(){window.__powerCalls.push('quit');}}};
+ `,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,format:'iife',jsx:'automatic',minify:true,alias:{'@decky/ui':'./preview/stubs/ui.tsx','@decky/api':'./preview/stubs/api.ts'},define:{'process.env.NODE_ENV':'"production"'}});
+const {server,url}=await startPreviewServer(),browser=await launch();
+mkdirSync('out/paper-menu-review',{recursive:true});
+try{
+ const ctx=await browser.newContext({viewport:{width:1280,height:800},recordVideo:{dir:'out/paper-menu-review/recordings',size:{width:1280,height:800}}});
+ const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log('PAGE ERROR',e.message);});
+ await page.addInitScript(()=>{window.__isThemePreview=true;window.__themeCatalog={themes:[]};});
+ await page.route('**/preview/paper-steam-menu.html**',route=>route.fulfill({contentType:'text/html',body:`<!doctype html><meta charset="utf-8"><body style="margin:0"><div id="root"></div><script>${fixture.outputFiles[0].text.replaceAll('</script','<\\/script')}</script>`}));
+ await page.goto(url.replace('preview.html','paper-steam-menu.html')+'?theme=paper-home&embed=1',{waitUntil:'domcontentloaded'});
+ const home=page.locator('[data-ph-root]'),menu=home.getByRole('navigation',{name:'Steam menu'});await home.waitFor();
+ await page.waitForFunction(()=>window.__menuStore.OpenMainMenu!==window.__originalMain);
+ assert.deepEqual(await page.evaluate(()=>window.__nativeVisibilityCheck()),{result:['native','paper','native'],restored:true},'Visible native menus and inactive routes keep native input; cleanup restores the original');
+ await page.evaluate(()=>window.__menuStore.OpenMainMenu());await menu.waitFor();
+ assert.deepEqual(await page.evaluate(()=>window.__nativeCalls),[],'Steam menu is intercepted before the native menu opens');
+ assert.equal(await home.locator('.ph-topfl,.ph-foot .fl').count(),0,'Updated paper strips have no corrugated backing');
+ await page.waitForTimeout(1500);
+ await page.screenshot({path:'out/paper-menu-review/main-menu.png'});
+ await page.evaluate(()=>window.__menuStore.ToggleSideMenu(1));await menu.waitFor({state:'detached'});
+ await page.evaluate(()=>window.__menuStore.OpenSideMenu(3));assert.deepEqual(await page.evaluate(()=>window.__nativeCalls),['side:3'],'Quick Access stays native');
+ await page.evaluate(()=>window.__menuStore.OpenSideMenu(1));await menu.waitFor();
+ await menu.getByRole('button',{name:'Library',exact:true}).click();await home.locator('[data-paper-page="library"] .ph-pgtitle').waitFor();
+ assert.equal(await home.locator('.ph-pghead .fl').count(),0);
+ await page.evaluate(()=>window.__menuStore.OpenMainMenu());await menu.waitFor();
+ await menu.getByRole('button',{name:'Power',exact:true}).click();await menu.waitFor({state:'detached'});
+ assert.deepEqual(await page.evaluate(()=>window.__nativeCalls),['side:3','power'],'Power opens the native menu directly');
+ await page.evaluate(()=>window.__menuStore.OpenMainMenu());await menu.waitFor();
+ await menu.getByRole('button',{name:'Native Steam menu',exact:true}).click();await menu.waitFor({state:'detached'});
+ assert.deepEqual(await page.evaluate(()=>window.__nativeCalls),['side:3','power','main','side:1'],'Native menu escape bypasses the override');
+ await page.evaluate(()=>window.__updateTheme({frameData:{'paper-home':{paperMenu:false}}}));
+ await page.evaluate(()=>window.__menuStore.OpenMainMenu());assert.equal(await menu.count(),0,'Per-theme toggle restores native behavior');
+ await page.evaluate(()=>window.__updateTheme({frameData:{'paper-home':{paperMenu:true}}}));
+ await page.evaluate(()=>window.__menuStore.OpenMainMenu());await menu.waitFor();
+ await page.keyboard.press('Escape');await menu.waitFor({state:'detached'});
+ await page.evaluate(()=>window.__setRunning());await page.evaluate(()=>window.__menuStore.OpenMainMenu());
+ await menu.getByText('Fixture game',{exact:true}).waitFor();
+ await menu.getByRole('button',{name:'Exit Game',exact:true}).click();await menu.waitFor({state:'detached'});assert.deepEqual(await page.evaluate(()=>window.__powerCalls),['quit'],'Exit Game runs directly without a custom confirmation');
+ await page.keyboard.press('Escape');
+ await page.evaluate(()=>window.__updateTheme({enabled:false}));await home.waitFor({state:'detached'});
+ assert(await page.evaluate(()=>window.__menuStore.OpenMainMenu===window.__originalMain),'Disabling the plugin removes its Steam-menu patches');
+ assert.deepEqual(errors,[]);await ctx.close();
+ console.log('PASS Paper Steam button: native main/toggle interception, Quick Access passthrough, pages, native Power, native escape, setting and cleanup');
+}finally{await browser.close();server.closeAllConnections();server.close();}

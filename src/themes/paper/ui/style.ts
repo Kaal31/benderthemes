@@ -172,9 +172,6 @@ export const CSS = `
 
 /* ── the top strip: torn teal construction paper; the threads run up behind it */
 .ph-top{position:absolute;left:-6px;top:-4px;width:calc(100% + 12px);height:80px;z-index:20;filter:drop-shadow(2px 3px 1.5px rgba(40,22,8,.45)) drop-shadow(6px 10px 10px rgba(40,22,8,.22))}
-.ph-top.ph-topfl{z-index:3;filter:drop-shadow(2px 3px 1.5px rgba(40,22,8,.4)) drop-shadow(5px 8px 8px rgba(40,22,8,.2))}
-.ph-top .fl,.ph-foot .fl{position:absolute;left:0;right:0;background:var(--flutes),#9a6f45}
-.ph-top .fl{top:0;height:92px}.ph-foot .fl{bottom:0;height:90px}
 .ph-top .s{position:absolute;inset:0;background:var(--teal),var(--tealc);background-size:384px}
 .ph-top .s::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(180deg,rgba(251,246,234,0),rgba(251,246,234,.0) 40%,rgba(251,246,234,.55))}
 .ph-tb{position:absolute;right:22px;top:4px;height:62px;display:flex;align-items:center;gap:4px;color:var(--core)}

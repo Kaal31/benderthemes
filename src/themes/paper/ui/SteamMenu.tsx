@@ -1,9 +1,11 @@
 // Paper Home's left side menu, adapted from the standalone theme to use ThemeHub input and actions.
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { torn } from "../paper/textures";
+import {Img} from '../../../common';
 
-export function PaperSteamMenu({ height, items, selected, onSelect, onClose }: {
+export function PaperSteamMenu({ height, game,items, selected, onSelect, onClose }: {
   height: number;
+  game?:{appid:number;name:string;art?:string[]};
   items: readonly { label: string; icon: ReactNode }[];
   selected: number;
   onSelect: (index: number) => void;
@@ -34,6 +36,7 @@ export function PaperSteamMenu({ height, items, selected, onSelect, onClose }: {
       <div className="ph-msheetw">
         <nav className="ph-msheet" aria-label="Steam menu" style={{ clipPath: clip }}>
           <div className="ph-mhead">Menu</div>
+          {game&&<div className="ph-mgame">{!!game.art?.length&&<Img srcs={game.art} rememberSource fallback={null}/>}<div className="tx"><b>{game.name}</b><i>Now playing</i></div></div>}
           <div className="ph-mlist">
             {items.map(({ label, icon }, index) => (
               <button
@@ -70,6 +73,11 @@ const MENU_CSS = `
 .ph-msheet{position:absolute;inset:0;background:var(--page),#efe0c2;background-size:384px;padding:52px 34px 0 40px;display:flex;flex-direction:column}
 .ph-mhead{font-size:15px;font-weight:700;letter-spacing:.32em;text-transform:uppercase;color:var(--accent);padding:0 0 12px 4px;
  border-bottom:2px dashed rgba(78,50,34,.32);margin-bottom:14px}
+.ph-mgame{position:relative;flex:none;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:9px 10px;background:var(--kraft),#b9905f;background-size:256px;border-radius:2px;box-shadow:0 2px 0 #3c221e59,0 4px 8px #28180c4d;transform:rotate(-1.4deg)}
+.ph-mgame .tx{min-width:0}.ph-mgame b{display:block;font-size:19px;color:var(--core);text-shadow:0 1px 0 #3c221e99;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-mgame img{display:block;flex:none;width:118px;height:55px;object-fit:cover;box-shadow:0 1px 0 #ffffff4d,0 0 0 1px #3c221e66}
+.ph-mgame i{display:block;font-size:13px;color:#fbf6eacc;letter-spacing:.12em;text-transform:uppercase;font-style:normal}
+.ph-mgame::before{content:"";position:absolute;left:50%;top:-9px;width:46px;height:18px;margin-left:-23px;background:#f0e4c4b8;box-shadow:0 1px 2px #28180c40;transform:rotate(3deg)}
 .ph-mlist{position:relative;display:flex;flex-direction:column;gap:6px;min-height:0;overflow:hidden auto;
  padding:8px 24px 12px 8px;margin:-8px -24px -12px -8px;scrollbar-width:none}
 .ph-mlist::-webkit-scrollbar{display:none}

@@ -77,6 +77,7 @@ jobs:
           SKIP_THEME_PACK_BUILD: '1'
       - run: node tests/verify-performance-ui.mjs
       - run: node tests/verify-ps5-logo-cache.mjs
+      - run: node tests/verify-paper-steam-menu.mjs
       - run: node tests/verify-native-app-order.mjs
       - run: node tests/verify-feisar-home.mjs
       - run: node tests/verify-feisar-page-preview.mjs

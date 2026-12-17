@@ -28,6 +28,7 @@ function get(): PaperSound | null {
 }
 
 export type Cue = "move" | "select" | "tab" | "back" | "drop";
+export function warmSound(){get();}
 
 /** A paper cue: move = a small card sliding, select = a card lifted, tab = a page tab flipped, back = laid down. */
 export function cue(k: Cue, pan = 0) {

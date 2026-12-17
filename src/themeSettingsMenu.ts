@@ -539,6 +539,7 @@ function uniqueSettingItems(): MenuItem[] {
       toggle("Hero print",()=>getPaperSettings().heroPrint,heroPrint=>updatePaperSettings({heroPrint})),
       toggle("Draw backgrounds in",()=>getPaperSettings().heroDraw,heroDraw=>updatePaperSettings({heroDraw})),
       toggle("Paper pages",()=>getPaperSettings().pages,pages=>updatePaperSettings({pages})),
+      toggle("Paper Steam menu",()=>getPaperSettings().paperMenu,paperMenu=>updatePaperSettings({paperMenu})),
       toggle("Paper sounds",()=>getPaperSettings().sounds,sounds=>updatePaperSettings({sounds})),
       numericSetting("Paper sound volume",0,100,5,()=>getPaperSettings().volume,volume=>updatePaperSettings({volume}),"%"),
     ]));
