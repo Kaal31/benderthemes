@@ -83,6 +83,7 @@ export const FONTS = ["PRINT", "CAPITALS", "SCRAWL", "SLANTED", "ROUND"];
 
 interface View { pos: THREE.Vector3; at: THREE.Vector3 }
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const PREVIEW_VIEW: View = { pos: V(0, 0.98, -0.8), at: V(0, 0.95, -1.5) };
 const ANGLES: { name: string; v: View }[] = [
   { name: "FRONT", v: { pos: V(0, 0.86, -0.3), at: V(0, 0.7, -1.62) } },
   { name: "LEFT 45°", v: { pos: V(-0.95, 0.86, -0.55), at: V(0, 0.58, -1.6) } },
@@ -96,6 +97,7 @@ const ANGLES: { name: string; v: View }[] = [
   { name: "BOOMBOX", v: boomView(0.78, 0.42) },
   // across the room at the bed (A lies down on it)
   { name: "BED", v: { pos: V(0.15, 1.25, 0.35), at: V(1.7, 0.45, -0.95) } },
+  { name: "TV CLOSE-UP", v: PREVIEW_VIEW },
   { name: N64_ANGLE, v: { pos: V(0.52, 0.39, -0.55), at: V(0.37, 0.057, -1.0) } },
 ];
 /** lying down: first you sit on the bed's edge (facing the room), then lean back against the pillows, half sitting up */
@@ -122,7 +124,6 @@ const COLS = 7;
 const BOOM_CLOSE: View = boomView(0.54, 0.19);
 /** stepped back from it, with the binder open in your hands in front of it */
 const BOOM_BINDER: View = boomView(1.0, 0.5);
-const PREVIEW_VIEW: View = { pos: V(0, 0.98, -0.8), at: V(0, 0.95, -1.5) };
 const WATCH_VIEW: View = { pos: V(0, SCREEN.center.y, -1.02), at: SCREEN.center.clone() };
 /** ejecting: back a little from the VCR, so the slot and the case waiting beside it are both in view */
 const EJECT_VIEW: View = { pos: V(0.0, 0.9, -0.74), at: V(-0.01, 0.635, -1.42) };

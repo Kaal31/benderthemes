@@ -153,7 +153,7 @@ export function RetrovisionHome() {
     </div>}
     {(api.settings.frameData.retrovision as {hideFooter?:boolean}|undefined)?.hideFooter !== true && <footer data-retrovision-footer="" style={{position:"absolute",left:0,right:0,bottom:0,display:"flex",justifyContent:"space-between",padding:"12px 22px",background:"#090618d9",color:"#ede4ff",font:"600 13px monospace",pointerEvents:"none"}}>
       <span>{title || "RETROVISION"}</span>
-      <span>{failed ? "← → Browse · A Play · Y Details" : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject" : "↑ ↓ Choose · A Select · B Eject" : "↓ Browse tapes · A Select · L1 R1 Angle · ≡ Room settings"}</span>
+      <span>{failed ? "← → Browse · A Play · Y Details" : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject · L1 R1 Angle" : "↑ ↓ Choose · A Select · B Eject · L1 R1 Angle" : "↓ Browse tapes · A Select · L1 R1 Angle · ≡ Room settings"}</span>
     </footer>}
   </ThemeRoot>;
 }
