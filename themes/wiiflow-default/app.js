@@ -2,7 +2,7 @@
   'use strict';
   const hub=window.ThemeHub, $=id=>document.getElementById(id);
   let platform=null;let all=[],games=[],selected=0,installed=false,flat=false,restored=false,zone=0,control=0,gameOpen=false;
-  const availableControls=()=>(gameOpen?[$('play'),$('details')]:[$('options'),$('home'),$('layout'),$('imported-info'),$('previous'),$('next'),$('filter'),$('logo-style'),$('import-layout'),$('animation-speed'),$('theme-audio')]).filter(b=>b&&!b.disabled&&b.getClientRects().length&&getComputedStyle(b).display!=='none'&&getComputedStyle(b).visibility!=='hidden'&&Number(getComputedStyle(b).opacity)>0);
+  const availableControls=()=>(gameOpen?[...document.querySelectorAll('.actions button')]:[$('options'),$('home'),$('layout'),$('imported-info'),$('previous'),$('next'),$('filter'),$('logo-style'),$('import-layout'),$('animation-speed'),$('theme-audio')]).filter(b=>b&&!b.disabled&&b.getClientRects().length&&getComputedStyle(b).display!=='none'&&getComputedStyle(b).visibility!=='hidden'&&Number(getComputedStyle(b).opacity)>0);
   // Zone 0 browses covers, 1 selects bottom/actions, and 2 selects the top row.
   const controls=()=>availableControls().filter(b=>gameOpen||(zone===2?b.closest('header'):!b.closest('header')));
   function leaveControls(){document.body.classList.remove('controls');zone=0;clearControlFocus();document.activeElement?.blur();}
@@ -57,7 +57,7 @@
     if(hint!==lastHint){lastHint=hint;hub.send({type:'hints',a:hint,x:'Game details',y:'Options'});}focusGame();
   }
   function choose(i){if(!games.length)return;if(window.WiiFlowImport?.slottingBusy)return;gameOpen=false;document.body.classList.remove('game-open','controls');selected=(i+games.length)%games.length;zone=0;clearControlFocus();document.activeElement?.blur();persistSelection();hub.sound('move');render();}
-  function select(){if(!current())return;if(saveTimer)persist();if(gameOpen)return launch();gameOpen=true;document.body.classList.add('game-open');zone=1;control=0;document.body.classList.remove('controls');hub.sound('select');render();}
+  function select(){if(!current())return;if(saveTimer)persist();if(gameOpen)return launch();gameOpen=true;document.body.classList.add('game-open');zone=1;control=0;document.body.classList.remove('controls');hub.sound('select');render();focusControl();}
   function launch(){if(current()){hub.sound('launch');hub.launch(current().appid);}}
   function details(){if(current())hub.send({type:'details',appid:current().appid});}
   function filter(){const appid=current()?.appid;games=all.filter(g=>(!installed||g.installed)&&(!platform||(platform.source==='collection'&&platform.appids.includes(Number(g.appid)))||String(g.pluginMagic||g.platformId||g.platform||'').toLowerCase()===platform.target||platform.source==='all'));selected=Math.max(0,games.findIndex(g=>g.appid===appid));render();}
@@ -70,6 +70,14 @@
     if(saveTimer&&['a','b','x','y','menu'].includes(btn))persist();
     if(window.WiiFlowImport?.sourceMenuOpen)return;
     if(btn==='y'||btn==='menu')return hub.open('options');if(btn==='x')return details();if(btn==='b'){gameOpen=false;zone=0;clearControlFocus();document.body.classList.remove('game-open','controls');document.activeElement?.blur();render();return;}
+    if(gameOpen&&(btn==='up'||btn==='down'||btn==='left'||btn==='right'||btn==='a')){
+      const list=controls();
+      if(btn==='a'){list[control]?.click();return;}
+      if(!list.length||btn==='left'||btn==='right')return;
+      const next=Math.max(0,Math.min(control+(btn==='up'?-1:1),list.length-1));
+      if(next!==control)hub.sound('move');
+      control=next;focusControl();return;
+    }
     if(window.WiiFlowImport?.layout?.library_stack&&!gameOpen&&!zone){
       if(btn==='l1'||btn==='r1'){window.WiiFlowImport.shiftStackColumn?.(btn==='l1'?-1:1);return;}
       if(btn==='up'||btn==='down'){choose(selected+(btn==='up'?1:-1));return;}
@@ -79,7 +87,7 @@
       if(Math.abs(gridRow+delta)<=half){gridRow+=delta;choose(selected+delta);return;}
       gridRow=0;enterControls(delta<0?2:1);return;
     }
-    if(btn==='down'){if(zone===2)leaveControls();else if(!zone||gameOpen)enterControls(1);return;}if(btn==='up'){if(zone===1||gameOpen)leaveControls();else if(!zone)enterControls(2);return;}
+    if(btn==='down'){if(zone===2)leaveControls();else if(!zone)enterControls(1);return;}if(btn==='up'){if(zone===1)leaveControls();else if(!zone)enterControls(2);return;}
     if(btn==='l1'||btn==='r1')return choose(selected+(btn==='l1'?-5:5));
     if(btn==='left'||btn==='right'){const delta=btn==='left'?-1:1;if(zone){const list=controls();control=(control+delta+list.length)%list.length;focusControl();}else{gridRow=0;choose(selected+delta*browseStep());}}
     if(btn==='a'){if(zone)controls()[control]?.click();else select();}

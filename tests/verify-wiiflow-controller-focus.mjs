@@ -37,6 +37,17 @@ try{
  await press(1);assert.equal(await host.locator('#filter').getAttribute('data-wiiflow-focused'),'true','Filter activation retains focus');
  await press(10);await waitOpacity('header','0');assert.equal(await host.locator('[data-wiiflow-focused]').count(),0,'Down from top returns to covers');
  for(let i=0;i<3;i++){const before=await selected();await press(10);await press(9);await press(12);assert.notEqual(await selected(),before)}
+ // The details screen follows the visual order of its vertical action buttons.
+ const focused=async()=>host.locator('[data-wiiflow-focused]').getAttribute('id');
+ await press(1);assert.equal(await focused(),'play');
+ await press(12);assert.equal(await focused(),'play');
+ await press(10);assert.equal(await focused(),'details');
+ await press(10);assert.equal(await focused(),'rotate-case');
+ await press(10);assert.equal(await focused(),'rotate-case');
+ await press(1);assert.equal(await host.locator('#rotate-case').getAttribute('aria-pressed'),'true');
+ await press(9);assert.equal(await focused(),'details');
+ await press(9);assert.equal(await focused(),'play');
+ await press(2);assert.equal(await host.locator('[data-wiiflow-focused]').count(),0);
  // Mouse/touch focus also hands Steam input ownership back from inside shadow DOM.
  await host.locator('#options').focus();await page.waitForTimeout(80);
  assert(await host.evaluate(el=>document.activeElement===el.closest('[tabindex="0"]')));

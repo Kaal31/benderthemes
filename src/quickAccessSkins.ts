@@ -20,8 +20,8 @@ export const QUICK_ACCESS_SKINS:Record<string,QuickAccessSkin>={
  reading:light("repeating-linear-gradient(0deg,#e8d1ac 0 3px,#e5cda733 3px 4px),#e8d1ac","#4b5940",{surface:"#ead7b7",button:"#f2e2c7",text:"#423628",sub:"#705d43",focus:"#4b5940",focusText:"#fff0d4",edge:"#b29b76",radius:4,font:'Georgia,serif'}),
  onyx:dark("linear-gradient(120deg,#17191a,#050607)","#b2d8ed",{surface:"#0a0c0d",button:"linear-gradient(#343b3f,#151b1e)",text:"#e5edf1",sub:"#aebcc4",focus:"linear-gradient(#b9d9e9,#6f9ab2)",focusText:"#0b202d",edge:"#52616a",radius:3}),
  silver:light("repeating-linear-gradient(0deg,#d7dbe0 0 1px,#cbd1d7 1px 2px)","#327cb0",{surface:"#c4ccd3",button:"linear-gradient(#fff,#c8d0d7)",focus:"linear-gradient(#418bc4,#205180)",focusText:"#fff",radius:8}),
- wii:light("radial-gradient(ellipse at top,#fff,#e6eef3)","#219bc6",{text:"#426474",sub:"#557486",radius:24}),
- wiiu:light("radial-gradient(ellipse at top,#fff,#e4f1f5)","#20a5cc",{text:"#416777",sub:"#527688",radius:18}),
+ wii:light("linear-gradient(#e6edf1,#d4dfe6)","#197ca0",{surface:"#dae6ed",button:"linear-gradient(#f0f4f6,#dce6eb)",text:"#263e4b",sub:"#405a69",focus:"#bfe2ef",edge:"#9bb8c8",radius:20}),
+ wiiu:light("linear-gradient(#e6eff2,#d1e3eb)","#177a9b",{surface:"#d7e7ed",button:"linear-gradient(#edf4f6,#d7e7ec)",text:"#223f4d",sub:"#405e6e",focus:"#bce2ee",edge:"#96b8c7",radius:14}),
  switch:light("#f2f2f2","#00a7c4",{surface:"#ececec",button:"#f9f9f9",text:"#303030",sub:"#616161",focus:"#e1f6f7",focusText:"#264c64",radius:2}),
  n3ds:light("linear-gradient(#fbfbfc,#eceef2)","#22b98f",{text:"#434e5b",sub:"#626d7b",focus:"#dcf8ee",focusText:"#245b49",radius:12}),
  vita:light("linear-gradient(#edf7ff,#d4e4f6)","#2589d6",{text:"#293c56",sub:"#536780",focus:"linear-gradient(#3fa9f5,#1f7fe0)",focusText:"#fff",radius:18}),
@@ -67,8 +67,8 @@ function identityCss(s:Settings,R:string,title:string,tabs:string|null):string {
   ios6: `${banner('SPRINGBOARD · CONTROLS')}${R}{background:repeating-linear-gradient(90deg,#cbd1dc 0 3px,#bfc7d6 3px 5px)!important}${title}{padding:9px 12px!important;background:linear-gradient(#b6c4d9,#879ab7)!important;color:#fff!important;text-shadow:0 -1px #51637d;border-top:1px solid #d6dfeb;border-bottom:1px solid #657a98}${button}{border-radius:9px!important;border-color:#7f90a9!important;box-shadow:inset 0 1px #fff,0 1px #ffffffa0!important}${R} .qam-row{margin:0 9px;border-bottom:1px solid #8b9bb244!important}${heading}{box-shadow:inset 0 1px #fff,0 2px 3px #40577344}`,
   'feisar-home': `${banner('F E I S A R  /  SYSTEM ACCESS')}${top('linear-gradient(115deg,#ad152e 0 37%,#fff 37% 39%,#ad152e 39% 46%,transparent 46%)',10)}${button}{position:relative;isolation:isolate;clip-path:polygon(9px 0,100% 0,100% calc(100% - 11px),calc(100% - 11px) 100%,0 100%,0 9px);border:0!important;border-radius:0!important;background:#8f96aa!important;box-shadow:none!important;padding:11px 19px!important;text-align:left!important;color:#2a2c48!important;transition:background 100ms ease,color 100ms ease}${button}::before{content:"";position:absolute;inset:1px 1px 1px 4px;background:linear-gradient(115deg,#fbfcff,#dbe0eb);clip-path:polygon(7px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 7px);z-index:-1;pointer-events:none}${button}::after{content:"";position:absolute;left:0;top:8px;bottom:0;width:4px;background:#ad152e;pointer-events:none}${button}:is(:focus-visible,.gpfocus),${R} .gpfocus .DialogButton{background:#ad152e!important;color:#fff!important;outline:0!important;box-shadow:none!important}${button}:is(:focus-visible,.gpfocus)::before,${R} .gpfocus .DialogButton::before{background:linear-gradient(110deg,#bd1b39,#861329);inset:2px 2px 2px 5px}${button}:is(:focus-visible,.gpfocus)::after{background:#fff;left:3px;top:10px;bottom:5px;width:2px}${title}{text-transform:uppercase;letter-spacing:.15em;padding:10px 12px!important;background:linear-gradient(110deg,#f5f6fa,#d6dce7)!important;border-left:4px solid #ad152e;border-bottom:1px solid #a6acbd;clip-path:polygon(0 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%)}${R} .qam-row{margin-bottom:3px;border-radius:0!important}${R} .qam-row:focus-within{background:transparent!important;color:#2a2c48!important}${tabs??R}{background:repeating-linear-gradient(135deg,#d8dce5 0 18px,#e5e8f0 18px 36px)!important}`,
   retrovision: `${banner('ON AIR  /  TV MENU')}${top('linear-gradient(90deg,#fff 0 14%,#ffff00 14% 28%,#00ffff 28% 42%,#00ff00 42% 56%,#ff00ff 56% 70%,#ff0000 70% 84%,#0000ff 84%)',5)}${title}{background:#200057!important;color:#ffff00!important;padding:10px 12px!important;letter-spacing:.12em;text-shadow:1px 1px #000}${button}{border-radius:0!important;border:0!important;text-align:left!important;padding-left:16px!important;box-shadow:inset 3px 0 #8ffdfa66!important}${R} .dht-qam-heading{border-bottom:2px solid #ffff00!important}${R} .qam-section-title{color:#8ffdfa!important}`,
-  wii: `${banner('Wii OPTIONS')}${R}{background:radial-gradient(circle at 50% 5%,#fff 0 80px,transparent 81px),repeating-linear-gradient(0deg,#e8f2f6 0 2px,#f7fafb 2px 5px)!important}${button}{border-radius:28px!important;border:2px solid #adc5d4!important;box-shadow:inset 0 2px #fff,0 3px 0 #b9ccd9!important;padding:10px 14px!important}${title}{border-bottom:2px solid #47b8df;border-radius:0 0 35% 35%;padding-bottom:10px!important;text-align:center}${heading}{border-radius:0 0 24px 24px;border-bottom:2px solid #50b6d7!important}`,
-  wiiu: `${banner('Wii U · SYSTEM MENU')}${R}{background:radial-gradient(ellipse at top,#fff,#dceef4)!important}${button}{border:2px solid #a6ccd9!important;border-radius:17px!important;box-shadow:inset 0 2px #fff,0 3px 7px #7197a522!important;padding:10px 12px!important}${title}{color:#2386a3!important;border-bottom:3px solid #64c5df;padding-bottom:10px!important;text-align:center}${R} .qam-row{margin:3px 7px}${heading}{border-radius:0 0 18px 18px;border-bottom:2px solid #7ec9dd!important}`,
+  wii: `${banner('Wii OPTIONS')}${title}{border-bottom:1px solid #77b6cc}${heading}{border-radius:0 0 16px 16px}`,
+  wiiu: `${banner('Wii U · SYSTEM MENU')}${title}{border-bottom:1px solid #76b7cc}${heading}{border-radius:0 0 12px 12px}`,
   n3ds: `${banner('HOME MENU SETTINGS')}${R}{background:radial-gradient(#aeb6c41f .8px,transparent 1px) 0 0/5px 5px,linear-gradient(#fbfbfc,#e4e8ed)!important}${button}{border-radius:12px!important;border:2px solid #c5ccd4!important;box-shadow:0 3px 0 #b5bdc9,inset 0 2px #fff!important}${title}{text-align:center;color:#428b78!important;border-bottom:3px solid #65cfb2;padding-bottom:9px!important}${R} .qam-row{margin-bottom:5px}${heading}{border-radius:0 0 14px 14px}`,
   vita: `${banner('LiveArea · OPTIONS')}${R}{background:radial-gradient(circle at 20% 20%,#fff8 0 35px,#ffffff00 36px),radial-gradient(circle at 95% 75%,#8dc4f733 0 120px,#ffffff00 121px),linear-gradient(#ebf6ff,#c4dcf4)!important}${button}{border-radius:32px!important;border:1px solid #83acd4!important;box-shadow:inset 0 2px #fff,0 4px 8px #5582b544!important;background:linear-gradient(#fff,#d2e5f7)!important;color:#244f7d!important}${button}:is(:focus-visible,.gpfocus){background:linear-gradient(#5abaff,#1674d2)!important;color:#fff!important;box-shadow:0 0 0 2px #fff,0 0 0 4px #479be0!important}${title}{text-align:center;padding:12px!important;border-bottom:1px solid #85b7df;border-radius:0 0 45% 45%}${heading}{border-radius:0 0 26px 26px}`,
   switch: `${banner('SYSTEM SETTINGS')}${button}{border-radius:0!important;border-width:0!important;border-bottom:1px solid #80808035!important;text-align:left!important;padding-left:14px!important}${button}:is(:focus-visible,.gpfocus){outline:3px solid #00b4cf!important;background:#d8f0f3!important;color:#264c64!important}${title}{border-bottom:2px solid #80808050;padding-bottom:12px!important;letter-spacing:0}${R} .qam-row{margin:0 8px}`,
@@ -109,7 +109,7 @@ export function buildQuickAccessCss(s:Settings):string {
  if(s.quickAccessSkin===false)return '';
  const skin=quickAccessSkin(s),q=quickAccessMenuClasses,c=quickAccessControlsClasses,g=gamepadDialogClasses,sl=gamepadSliderClasses;
  const nativeRoot=token(q,'QuickAccessMenu')??token(q,'Menu');
- const root=nativeRoot?`:is(${nativeRoot},.dht-qam-panel)`:'.dht-qam-panel';
+ const root=`:is(${nativeRoot?nativeRoot+",":""}[class*="quickaccessmenu_QuickAccessMenu_"],.dht-qam-panel)`;
  const selectors=(...parts:(string|null)[])=>parts.filter(Boolean).join(',');
  const title=`:is(${selectors(under(root,c,'PanelSectionTitle'),under(root,q,'PanelSectionTitle'),`${root} .qam-section-title`)})`;
  const fields=selectors(under(root,g,'Field'),`${root} .qam-row`);
@@ -118,14 +118,35 @@ export function buildQuickAccessCss(s:Settings):string {
  const nativeField=under(root,g,'Field'),nativeText=selectors(token(g,'FieldLabel'),token(g,'FieldDescription'));
  const nativeFocus=nativeField?`${nativeField}:is(:focus-within,.gpfocus)`:null;
  const tab=under(root,q,'Tab'),tabs=under(root,q,'Tabs'),active=token(q,'ActiveTab')??token(q,'Selected');
- const header=under(root,q,'HeaderContainer'), nativeTitle=under(root,q,'Title');
- const titleIcon=nativeTitle?`${nativeTitle} > :is(button,.DialogButton,[role="button"]):has(svg)`:null;
- const pluginHeader=`${nativeTitle??root+' div'}:has(> [data-dht-qam-title])`;
+ const qamPart=(key:string)=>`:is(${selectors(token(q,key),`[class*="quickaccessmenu_${key}_"]`)})`;
+ const pluginTitle="[data-dht-qam-title]";
+ const pluginHeader=`${root} :has(> ${pluginTitle})`;
+ const header=`${root} :is(${qamPart('HeaderContainer')},${qamPart('Title')},${qamPart('FriendsTitle')},:has(> ${pluginTitle}))`;
+ const headerSurfaces=`${root} :is(${qamPart('HeaderContainer')},${qamPart('FriendsListTabPanel')},${qamPart('QuickAccessNotifications')})`;
+ const titleIcon=`${header} > :is(button,.DialogButton,[role="button"]):has(svg)`;
  const surfaces=selectors(under(root,q,'AllTabContents'),under(root,q,'TabContentColumn'),under(root,q,'TabGroupPanel'),under(root,q,'BackgroundAnimation'));
+ const nintendo=s.theme==="wii"||s.theme==="wiiu";
+ const control=':is(button,.DialogButton,[role="button"],[role="tab"])';
+ const nestedControl=`${control} ${control}`;
+ const button=`${root} ${control}${nintendo?`:not(${nestedControl})`:""}`;
+ const social=`${root} :is(${qamPart('FriendsListTabPanel')},${qamPart('QuickAccessNotifications')},[class*="gamepadchat_" i])`;
+ const socialButton=`${social} ${control}:not(${nestedControl})`;
+ const iconTab=`${social} :is([role="tab"],[role="tablist"] button,[class*="TabButton" i]):has(svg):not(:has(${control}))`;
+ const nintendoCss=nintendo?`
+${root} ${nestedControl}{background:transparent!important;color:inherit!important;border-color:transparent!important;outline:0!important;box-shadow:none!important}
+${root} ${nestedControl}::before,${root} ${nestedControl}::after{background:none!important;border-color:transparent!important;box-shadow:none!important}
+${button}:focus-within{background:${skin.focus}!important;color:${skin.focusText}!important;border-color:${skin.accent}!important}
+${socialButton},${socialButton}::before,${socialButton}::after{box-shadow:none!important}
+${socialButton}:is(:focus-within,.gpfocus,:has(.gpfocus)){outline:0!important;border-color:${skin.accent}!important}
+${social} :is([class*="NotificationTitle" i],[class*="NotificationType" i],[class*="PersonaName" i],[class*="FriendName" i],[class*="ChatHeader" i],[class*="QuickMessage" i]){color:${skin.text}!important;text-shadow:none!important}
+${social} :is([class*="NotificationDescription" i],[class*="FriendStatus" i]){color:${skin.sub}!important}
+${iconTab}{display:flex!important;align-items:center!important;justify-content:center!important;padding-block:0!important;line-height:1!important}
+${iconTab} svg{display:block;position:static!important;inset:auto!important;margin:0!important;transform:none!important;flex-shrink:0}
+`:"";
  const value=selectors(under(root,g,"FieldLabelValue"),under(root,g,"LabelFieldValue"),`${root} .qam-dropdown-value`);
  const rail=under(root,g,'ToggleRail'),knob=under(root,g,'ToggleSwitch'),on=token(g,'On'),track=under(root,sl,'SliderTrack'),handle=under(root,sl,'SliderHandle');
  const paper=s.theme==="paper-home"?paperVars():null;
- const paperTitle=selectors(header,nativeTitle,pluginHeader,root+" .dht-qam-heading");
+ const paperTitle=selectors(header,root+" .dht-qam-heading");
  const paperButtons=root+" :is(button,.DialogButton,[role=button]):not("+root+" "+(token(q,"Tab")??".preview-qam-tab")+")";
  const paperActive=tab?selectors(...["ActiveTab","Selected"].map(key=>token(q,key)).filter(Boolean).map(state=>tab+state)):"";
  // Paper Home's original kraft board, teal tabs and cream cartridge paper.
@@ -169,8 +190,8 @@ ${value}{background:${skin.button}!important;color:${skin.buttonText??skin.text}
 ${root} .qam-options{background:${skin.surface}!important;color:${skin.text}!important}
 ${root} .qam-options>div{color:${skin.text}!important}
 ${root} .qam-options>div:hover{background:${skin.focus}!important;color:${skin.focusText}!important}
-${root} :is(button,.DialogButton,[role="button"]){background:${skin.button}!important;color:${skin.buttonText??skin.text}!important;border:1px solid ${skin.edge}!important;border-radius:${skin.radius}px!important;transition:background 100ms ease,color 100ms ease}
-${root} :is(button,.DialogButton,[role="button"]):is(:focus-visible,.gpfocus),${root} .gpfocus .DialogButton{background:${skin.focus}!important;color:${skin.focusText}!important;outline:2px solid ${skin.accent}!important;outline-offset:-2px;box-shadow:none!important}
+${button}{background:${skin.button}!important;color:${skin.buttonText??skin.text}!important;border:1px solid ${skin.edge}!important;border-radius:${skin.radius}px!important;transition:background 100ms ease,color 100ms ease}
+${button}:is(:focus-visible,.gpfocus),${nintendo?button+":has(.gpfocus)":root+" .gpfocus .DialogButton"}{background:${skin.focus}!important;color:${skin.focusText}!important;outline:2px solid ${skin.accent}!important;outline-offset:-2px;box-shadow:none!important}
 ${root} :is(button,input):disabled{opacity:.5!important}
 ${root} input:not([type="checkbox"]):not([type="range"]){background:${skin.surface}!important;color:${skin.text}!important;border:1px solid ${skin.edge}!important;border-radius:${Math.min(skin.radius,8)}px!important}
 ${root} input:is([type="range"],[type="checkbox"]),${root} progress{accent-color:${skin.accent}}
@@ -179,10 +200,11 @@ ${tabs?`${tabs}{background:${skin.surface}!important;border-color:${skin.edge}!i
 ${tab?`${tab}{color:${skin.sub}!important;border-radius:${Math.min(skin.radius,8)}px!important}${tab} svg{color:currentColor!important}${tab}.gpfocus{background:${skin.focus}!important;color:${skin.focusText}!important}`:''}
 ${tab&&active?`${tab}${active}{background:${skin.button}!important;color:${skin.accent}!important;box-shadow:inset 3px 0 0 ${skin.accent}!important}`:''}
 ${surfaces?`${surfaces}{background:${skin.background}!important}`:''}
-${header?`${header}{background:${skin.surface}!important;border-color:${skin.edge}!important}`:''}
-${nativeTitle?`${nativeTitle}{color:${skin.accent}!important}`:''}
-${pluginHeader}{background:${skin.surface}!important;color:${skin.accent}!important;border-bottom:1px solid ${skin.edge}!important;box-shadow:none!important;align-items:center;gap:12px}
-${pluginHeader}>[data-dht-qam-title]{font:inherit;color:inherit;min-width:0}
+${headerSurfaces}{background:${skin.surface}!important;color:${skin.text}!important;border-color:${skin.edge}!important;box-shadow:none!important}
+${header}{background:${skin.surface}!important;color:${skin.text}!important;border-color:${skin.edge}!important;box-shadow:none!important;text-shadow:none!important}
+${header}::before,${header}::after{background:none!important;box-shadow:none!important}
+${pluginHeader}{border-bottom:1px solid ${skin.edge}!important;align-items:center;gap:12px}
+${pluginHeader}>${pluginTitle}{font:inherit;color:inherit;min-width:0}
 ${rail?`${rail}{background:${skin.surface}!important;border:1px solid ${skin.edge}!important}`:''}
 ${knob?`${knob}{background:${skin.sub}!important}`:''}
 ${rail&&on?`${root} ${on} ${token(g,'ToggleRail')}{background:${skin.accent}!important}`:''}
@@ -192,7 +214,7 @@ ${handle?`${handle}{background:${skin.accent}!important}`:''}
 ${titleIcon?`${titleIcon},${titleIcon}.gpfocus{display:grid!important;place-items:center!important;padding:0!important;border:1px solid ${skin.edge}!important;text-align:center!important;text-indent:0!important;box-sizing:border-box;line-height:1!important;flex-shrink:0}${titleIcon} svg{position:static!important;inset:auto!important;transform:none!important;display:block!important;margin:0!important}`:''}
 ${s.theme==='x360'&&s.x360.style==='blades'?`${rail}{background:#8399a7!important;border:1px solid #4a697f!important}${knob}{background:#fff!important;box-shadow:0 1px 2px #153b5588!important}${rail&&on?`${root} ${on} ${token(g,'ToggleRail')}{background:#245f8e!important;border-color:#174365!important}`:''}`:''}
 ${tab?`${tab},${tab}.gpfocus{position:relative;display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;text-align:center!important;text-indent:0!important;border-width:1px!important;box-sizing:border-box;line-height:1!important}${tab} svg{position:static!important;inset:auto!important;transform:none!important;display:block;flex-shrink:0;margin:0!important}${tab}>:not(svg){display:flex;align-items:center;justify-content:center}${tab}::before,${tab}::after{pointer-events:none}`:''}
-`+paperCss;
+`+nintendoCss+paperCss;
 
 }
 

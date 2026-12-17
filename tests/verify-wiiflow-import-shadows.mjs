@@ -3,7 +3,7 @@ const source=("import {OBB} from 'three/addons/math/OBB.js';\n"+readFileSync('th
 const {server,url}=await startPreviewServer(),browser=await launch();
 try{
  const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.route('**/theme-bridge.js',route=>route.fulfill({contentType:'text/javascript',body:`(()=>{const callbacks={};window.WiiFlowImport={modes:[{name:'Source',browse:{columns:7,center_pos:[0,0,1],left_pos:[-1.6,0,0],right_pos:[.6,0,1.5],left_angle:[0,50,0],right_angle:[0,-110,0],left_spacer:[-.75,0,-.55],right_spacer:[.75,0,-.55],color_shadow_center:'#00000000',color_shadow_beg:'#00000000',color_shadow_end:'#00000000',shadow_scale:1.25,shadow_x:4,shadow_y:-3},selected:{color_shadow_center:'#20406080'}}],ui:{},defaults:{}};window.ThemeHub={state:null,on:(name,fn)=>(callbacks[name]??=[]).push(fn),sound(){},save(){},send(){},open(){},launch(){},connect(){},emit(name,value){if(name==='state')this.state=value;for(const fn of callbacks[name]??[])fn(value)}};})();`}));
+ await page.route('**/theme-bridge.js',route=>route.fulfill({contentType:'text/javascript',body:`(()=>{const callbacks={};window.WiiFlowImport={modes:[{name:'Source',browse:{columns:7,center_pos:[0,0,1],left_pos:[-1.6,0,0],right_pos:[.6,0,1.5],left_angle:[0,50,0],right_angle:[0,-110,0],left_spacer:[-.75,0,-.55],right_spacer:[.75,0,-.55],color_shadow_center:'#00000000',color_shadow_beg:'#00000000',color_shadow_end:'#00000000',shadow_scale:1.25,shadow_x:4,shadow_y:-3},selected:{color_shadow_center:'#20406080'}}],ui:{},defaults:{}};if(location.search==='?default')delete window.WiiFlowImport;window.ThemeHub={state:null,on:(name,fn)=>(callbacks[name]??=[]).push(fn),sound(){},save(){},send(){},open(){},launch(){},connect(){},emit(name,value){if(name==='state')this.state=value;for(const fn of callbacks[name]??[])fn(value)}};})();`}));
  await page.route('**/renderer.js',route=>route.fulfill({contentType:'text/javascript',body:bundle.outputFiles[0].text}));
  await page.goto(new URL('/themes/wiiflow-default/index.html',url).href);
  await page.evaluate(()=>window.ThemeHub.emit('state',{games:Array.from({length:7},(_,i)=>({appid:i+1,name:'Game '+(i+1),installed:true,art:{portrait:[],landscape:[],hero:[]}})),settings:{animations:false},saved:{hideCoverTitle:true}}));
@@ -39,5 +39,18 @@ try{
  console.log('Transition collision samples:',{without,withClearance});
  assert(without>0,'Fixture must reproduce a rotating case intersecting its neighbour');
  assert(withClearance<without,'Transition clearance must reduce case intersections');
+ await page.goto(new URL('/themes/wiiflow-default/index.html?default',url).href);
+ await page.evaluate(()=>window.ThemeHub.emit('state',{games:[{appid:1,name:'Stock case',installed:true,art:{}}],settings:{animations:false}}));
+ await page.waitForFunction(()=>[...window.__cases.values()].some(e=>e.mirror.visible&&e.shadow.visible));
+ const contact=await page.evaluate(()=>{
+  const game=[...window.__cases.values()][0],point=new window.__T.Vector3(0,-.75,0);
+  game.group.updateWorldMatrix(true,false);game.mirror.updateWorldMatrix(true,false);
+  const caseBase=point.clone().applyMatrix4(game.group.matrixWorld).y;
+  return {caseBase,reflectionBase:point.applyMatrix4(game.mirror.matrixWorld).y,
+   contactShadow:game.shadow.getWorldPosition(new window.__T.Vector3()).y,reflectionOpacity:game.reflectionOpacity};
+ });
+ assert(Math.abs(contact.caseBase-contact.reflectionBase)<1e-6,'Stock reflection touches the case base');
+ assert(Math.abs(contact.caseBase-contact.contactShadow)<.002,'Stock shadow stays at the case base');
+ assert(contact.reflectionOpacity>0&&contact.reflectionOpacity<.2,'Stock reflection is a subtle secondary layer');
  assert.deepEqual(errors,[]);console.log('PASS imported title toggle, source zero-alpha shadows, selected RGBA colour, scale and cover-following silhouette instead of floor patch');
 }finally{await browser.close();server.closeAllConnections();server.close();}
