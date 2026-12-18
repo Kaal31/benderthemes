@@ -4,7 +4,8 @@ import {launch} from './browser.mjs';
 import {startPreviewServer} from '../preview/server.mjs';
 const {server,url}=await startPreviewServer(0),browser=await launch();
 try{
- const page=await browser.newPage({viewport:{width:1304,height:870}}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:1304,height:870}}),errors=[],timings=[];page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',message=>{const line=message.text(),prefix='[wiiflow-frame-timing] wiiflow-default ';if(line.includes(prefix))timings.push(JSON.parse(line.split(prefix)[1]));});
  await page.addInitScript(()=>{window.__previewEmulateSteamFocus=true;window.__escapedDirections=0;document.addEventListener('vgp_ondirection',e=>{if(!e.defaultPrevented)window.__escapedDirections++});});
  await page.goto(url+'?theme=frame&still=1');await page.waitForFunction(()=>!!window.__updateTheme);
  await page.evaluate(()=>window.__updateTheme({theme:'frame',activeTheme:'wiiflow-default',themeStartupIntros:{'wiiflow-default':false},animations:false}));
@@ -19,6 +20,9 @@ try{
  assert(await host.evaluate(el=>document.activeElement===el.closest('[tabindex="0"]')),'Steam input stays focused on the native theme root');
  let visual=await host.locator('#options').evaluate(e=>({outline:getComputedStyle(e).outlineStyle,image:getComputedStyle(e).backgroundImage,shadow:getComputedStyle(e).boxShadow,background:getComputedStyle(e).backgroundColor}));assert.equal(visual.outline,'none');assert.equal(visual.shadow,'none');assert.equal(visual.background,'rgba(0, 0, 0, 0)');assert.match(visual.image,/btnconfigs/);
  await press(12);assert.equal(await host.locator('#home').getAttribute('data-wiiflow-focused'),'true');
+ const deadline=Date.now()+10000;
+ while(!timings.length&&Date.now()<deadline)await page.waitForTimeout(250);
+ assert(timings.some(t=>t.drawCpuMs.count>0&&t.renderSubmitMs.count>0&&t.syncCpuMs.count>0&&t.visibleCases>0&&t.width>0),'Frame timing batches reach backend logging');
  await press(12);assert.equal(await host.locator('#layout').getAttribute('data-wiiflow-focused'),'true');
  const prior=await host.locator('#layout').getAttribute('aria-pressed');await press(1);assert.notEqual(await host.locator('#layout').getAttribute('aria-pressed'),prior);
  await press(9);assert.equal(await host.locator('[data-wiiflow-focused]').count(),0);

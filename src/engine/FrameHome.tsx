@@ -80,7 +80,9 @@ function LegacyFrameHome({previewAppid,onPreviewClose}:{previewAppid?:number;onP
   const downloads = useDownloads();
   const status = useSteamStatus();
   const requests = useRef({ at: 0, count: 0, pending: 0 });
+  const lastFrameTiming = useRef(0);
   const theme = activeTheme(api.settings);
+  const wiiflowTiming = theme?.id.startsWith("wiiflow-") === true;
   const [media,setMedia]=useState<{id?:string;ready:boolean;error?:string;progress?:ResourceProgress}>({ready:false});
   const [mediaAttempt,setMediaAttempt]=useState(0);
   useEffect(()=>{
@@ -170,7 +172,7 @@ function LegacyFrameHome({previewAppid,onPreviewClose}:{previewAppid?:number;onP
       busy: api.busy,
       route: { ...route, canGoBack: routes.length > 1 },
       active: !((nativePort.current?.ownerDocument??frame.current?.ownerDocument)?.hidden ?? false) && !api.busy,
-      capabilities: { pages: 1, audio: 1, focus: 1, navigation: 1, lifecycle: 1, savePatch: 1 },
+      capabilities: { pages: 1, audio: 1, focus: 1, navigation: 1, lifecycle: 1, savePatch: 1, frameTiming: wiiflowTiming ? 1 : 0 },
     };
   }, [squares, mode, previewAppid, api.lib, api.library, api.settings, api.user, api.busy, status.avatar, theme?.id, ready, routes]);
 
@@ -204,6 +206,31 @@ function LegacyFrameHome({previewAppid,onPreviewClose}:{previewAppid?:number;onP
       if (!m || typeof m !== "object" || m.dht !== FRAME_PROTOCOL || typeof m.type !== "string") return;
       if (m.type !== "ready" && client.current && m.clientId !== client.current) return;
       switch (m.type) {
+        case "wiiflowFrameTiming": {
+          if (!wiiflowTiming || !client.current || Date.now() - lastFrameTiming.current < 1000) return;
+          const data = m.data;
+          if (!data || typeof data !== "object") return;
+          // Accept only bounded numeric counters and timing summaries from a frame.
+          const number = (value: unknown, limit: number) =>
+            typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= limit ? value : null;
+          const summary: Record<string, unknown> = {};
+          for (const key of ["frameMs", "drawCpuMs", "renderSubmitMs", "syncCpuMs"]) {
+            const item = data[key];
+            if (!item || typeof item !== "object") return;
+            const count = number(item.count, 100000), avg = number(item.avg, 3600000);
+            const p95 = number(item.p95, 3600000), max = number(item.max, 3600000);
+            if (count === null || avg === null || p95 === null || max === null) return;
+            summary[key] = { count, avg, p95, max };
+          }
+          for (const key of ["over25ms", "over50ms", "visibleCases", "cachedCovers", "width", "height", "libraryGames"]) {
+            const value = number(data[key], 1000000);
+            if (value === null) return;
+            summary[key] = value;
+          }
+          lastFrameTiming.current = Date.now();
+          logInfo(`[wiiflow-frame-timing] ${theme?.id} ${JSON.stringify(summary)}`);
+          return;
+        }
         case "runtimeError": {
           if(typeof m.message!=="string")return;
           const message=m.message.slice(0,600);

@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { importedFlow } from './importedFlow.js';
 import {interfaceExtension} from './interfaceExtension.js';
+import {frameTiming} from './frameTiming.js';
 (() => {
  const stage=document.getElementById('stage'),covers=document.getElementById('covers');
  // Maintained runtime rules also reach imports that still contain older style.css.
@@ -40,6 +41,12 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
  const geometry=new T.BoxGeometry(1.05,1.5,.14),artGeometry=new T.PlaneGeometry(1.038,1.488),shadowGeometry=new T.PlaneGeometry(1.5,.4);
  const extension=interfaceExtension(window.WiiFlowImport,invalidate);
  const flow=importedFlow(scene,camera,window.ThemeHub,invalidate);document.addEventListener('wiiflow-layout',()=>sync());
+ const timing=frameTiming(window.ThemeHub,()=>({
+  visibleCases:[...entries.values()].filter(entry=>entry.group.visible).length,
+  cachedCovers:coverCache.size,
+  width:renderer.domElement.width,height:renderer.domElement.height,
+  libraryGames:window.ThemeHub.state?.games?.length??0,
+ }));
  function labelTexture(name,spine=false,front=false){const canvas=document.createElement('canvas');canvas.width=spine?128:512;canvas.height=768;const ctx=canvas.getContext('2d');ctx.fillStyle='#e5e6e7';ctx.fillRect(0,0,canvas.width,768);ctx.fillStyle='#37404c';ctx.font=spine?'26px Arial':'bold 32px Arial';ctx.textAlign='center';const words=name.match(/.{1,20}(?:\s|$)|.{1,20}/g)||[name];words.forEach((line,i)=>ctx.fillText(line.trim(),canvas.width/2,spine?130+i*50:150+i*45,canvas.width-16));if(!spine){ctx.fillStyle='#a1a5ad';ctx.fillRect(40,480,432,2);ctx.font='22px Arial';ctx.fillText('STEAM LIBRARY',256,550);ctx.fillText(front?'Front artwork unavailable':'Back artwork unavailable',256,600);}const texture=new T.CanvasTexture(canvas);texture.colorSpace=T.SRGBColorSpace;return texture;}
  let automaticSpineStyle='enhanced';
  function paintSpine(texture,name,image,logo,detail=0){
@@ -225,7 +232,8 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
  }
  function release(e){e.released=true;if(e.coverResource)e.coverResource.users--;scene.remove(e.group,e.mirror);if(e.importShadow){sourceShadowScene.remove(e.importShadow);e.importShadow.material.dispose();}e.textures.forEach(t=>{if(!t.userData.sharedCase)t.dispose();});const mats=new Set();[e.group,e.mirror].forEach(g=>g.traverse(n=>{if(n.isMesh)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>mats.add(m));}));mats.forEach(m=>m.dispose());trimCoverCache();}
  function sync(){
-  const buttons=[...covers.children],selected=buttons.find(b=>b.classList.contains('selected'));if(!selected){entries.forEach(release);entries.clear();invalidate();return;}
+  const started=performance.now();
+  const buttons=[...covers.children],selected=buttons.find(b=>b.classList.contains('selected'));if(!selected){entries.forEach(release);entries.clear();invalidate();timing.sync(performance.now()-started);return;}
   const flat=document.getElementById('layout').getAttribute('aria-pressed')==='true',open=document.body.classList.contains('game-open');
   for(const [id,e] of entries)if(!buttons.includes(e.button)){parkCase(id,e);entries.delete(id);}
   buttons.forEach((button,index)=>{const id=button.dataset.appid;let e=entries.get(id);const artSignature=JSON.stringify(frontSources(button));if(e&&e.artSignature!==artSignature){release(e);entries.delete(id);e=null;}if(!e){e=parkedCases.get(id);if(e){parkedCases.delete(id);if(e.artSignature!==artSignature){release(e);e=null;}else{e.button=button;e.offset=undefined;e.nativeState=null;e.stackClearance=0;e.spinGap=0;scene.add(e.group,e.mirror);applyCaseEdge(e);paintSpine(e.textures[1],button.getAttribute('aria-label'),e.coverImage,e.logoImage);}}if(!e)e=make(button);entries.set(id,e);e.group.position.set(0,-.05,0);}
@@ -251,9 +259,9 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
    e.group.visible=e.mirror.visible=!open||offset===0;
    if(flow)flow.apply(e,offset,open,flipped,dragAngle,dragTilt);
    if(snapToSlot){e.group.position.copy(e.target);e.group.rotation.set(e.tilt||0,e.angle*Math.PI/180,e.roll||0);if(e.flowScale)e.group.scale.copy(e.flowScale);e.oscRotation=null;e.oscPosition=null;}
-  });preloadNearby();invalidate();
+  });preloadNearby();invalidate();timing.sync(performance.now()-started);
  }
- function draw(now){raf=0;if(!active||document.hidden||window.WiiFlowImport?.sourceMenuOpen)return;const delta=last?Math.min(50,now-last):16.67;last=now;const ease=1-Math.exp(-delta/(fastMotion?67:document.body.classList.contains('game-open')?280:180));let moving=false;const still=matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('still');
+ function draw(now){raf=0;if(!active||document.hidden||window.WiiFlowImport?.sourceMenuOpen){timing.pause();return;}const started=performance.now();const delta=last?Math.min(50,now-last):16.67;last=now;const ease=1-Math.exp(-delta/(fastMotion?67:document.body.classList.contains('game-open')?280:180));let moving=false;const still=matchMedia('(prefers-reduced-motion: reduce)').matches||document.body.classList.contains('still');
   flow?.beforeFrame(entries);
   for(const e of entries.values()){const a=e.angle*Math.PI/180;if(!flow&&!still&&(e.group.position.distanceTo(e.target)>.001||Math.abs(e.group.rotation.y-a)>.001)){e.group.position.lerp(e.target,ease);e.group.rotation.y+=(a-e.group.rotation.y)*ease;moving=true;}else{e.group.position.copy(e.target);e.group.rotation.y=a;}
    const sourceShadow=flow?0:1;const shadowReturn=window.WiiFlowImport?.spinClearance===true?Math.max(0,1-(e.spinRemaining||0)/35):1;const shadowTarget=(e.shadowTarget??1)*shadowReturn*sourceShadow;if(Math.abs(e.shadow.material.opacity-shadowTarget)>.001)moving=true;e.shadow.material.opacity=still?shadowTarget:e.shadow.material.opacity+(shadowTarget-e.shadow.material.opacity)*ease;e.shadow.visible=e.shadow.material.opacity>.002;
@@ -278,8 +286,11 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
    const projected=shadow.position.clone().project(camera);projected.x+=2*style.x/(parseFloat(renderer.domElement.style.width)||640);projected.y-=2*style.y/(parseFloat(renderer.domElement.style.height)||480);shadow.position.copy(projected.unproject(camera));
    entry.shadow.visible=false;
   }
+  const renderStarted=performance.now();
   if(flow){renderer.render(sourceShadowScene,camera);renderer.autoClear=false;}
-  renderer.render(scene,camera);renderer.autoClear=true;if(entries.size){const selected=[...entries.values()].find(e=>e.button.classList.contains("selected"));if(selected&&(selected.coverImage||selected.frontSettled))document.getElementById("stage").setAttribute("data-preview-render-ready","");}
+  renderer.render(scene,camera);renderer.autoClear=true;
+  const renderMs=performance.now()-renderStarted;
+  if(entries.size){const selected=[...entries.values()].find(e=>e.button.classList.contains("selected"));if(selected&&(selected.coverImage||selected.frontSettled))document.getElementById("stage").setAttribute("data-preview-render-ready","");}
   // Export the actual rendered case, rather than guessing its screen-space pose.
   if(document.body.classList.contains('game-open')&&!stage.dataset.previewModel){
    const entry=[...entries.values()].find(e=>e.offset===0&&!Number(e.button.dataset.row)&&e.group.visible);
@@ -293,10 +304,11 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
   }else if(!document.body.classList.contains('game-open'))delete stage.dataset.previewModel;
   // Reflected meshes use the same camera and source transforms as their cases.
   // A screen-space flip cannot preserve perspective or depth between cases.
+  timing.frame(now,moving,performance.now()-started,renderMs);
   if(moving)invalidate();
  }
  function invalidate(){if(active&&!document.hidden&&!window.WiiFlowImport?.sourceMenuOpen&&!raf)raf=requestAnimationFrame(draw);}
- document.addEventListener('wiiflow-source-visibility',invalidate);document.addEventListener('visibilitychange',()=>{last=0;invalidate();});
+ document.addEventListener('wiiflow-source-visibility',()=>{timing.pause();invalidate();});document.addEventListener('visibilitychange',()=>{last=0;timing.pause();invalidate();});
  window.addEventListener('resize',()=>{renderer.setPixelRatio(Math.min(2.5,devicePixelRatio*Math.min(innerWidth/640,innerHeight/480)));renderer.setSize(640,480);invalidate();});
  new MutationObserver(sync).observe(covers,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
  renderer.domElement.style.touchAction='none';
@@ -338,8 +350,8 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
  motionToggle.onclick=()=>{fastMotion=!fastMotion;motionRestored=true;window.ThemeHub.save({fastMotion});updateMotion();invalidate();};(document.getElementById('motion-controls')||document.querySelector('header')).append(motionToggle);updateMotion();
  function receiveArtState(state){const nextSpineStyle=state.saved?.automaticSpineStyle==='classic'?'classic':'enhanced';if(nextSpineStyle!==automaticSpineStyle){automaticSpineStyle=nextSpineStyle;for(const e of entries.values())paintSpine(e.textures[1],e.button.getAttribute('aria-label'),e.coverImage,e.logoImage,e.spineDetail||0);}realisticCaseEdges=state.saved?.realisticCaseEdges!==false;swapCaseSides=state.saved?.swapCaseSides===true;grayCaseFrame=state.saved?.caseEdge==='gray';framelessCase=state.saved?.caseEdge==='frameless';paperCase=state.saved?.caseEdge==='paper';document.body.classList.toggle('gray-case-frame',grayCaseFrame);for(const entry of entries.values())applyCaseEdge(entry);document.body.classList.toggle('hide-navigation-arrows',state.saved?.hideNavigationArrows===true);const saved={backgroundFit:'fill',extendInterface:true,extendCoverflow:true,artworkMapping:'automatic',continueCoverPattern:false,...window.WiiFlowImport?.defaults,...state.saved};extension?.setState(saved);applyBackgroundFit(saved.backgroundFit);document.getElementById('title').style.visibility=state.saved?.hideCoverTitle===true?'hidden':'';if(!motionRestored){fastMotion=state.saved?.fastMotion===true;motionRestored=true;updateMotion();}if(!logoRestored){flattenedLogos=state.saved?.flattenedLogos===true;logoRestored=true;updateLogoStyle();}for(const game of state.games||[]){gameData.set(String(game.appid),game);if(game.art?.logo?.[0])logos.set(String(game.appid),game.art.logo[0]);}sync();}
  window.ThemeHub.on('state',receiveArtState);if(window.ThemeHub.state)receiveArtState(window.ThemeHub.state);
- window.ThemeHub.on('activity',value=>{active=value;if(active)invalidate();else{cancelAnimationFrame(raf);raf=0;}});
+ window.ThemeHub.on('activity',value=>{active=value;timing.pause();if(active)invalidate();else{cancelAnimationFrame(raf);raf=0;}});
  document.addEventListener('visibilitychange',()=>{active=!document.hidden;if(active)invalidate();});
- window.ThemeHub.on('dispose',()=>{window.removeEventListener('resize',updateBackgroundBlend);cacheDisposed=true;clearTimeout(portableTimer);for(const job of portableQueue.splice(0))job.resolve(null);portablePending.clear();portableResults.clear();preloadEpoch++;clearTimeout(preloadTimer);cancelAnimationFrame(raf);entries.forEach(release);parkedCases.forEach(release);parkedCases.clear();for(const resource of coverCache.values())resource.texture?.dispose();coverCache.clear();caseTextures.forEach(texture=>texture.dispose());caseTextures.clear();geometry.dispose();artGeometry.dispose();shadowGeometry.dispose();flow?.dispose();extension?.dispose();renderer.dispose();});sync();
+ window.ThemeHub.on('dispose',()=>{timing.dispose();window.removeEventListener('resize',updateBackgroundBlend);cacheDisposed=true;clearTimeout(portableTimer);for(const job of portableQueue.splice(0))job.resolve(null);portablePending.clear();portableResults.clear();preloadEpoch++;clearTimeout(preloadTimer);cancelAnimationFrame(raf);entries.forEach(release);parkedCases.forEach(release);parkedCases.clear();for(const resource of coverCache.values())resource.texture?.dispose();coverCache.clear();caseTextures.forEach(texture=>texture.dispose());caseTextures.clear();geometry.dispose();artGeometry.dispose();shadowGeometry.dispose();flow?.dispose();extension?.dispose();renderer.dispose();});sync();
 })();
 

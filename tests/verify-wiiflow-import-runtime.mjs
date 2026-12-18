@@ -7,7 +7,8 @@ const bridge=spawn(process.env.PYTHON||'python',['tests/wiiflow_runtime_bridge.p
 const info=await new Promise((resolve,reject)=>{createInterface({input:bridge.stdout}).once('line',line=>{try{resolve(JSON.parse(line));}catch(e){reject(e);}});bridge.once('exit',code=>reject(Error('Bridge exited '+code)));});
 const {server,url}=await startPreviewServer(),browser=await launch();
 try{
- const page=await browser.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage(),errors=[],timings=[];page.on('pageerror',e=>errors.push(e.message));
+ page.on('console',message=>{const line=message.text(),prefix='[wiiflow-frame-timing] wiiflow-handshake-fixture ';if(line.includes(prefix))timings.push(JSON.parse(line.split(prefix)[1]));});
  await page.addInitScript(info=>Object.defineProperty(window,'__dataThemes',{get:()=>info,set(){}}),info);
  // Reproduce a Steam/CEF window-reply failure while upward messages still work.
  // A transferred MessagePort must deliver library state despite this blocker.
@@ -28,6 +29,9 @@ try{
  const inner=page.frameLocator('[data-dht-root] iframe').frameLocator('iframe');await inner.locator('#covers .selected').waitFor({state:'attached'});
  assert.match(await inner.locator('#count').innerText(),/^Total Games: [1-9]/);assert.notEqual(await inner.locator('#title').innerText(),'WiiFlow');assert.equal(await inner.locator('#empty').isVisible(),false);
  await inner.locator('#case-renderer').waitFor();assert.deepEqual(errors,[]);
+ const timingDeadline=Date.now()+10000;
+ while(!timings.length&&Date.now()<timingDeadline)await page.waitForTimeout(250);
+ assert(timings.some(t=>t.drawCpuMs.count>0&&t.renderSubmitMs.count>0&&t.syncCpuMs.count>0),'Sandboxed imported renderer reports timings to host');
  const rows=await page.evaluate(()=>window.__consoleRows());const flow=rows.find(row=>row.key==='wiiflow');assert(flow?.presets.some(p=>p.id==='wiiflow-handshake-fixture'),'Converted WiiFlow belongs to the standard WiiFlow row');assert(!rows.some(row=>row.key==='theme:wiiflow-handshake-fixture'));assert.notEqual(flow.presets.find(p=>p.id==='wiiflow-handshake-fixture').name,'Default');
  console.log('PASS real imported WiiFlow game-list handshake through production media server and sandbox with window replies blocked; obsolete private runtime replaced');
  // Manually added art outside the frame's allowed URL space must be read by
