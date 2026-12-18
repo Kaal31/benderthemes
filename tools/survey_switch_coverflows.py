@@ -33,7 +33,9 @@ baseline=len(known);print('Baseline distinct geometry signatures',baseline,'from
 candidates={}
 for p in (ROOT/'work/themezer-expansion-2026-12-17').glob('_switch_layouts_*.html'):
  source=p.read_text(encoding='utf-8');title=re.search(r'<h1[^>]*>(.*?)</h1>',source,re.S);layout=re.sub('<[^>]+>','',title[1]) if title else p.stem
- for slug,ident in re.findall(r'href="/switch/themes/([^"?#]+)-([0-9A-Fa-f]+)"',source):
+ for card in re.finditer(r'<a href="/switch/themes/([^"?#]+)-([0-9A-Fa-f]+)"[^>]*>(.*?)</a>',source,re.S):
+  if 'Home Menu' not in re.sub('<[^>]+>',' ',card[3]):continue
+  slug,ident=card[1],card[2]
   ident=ident.upper()
   if ident not in seen_ids:candidates.setdefault(ident,{'id':ident,'slug':slug,'category':layout,'batch':'themezer-unique-coverflows-2026-12-18'})
 print('Untested candidate IDs',len(candidates),flush=True)

@@ -1379,5 +1379,178 @@
     "category": "Abstract Layout",
     "batch": "themezer-unique-coverflows-2026-12-18",
     "referenceColors": "light"
+  },
+  {
+    "id": "25EDC",
+    "slug": "mario-dark-stamps-home-menu",
+    "category": "Bounce",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2623D",
+    "slug": "nanami-jjk-home-menu",
+    "category": "Careful Layout",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "light"
+  },
+  {
+    "id": "26232",
+    "slug": "cherry-blossom-home-menu",
+    "category": "Careful Layout",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "light"
+  },
+  {
+    "id": "26304",
+    "slug": "pokopia-craft",
+    "category": "Doge Layout",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26426",
+    "slug": "eva-home",
+    "category": "DogeLayout - M-Edition",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "light"
+  },
+  {
+    "id": "263C6",
+    "slug": "twice",
+    "category": "Eternal Returnal",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25BED",
+    "slug": "ff7-cloud-strife-dark",
+    "category": "Fanciful Finch",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "light"
+  },
+  {
+    "id": "25BEC",
+    "slug": "ff7-cloud-strife-light",
+    "category": "Fanciful Finch",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26095",
+    "slug": "ddlc",
+    "category": "Flow Layout",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2552A",
+    "slug": "shrek",
+    "category": "Goose",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "253F4",
+    "slug": "nature",
+    "category": "Gravity Layout",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26293",
+    "slug": "friendly-dk-pauline-v2",
+    "category": "Hanazono",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "26448",
+    "screeningOnly": true
+  },
+  {
+    "id": "22CE4",
+    "slug": "switch-space-home-screen",
+    "category": "JAG Layout",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "264F3",
+    "screeningOnly": true
+  },
+  {
+    "id": "214F9",
+    "slug": "switch-jelly",
+    "category": "JAG Layout",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "264F3",
+    "screeningOnly": true
+  },
+  {
+    "id": "20469",
+    "slug": "hzd",
+    "category": "JAG X Project Clean",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "26444",
+    "screeningOnly": true
+  },
+  {
+    "id": "2147F",
+    "slug": "ken",
+    "category": "Left Aligned Rounded",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "263A9",
+    "screeningOnly": true
+  },
+  {
+    "id": "257DD",
+    "slug": "made-in-abyss-menu",
+    "category": "PS5",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "25D95",
+    "screeningOnly": true
+  },
+  {
+    "id": "258AD",
+    "slug": "emilia-home-menu",
+    "category": "Right Aligned Rounded",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "263A9",
+    "screeningOnly": true
+  },
+  {
+    "id": "262CE",
+    "slug": "cute-anime-core",
+    "category": "Small Compact",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "2633C",
+    "screeningOnly": true
+  },
+  {
+    "id": "20405",
+    "slug": "yui-hirasawa-dont-say-lazy-2",
+    "category": "Snail",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "25581",
+    "screeningOnly": true
+  },
+  {
+    "id": "25E31",
+    "slug": "handler-walter-armored-core",
+    "category": "Split",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "26384",
+    "screeningOnly": true
+  },
+  {
+    "id": "20379",
+    "slug": "silhoutte-girl-split-xxx",
+    "category": "Split Expanded",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "214AF",
+    "screeningOnly": true
+  },
+  {
+    "id": "2528F",
+    "slug": "lilies-home-menu",
+    "category": "Spotify Deck",
+    "batch": "themezer-distinct-2026-12-19",
+    "coverflowDuplicateOf": "25A5D",
+    "screeningOnly": true
   }
 ]
