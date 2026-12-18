@@ -32,11 +32,12 @@ def color(value):
     n = int(value, 16)
     return [(n >> shift) & 255 for shift in (0, 8, 16, 24)]
 
-CHILD_LOCK_PANES = {"RootPane","N_Root","N_DecideKey","N_DecideTouch","P_BaseOn","N_VisiblePlayTimerOff","N_VisiblePlayTimerOn","N_CntR","N_ChildLock","N_PlayTimer","N_ScaleDecide","N_BtnFocusKey","P_EffectDecideKey","P_EffectDecideTouch","N_Tip"}
+CHILD_LOCK_PANES = set(BASE_RESOURCES['RdtBtnChildLock.bflyt']['panes'])
 
 def slot(filename, name):
     leaf = filename.rsplit("/", 1)[-1]
     extra={
+        "BgNml.bflyt":{"N_Root":"backgroundSystem"},
         "RdtBalloon.bflyt":{"N_Card":"gameCardRoot","N_Root":"gameTitleRoot"},
         "RdtBalloonSystemApplet.bflyt":{"N_Root":"dockLabelRoot"},
         "RdtBtnChangeUser.bflyt":{"N_Root":"menuChangeUser"},
@@ -228,9 +229,9 @@ def convert_effect(result, warnings, filename, patch, geometry, native_target=No
             except (TypeError, ValueError, struct.error):
                 warnings.add("Invalid USD value: "+str(name)+" on "+target)
                 continue
-            if math.isfinite(value) and abs(value)<=10000 and (value>=0 or name=="S_RoundRadius"):
-                # A negative corner radius cannot round a corner; keep its
-                # square-corner result instead of retaining the native circle.
+            if math.isfinite(value) and abs(value)<=10000000:
+                # Negative widths cannot paint a border. Large corner radii
+                # are valid and saturate against the actual pane bounds.
                 effect[{"S_BorderSize":"borderWidth", "S_RoundRadius":"radius", "S_DropShadowSize":"shadow"}[name]] = max(0,value)
             else:
                 warnings.add("Unsupported USD value: "+str(name)+" on "+target)
@@ -265,8 +266,12 @@ def convert_effect(result, warnings, filename, patch, geometry, native_target=No
                 if not math.isfinite(value) or abs(value)>10000:
                     raise ValueError()
                 if name.endswith("DrawMode"):
-                    if value not in (0,1): raise ValueError()
-                    effect["borderDraw" if name=="S_BorderDrawMode" else "shadowDraw"]=bool(value)
+                    if not value.is_integer() or not -(1<<31)<=value<(1<<31): raise ValueError()
+                    # The measured 20.0.0/23.0.1 loaders test zero/nonzero, not == 1.
+                    # Retain the raw register alongside the renderer's gate.
+                    key="border" if name=="S_BorderDrawMode" else "shadow"
+                    effect[key+"DrawMode"]=int(value)
+                    effect[key+"Draw"]=value!=0
                 elif name.endswith("Volume"):
                     if value<0: raise ValueError()
                     effect["borderOpacity" if name=="S_BorderVolume" else "shadowOpacity"]=value
@@ -392,5 +397,11 @@ def convert_materials(result, warnings, filename, materials):
                     texture_supported = modes[0] in (0,1,2) and modes[1] in (0,1,2) and 0<=wx<8 and 0<=wy<16 and (modes[0] in (1,2) or sx==1) and (modes[1] in (1,2) or sy==1)
             except (ValueError, TypeError, AttributeError):
                 pass
+        if target and len(refs)==1 and refs[0].get('Name')=='White1x1^r' and not transforms and refs[0].get('WrapS',4) in (1,2,4,5,6) and refs[0].get('WrapT',4) in (1,2,4,5,6):
+            # Every texel of this opaque uniform mask is white. Changing its
+            # sampler cannot change the tinted solid quad already painted.
+            item={'file':filename,'kind':'material','name':name,'fields':['Refs'],'reason':'uniform-white-sampler-noop'}
+            if item not in result.setdefault('ignoredAssignments',[]):result['ignoredAssignments'].append(item)
+            texture_supported=True
         if (refs or transforms) and not texture_supported:
             warnings.add("Firmware texture references / texture-coordinate transforms: " + filename + ":" + name)

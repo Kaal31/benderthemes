@@ -1,6 +1,6 @@
 import {SwitchMaterial} from "./SwitchMaterial";
 import {SwitchShadow} from './SwitchShadow';
-import {useId} from 'react';
+import {useId,useLayoutEffect,useState} from 'react';
 import type {CSSProperties,ReactNode} from 'react';
 import type {SwitchEffect,SwitchAnimation} from '../switchThemes';
 import type {SwitchScenePane} from './switchSceneTypes';
@@ -21,12 +21,31 @@ function sceneIndex(list:SwitchScenePane[],order?:Record<string,number>){
 function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
  const {list,effects,animations,dark,events,enabled,render,kind='scene',parts,depth=0,order,materials}=props;
  const path=[...(props.path??[]),node];
- const index=sceneIndex(list,order),parent=node.parent?index.byName.get(node.parent):undefined,materialNode=node.material&&materials?.[node.material]?{...node,effect:mergeSceneEffect(node.effect,materials[node.material])}:node,layout=scenePaneLayout(materialNode,parent,effects[node.slot],parent?effects[parent.slot]:undefined,dark),custom=render(node,layout.effect,path);
+ const [numeric,setNumeric]=useState<{paletteState?:number;shadow?:number}>({});
+ const activeTracks=switchPaneAnimations(animations,node.slot).filter(a=>events.includes(a.event)).flatMap(a=>a.tracks);
+ const numericTracks=JSON.stringify(activeTracks.filter(t=>t.property===18||t.property===26));
+
+ const index=sceneIndex(list,order),parent=node.parent?index.byName.get(node.parent):undefined,materialNode=node.material&&materials?.[node.material]?{...node,effect:mergeSceneEffect(node.effect,materials[node.material])}:node,layout=scenePaneLayout(materialNode,parent,{...effects[node.slot],...numeric},parent?effects[parent.slot]:undefined,dark),custom=render(node,layout.effect,path);
  const alphaVariable='--nx-alpha-'+useId().replace(/[^a-zA-Z0-9]/g,'').toLowerCase(),nativeAlpha=node.influenceAlpha!==undefined;
- // Nintendo panes can opt out of their parent's alpha. CSS group opacity cannot
- // express that: an opaque child cannot undo a composited transparent ancestor.
- const ownAlpha=`var(${alphaVariable})`,paintAlpha=node.influenceAlpha===false?ownAlpha:`calc(${ownAlpha} * (${props.parentAlpha??'1'}))`;
+ // This flag transmits the pane's alpha to its descendants. It does not
+ // let a child ignore alpha already transmitted by an ancestor.
+ const ownAlpha=`var(${alphaVariable})`,paintAlpha=`calc(${ownAlpha} * (${props.parentAlpha??'1'}))`;
  const ref=useSwitchPaneMotion(animations,node.slot,events,enabled,layout.base,1,1,true,'',undefined,nativeAlpha?alphaVariable:'opacity');
+ // Read the same compositor timeline used for geometry. This also honors
+ // paused screenshots, disabled animation and reduced-motion terminal poses.
+ useLayoutEffect(()=>{
+  const palette=activeTracks.some(t=>t.property===18),shadow=activeTracks.some(t=>t.property===26);
+  if(!palette&&!shadow){setNumeric(old=>Object.keys(old).length?{}:old);return;}
+  let frame=0;
+  const paint=()=>{
+   const el=ref.current;if(!el)return;const css=getComputedStyle(el),next:{paletteState?:number;shadow?:number}={};
+   if(palette)next.paletteState=Math.max(0,Math.min(3,Math.trunc(Number(css.getPropertyValue('--dht-nx-palette-state'))||0)));
+   if(shadow)next.shadow=Math.max(0,Number(css.getPropertyValue('--dht-nx-shadow-size'))||0);
+   setNumeric(old=>old.paletteState===next.paletteState&&old.shadow===next.shadow?old:next);
+   if(el.getAnimations().some(a=>a.playState==='running'))frame=requestAnimationFrame(paint);
+  };
+  frame=requestAnimationFrame(paint);return()=>cancelAnimationFrame(frame);
+ },[numericTracks,events.join('|'),enabled]);
  const attrs=kind==='widget'?{'data-widget-pane':node.name,'data-widget-slot':node.slot}:{'data-scene-pane':node.name,'data-scene-slot':node.slot};
  const partSource=!custom.replacePart&&node.part&&parts?.[node.part];
  const part=partSource&&node.partOverrides?partSource.map(child=>{
@@ -44,9 +63,8 @@ function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
  const paintStyle:CSSProperties={position:'absolute',inset:0,boxSizing:'border-box',borderRadius:style.borderRadius,overflow:node.type==='pic1'&&(layout.effect.radius??0)>0?'hidden':undefined,opacity:paintAlpha};
  // Picture masks cast a silhouette shadow. A CSS box shadow would expose the
  // transparent quad around every glyph as a rectangular outline.
- const activeTracks=switchPaneAnimations(animations,node.slot).filter(a=>events.includes(a.event)).flatMap(a=>a.tracks);
  const volumeMotion=activeTracks.some(t=>t.property===25);
- const nativeShadow=layout.effect.shadowFunction!==undefined||volumeMotion;
+ const nativeShadow=layout.effect.shadowFunction!==undefined||volumeMotion||activeTracks.some(t=>t.property===26);
  if(nativeShadow)style.boxShadow='none';
  (style as Record<string,unknown>)['--dht-nx-shadow-volume']=layout.effect.shadowOpacity??1;
  if(custom.alphaMask&&!nativeShadow){
@@ -66,7 +84,7 @@ function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
   // Native borders overlay the picture; CSS borders must not shrink its texture.
   if(paintStyle.border){paintStyle.border='none';paintStyle.borderWidth=0;}
  }
- const childProps={...props,path,parentAlpha:nativeAlpha?paintAlpha:props.parentAlpha};
+ const childProps={...props,path,parentAlpha:nativeAlpha&&node.influenceAlpha!==false?paintAlpha:props.parentAlpha};
  const textureChannels=activeTracks.reduce((bits,t)=>bits|(t.property===19?1:t.property===20?2:t.property===22?4:t.property===23?8:t.property===24?16:0),0);
  const vertexMask=activeTracks.reduce((bits,t)=>bits|(t.property>=32&&t.property<48?1<<(t.property-32):0),0),materialMask=activeTracks.reduce((bits,t)=>bits|(t.property>=64&&t.property<72?1<<(t.property-64):0),0);
  const backgroundColor=paintStyle.background||paintStyle.backgroundColor||style.background||style.backgroundColor;

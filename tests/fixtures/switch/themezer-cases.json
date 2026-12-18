@@ -441,5 +441,929 @@
     "regression": false,
     "discovery": true,
     "batch": "themezer-substitutes-2026-10-24"
+  },
+  {
+    "id": "946C",
+    "slug": "tentacle-1x1-home-menu",
+    "category": "Repurposed applet frames",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "159DD",
+    "slug": "switchcube-home-menu-vertical",
+    "category": "Vertical custom-icon layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "10D84",
+    "slug": "mario-chillax-v1-animated-bg-home-vertical",
+    "category": "Animated atlas and portrait covers",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "10D8C",
+    "slug": "link-chillax-v1-animated-bg-home-vertical",
+    "category": "Animated atlas and portrait covers",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "F654",
+    "slug": "goku-vertical-home-theme",
+    "category": "Portrait cover scaling",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "10B21",
+    "slug": "valenberghome",
+    "category": "Animated vertical pixel-art layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2648F",
+    "slug": "obscured-by-clouds",
+    "layoutPage": "https://themezer.net/switch/layouts/fairtech-animated-19DB9",
+    "category": "FairTech Animated",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "264F3",
+    "slug": "super-mario-theme",
+    "layoutPage": "https://themezer.net/switch/layouts/flow-layout-19D9E",
+    "category": "Flow Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "262FC",
+    "slug": "ditto-female-pokemon",
+    "layoutPage": "https://themezer.net/switch/layouts/unison-r-pastel-compact-19DD9",
+    "category": "Unison R Pastel Compact",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "26444",
+    "slug": "persona-4",
+    "layoutPage": "https://themezer.net/switch/layouts/2simple-single-row-19DD7",
+    "category": "2Simple Single Row",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2650E",
+    "slug": "home",
+    "layoutPage": "https://themezer.net/switch/layouts/eternal-returnal-19DC0",
+    "category": "Eternal Returnal",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "25B06",
+    "slug": "allgonabeokay",
+    "layoutPage": "https://themezer.net/switch/layouts/mockup-ui-19DBD",
+    "category": "Mockup UI",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "264DD",
+    "slug": "home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/careful-layout-19D9F",
+    "category": "Careful Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "26419",
+    "slug": "ben-10-home",
+    "layoutPage": "https://themezer.net/switch/layouts/doge-layout-19DA6",
+    "category": "Doge Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2633C",
+    "slug": "hanako_nana",
+    "layoutPage": "https://themezer.net/switch/layouts/small-compact-19DA7",
+    "category": "Small Compact",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "26448",
+    "slug": "the-house-in-fata-morgana",
+    "layoutPage": "https://themezer.net/switch/layouts/hanazono-19DC6",
+    "category": "Hanazono",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25E90",
+    "slug": "japanese_styler",
+    "layoutPage": "https://themezer.net/switch/layouts/banned-layout-19DA0",
+    "category": "Banned Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "262F9",
+    "slug": "item",
+    "layoutPage": "https://themezer.net/switch/layouts/jag-layout-19D9B",
+    "category": "JAG Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "264AC",
+    "slug": "yoshi-theme",
+    "layoutPage": "https://themezer.net/switch/layouts/chainsaw-layout-19DBB",
+    "category": "Chainsaw Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26238",
+    "slug": "angel-and-aki-csm",
+    "layoutPage": "https://themezer.net/switch/layouts/diamond-19DA5",
+    "category": "Diamond",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "263A9",
+    "slug": "mario-bros-zhuye",
+    "layoutPage": "https://themezer.net/switch/layouts/right-aligned-rounded-19DCA",
+    "category": "Right Aligned Rounded",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1F45F",
+    "slug": "akiled",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-12-game-icons-v20-19DD6",
+    "category": "Two Row (12 Game Icons) (v20)",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "264D6",
+    "slug": "gumi-home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/goose-19DB8",
+    "category": "Goose",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25E69",
+    "slug": "sonic-basic-wallpaper",
+    "layoutPage": "https://themezer.net/switch/layouts/gravity-layout-19DBE",
+    "category": "Gravity Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "171BA",
+    "slug": "krotendo",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-layout-compact-19DB4",
+    "category": "Two Row Layout (Compact)",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2646A",
+    "slug": "fullmetal-alchemist-space-purple",
+    "layoutPage": "https://themezer.net/switch/layouts/abstract-layout-19DBA",
+    "category": "Abstract Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26384",
+    "slug": "toph-beifong",
+    "layoutPage": "https://themezer.net/switch/layouts/split-19DBC",
+    "category": "Split",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "20DFF",
+    "slug": "dark-waves-home",
+    "layoutPage": "https://themezer.net/switch/layouts/vanillaish-two-row-layout-19DA8",
+    "category": "Vanillaish Two Row Layout",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "20505",
+    "slug": "ocarina-home",
+    "layoutPage": "https://themezer.net/switch/layouts/2simple-two-row-19DD2",
+    "category": "2Simple Two Row",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "17997",
+    "slug": "main",
+    "layoutPage": "https://themezer.net/switch/layouts/big-scroll-19DB3",
+    "category": "Big Scroll",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26248",
+    "slug": "koleda-ak12-home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/left-aligned-rounded-19DCB",
+    "category": "Left Aligned Rounded",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "264FA",
+    "slug": "arye",
+    "layoutPage": "https://themezer.net/switch/layouts/default-19DB1",
+    "category": "Default",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25581",
+    "slug": "evahome",
+    "layoutPage": "https://themezer.net/switch/layouts/snail-19DC7",
+    "category": "Snail",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "214AF",
+    "slug": "retry-now-home",
+    "layoutPage": "https://themezer.net/switch/layouts/split-expanded-19DC9",
+    "category": "Split Expanded",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26411",
+    "slug": "321123",
+    "layoutPage": "https://themezer.net/switch/layouts/fanciful-finch-19DC8",
+    "category": "Fanciful Finch",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "171EA",
+    "slug": "wt-home",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-10-game-icons-19DCE",
+    "category": "Two Row (10 Game Icons)",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "264F9",
+    "slug": "batman-atn",
+    "layoutPage": "https://themezer.net/switch/layouts/bounce-dock-204FF",
+    "category": "Bounce Dock",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "179A8",
+    "slug": "purple-firewatch-home-menu-two-row",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-12-game-icons-19DCF",
+    "category": "Two Row (12 Game Icons)",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1FB3F",
+    "slug": "haunter-home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-10-game-icons-v20-19DD5",
+    "category": "Two Row (10 Game Icons) (v20)",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "264C3",
+    "slug": "overload-home",
+    "layoutPage": "https://themezer.net/switch/layouts/dogelayout-m-edition-19D9D",
+    "category": "DogeLayout - M-Edition",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "20BE7",
+    "slug": "cat",
+    "layoutPage": "https://themezer.net/switch/layouts/side-view-right-19DB5",
+    "category": "Side View Right",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "17F12",
+    "slug": "berserk-custome-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-19DC4",
+    "category": "Two Row",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25A5D",
+    "slug": "red-cyber",
+    "layoutPage": "https://themezer.net/switch/layouts/spotify-deck-203B6",
+    "category": "Spotify Deck",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "263FC",
+    "slug": "oled-fuego",
+    "layoutPage": "https://themezer.net/switch/layouts/switch-2-203BB",
+    "category": "Switch 2",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "262B0",
+    "slug": "splash-home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/bounce-204FE",
+    "category": "Bounce",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "254AA",
+    "slug": "cineris_somnia333",
+    "layoutPage": "https://themezer.net/switch/layouts/project-clean-203B9",
+    "category": "Project Clean",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2621C",
+    "slug": "yellow-plaid",
+    "layoutPage": "https://themezer.net/switch/layouts/jag-x-project-clean-203BC",
+    "category": "JAG X Project Clean",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "25D95",
+    "slug": "experimentation",
+    "layoutPage": "https://themezer.net/switch/layouts/ps5-203B7",
+    "category": "PS5",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26258",
+    "slug": "lightning",
+    "layoutPage": "https://themezer.net/switch/layouts/lava-lamp-203B8",
+    "category": "Lava Lamp",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "25310",
+    "slug": "patterns-illustration",
+    "layoutPage": "https://themezer.net/switch/layouts/patterns-1by1-203BA",
+    "category": "Patterns 1by1",
+    "batch": "themezer-unorthodox-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "26485",
+    "slug": "son",
+    "layoutPage": "https://themezer.net/switch/layouts/fairtech-animated-19DB9",
+    "category": "FairTech Animated",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "26224",
+    "slug": "collage-home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/flow-layout-19D9E",
+    "category": "Flow Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "262E6",
+    "slug": "mista-jojo",
+    "layoutPage": "https://themezer.net/switch/layouts/unison-r-pastel-compact-19DD9",
+    "category": "Unison R Pastel Compact",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "2641E",
+    "slug": "obscured-by-clouds",
+    "layoutPage": "https://themezer.net/switch/layouts/2simple-single-row-19DD7",
+    "category": "2Simple Single Row",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2643F",
+    "slug": "binitheme",
+    "layoutPage": "https://themezer.net/switch/layouts/eternal-returnal-19DC0",
+    "category": "Eternal Returnal",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1F9CE",
+    "slug": "wiuu",
+    "layoutPage": "https://themezer.net/switch/layouts/mockup-ui-19DBD",
+    "category": "Mockup UI",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2645B",
+    "slug": "ayanami-rei",
+    "layoutPage": "https://themezer.net/switch/layouts/careful-layout-19D9F",
+    "category": "Careful Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26394",
+    "slug": "kyoka-jiro-theme-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/doge-layout-19DA6",
+    "category": "Doge Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26320",
+    "slug": "cat-island-2026",
+    "layoutPage": "https://themezer.net/switch/layouts/small-compact-19DA7",
+    "category": "Small Compact",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "263C5",
+    "slug": "owl-house",
+    "layoutPage": "https://themezer.net/switch/layouts/hanazono-19DC6",
+    "category": "Hanazono",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25E8A",
+    "slug": "buddah_styler",
+    "layoutPage": "https://themezer.net/switch/layouts/banned-layout-19DA0",
+    "category": "Banned Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "251EB",
+    "slug": "soul-eater",
+    "layoutPage": "https://themezer.net/switch/layouts/jag-layout-19D9B",
+    "category": "JAG Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "2649F",
+    "slug": "koko",
+    "layoutPage": "https://themezer.net/switch/layouts/chainsaw-layout-19DBB",
+    "category": "Chainsaw Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26169",
+    "slug": "choso-bands",
+    "layoutPage": "https://themezer.net/switch/layouts/diamond-19DA5",
+    "category": "Diamond",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "262F2",
+    "slug": "agnescecile-zhucaidan",
+    "layoutPage": "https://themezer.net/switch/layouts/right-aligned-rounded-19DCA",
+    "category": "Right Aligned Rounded",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1E953",
+    "slug": "two-row-dark-grey",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-12-game-icons-v20-19DD6",
+    "category": "Two Row (12 Game Icons) (v20)",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2581D",
+    "slug": "home-rei",
+    "layoutPage": "https://themezer.net/switch/layouts/goose-19DB8",
+    "category": "Goose",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25525",
+    "slug": "subaro-impreza",
+    "layoutPage": "https://themezer.net/switch/layouts/gravity-layout-19DBE",
+    "category": "Gravity Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1670C",
+    "slug": "home",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-layout-compact-19DB4",
+    "category": "Two Row Layout (Compact)",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25DEE",
+    "slug": "fujinaga-sakuya",
+    "layoutPage": "https://themezer.net/switch/layouts/abstract-layout-19DBA",
+    "category": "Abstract Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "262D4",
+    "slug": "morpheus-matrix-home",
+    "layoutPage": "https://themezer.net/switch/layouts/split-19DBC",
+    "category": "Split",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "16F45",
+    "slug": "sonic-riders-zero-gravity-home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/vanillaish-two-row-layout-19DA8",
+    "category": "Vanillaish Two Row Layout",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1E95C",
+    "slug": "goku-bw",
+    "layoutPage": "https://themezer.net/switch/layouts/2simple-two-row-19DD2",
+    "category": "2Simple Two Row",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "16EB9",
+    "slug": "persona-4-home",
+    "layoutPage": "https://themezer.net/switch/layouts/big-scroll-19DB3",
+    "category": "Big Scroll",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "252ED",
+    "slug": "shadow",
+    "layoutPage": "https://themezer.net/switch/layouts/left-aligned-rounded-19DCB",
+    "category": "Left Aligned Rounded",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "264A5",
+    "slug": "pokopia-home-incial-2",
+    "layoutPage": "https://themezer.net/switch/layouts/default-19DB1",
+    "category": "Default",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "20C78",
+    "slug": "home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/snail-19DC7",
+    "category": "Snail",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2059B",
+    "slug": "oot-2",
+    "layoutPage": "https://themezer.net/switch/layouts/split-expanded-19DC9",
+    "category": "Split Expanded",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25F72",
+    "slug": "kollabo",
+    "layoutPage": "https://themezer.net/switch/layouts/fanciful-finch-19DC8",
+    "category": "Fanciful Finch",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "170A4",
+    "slug": "pink-combination",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-10-game-icons-19DCE",
+    "category": "Two Row (10 Game Icons)",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26410",
+    "slug": "the-flash-home",
+    "layoutPage": "https://themezer.net/switch/layouts/bounce-dock-204FF",
+    "category": "Bounce Dock",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "13420",
+    "slug": "acnh-expanded",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-12-game-icons-19DCF",
+    "category": "Two Row (12 Game Icons)",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1FA57",
+    "slug": "home-menu-pattern",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-10-game-icons-v20-19DD5",
+    "category": "Two Row (10 Game Icons) (v20)",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2644D",
+    "slug": "my-product",
+    "layoutPage": "https://themezer.net/switch/layouts/dogelayout-m-edition-19D9D",
+    "category": "DogeLayout - M-Edition",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "17F3A",
+    "slug": "stelarblade-home",
+    "layoutPage": "https://themezer.net/switch/layouts/side-view-right-19DB5",
+    "category": "Side View Right",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "170FF",
+    "slug": "boykisser-theme",
+    "layoutPage": "https://themezer.net/switch/layouts/two-row-19DC4",
+    "category": "Two Row",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25837",
+    "slug": "ptr-2-0",
+    "layoutPage": "https://themezer.net/switch/layouts/spotify-deck-203B6",
+    "category": "Spotify Deck",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "263F4",
+    "slug": "oled-sombra",
+    "layoutPage": "https://themezer.net/switch/layouts/switch-2-203BB",
+    "category": "Switch 2",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26089",
+    "slug": "home-menu-dark-mode",
+    "layoutPage": "https://themezer.net/switch/layouts/bounce-204FE",
+    "category": "Bounce",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2558F",
+    "slug": "uma-musume-night-time-home-menu",
+    "layoutPage": "https://themezer.net/switch/layouts/jag-x-project-clean-203BC",
+    "category": "JAG X Project Clean",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "25860",
+    "slug": "zelda-ps5-theme-minimalist",
+    "layoutPage": "https://themezer.net/switch/layouts/ps5-203B7",
+    "category": "PS5",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
+  },
+  {
+    "id": "261F0",
+    "slug": "lightning",
+    "layoutPage": "https://themezer.net/switch/layouts/lava-lamp-203B8",
+    "category": "Lava Lamp",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "light"
+  },
+  {
+    "id": "2530B",
+    "slug": "heart-patterns",
+    "layoutPage": "https://themezer.net/switch/layouts/patterns-1by1-203BA",
+    "category": "Patterns 1by1",
+    "batch": "themezer-discrepancy-expansion-2026-12-17",
+    "discovery": true,
+    "regression": false,
+    "referenceColors": "dark"
   }
 ]

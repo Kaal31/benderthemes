@@ -20,9 +20,9 @@ export function originalAppletGlyph(id:string,name:string):ReactNode{
   // makes the icon oversized and shifts it away from the button center.
   if(name==='P_Pict_00')return art(key,<rect x="1.5" y="1.5" width="47" height="31" rx="2"/>,62,54);
   if(name==='P_Pict_01')return art(key,<path d="M3 30l12-12 8 7 8-11 12 16"/>,50,35);
-  if(name==='P_Color')return art(key,<><path d="M3 30l12-12 8 7 8-11 12 16z" fill="white" stroke="none"/><circle cx="12" cy="12" r="3" fill="white" stroke="none"/></>,50,35);
+  if(name==='P_Color'||name==='P_PictMask')return art(key,<><path d="M3 30l12-12 8 7 8-11 12 16z" fill="white" stroke="none"/><circle cx="12" cy="12" r="3" fill="white" stroke="none"/></>,50,35);
  }
- if(id==='online')return art(key,name==='P_LR_01'?<><circle cx="13" cy="18" r="2" fill="white"/><circle cx="35" cy="31" r="2" fill="white"/></>:<><rect x="4" y="5" width="17" height="38" rx="7"/><rect x="27" y="5" width="17" height="38" rx="7"/></>);
+ if(id==='online')return art(key,name==='P_LR_01'?<><circle cx="13" cy="18" r="2" fill="white"/><circle cx="35" cy="31" r="2" fill="white"/></>:<><rect x="4" y="5" width="17" height="38" rx="7"/><rect x="27" y="5" width="17" height="38" rx="7"/><circle cx="13" cy="18" r="2" fill="white" stroke="none"/><circle cx="35" cy="31" r="2" fill="white" stroke="none"/></>);
  if(id==='gameShare')return name==='P_Pict_00'?art(key,<><path d="M2 9v21h36V9M8 10v14h24V10"/></>,40,32):art(key,<path d="M3 2q13 6 26 0"/>,32,8);
  if(id==='virtualCards')return name==='P_Pict_00'?art(key,<><rect x="2" y="2" width="28" height="36" rx="1"/><rect x="7" y="7" width="18" height="19" rx="1"/><path d="M10 30h12l-6 5z" fill="white" stroke="none"/></>,32,40):art(key,<path d="M2 2h28"/>,32,4);
  return null;

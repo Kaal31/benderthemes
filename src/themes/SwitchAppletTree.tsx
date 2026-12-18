@@ -33,7 +33,7 @@ export function SwitchAppletTree({id,label,art,effects,animations,modern,dark,en
    if(node.name==='P_PictBase')return {className:'dht-switch-dock-base',style:{background:panelColor(effect),borderRadius:effect.radius??36}};
    if(['P_Effect','P_BtnDecideKey','P_BtnTouch'].includes(node.name))return {hidden:node.name==='P_Effect'?!active:!pressed,style:{background:panelColor(effect),borderRadius:effect.radius??36}};
    if(node.type==='pic1'){
-    if(node.name==='P_PictMask')return {hidden:true};
+    if(node.name==='P_PictMask'&&art)return {hidden:true};
    // P_Color is composited through the applet's picture mask on the console.
    // A CSS background paints an opaque rectangle when native colors are used.
    if(node.name==='P_Color')return {hidden:!!art||!!pictures?.P_PictMask,attrs:{'data-nx-color-mask':true},content:<SwitchMaterial surfaceStyle={false} effect={effect}>{glyph(id,node.name)}</SwitchMaterial>};

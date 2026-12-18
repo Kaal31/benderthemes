@@ -4,6 +4,40 @@ sys.path.insert(0,str(Path(__file__).parents[1]/"py_modules"))
 from switch_layout import convert_layout
 from switch_import import import_theme
 class ConversionTests(unittest.TestCase):
+ def test_nonbinary_draw_modes_keep_native_register_and_gate(self):
+  props=[{'PropName':'S_DropShadowDrawMode','PropValues':['30'],'type':1},{'PropName':'S_BorderDrawMode','PropValues':['3'],'type':1}]
+  doc={'Files':[{'FileName':'blyt/Cursor3.bflyt','Patches':[{'PaneName':'P_Main','UsdPatches':props}]}]}
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home');self.assertFalse(result['warnings'])
+  e=result['nativePanes']['Cursor3']['P_Main'];self.assertEqual(e['shadowDrawMode'],30);self.assertEqual(e['borderDrawMode'],3);self.assertTrue(e['shadowDraw']);self.assertTrue(e['borderDraw'])
+  props[0]['PropValues']=['0'];props[1]['PropValues']=['1.5']
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home');self.assertFalse(result['effects']['cursor']['shadowDraw']);self.assertTrue(result['warnings'])
+ def test_large_rounding_and_negative_border_are_valid_geometry(self):
+  doc={'Files':[{'FileName':'blyt/Cursor3.bflyt','Patches':[{'PaneName':'P_Main','UsdPatches':[{'PropName':'S_RoundRadius','PropValues':['99999'],'type':2},{'PropName':'S_BorderSize','PropValues':['-1'],'type':2}]}]}]}
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home');self.assertFalse(result['warnings']);self.assertEqual(result['effects']['cursor']['radius'],99999);self.assertEqual(result['effects']['cursor']['borderWidth'],0)
+ def test_animated_palette_and_shadow_size_have_native_channels(self):
+  tracks=[{'TagType':'FLEU','Entries':[{'FLEUEntryName':name,'AnimationTarget':0,'Index':0,'DataType':2,'KeyFrames':[{'Frame':0,'Value':0},{'Frame':8,'Value':value}]}]} for name,value in [('C_Id',1),('S_DropShadowSize',16)]]
+  doc={'Anims':[{'FileName':'anim/RdtBtnPvr_Active.bflan','AnimJson':{'pai1':{'FrameSize':8,'Entries':[{'Name':'P_Pict_00','Tags':tracks}]}}}]}
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home');self.assertFalse(result['warnings']);self.assertEqual({t['property'] for t in result['nativeAnimations']['RdtBtnPvr'][0]['tracks']},{18,26})
+ def test_uniform_white_sampler_is_visible_as_a_proven_noop(self):
+  material={'MaterialName':'P_PictBase','Refs':[{'Name':'White1x1^r','WrapS':5,'WrapT':5}]}
+  doc={'Files':[{'FileName':'blyt/RdtBtnPow.bflyt','Materials':[material]}]}
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home');self.assertFalse(result['warnings']);self.assertEqual(result['ignoredAssignments'][0]['reason'],'uniform-white-sampler-noop')
+  material['Refs'][0]['Name']='UnknownTexture';self.assertTrue(convert_layout({'layout.json':json.dumps(doc).encode()},'home')['warnings'])
+ def test_widget_and_game_order_edits_reach_native_trees(self):
+  doc={'Files':[{'FileName':'blyt/RdtBtnShop.bflyt','PushBackPanes':['N_Tip']},{'FileName':'blyt/RdtBtnIconGame.bflyt','PullFrontPanes':['P_IconGame','N_Root']}]}
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home')
+  self.assertFalse(result['warnings'])
+  self.assertGreater(result['paneOrder']['RdtBtnShop.bflyt']['N_Tip'],100)
+  self.assertLess(result['paneOrder']['RdtBtnIconGame.bflyt']['N_Root'],result['paneOrder']['RdtBtnIconGame.bflyt']['P_IconGame'])
+  doc['Files'][0]['PushBackPanes']=['UnknownPane']
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home')
+  self.assertTrue(any('Unmapped pane reordering' in w for w in result['warnings']))
+ def test_game_container_rotation_survives_conversion(self):
+  doc={'Files':[{'FileName':'blyt/RdtBase.bflyt','Patches':[{'PaneName':'N_GameRoot','Rotation':{'Z':25}},{'PaneName':'N_Game','Rotation':{'Z':-10}}]}]}
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home')
+  self.assertFalse(result['warnings'])
+  self.assertEqual(result['panes']['N_GameRoot']['Rotation'],{'X':0,'Y':0,'Z':25})
+  self.assertEqual(result['panes']['N_Game']['Rotation']['Z'],-10)
  def test_declared_firmware_and_legacy_dock_request_are_retained(self):
   doc={'TargetFirmware':2000,'HideOnlineBtn':True,'Files':[]}
   result=convert_layout({'layout.json':json.dumps(doc).encode()},'home')
@@ -205,6 +239,7 @@ class ConversionTests(unittest.TestCase):
   if not (root/'manifest.json').exists():self.skipTest('Local third-party fixtures have not been downloaded')
   cases=json.loads((root/'manifest.json').read_text())
   fixture_cases=json.loads((Path(__file__).parent/'fixtures/switch/themezer-cases.json').read_text())
+  self.assertEqual(len(fixture_cases),len({c['id'] for c in fixture_cases}),'Discovery themes must not repeat earlier IDs')
   self.assertEqual({c['id'] for c in cases},{c['id'] for c in fixture_cases})
   expected=json.loads((Path(__file__).parent/'fixtures/switch/themezer-discovery-diagnostics.json').read_text())
   for case in cases:

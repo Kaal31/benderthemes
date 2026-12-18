@@ -16,7 +16,7 @@ BASE_PANES = {"N_Root","N_GameRoot", "N_Game", "N_ScrollArea", "N_ScrollWindow",
 DOCK = {"L_BtnNoti": "news", "L_BtnShop": "shop", "L_BtnPvr": "album", "L_BtnCtrl": "controller", "L_BtnSet": "settings", "L_BtnPow": "power", "L_BtnLR":"online", "L_BtnSplay":"gameShare", "L_BtnVgc":"virtualCards"}
 GAME_PANES = {"RootPane", "P_IconGame"}
 
-GAME_BINDINGS={"RootPane":"game", "N_Root":"gameRoot", "P_IconGame":"game", "N_BtnFocusKey":"gameFocus", "P_InnerCursor":"gameInnerCursor", "P_BtnBase":"gameBase", "P_Blank":"gameBlank", "P_BtnTouch":"gameTouch", "P_BtnDecideKey":"gameDecide", "N_Suspend":"gameSuspend", "B_Hit":"gameHit", "N_DecideTouch":"gameDecideRoot", "P_Account_00":"gameAccount", "N_Tip":"gameTooltip", "N_TextPos":"gameTextRoot", "UF_Cursor":"gameCursor", "L_Balloon":"gameBalloon", "N_Delete":"gameDelete", "P_Account_01":"gameAccount1", "P_Account_02":"gameAccount2", "P_Account_03":"gameAccount3", "N_DecideKey":"gameDecideKeyRoot", "P_Suspend_00":"gameSuspendBase"}
+GAME_BINDINGS={"RootPane":"game", "N_Root":"gameRoot", "P_IconGame":"game", "N_BtnFocusKey":"gameFocus", "P_InnerCursor":"gameInnerCursor", "P_BtnBase":"gameBase", "P_Blank":"gameBlank", "P_BtnTouch":"gameTouch", "P_BtnDecideKey":"gameDecide", "N_Suspend":"gameSuspend", "B_Hit":"gameHit", "N_DecideTouch":"gameDecideRoot", "P_Account_00":"gameAccount", "N_Tip":"gameTooltip", "N_TextPos":"gameTextRoot", "UF_Cursor":"gameCursor", "L_Balloon":"gameBalloon", "N_Delete":"gameDelete", "P_Account_01":"gameAccount1", "P_Account_02":"gameAccount2", "P_Account_03":"gameAccount3", "N_DecideKey":"gameDecideKeyRoot", "P_Suspend_00":"gameSuspendBase", "P_EffectDecide":"gameDecideEffect"}
 
 def number(value, limit=10000000):
     return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and abs(value) <= limit
@@ -109,7 +109,7 @@ def convert_layout(archive, target, warning_limit=80):
                 effect_mapped = convert_effect(result, warnings, filename, patch, converted)
                 if semantic:
                     allowed = {"game:RootPane": {"Scale", "Rotation"}, "game:P_IconGame": {"Size"},
-                               "N_GameRoot": {"Position", "Scale"}, "N_Game": {"Position", "Scale", "Size"},
+                               "N_GameRoot": {"Position", "Scale", "Rotation"}, "N_Game": {"Position", "Scale", "Rotation", "Size"},
                                "N_ScrollArea": {"Position", "Scale", "Size", "Visible"}, "N_System": {"Position", "Scale", "Size"}, "N_MyPage": {"Position", "Scale", "Size", "Visible"}, "L_Hud": {"Position", "Scale", "Size", "Visible"}}.get(semantic, {"Position", "Scale", "Rotation", "Size", "Visible"})
                     for key in set(converted) - allowed:
                         warnings.add("Unmapped property: " + filename + ":" + name + "." + key)
@@ -138,8 +138,17 @@ def convert_layout(archive, target, warning_limit=80):
                     if leaf=='RdtBase.bflyt' and front==['L_ChildLock','N_GameRoot']:
                         result['childLockBackingBehindGames']=True
                 else:
-                    for key,value in [('PullFrontPanes',front),('PushBackPanes',back)]:
-                        if value:warnings.add('Unmapped pane reordering: '+filename+'.'+key)
+                    # Resource trees retain native parents. Rank only requested
+                    # nodes; the renderer sorts within each sibling list.
+                    known=set(WIDGET_PANES.get(leaf,[])) | (GAME_GROUP_PANES if leaf=='RdtBtnIconGame.bflyt' else set())
+                    if known and all(p in known for p in front+back):
+                        order=result.setdefault('paneOrder',{}).setdefault(leaf,{})
+                        order.update({pane:-i-1 for i,pane in enumerate(front)})
+                        order.update({pane:10000+i for i,pane in enumerate(back)})
+                        result['converted']+=len(front)+len(back)
+                    else:
+                        for key,value in [('PullFrontPanes',front),('PushBackPanes',back)]:
+                            if value:warnings.add('Unmapped pane reordering: '+filename+'.'+key)
             for key,value in file.items():
                 if key not in ("FileName","Patches","Materials","AddGroups","RemoveGroups","PullFrontPanes","PushBackPanes") and value:
                     warnings.add("Unmapped layout file property: "+filename+"."+key)
@@ -151,8 +160,8 @@ def convert_layout(archive, target, warning_limit=80):
                     result.setdefault("notes",[]).append("Unreferenced animation group has no playback binding: "+filename+":"+name)
                 elif filename.endswith("Hud.bflyt") and name=="G_BatteryNumCustom" and group.get("Panes")==["N_BatteryNum"]:
                     result.setdefault("groups",{})["batteryNumber"]=[name]
-                elif filename.endswith("RdtBase.bflyt") and isinstance(group.get("Panes"),list) and all(p in BASE_PANES or p in DOCK or p in ('RootPane','L_BgNml','L_BtnFlc') for p in group["Panes"]):
-                    bindings={'RootPane':'sceneRoot','N_Root':'scene','L_BgNml':'background'}
+                elif filename.endswith("RdtBase.bflyt") and isinstance(group.get("Panes"),list) and all(p in BASE_PANES or p in DOCK or p in ('RootPane','L_BgNml','L_BtnFlc','L_ChildLock','L_BtnChangeUser') or re.fullmatch(r'L_BtnAccount_\d{2}',p) for p in group["Panes"]):
+                    bindings={'RootPane':'sceneRoot','N_Root':'scene','L_BgNml':'background','L_ChildLock':'childLock','L_BtnChangeUser':'changeUser'}
                     result.setdefault('groups',{})[filename+':'+name]=[bindings.get(p,'scenePane:'+p if p in DOCK or p=='L_BtnFlc' else p) for p in group['Panes']]
                 elif filename.endswith("RdtBtnIconGame.bflyt") and isinstance(group.get("Panes"),list) and all(p in GAME_GROUP_PANES or p in GAME_BINDINGS for p in group["Panes"]):
                     result.setdefault("groups",{})["game:"+name]=[GAME_BINDINGS.get(p,"unused:"+p) for p in group["Panes"]]
@@ -210,7 +219,7 @@ def convert_layout(archive, target, warning_limit=80):
                 name = entry.get("Name")
                 semantic = "batteryNumber" if filename=="anim/Hud_BatteryNum.bflan" and name=="N_BatteryNum" else "scene" if filename.startswith("anim/RdtBase_") and name=="N_Root" else "background" if name in ("L_BgNml", "exelixBG") else GAME_BINDINGS.get(name) if "RdtBtnIconGame_" in filename else None
                 suffix=filename.rsplit("_",1)[-1].removesuffix(".bflan")
-                event = "battery" if filename=="anim/Hud_BatteryNum.bflan" else {"Active":"active","Inactive":"inactive","Blank":"loading","BaseOut":"ready","SuspendIn":"running","FocusTouch":"touch","FocusKey":"focus","EffectLaunchOut":"launch","DecideKey":"decide","SuspendOut":"stopped","SuspendText":"runningText","01":"user1"}.get(suffix) if "RdtBtnIconGame_" in filename else "exit" if suffix=="SystemAppletIn" else "enter" if any(x in filename for x in ("Enter", "GameOut", "SystemAppletOut")) else None
+                event = "battery" if filename=="anim/Hud_BatteryNum.bflan" else {"Active":"active","Inactive":"inactive","Blank":"loading","BaseOut":"ready","SuspendIn":"running","FocusTouch":"touch","FocusKey":"focus","EffectLaunchOut":"launchOut","EffectLaunchIn":"launch","Add":"add","Delete":"delete","DecideKey":"decide","SuspendOut":"stopped","SuspendText":"runningText","01":"user1"}.get(suffix) if "RdtBtnIconGame_" in filename else "exit" if suffix=="SystemAppletIn" else "enter" if any(x in filename for x in ("Enter", "GameOut", "SystemAppletOut")) else None
                 # Layout names can contain underscores (e.g. WaiticonS_Sound).
                 # Resolve the longest resource prefix before its event suffix.
                 known=set(SCENE_PANES)|set(HUD_PANES)|set(WIDGET_PANES)
@@ -229,10 +238,12 @@ def convert_layout(archive, target, warning_limit=80):
                     if name=="RootPane":semantic="sceneRoot"
                     elif name in DOCK:semantic="scenePane:"+name
                     elif name=="L_BtnFlc":semantic="scenePane:L_BtnFlc"
-                    elif name in BASE_PANES:semantic=name
+                    elif name in BASE_PANES or re.fullmatch(r"L_BtnAccount_\d{2}",str(name)):semantic=name
+                    elif name in ("L_ChildLock","L_BtnChangeUser"):semantic=slot("RdtBase.bflyt",name)
                     if suffix in ("BtnChangeUserIn","BtnChangeUserOut"):
                         event="resume" if suffix=="BtnChangeUserOut" else "userChange"
                     elif suffix=="GameIn":event="launch"
+                    elif suffix=="MyPage":event="myPage"
                     elif suffix=="SystemAppletPos" and name in DOCK:event="appletLayout"
                     elif suffix in ('RefreshIn','RefreshOut'):event='refresh' if suffix=='RefreshIn' else 'refreshExit'
                 if anim_file=="SystemAppletFader.bflyt" and name in SCENE_PANES.get(anim_file,[]):
@@ -249,6 +260,12 @@ def convert_layout(archive, target, warning_limit=80):
                 if name in WIDGET_PANES.get(anim_file,[]):
                     semantic=slot(anim_file,name)
                     event={"Active":"active","Inactive":"inactive","FocusKey":"focus","UnFocusKey":"blur","FocusTouch":"touch","DecideKey":"decide","DecideTouch":"touch","Effect":"effect","In":"enter","Out":"exit","Wait":"wait"}.get(suffix)
+                if anim_file=="Cursor3.bflyt" and name in ("P_Main","P_Grow"):
+                    semantic=slot(anim_file,name)
+                    event={"LimitB":"limitBottom","LimitT":"limitTop","LimitL":"limitLeft","LimitR":"limitRight"}.get(suffix,event)
+                if anim_file=="BgNml.bflyt" and name=="N_Root":
+                    semantic="backgroundSystem"
+                    event={"In":"enter","Out":"exit"}.get(suffix)
                 if "RdtBtnChildLock_" in filename and name in CHILD_LOCK_PANES:
                     semantic="childLock:"+name
                     event=filename.rsplit("_",1)[-1].removesuffix(".bflan")
@@ -263,8 +280,10 @@ def convert_layout(archive, target, warning_limit=80):
                         if not isinstance(track, dict):
                             continue
                         prop = track.get("AnimationTarget")
-                        if semantic.startswith("childLock:") and tag.get("TagType")=="FLEU" and track.get("FLEUEntryName")=="C_Id" and prop==0 and track.get("Index",0)==0:
+                        if tag.get("TagType")=="FLEU" and track.get("FLEUEntryName")=="C_Id" and prop==0 and track.get("Index",0)==0:
                             prop=18 # Integer USD palette selector; the runtime indexes C_W/C_B by C_Id.
+                        elif tag.get("TagType")=="FLEU" and track.get("FLEUEntryName")=="S_DropShadowSize" and prop==0 and track.get("Index",0)==0:
+                            prop=26
                         elif tag.get("TagType")=="FLTS" and prop in (0,1,2,3,4) and track.get("Index",0)==0 and semantic.startswith("widget:"):
                             prop={0:23,1:24,2:22,3:19,4:20}[prop]
                         elif tag.get("TagType")=="FLEU" and track.get("FLEUEntryName")=="S_BorderSize" and prop==0 and track.get("Index",0)==0:

@@ -17,6 +17,8 @@ import {composeSwitchAnimations} from './switchAnimationFiles';
 import {SwitchServiceScene} from './SwitchServiceScene';
 import {SwitchFooter} from './SwitchFooter';
 import {SwitchGameTitle} from './SwitchGameTitle';
+import {useSwitchGameLifecycle} from './switchGameLifecycle';
+import {SwitchLimitContext} from './switchLimitContext';
 import {SwitchNativeContext} from './SwitchWidgetTree';
 import {useSwitchMirroredImage} from "./useSwitchMirroredImage";
 import {SwitchFooterController,SwitchFooterKey} from "./SwitchShared";
@@ -206,6 +208,7 @@ export function SwitchHome() {
   const tiledBackground=!wall&&tiledTexture?.repeatX&&tiledTexture.repeatY&&tiledMotion.some(a=>a.tracks.some(t=>t.property===5))&&tiledMotion.every(a=>a.tracks.every(t=>[0,1,5,6,7,16,17].includes(t.property)));
   const bgRaster=backgroundRaster(wall?[]:conversion?.animations??[],backgroundEffects.background,backgroundEffects.backgroundContainer,W,H);
   const bgRef=useSwitchPaneMotion(wall||tiledBackground?[]:conversion?.animations??[],"background",[menu.isOpen?"exit":"enter",...(resume>0?["resume"]:[])],animationOn,backgroundEffects.backgroundContainer,1,1,false,resume,bgRaster);
+  const backgroundSystemRef=useSwitchPaneMotion(conversion?.animations??[],"backgroundSystem",[menu.isOpen?"exit":"enter"],animationOn);
   const footerRef=useSwitchPaneMotion(conversion?.animations??[],"footer",[launch?"exit":menu.isOpen?"exit":"enter"],animationOn,rawEffects.footer,1,1,true);
   const luma = useLuma(conversion ? null : parts.background, parts.brightness);
   const colorMode=themeStyle<string>(s,"switch","firmwareColors");
@@ -233,9 +236,13 @@ export function SwitchHome() {
     const point=dockPoint(i);return point.x>=0&&point.x<=W&&point.y>=0&&point.y<=H;
   });
 
-  const games = view === "apps" ? api.library.games : api.lib.games;
+  const lifecycle=useSwitchGameLifecycle(api.lib.games,!!conversion&&s.animations,conversion?.animations??[]);
+  const games = view === "apps" ? api.library.games : lifecycle.games;
   const [sel, setSel] = useRemembered("switch-sel", 0);
   const [pressed,setPressed]=useState(false),[pointerPressed,setPointerPressed]=useState(false);
+  const [limit,setLimit]=useState({event:'',serial:0});
+  const limitState=useMemo(()=>({...limit,enabled:s.animations}),[limit,s.animations]);
+  const signalLimit=(direction:string)=>{const event=({left:'limitLeft',right:'limitRight',up:'limitTop',down:'limitBottom'} as Record<string,string>)[direction];if(event)setLimit(old=>({event,serial:old.serial+1}));};
   const [row, setRow] = useState<"tiles" | "dock">("tiles");
   const [dsel, setDsel] = useState(0), [asel, setAsel] = useState(0);
   const dockSelection=visibleDock.join(',');
@@ -310,7 +317,7 @@ export function SwitchHome() {
       if(conversion&&["left","right","up","down"].includes(b)){
         const index=spatial(visibleDock.map(dockPoint),Math.max(0,visibleDock.indexOf(dsel)),b as "left"|"right"|"up"|"down");
         if(index>=0){setDsel(visibleDock[index]);playSound("move");}
-        else if(b==="up"||b==="right"){setRow("tiles");playSound("tab");}
+        else if(b==="up"||b==="right"){setRow("tiles");playSound("tab");}else signalLimit(b);
       }
       else if (b === "left" || b === "right") { const k = visibleDock[clamp(visibleDock.indexOf(dsel) + (b === "left" ? -1 : 1), 0, visibleDock.length - 1)] ?? dsel; if (k !== dsel) (setDsel(k), playSound("move")); }
       else if (b === "up" || b === "b") (setRow("tiles"), playSound("tab"));
@@ -319,15 +326,16 @@ export function SwitchHome() {
     }
     if (b === "left" || b === "right" || b === "l1" || b === "r1") {
       const k = clamp(cur + (b === "left" ? -1 : b === "right" ? 1 : b === "l1" ? -4 : 4), 0, n);
-      if (k !== cur) (setSel(k), playSound("tile"));
+      if (k !== cur) (setSel(k), playSound("tile"));else signalLimit(b);
     } else if (boundedSlots&&!grid&&launcherSlot?.Visible!==false&&launcherSlot?.Position&&n>0&&
       ((b==="up"&&cur<n)||(b==="down"&&cur===n))&&
       (launcherSlot.Position.Y??0)>(slotFor(cur===n?lastGameSelection.current:cur)?.Position?.Y??0)+5) {
       setSel(cur===n?lastGameSelection.current:n);playSound("tile");
     } else if ((b === "up" || b === "down") && grid) {
       const here=slotFor(cur)?.Position;const candidates=pageSlots.map((x,j)=>({j,pos:x.slot?.Position})).filter(x=>b==="down"?(x.pos?.Y??0)<(here?.Y??0)-5:(x.pos?.Y??0)>(here?.Y??0)+5).sort((a,b)=>Math.abs((a.pos?.Y??0)-(here?.Y??0))-Math.abs((b.pos?.Y??0)-(here?.Y??0))||Math.abs((a.pos?.X??0)-(here?.X??0))-Math.abs((b.pos?.X??0)-(here?.X??0)));
-      if(candidates.length){setSel(Math.min(n-1,pageStart+candidates[0].j));playSound("tile");}else if(b==="down"&&visibleDock.length){setDsel(visibleDock[0]);setRow("dock");}
+      if(candidates.length){setSel(Math.min(n-1,pageStart+candidates[0].j));playSound("tile");}else if(b==="down"&&visibleDock.length){setDsel(visibleDock[0]);setRow("dock");}else signalLimit(b);
     } else if (b === "down" && visibleDock.length) (setDsel(visibleDock[0]),setRow("dock"), playSound("tab"));
+    else if (conversion&&(b==="up"||b==="down"))signalLimit(b);
     else if (b === "a") {
       playSound("select");setPressed(true);setTimeout(()=>setPressed(false),180);
       if (g) activateGame(g); else openLibrary();
@@ -343,9 +351,19 @@ export function SwitchHome() {
   // Each N_Icon is an individually placed slot; a custom grid must retain its Y.
   const gameScale = {X:(panes.N_GameRoot?.Scale?.X??1)*(panes.N_Game?.Scale?.X??1),Y:(panes.N_GameRoot?.Scale?.Y??1)*(panes.N_Game?.Scale?.Y??1)};
   const explicitSlots=slots.some(x=>x?.Position!==undefined);
-  const visibleSlots=slots.map((slot,index)=>({slot,index})).filter(x=>x.slot?.Visible!==false);
-  const grid=explicitSlots&&new Set(visibleSlots.filter(x=>x.index<12).map(x=>Math.round(x.slot?.Position?.Y??0))).size>1;
   const stationary=Math.abs(panes.N_GameRoot?.Scale?.X??1)<.001&&Math.abs(panes.N_Game?.Scale?.X??1)>1000;
+  // Fixed pages often park unused slots far outside the scene instead of
+  // marking them invisible. Those slots must not receive games or focus.
+  const slotOnStage=(slot:typeof slots[number])=>{
+    const radians=-(panes.N_GameRoot?.Rotation?.Z??0)*Math.PI/180;
+    const dx=(slot?.Position?.X??0)*gameScale.X,dy=-(slot?.Position?.Y??0)*gameScale.Y;
+    const x=640+(panes.N_GameRoot?.Position?.X??0)+(panes.N_Game?.Position?.X??0)*(panes.N_GameRoot?.Scale?.X??1)+dx*Math.cos(radians)-dy*Math.sin(radians);
+    const y=360-(panes.N_GameRoot?.Position?.Y??0)-(panes.N_Game?.Position?.Y??0)*(panes.N_GameRoot?.Scale?.Y??1)+dx*Math.sin(radians)+dy*Math.cos(radians);
+    const half=Math.max((iconPane?.Size?.X??262)*(rootScale?.X??1)*Math.abs(gameScale.X),(iconPane?.Size?.Y??262)*(rootScale?.Y??1)*Math.abs(gameScale.Y))/2;
+    return y+half>0&&y-half<720&&(!stationary||(x+half>0&&x-half<1280));
+  };
+  const visibleSlots=slots.map((slot,index)=>({slot,index})).filter(x=>x.slot?.Visible!==false&&(x.index===12||slotOnStage(x.slot)));
+  const grid=explicitSlots&&new Set(visibleSlots.filter(x=>x.index<12).map(x=>Math.round(x.slot?.Position?.Y??0))).size>1;
   const fixedSlots=grid||stationary||boundedSlots;
   const pageSlots=visibleSlots.filter(x=>x.index<12);
   const pageSize=Math.max(1,pageSlots.length);
@@ -354,10 +372,10 @@ export function SwitchHome() {
   const pageSelection=(stationary||boundedSlots)&&cur===n?clamp(lastGameSelection.current,0,Math.max(0,n-1)):cur;
   const pageStart=fixedSlots?Math.floor(Math.min(pageSelection,Math.max(0,n-1))/pageSize)*pageSize:0;
   const launcherSlot=panes.N_Icon_12;
-  const slotFor=(i:number)=>i===n?launcherSlot:slots[fixedSlots?pageSlots[(i-pageStart)%pageSize]?.index:i%12];
+  const slotFor=(i:number)=>i===n?launcherSlot:slots[fixedSlots?pageSlots[(i-pageStart)%pageSize]?.index:pageSlots[i%pageSize]?.index];
   const dimensions=(i:number)=>{
     const slot=slotFor(i);
-    const sourceKey=i===n?-1:fixedSlots?pageSlots[(i-pageStart)%pageSize]?.index:i%12;
+    const sourceKey=i===n?-1:fixedSlots?pageSlots[(i-pageStart)%pageSize]?.index:pageSlots[i%pageSize]?.index;
     const importedSlot=conversion?.panes[`N_Icon_${String(sourceKey).padStart(2,"0")}`];
     const sx=i===n?(slot?.Scale?.X??1)*(effects.allSoftwareRoot?.Scale?.X??1):(importedSlot?.Scale?.X??rootScale?.X??slot?.Scale?.X??1),sy=i===n?(slot?.Scale?.Y??1)*(effects.allSoftwareRoot?.Scale?.Y??1):(importedSlot?.Scale?.Y??rootScale?.Y??slot?.Scale?.Y??1);
     return {width:(i===n?160:iconPane?.Size?.X??262)*sx*gameScale.X*k,height:(i===n?160:iconPane?.Size?.Y??262)*sy*gameScale.Y*k};
@@ -365,19 +383,23 @@ export function SwitchHome() {
   const T=dimensions(cur).width,tileHeight=dimensions(cur).height;
   useSwitchCoverPreload(games, !!conversion && view === "home", fixedSlots ? pageStart : cur, fixedSlots ? pageSize : 0, T > tileHeight * 1.1);
   const F=conversion?T:T*276/262;
+  const gameRotation={X:(panes.N_GameRoot?.Rotation?.X??0)+(panes.N_Game?.Rotation?.X??0),Y:(panes.N_GameRoot?.Rotation?.Y??0)+(panes.N_Game?.Rotation?.Y??0),Z:(panes.N_GameRoot?.Rotation?.Z??0)+(panes.N_Game?.Rotation?.Z??0)};
   const gameCenterX=(640+(panes.N_GameRoot?.Position?.X??0)+(panes.N_Game?.Position?.X??0)*(panes.N_GameRoot?.Scale?.X??1))*k;
   const startX=explicitSlots?gameCenterX+(slots[0]?.Position?.X??0)*gameScale.X*k-T/2:100*k;
   const pitch=explicitSlots?((slots[1]?.Position?.X??(slots[0]?.Position?.X??0)+266)-(slots[0]?.Position?.X??0))*gameScale.X*k:conversion?dimensions(0).width+4*k:280*k;
   // Fixed layouts page in place. Continuous rows pan together, keeping their
   // authored tile coordinates and hit areas on the same composited layer.
-  const scroll=fixedSlots?0:Math.max(0,cur-3)*pitch;
+  const focusColumn=conversion&&pitch>0?clamp(Math.floor((W-startX-T)/pitch),0,3):3;
+  const scroll=fixedSlots?0:Math.max(0,cur-focusColumn)*pitch;
   const centerY=H/2-((panes.N_Game?.Position?.Y??0)*(panes.N_GameRoot?.Scale?.Y??1)+(panes.N_GameRoot?.Position?.Y??0))*k;
   const gameBounds={width:(panes.N_Game?.Size?.X??10)*gameScale.X*k,height:(panes.N_Game?.Size?.Y??10)*gameScale.Y*k};
   // The firmware describes twelve slots; extend the authored row when Steam
   // has more games instead of wrapping its coordinates under a global scroll.
   const nativePitch=gameScale.X*k?pitch/(gameScale.X*k):0;
-  const rowSpan=(slots[11]?.Position?.X??(slots[0]?.Position?.X??0)+11*nativePitch)-(slots[0]?.Position?.X??0)+nativePitch;
-  const rowOffset=(i:number)=>fixedSlots?0:i===n?(n-12)*nativePitch:Math.floor(i/12)*rowSpan;
+  const rowSpan=(pageSlots[pageSlots.length-1]?.slot?.Position?.X??(slots[0]?.Position?.X??0)+(pageSize-1)*nativePitch)-(slots[0]?.Position?.X??0)+nativePitch;
+  // Some themes stretch the launcher into a scene backing; keep its authored
+  // offset even when the host has more games than the console's twelve slots.
+  const rowOffset=(i:number)=>fixedSlots||(i===n&&(dimensions(i).width>W||dimensions(i).height>H))?0:i===n?(n-pageSize)*nativePitch:Math.floor(i/pageSize)*rowSpan;
   const tileX=(i:number)=>i===n&&explicitSlots?gameCenterX+((launcherSlot?.Position?.X??2807)+rowOffset(i)+(effects.allSoftwareRoot?.Position?.X??23)*(launcherSlot?.Scale?.X??1))*gameScale.X*k-dimensions(i).width/2-scroll:explicitSlots?gameCenterX+((slotFor(i)?.Position?.X??(slots[0]?.Position?.X??0)+i*nativePitch)+rowOffset(i))*gameScale.X*k-dimensions(i).width/2-scroll:startX+i*pitch-scroll+(conversion?(i>cur?F-T:0):(262*k-dimensions(i).width)/2);
   const tileTop=(i:number)=>i===n&&explicitSlots?centerY-((launcherSlot?.Position?.Y??0)+(effects.allSoftwareRoot?.Position?.Y??0)*(launcherSlot?.Scale?.Y??1))*gameScale.Y*k-dimensions(i).height/2:explicitSlots?centerY-(slotFor(i)?.Position?.Y??0)*gameScale.Y*k-dimensions(i).height/2:H*.29+(!conversion?(262*k-dimensions(i).height)/2:0);
   const tileY=tileTop(cur);
@@ -400,9 +422,9 @@ export function SwitchHome() {
   const backgroundImage=useSwitchMirroredImage(parts.background,texture?.mirrorX,texture?.mirrorY);
   const bg: CSSProperties = parts.background
     ? { backgroundImage: `url(${backgroundImage})`, backgroundSize: wall?wallpaperSize:fitImportedHome?"100% 100%":"cover", backgroundRepeat:"no-repeat", backgroundPosition: "center",...(texture?{backgroundPosition:"center",backgroundSize:`${(texture.mirrorX?200:100)/texture.scaleX}% ${(texture.mirrorY?200:100)/texture.scaleY}%`,backgroundRepeat:`${texture.repeatX?"repeat":"no-repeat"} ${texture.repeatY?"repeat":"no-repeat"}`,imageRendering:texture.nearest?"pixelated":"auto"}:{}),...(!wall?{...effectStyle(effects.backgroundContainer),...paneStyle(effects.background)}:{}) }
-    : { background: effects.backgroundPanel&&effects.backgroundPanel.Visible!==false?panelColor(effects.backgroundPanel):dark?"#2d2d2d":"var(--dht-switch-bg, linear-gradient(#ececec,#dcdcdc))" };
+    : { background: effects.backgroundPanel&&effects.backgroundPanel.Visible!==false&&(effects.backgroundPanel.white||effects.backgroundPanel.corners||effects.backgroundPanel.palette)?panelColor(effects.backgroundPanel):dark?"#2d2d2d":"var(--dht-switch-bg, linear-gradient(#ececec,#dcdcdc))" };
 
-  const childLockLayer=effects.childLock?.Visible!==false&&(effects.childLock||Object.keys(effects).some(key=>key.startsWith("childLock:")))&&<SwitchChildLock backingBehindGames={conversion?.childLockBackingBehindGames??false} effects={effects} animations={conversion?.animations??[]} dark={dark} animate={animationOn} modern={!!panes.L_BtnSplay} scale={k} rootY={0} onActivate={()=>menu.open([{label:"Steam settings",action:()=>openSteam("settings")},{label:"Close"}],"Parental controls",{page:true,body:<SwitchDialogContent {...dialogShared} file="DCntPclOnOff" text="Manage parental controls in Steam settings."/>})}/>;
+  const childLockLayer=effects.childLock?.Visible!==false&&(effects.childLock||Object.keys(effects).some(key=>key.startsWith("childLock:")))&&<SwitchChildLock backingBehindGames={conversion?.childLockBackingBehindGames??false} order={order.L_ChildLock} ownerEvent={launch?"launch":menu.isOpen?"exit":"enter"} effects={effects} animations={conversion?.animations??[]} dark={dark} animate={animationOn} modern={!!panes.L_BtnSplay} scale={k} rootY={0} onActivate={()=>menu.open([{label:"Steam settings",action:()=>openSteam("settings")},{label:"Close"}],"Parental controls",{page:true,body:<SwitchDialogContent {...dialogShared} file="DCntPclOnOff" text="Manage parental controls in Steam settings."/>})}/>;
   const swipe=useRef<{x:number;y:number;pointerId:number;active:boolean;dragged:boolean}|null>(null);
   // Keep the drag marker through pointer-up to suppress its click, but stop
   // tracking movement as soon as the press ends or leaves the scene.
@@ -412,14 +434,14 @@ export function SwitchHome() {
   const cursorShadow=effects.cursorGlow?.shadowFunction!==undefined?"none":effectStyle(effects.cursor).boxShadow;
   return (
     <ThemeRoot onInput={onInput} hints={{ a: "Open", y: "Options", b: view === "home" ? undefined : "Back" } as any}>
-      <SwitchNativeContext.Provider value={runtimeConversion}><Stage background="#e6e6e6">
+      <SwitchNativeContext.Provider value={runtimeConversion}><SwitchLimitContext.Provider value={limitState}><Stage background="#e6e6e6">
         <style>{CSS}</style>
         {effects.cursor && <style>{`.dht-switch-focus{box-sizing:border-box;border-style:solid;animation:none!important;border-color:${nxColor(effects.cursorGlow?.white??effects.cursor.white,"#19bcc4")}!important;border-width:calc(${effects.cursor.borderWidth??3}px * var(--dht-switch-focus-unit,1))!important;border-radius:calc(${effects.cursor.radius??0}px * var(--dht-switch-focus-unit,1));box-shadow:${cursorShadow??`0 0 ${effects.cursor.shadow??0}px ${nxColor(effects.cursorGlow?.white,effects.cursor.white?nxColor(effects.cursor.white):"#19bcc4")}`}!important;${effects.cursor.borderDraw===false?"border:none!important;":""}}`}</style>}
         {fitImportedHome&&(W<stageWidth||H<stageHeight)&&parts.background&&<div aria-hidden style={{position:"absolute",inset:0,background:`url(${parts.background}) center/cover`,filter:"blur(18px) brightness(.8)",transform:"scale(1.04)"}}/>}
         <div ref={element=>{rootRef.current=element;captureSource.current=element;referenceRoot.current=element;}} className="dht-switch-root" data-system-graphics={systemGraphics} data-standard={!conversion} data-standard-skin={!skin?standardSkin:undefined} data-motion={s.animations} data-resume-generation={resume} style={fitImportedHome?{position:"absolute",left:(stageWidth-W)/2,top:(stageHeight-H)/2,width:W,height:H,overflow:"hidden"}:{position:"absolute",inset:0}}>
         {!wall&&parts.background&&effects.backgroundContainer?.Visible===false&&<div className="dht-switch-wallpaper-backdrop" style={{position:"absolute",inset:0,backgroundImage:`url(${parts.background})`,backgroundSize:"cover",backgroundPosition:"center"}}/>}
         <div ref={bgRef} className="dht-switch-bg" data-raster-mode={bgRaster?'viewport':undefined} data-converted={!!conversion?.converted} data-dht-from-skin={parts.background ? "" : undefined} data-view={view} style={{ position: "absolute", inset: 0, ...bg,...(tiledBackground?{transform:"none",backgroundImage:undefined}:{}),zIndex:bgOrder.exelixBG }} >{tiledBackground&&backgroundImage&&tiledTexture&&<SwitchTiledBackground source={backgroundImage} width={W} height={H} texture={tiledTexture} animations={tiledMotion} enabled={animationOn}/>}</div>
-        <WallpaperVideo src={wall} style={{zIndex:bgOrder.exelixBG+.1,objectFit:wallpaperFit==="cover"?"cover":wallpaperFit==="contain"?"contain":"fill"}}/>{!wall&&effects.backgroundPanel && (effects.backgroundPanel.Position||effects.backgroundPanel.Size) && effects.backgroundPanel.Visible!==false && <div className="dht-switch-background-panel" style={{position:"absolute",pointerEvents:"none",left:W/2+(effects.backgroundPanel.Position?.X??0)*k-(effects.backgroundPanel.Size?.X??1280)*k/2,top:H/2-(effects.backgroundPanel.Position?.Y??0)*k-(effects.backgroundPanel.Size?.Y??720)*k/2,width:(effects.backgroundPanel.Size?.X??1280)*k,height:(effects.backgroundPanel.Size?.Y??720)*k,background:panelColor(effects.backgroundPanel),zIndex:bgOrder.P_Bg_00,...paneStyle(effects.backgroundPanel)}}/>}
+        <WallpaperVideo src={wall} style={{zIndex:bgOrder.exelixBG+.1,objectFit:wallpaperFit==="cover"?"cover":wallpaperFit==="contain"?"contain":"fill"}}/>{!wall&&effects.backgroundPanel && (effects.backgroundPanel.Position||effects.backgroundPanel.Size) && effects.backgroundPanel.Visible!==false && <div ref={backgroundSystemRef} style={{position:"absolute",inset:0}}><div className="dht-switch-background-panel" style={{position:"absolute",pointerEvents:"none",left:W/2+(effects.backgroundPanel.Position?.X??0)*k-(effects.backgroundPanel.Size?.X??1280)*k/2,top:H/2-(effects.backgroundPanel.Position?.Y??0)*k-(effects.backgroundPanel.Size?.Y??720)*k/2,width:(effects.backgroundPanel.Size?.X??1280)*k,height:(effects.backgroundPanel.Size?.Y??720)*k,background:panelColor(effects.backgroundPanel),zIndex:bgOrder.P_Bg_00,...paneStyle(effects.backgroundPanel)}}/></div>}
         {!wall&&view!=="home"&&secondary&&<SwitchSecondaryBackground conversion={secondary} image={!wall?parts.background:undefined} enabled={secondaryEnabled} scale={W/1280}/>}
         {view === "lock" && (
           <SwitchSecondary conversion={secondary} pane="secondaryRoot" enabled={secondaryEnabled} scale={W/1280}><div className="dht-switch-lock" style={{ position: "absolute", inset: 0, zIndex: 20, color: ink, textShadow: dark ? "0 1px 6px #000a" : "none", fontFamily: "inherit" }}>
@@ -444,10 +466,10 @@ export function SwitchHome() {
           start.dragged=true;setSel(clamp(cur+(event.clientX<start.x?1:-1),0,n));setRow("tiles");
         }} onPointerUp={endSwipe} onPointerLeave={endSwipe} onLostPointerCapture={endSwipe} onPointerCancel={()=>{swipe.current=null;setPointerPressed(false);}} data-scroll-enabled={panes.N_ScrollArea?.Visible!==false} style={{position:"absolute",inset:0,transformOrigin:"center",zIndex:3,...effectStyle(panes.N_Root)}}>
 
-        {conversion?.childLockBackingBehindGames&&childLockLayer}
+        {childLockLayer}
         <div className="dht-switch-status" style={{ zIndex:Math.min(order.N_MyPage,order.L_Hud),position: "absolute", top: 34 * k, left: 60 * k, right: 50 * k, display: "flex", alignItems: "center", gap: 24 * k, color: ink, fontSize: 26 * k, textShadow: dark ? "0 1px 4px #0008" : "none",pointerEvents:"none" }}>
           <div className="dht-switch-profile-group" style={panes.N_MyPage?{position:"absolute",left:(640+(panes.N_MyPage.Position?.X??0)-(panes.N_MyPage.Size?.X??60)/2)*k-60*k,top:H/2-((panes.N_MyPage.Position?.Y??0)+(panes.N_MyPage.Size?.Y??60)/2)*k-34*k,width:(panes.N_MyPage.Size?.X??60)*k,height:(panes.N_MyPage.Size?.Y??60)*k,transformOrigin:"center",zIndex:order.N_MyPage,pointerEvents:"auto",...paneStyle(panes.N_MyPage)}:{display:"contents"}}>
-          {conversion?<div style={{position:"absolute",left:`calc(50% + ${(panes.L_BtnAccount_00?.Position?.X??0)*k}px)`,top:`calc(50% - ${(panes.L_BtnAccount_00?.Position?.Y??0)*k}px)`,width:0,height:0,transform:`scale(${(panes.L_BtnAccount_00?.Scale?.X??1)*k},${(panes.L_BtnAccount_00?.Scale?.Y??1)*k})`,display:panes.L_BtnAccount_00?.Visible===false?"none":undefined}}><SwitchProfile effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} label={api.user} onActivate={userOptions}/></div>:<div className="dht-switch-profile" onClick={userOptions} style={{width:60*k,height:60*k,borderRadius:"50%"}}><ProfileAvatar size={56*k} fallback={<Icon name="user" size={34*k} color={ink}/>}/></div>}
+          {conversion?<div style={{position:"absolute",left:`calc(50% + ${(panes.L_BtnAccount_00?.Position?.X??0)*k}px)`,top:`calc(50% - ${(panes.L_BtnAccount_00?.Position?.Y??0)*k}px)`,width:0,height:0,transform:`scale(${k})`,display:panes.L_BtnAccount_00?.Visible===false?"none":undefined}}><SwitchMotionPane pane="L_BtnAccount_00" animations={conversion.animations} events={[menu.isOpen?"myPage":"enter"]} enabled={animationOn} effect={panes.L_BtnAccount_00} relativePosition><SwitchProfile effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} label={api.user} onActivate={userOptions}/></SwitchMotionPane></div>:<div className="dht-switch-profile" onClick={userOptions} style={{width:60*k,height:60*k,borderRadius:"50%"}}><ProfileAvatar size={56*k} fallback={<Icon name="user" size={34*k} color={ink}/>}/></div>}
           </div>
           <span style={{ fontSize: 20 * k, opacity: 0.8, display:panes.N_MyPage?"none":undefined }}>{api.user}</span><span style={{ flex: 1 }} />
           <div className="dht-switch-hud" style={{zIndex:order.L_Hud,pointerEvents:"auto",display:"flex",alignItems:"center",gap:24*k,...(panes.L_Hud?{position:"absolute",left:(640+(panes.L_Hud.Position?.X??0)+(conversion?0:(effects.hudRoot?.Position?.X??0)*(panes.L_Hud.Scale?.X??1)-270))*k-60*k,top:H/2-((panes.L_Hud.Position?.Y??0)+(conversion?0:(effects.hudRoot?.Position?.Y??0)*(panes.L_Hud.Scale?.Y??1)))*k-34*k,transformOrigin:"0 0",...paneStyle(panes.L_Hud)}:{})}}>
@@ -478,8 +500,8 @@ export function SwitchHome() {
             })}
           </div>
         ) : <>
-          <div ref={refreshRef} className="dht-switch-game-stack" style={{position:"absolute",left:gameCenterX-gameBounds.width/2,top:centerY-gameBounds.height/2,width:gameBounds.width,height:gameBounds.height,transformOrigin:'50% 50%',zIndex:order.N_GameRoot??0,pointerEvents:"none"}}>
-          <div className={conversion?fixedSlots?"dht-switch-game-canvas":"dht-switch-game-canvas dht-switch-imported-track":"dht-switch-game-canvas dht-switch-standard-track"}
+          <div className="dht-switch-game-stack" style={{position:"absolute",left:gameCenterX-gameBounds.width/2,top:centerY-gameBounds.height/2,width:gameBounds.width,height:gameBounds.height,transformOrigin:'50% 50%',transform:`rotateX(${gameRotation.X}deg) rotateY(${gameRotation.Y}deg) rotate(${-gameRotation.Z}deg)`,zIndex:order.N_GameRoot??0,pointerEvents:"none"}}>
+          <div ref={refreshRef} style={{position:"absolute",inset:0}}><div className={conversion?fixedSlots?"dht-switch-game-canvas":"dht-switch-game-canvas dht-switch-imported-track":"dht-switch-game-canvas dht-switch-standard-track"}
             data-motion={animationOn} style={{transform:fixedSlots?undefined:`translate3d(${-scroll}px,0,0)`,position:'absolute',left:gameBounds.width/2-gameCenterX,top:gameBounds.height/2-centerY,width:W,height:H}}>
           {Array.from({ length: n + 1 }, (_, i) => i).filter((i) => fixedSlots ? (i===n?(!grid||!!launcherSlot?.Position)&&launcherSlot?.Visible!==false:i>=pageStart&&i<pageStart+pageSize&&i<n) : (i===n&&explicitSlots || i >= cur - 4 && i <= cur + 8) && slotFor(i)?.Visible!==false).map((i) => {
             const hit=i===n?effects.allSoftwareHit:effects.gameHit;
@@ -489,7 +511,7 @@ export function SwitchHome() {
             return <div key={i < n ? game.appid : "all"} className="dht-switch-tile" data-selected={on && row === "tiles"} data-name={label(i)}
               onPointerDown={()=>setPointerPressed(true)} onPointerUp={()=>setPointerPressed(false)} onPointerCancel={()=>setPointerPressed(false)} onPointerLeave={()=>setPointerPressed(false)} onClick={() => { if(swipe.current?.dragged){swipe.current=null;return;} setRow("tiles"); if (on) { if (game) activateGame(game); else openLibrary(); } else { setSel(i); playSound("move"); } }}
               style={{ position: "absolute", left: tileX(i)+scroll, top: tileTop(i), width: size, height, transform:!conversion&&on&&row==="tiles"?`scale(${276/262})`:undefined, ...paneStyle(panes["game:RootPane"]?.Rotation ? {Rotation:panes["game:RootPane"].Rotation}:undefined), transition: conversion?"left 160ms ease-out, width 140ms, height 140ms, top 140ms":"transform 180ms cubic-bezier(.22,1,.36,1)", background: game||conversion ? "transparent" : dark?"#383838":"linear-gradient(145deg,#f5f5f5,#cfcfcf)", overflow: conversion||hit?"visible":"hidden",pointerEvents:hit?"none":"auto",borderRadius:game?artRadius:"50%",zIndex:i===n&&(size>W||height>H)?-1:on&&row==="tiles"?1:0 }}>
-              {game&&conversion ? <SwitchTileArtwork game={game} width={size} height={height}
+              {game&&conversion ? <SwitchTileArtwork adding={lifecycle.added.has(game.appid)} removing={lifecycle.removed.has(game.appid)} game={game} width={size} height={height}
                 effects={effects} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn}
                 active={on&&row==="tiles"} touch={on&&row==="tiles"&&(pointerPressed||pressed)}
                 launching={!!launch&&on} downloadProgress={downloadProgress}/> : <div style={{width:"100%",height:"100%",overflow:conversion?"visible":"hidden",borderRadius:game?artRadius:"50%"}}>
@@ -504,7 +526,7 @@ export function SwitchHome() {
               {!conversion&&game?.overview?.running&&<AnimatedGameLayer animations={[]} pane="gameSuspend" event="running" active={animationOn} style={{zIndex:5,inset:undefined,bottom:8,left:8,color:ink,...effectStyle(effects.gameSuspend)}}>Playing</AnimatedGameLayer>}
             </div>;
           })}
-          </div></div>
+          </div></div></div>
           <div className="dht-switch-balloon-root" style={{position:"absolute",pointerEvents:"none",inset:0,zIndex:order.N_Balloon,...effectStyle(effects.balloonRoot)}}>
           <div style={{position:"absolute",inset:0,...effectStyle(effects.gameTitleRoot)}}>
           <div className="dht-switch-title" style={{ position: "absolute", left: conversion?startX-28*k:tileX(cur)-(F-T)/2, top: tileY - (F - T) / 2 - 56 * k, width: conversion?W-2*startX:Math.max(0,W-tileX(cur)-24*k), transition:conversion?undefined:"left 280ms cubic-bezier(.22,1,.36,1),opacity 140ms", opacity:!conversion&&row!=="tiles"?0:1, display: "flex", alignItems: "center", gap: 12 * k, fontSize: 26 * k, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textShadow: dark ? "0 1px 5px #000a" : "none",...effectStyle(effects.gameTitle),color:nxColor(effects.gameTitleText?.corners?.ColorTR,parts.background?ink:"var(--dht-switch-title, #19bcc4)"),...(effects.gameTitle?.Size?.X?{width:effects.gameTitle.Size.X*k}:{}),...(conversion&&!rotatedTitle?{left:tileX(cur),width:T,justifyContent:"center"}:{}),...titlePosition,...(conversion||effects.gameTooltip?.Visible===false?{display:"none"}:{}) }}>
@@ -514,8 +536,7 @@ export function SwitchHome() {
             <span key={conversion?"native":cur} className={conversion?undefined:"dht-switch-standard-caption"} style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{!g || showTitle(s, "switch", true) ? label(cur) : ""}</span>{g?.overview?.running&&<span className="dht-switch-title-sub" style={effectStyle(effects["gameTitle:T_Sub"])}>Playing</span>}
           </div>
           </div>
-          {!conversion?.childLockBackingBehindGames&&childLockLayer}
-          {effects.changeUser?.Visible!==false&&conversion&&effects.changeUser&&g?.overview?.running&&row==="tiles"&&<div className="dht-switch-change-user" style={{position:"absolute",left:tileX(cur)+T/2+(effects.changeUser.Position?.X??0)*k,top:tileTop(cur)+tileHeight/2-(effects.changeUser.Position?.Y??-159)*k,width:(effects.changeUser.Size?.X??384)*k,height:(effects.changeUser.Size?.Y??34)*k,transformOrigin:"0 0",background:"transparent",color:ink,border:0,...effectStyle({...effects.changeUser,Position:undefined})}}><SwitchServiceScene file="RdtBtnChangeUser" size={[effects.changeUser.Size?.X??384,effects.changeUser.Size?.Y??34]} effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} label="User options" pressed={pressed||pointerPressed} onActivate={userOptions}/></div>}
+          {effects.changeUser?.Visible!==false&&conversion&&(effects.changeUser||conversion.animations.some(a=>a.pane==="changeUser"))&&<SwitchMotionPane pane="changeUser" animations={conversion.animations} events={[g?.overview?.running&&row==="tiles"?"userChange":"resume"]} enabled={animationOn} relativePosition unitX={k} unitY={k} effect={effects.changeUser} className="dht-switch-change-user" style={{position:"absolute",left:tileX(cur)+T/2+(effects.changeUser?.Position?.X??0)*k,top:tileTop(cur)+tileHeight/2-(effects.changeUser?.Position?.Y??-159)*k,width:(effects.changeUser?.Size?.X??384)*k,height:(effects.changeUser?.Size?.Y??34)*k,transformOrigin:"0 0",background:"transparent",color:ink,border:0,opacity:g?.overview?.running&&row==="tiles"?1:0,...effectStyle({...effects.changeUser,Position:undefined})}}><SwitchServiceScene file="RdtBtnChangeUser" size={[effects.changeUser?.Size?.X??384,effects.changeUser?.Size?.Y??34]} effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} label="User options" pressed={pressed||pointerPressed} onActivate={userOptions}/></SwitchMotionPane>}
           {n === 0 && (conversion?<SwitchEmptyLibrary effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} scale={k}/>:<div style={{position:"absolute",left:startX,top:H*.62,color:ink,opacity:.7,fontSize:18}}>{localText("noGamesFound")}</div>)}
           </div>
           <div className="dht-switch-dock" style={{zIndex:order.N_System,position: "absolute", left: 0, right: 0, top: panes.N_System ? (panes.N_System.Size?H/2-(panes.N_System.Position?.Y??0)*k-(panes.N_System.Size.Y??80)*k/2:0) : dockY,...(panes.N_System?.Size?{left:(640+(panes.N_System.Position?.X??0)-(panes.N_System.Size.X??1160)/2)*k,right:undefined,width:(panes.N_System.Size.X??1160)*k,height:(panes.N_System.Size.Y??80)*k}:{}), display: "flex", justifyContent: "center", gap: 20 * k }}>
@@ -548,7 +569,7 @@ export function SwitchHome() {
         {conversion&&<SwitchAppletCapture frame={capturedFrame} onComplete={()=>setCapturedFrame(undefined)} scale={k} {...dialogShared} enabled={s.animations}/>}
         <SwitchSecondary conversion={view==="set"?secondary:undefined} pane="secondaryRoot" enabled={secondaryEnabled} scale={k} style={{pointerEvents:"none"}}><div style={{pointerEvents:"auto"}}><SwitchMenu effects={effects} animations={conversion?.animations??[]} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} game={g} menu={menu} variant="switch" appearance={{header:<div className="dht-switch-menu-header" style={{display:"flex",alignItems:"center",gap:12}}>{g&&<div style={{width:72,height:72,...effectStyle(effects.menuGameIcon)}}><SwitchMaterial effect={effects.menuGameArt}><GameArt g={g} kind="portrait" style={{width:"100%",height:"100%"}}/></SwitchMaterial></div>}<span style={effectStyle(effects.menuUserIcon)}><ProfileAvatar size={40}/></span></div>,selectedItem:!conversion?{color:ink,background:dark?"#ffffff12":"#00000008"}:effects.menuSelected?{background:panelColor(effects.menuSelected),...effectStyle(effects.menuSelected)}:undefined,touchItem:effects.menuTouch?{background:panelColor(effects.menuTouch),...effectStyle(effects.menuTouch)}:undefined,text:{...(!conversion?{color:ink}:{}),...effectStyle(effects.menuText)},optionBase:effects.menuOptionBase?{background:panelColor(effects.menuOptionBase),...effectStyle(effects.menuOptionBase)}:undefined,bottomShadow:effects.menuBottomShadow?{background:panelColor(effects.menuBottomShadow),...effectStyle(effects.menuBottomShadow)}:undefined,capture:effects.menuCapture?{background:panelColor(effects.menuCapture),...effectStyle(effects.menuCapture)}:undefined,mask:effects.menuMask?{background:panelColor(effects.menuMask),...effectStyle(effects.menuMask)}:undefined,bottom:effects.menuBottom?{background:panelColor(effects.menuBottom),...effectStyle(effects.menuBottom)}:undefined,bottomMask:effects.menuBottomMask?{background:panelColor(effects.menuBottomMask),...effectStyle(effects.menuBottomMask)}:undefined,decoration:effects.menuAccount&&<div className="dht-switch-menu-account" style={{position:"absolute",left:"50%",top:"50%",width:(effects.menuAccount.Size?.X??56)*k,height:(effects.menuAccount.Size?.Y??56)*k,...effectStyle(effects.menuAccount)}}><ProfileAvatar size={56*k}/></div>,backdrop:effects.menuBackdrop?{background:panelColor(effects.menuBackdrop),...effectStyle(effects.menuBackdrop)}:undefined,panel:!conversion?{color:ink}:effects.menuPanel?{background:panelColor(effects.menuPanel),...effectStyle(effects.menuPanel)}:undefined,item:!conversion?{color:ink}:effects.menuButton?{background:panelColor(effects.menuButton),...effectStyle(effects.menuButton),...(effects.menuLineBase?.Visible===false?{background:"transparent"}:{})}:effects.menuLineBase?.Visible===false?{background:"transparent"}:undefined}}/>
         </div></SwitchSecondary>
-      </Stage></SwitchNativeContext.Provider>
+      </Stage></SwitchLimitContext.Provider></SwitchNativeContext.Provider>
     </ThemeRoot>
   );
 }

@@ -30,6 +30,11 @@ export function SwitchGameTitle({conversion,effects,title,running,dark,modern,en
   const measured=(context?.measureText(title).width??title.length*fontSize*.6)+4;
   const limit=Math.min(balloon?.Size?.X??532,measured);
   if(limit<532){for(const name of ['N_Size','N_Scissor','P_Reset','W_Fade','P_Color'])result['RdtBalloon:'+name]=mergeSceneEffect({Size:{X:limit,Y:42}},result['RdtBalloon:'+name]);for(const name of ['N_Scroll','T_Main','T_Sub'])result['RdtBalloon:'+name]=mergeSceneEffect({Size:{X:limit,Y:42}},result['RdtBalloon:'+name]);}
+  // qlaunch copies the authored title box into its scissor at runtime.
+  // A tiny box with an inverse scale is intentional (for example Lava Lamp);
+  // replacing that local width with measured text moves the clip far away.
+  const authoredBox=conversion.nativePanes?.RdtBalloon?.N_Size?.Size;
+  if(authoredBox&&!conversion.nativePanes?.RdtBalloon?.N_Scissor?.Size)result['RdtBalloon:N_Scissor']=mergeSceneEffect(result['RdtBalloon:N_Scissor'],{Size:authoredBox});
   if(!running)result['RdtBalloon:T_Sub']=mergeSceneEffect(result['RdtBalloon:T_Sub'],{Visible:false});
   result['RdtBalloon:N_Card']=mergeSceneEffect(result['RdtBalloon:N_Card'],{Visible:false});
   result['RdtBalloon:N_Offset']=mergeSceneEffect({Size:{X:0,Y:42}},result['RdtBalloon:N_Offset']);

@@ -48,14 +48,14 @@ export function useSwitchCoverPreload(games: Game[], enabled: boolean, selection
 
 /** A focus move only changes the old and new selected tiles. Keep the other
  * native trees and their animation bindings out of the render path. */
-export const SwitchTileArtwork = memo(function SwitchTileArtwork({game,width,height,active,touch,launching,enabled,modern,dark,effects,downloadProgress}:{
- game:Game;width:number;height:number;active:boolean;touch:boolean;launching:boolean;enabled:boolean;modern:boolean;dark:boolean;effects:Record<string,SwitchEffect>;downloadProgress?:number;
+export const SwitchTileArtwork = memo(function SwitchTileArtwork({game,width,height,active,touch,launching,enabled,modern,dark,effects,downloadProgress,adding,removing}:{
+ game:Game;width:number;height:number;active:boolean;touch:boolean;launching:boolean;enabled:boolean;modern:boolean;dark:boolean;effects:Record<string,SwitchEffect>;downloadProgress?:number;adding?:boolean;removing?:boolean;
 }){
  const conversion=useContext(SwitchNativeContext)!;
  const icon=conversion.panes['game:P_IconGame']?.Size;
  return <SwitchGameMotion animations={conversion.animations} nativePanes={conversion.nativePanes}
   nativeAnimations={conversion.nativeAnimations} nativeMaterials={conversion.nativeMaterials}
-  {...{effects,modern,dark,active,enabled,touch,launching,downloadProgress}}
+  {...{effects,modern,dark,active,enabled,touch,launching,downloadProgress,adding,removing}}
   unitX={width/(icon?.X??256)} unitY={height/(icon?.Y??256)}
   running={!!game.overview?.running} installable={!game.installed} title={game.name}
   focus={<SwitchNativeFocus {...{effects,modern,dark}} width={effects.gameFocus?.Size?.X??icon?.X??256} height={effects.gameFocus?.Size?.Y??icon?.Y??256}/>}>
@@ -63,8 +63,8 @@ export const SwitchTileArtwork = memo(function SwitchTileArtwork({game,width,hei
  </SwitchGameMotion>;
 });
 
-export function SwitchGameMotion({children,animations,effects,nativePanes,nativeAnimations,nativeMaterials,modern,dark,active,enabled,unitX,unitY,focus,touch,running,launching=false,downloadProgress,installable=false,title}: {
- children:ReactNode;animations:SwitchAnimation[];effects:Record<string,SwitchEffect>;nativePanes?:Record<string,Record<string,SwitchEffect>>;nativeAnimations?:Record<string,SwitchAnimation[]>;nativeMaterials?:Record<string,Record<string,SwitchEffect>>;modern:boolean;dark:boolean;active:boolean;enabled:boolean;unitX:number;unitY:number;focus:ReactNode;touch:boolean;running:boolean;launching?:boolean;downloadProgress?:number;installable?:boolean;title?:string;
+export function SwitchGameMotion({children,animations,effects,nativePanes,nativeAnimations,nativeMaterials,modern,dark,active,enabled,unitX,unitY,focus,touch,running,launching=false,downloadProgress,installable=false,title,adding=false,removing=false}: {
+ children:ReactNode;animations:SwitchAnimation[];effects:Record<string,SwitchEffect>;nativePanes?:Record<string,Record<string,SwitchEffect>>;nativeAnimations?:Record<string,SwitchAnimation[]>;nativeMaterials?:Record<string,Record<string,SwitchEffect>>;modern:boolean;dark:boolean;active:boolean;enabled:boolean;unitX:number;unitY:number;focus:ReactNode;touch:boolean;running:boolean;launching?:boolean;downloadProgress?:number;installable?:boolean;title?:string;adding?:boolean;removing?:boolean;
 }){
  const [ready,setReady]=useState(false),profile=modern?'modern':'classic',list=SCENE_DEFAULTS[profile].RdtBtnIconGame,native=useContext(SwitchNativeContext);
  const [showLoading,setShowLoading]=useState(false);
@@ -101,9 +101,11 @@ export function SwitchGameMotion({children,animations,effects,nativePanes,native
  const materials=useMemo(()=>Object.fromEntries(Object.entries(nativeMaterials?.RdtBtnIconGame??{}).map(([name,effect])=>['RdtBtnIconGame:'+name,effect])),[nativeMaterials]);
  const [retainedRunning,setRetainedRunning]=useState(running);
  useEffect(()=>{if(running){setRetainedRunning(true);return;}if(!retainedRunning)return;const duration=Math.max(0,...motion.filter(a=>a.event==='stopped').map(a=>a.frames*1000/60));const timer=setTimeout(()=>setRetainedRunning(false),enabled?duration:0);return()=>clearTimeout(timer);},[running,retainedRunning,enabled,motion]);
- const events=[ready?'ready':'loading',active?'active':'inactive',...(active?['focus']:[]),...(touch?['touch','decide']:[]),...(running?['running','runningText','user1']:retainedRunning?['stopped']:[]),...(launching?['launch']:[])];
+ const [retainedLaunch,setRetainedLaunch]=useState(launching);
+ useEffect(()=>{if(launching){setRetainedLaunch(true);return;}if(!retainedLaunch)return;const duration=Math.max(0,...motion.filter(a=>a.event==='launchOut').map(a=>a.frames*1000/60));const timer=setTimeout(()=>setRetainedLaunch(false),enabled?duration:0);return()=>clearTimeout(timer);},[launching,retainedLaunch,enabled,motion]);
+ const events=[ready?'ready':'loading',active?'active':'inactive',...(active?['focus']:[]),...(touch?['touch','decide']:[]),...(running?['running','runningText','user1']:retainedRunning?['stopped']:[]),...(launching?['launch']:retainedLaunch?['launchOut']:[]),...(adding?['add']:[]),...(removing?['delete']:[])];
  return <div ref={imageHost} style={{position:'absolute',left:'50%',top:'50%',width:0,height:0,transform:`scale(${unitX},${unitY})`}} onLoadCapture={checkArtwork} onErrorCapture={checkArtwork}>
-  <SwitchSceneTree {...{list,events,enabled,materials}} root="RootPane" animations={motion} effects={patches} dark={dark} render={(node,effect)=>{
+  <SwitchSceneTree {...{list,events,enabled,materials}} root="RootPane" order={native?.paneOrder?.["RdtBtnIconGame.bflyt"]} animations={motion} effects={patches} dark={dark} render={(node,effect)=>{
    const attrs=aliases[node.name]?{'data-nx-pane':aliases[node.name]}:undefined;
    if(node.name==='N_Root')return {className:'dht-switch-game-root',attrs};
    if(node.name==='L_Loading')return {hidden:ready||!showLoading,content:!ready&&showLoading?<SwitchLoading {...{effects,animations,modern,dark,enabled}} magnify={node.partMagnify}/>:undefined};
@@ -126,7 +128,8 @@ export function SwitchGameMotion({children,animations,effects,nativePanes,native
    }
    if(node.name==='UF_Cursor')return {attrs,hidden:!active,content:<div style={{position:'absolute',inset:0,...effectStyle(effects.cursorRoot)}}>{focus}</div>};
    if(node.name==='P_InnerCursor')return {attrs,hidden:!active||effect.Visible===false};
-   if(node.name==='P_BtnDecideKey'||node.name==='P_BtnTouch'||node.name==='P_EffectDecide')return {attrs,hidden:!active||!touch,style:{background:'#fff3'}};
+   if(node.name==='P_EffectDecide')return {attrs,hidden:!touch&&!launching&&!retainedLaunch,style:{background:panelColor(effect)}};
+   if(node.name==='P_BtnDecideKey'||node.name==='P_BtnTouch')return {attrs,hidden:!active||!touch,style:{background:'#fff3'}};
    if(node.name.startsWith('P_Account_'))return {attrs,hidden:!running||node.name!=='P_Account_00',content:running&&node.name==='P_Account_00'?<ProfileAvatar size={50}/>:undefined};
    const picture=native?.nativePictures?.RdtBtnIconGame?.[node.name];
    if(picture&&node.type==='pic1')return {attrs,alphaMask:true,content:<SwitchMaterial surfaceStyle={false} effect={effect}><SwitchPicture picture={picture}/></SwitchMaterial>};

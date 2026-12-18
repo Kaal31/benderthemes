@@ -9,6 +9,11 @@ import re
 import sys
 import urllib.request
 
+# A valid theme title must not turn a successful import into a fetch failure
+# when a Windows console uses a legacy code page.
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'py_modules'))
 import switch_themes
