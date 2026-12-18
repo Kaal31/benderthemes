@@ -51,7 +51,7 @@
     "id": "3595",
     "slug": "switch-animated-bg-home-alt",
     "category": "Animated pixel background and breathing icons",
-    "sourceQuality": "The source has 640 \u00d7 120 pixels per animation frame, displayed at 1280 \u00d7 360 by the authored layout. Live playback now paints the atlas at its final size to avoid Chromium blur from enlarging an animated compositor layer.",
+    "sourceQuality": "The source has 640 × 120 pixels per animation frame, displayed at 1280 × 360 by the authored layout. Live playback now paints the atlas at its final size to avoid Chromium blur from enlarging an animated compositor layer.",
     "regression": false
   },
   {
@@ -1365,5 +1365,19 @@
     "discovery": true,
     "regression": false,
     "referenceColors": "dark"
+  },
+  {
+    "id": "259A9",
+    "slug": "cute-bear",
+    "category": "2Simple Single Row",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "light"
+  },
+  {
+    "id": "25D0C",
+    "slug": "kamisama-kiss-theme",
+    "category": "Abstract Layout",
+    "batch": "themezer-unique-coverflows-2026-12-18",
+    "referenceColors": "light"
   }
 ]
