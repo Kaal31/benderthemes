@@ -706,8 +706,11 @@ export function themeSettingsItems(): MenuItem[] {
     const sections=customizeSections();
     let items=kind==="startup"?[...startupItems(),...(S().theme==="psp"?legacyGlobalSettingsItems().find(item=>item.label==="PSP intro and game start clips")!.sub!():[])]:sections[kind];
     if(kind==="games"&&["ps3","psp"].includes(S().theme))items.push(group("Folders and trailers",()=>legacyGlobalSettingsItems().find(item=>item.label==="XMB folders and trailers · PS3 / PSP")!.sub!()));
-    // Remove wrappers whose label only repeats their parent category.
-    items=items.flatMap(item=>["Appearance","Library and layout","Covers and focus"].includes(item.label)?item.sub?.()??[]:[item]);
+    // These wrappers only add a step inside the shared settings categories.
+    // Keep actual pickers and groups with conditional controls (such as Screensaver).
+    const unwrap=(rows:MenuItem[]):MenuItem[]=>rows.flatMap(item=>["Appearance","Library and layout","Covers and focus","Game artwork","Pages and shortcuts"].includes(item.label)||
+      (S().theme==="switch"&&item.label==="Clock and date")?unwrap(item.sub?.()??[]):[item]);
+    items=unwrap(items);
     if(kind==="screen")items=items.filter(item=>item.label!=="Startup");
     const scope={get label(){return kind==="startup"?"Startup controls apply only to this theme":themeCustomizationEnabled()?"Shared controls apply only to this theme":"Shared controls apply to all themes";},disabled:true};
     const remaining:MenuItem[]=[];
@@ -1007,6 +1010,7 @@ function styleItems(th: ThemeId, own: StyleOption[]): MenuItem[] {
     if (!o.group) out.push(item(o));
     else groups.set(o.group,[...(groups.get(o.group)??[]),o]);
   }
-  for (const [key, list] of groups) out.push(categorized(group(key, () => list.map(item)),list[0].section??"screen"));
+  // A heading around a single choice is redundant; retain groups of related controls.
+  for (const [key, list] of groups) out.push(list.length===1?item(list[0]):categorized(group(key, () => list.map(item)),list[0].section??"screen"));
   return out;
 }

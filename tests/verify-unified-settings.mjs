@@ -58,5 +58,36 @@ try {
  await p.evaluate(()=>window.__qamSeed({theme:'wiiu',themeSharedSettings:{wiiu:{enabled:true,values:{sort:'invalid',sfxVolume:999,musicRepeat:'bad',enabled:false}}}}));assert.equal(await p.evaluate(()=>window.__qamSettings().sfxVolume),80);assert.equal(await p.evaluate(()=>window.__qamSettings().sort),'recent');
  // All registered theme roots render with the same single settings hierarchy.
  for(const theme of ['wii','wiiu','ps5','ps3','psp','x360','retrovision','feisar-home','switch','gameamp']){await main();await p.evaluate(theme=>window.__qamUpdate({theme,activeTheme:theme}),theme);await open();if(['ps5','feisar-home'].includes(theme)){await toggle('Customize shared settings for this theme').focus();await p.screenshot({path:out+'/focused-toggle-'+theme+'.png'});const color=await toggle('Customize shared settings for this theme').evaluate(e=>getComputedStyle(e.closest('.qam-field').querySelector('.qam-field-label')).color);assert.equal(color,theme==='ps5'?'rgb(23, 26, 34)':'rgb(42, 44, 72)');}await btn('Screen and layout ›').waitFor();assert.equal(await btn('Unique settings ›').count(),0);await btn('Screen and layout ›').click();await p.screenshot({path:out+'/screen-'+theme+'.png'});}
+ // Artwork controls must be directly reachable, without repeating Games and covers.
+ await main();
+ const audited=await p.evaluate(()=>{
+  const checked=[];
+  for(const theme of window.__qamThemes){
+   window.__qamSeed({theme:theme.id,activeTheme:theme.id,x360:{style:'nxe'}});
+   const root=window.__qamThemeItems(),games=root.find(row=>row.label==='Games and covers').sub(),screen=root.find(row=>row.label==='Screen and layout').sub();
+   if(games.some(row=>row.label==='Game artwork')||!games.some(row=>row.label.startsWith('Artwork source:')))throw Error(theme.id+' retains artwork wrapper or loses artwork source');
+   if(screen.some(row=>row.label==='Pages and shortcuts'))throw Error(theme.id+' retains pages wrapper');
+   if(theme.id!=='frame'&&!screen.some(row=>row.label==='Pages'))throw Error(theme.id+' loses Pages');
+   if(!screen.some(row=>row.label==='Store sections'))throw Error(theme.id+' loses Store sections');
+   checked.push(theme.id);
+  }
+  return checked;
+ });
+ for(const [theme,section,control,wrapper] of [
+  ['x360','Games and covers','NXE game artwork','Game artwork'],
+  ['gameamp','Sound and music','Visualizer','Audio'],
+  ['silver','Games and covers','Surface beneath covers','Visuals'],
+  ['wiiu','Screen and layout','Profile picture','Profile'],
+  ['switch','Screen and layout','Time format','Clock and date'],
+ ]){
+  await main();await p.evaluate(theme=>window.__qamSeed({theme,activeTheme:theme==='x360'?'x360:nxe':theme,x360:{style:'nxe'}}),theme);
+  await btn(section+' ›').click();assert.equal(await btn(wrapper+' ›').count(),0,theme+' redundant wrapper removed');
+  const choice=panel.getByRole('button',{name:new RegExp('^'+control+'[ :·]')});await choice.waitFor();await choice.scrollIntoViewIfNeeded();await p.screenshot({path:out+'/direct-control-'+theme+'.png'});
+  if(theme==='x360'){
+   await choice.click();await btn('Capsule (portrait)').click();assert.equal(await p.evaluate(()=>window.__qamRawSettings().x360.nxeGameArtwork),'capsule');
+   await choice.click();await btn('Wide (default)').click();assert.equal(await p.evaluate(()=>window.__qamRawSettings().x360.nxeGameArtwork),'wide');
+  }
+ }
+ console.log('PASS direct artwork and page controls for '+audited.length+' themes, NXE artwork persistence and single-setting groups');
  assert.deepEqual(errors,[]);await p.close();await context.close();console.log('PASS unified menu, advanced visibility, updates, shared edits, retained overrides, reload, reset, legacy migration and Xbox era isolation');
 } finally {await browser.close();server.closeAllConnections();server.close();}
