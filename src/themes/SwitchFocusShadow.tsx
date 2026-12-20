@@ -1,7 +1,6 @@
 import {useContext} from 'react';
 import {SwitchNativeContext} from './SwitchWidgetTree';
-import {SwitchLimitContext} from './switchLimitContext';
-import {useSwitchPaneMotion} from './switchConversion';
+import {useSwitchCursorMotion} from './useSwitchCursorMotion';
 import {SwitchShadow} from './SwitchShadow';
 import {CURSOR_DEFAULTS} from './switchCursorDefaults';
 import {mergeSceneEffect} from './switchSceneLayout';
@@ -21,7 +20,6 @@ export function SwitchFocusShadow({effects,modern,dark}:{effects:Record<string,S
 }
 
 function FocusShadowPass({pane,effect,alpha,silhouette}:{pane:string;effect:SwitchEffect;alpha:string;silhouette:boolean}){
- const native=useContext(SwitchNativeContext),limit=useContext(SwitchLimitContext);
- const motion=useSwitchPaneMotion(native?.animations??[],pane,[limit.event],limit.enabled,{},1,1,true,limit.serial);
- return <span ref={motion} style={{position:'absolute',inset:0}}><SwitchShadow {...{effect,alpha,silhouette}}/></span>;
+ const motion=useSwitchCursorMotion(pane),resolved=motion.radius===undefined?effect:{...effect,radius:motion.radius};
+ return <span ref={motion.ref} style={{position:'absolute',inset:0}}><SwitchShadow effect={resolved} alpha={alpha} silhouette={motion.radius===undefined?silhouette:motion.radius>0}/></span>;
 }

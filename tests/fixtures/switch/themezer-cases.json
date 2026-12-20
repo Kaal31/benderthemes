@@ -1552,5 +1552,124 @@
     "batch": "themezer-distinct-2026-12-19",
     "coverflowDuplicateOf": "25A5D",
     "screeningOnly": true
+  },
+  {
+    "id": "2CCB",
+    "slug": "OLED-Vertical-BANNED",
+    "category": "Targeted unusual layout",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "FCE1",
+    "slug": "switchbros-home-v2",
+    "category": "Targeted unusual layout",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "11B10",
+    "slug": "totk-pattern-home",
+    "category": "Custom Home catalog",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1191D",
+    "slug": "home-xbox-halo",
+    "category": "Custom Home catalog",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "26359",
+    "slug": "nami",
+    "category": "Custom Home catalog",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "F65C",
+    "slug": "home-v1",
+    "category": "Custom Home catalog",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "F65D",
+    "slug": "home-v2",
+    "category": "Custom Home catalog",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "11C54",
+    "slug": "another-berserk-theme-home",
+    "category": "Custom Home catalog",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2634C",
+    "slug": "clean",
+    "category": "Custom Home catalog",
+    "batch": "themezer-custom-200",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "1129E",
+    "slug": "shuhome",
+    "category": "Screenshot-selected custom Home",
+    "batch": "themezer-distinct-2026-12-20",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "F53B",
+    "slug": "p-legends-arceus-home-v1",
+    "category": "Custom Home catalog",
+    "batch": "themezer-distinct-2026-12-20",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "2CCD",
+    "slug": "Cartopeia-v2",
+    "category": "Screenshot-selected custom Home",
+    "batch": "themezer-distinct-2026-12-20",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "E81E",
+    "slug": "kirby-sxos",
+    "category": "Custom Home catalog",
+    "batch": "themezer-distinct-2026-12-20",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "104D8",
+    "slug": "xbox-classic-home-menu",
+    "category": "Custom Home catalog",
+    "batch": "themezer-distinct-2026-12-20",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "F06E",
+    "slug": "venom-home-2",
+    "category": "Custom Home catalog",
+    "batch": "themezer-distinct-2026-12-20",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "EAD7",
+    "slug": "ghost-pokemon-home",
+    "category": "Custom Home catalog",
+    "batch": "themezer-distinct-2026-12-20",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "10A0A",
+    "slug": "grand-theft-auto-vi-home-1",
+    "category": "Custom Home catalog",
+    "batch": "themezer-distinct-2026-12-20",
+    "referenceColors": "dark"
   }
 ]

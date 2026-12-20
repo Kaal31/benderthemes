@@ -29,7 +29,11 @@ def pane_patch(patch):
             # NXTheme replaces the complete vector, including omitted zero axes.
             # In particular Scale:{} hides a pane; it does not preserve (1,1).
             axes = ("X", "Y") if key in ("Scale", "Size") else ("X", "Y", "Z")
-            out[key] = {axis: float(vector.get(axis, 0)) for axis in axes if number(vector.get(axis, 0))}
+            # Fixed-page themes cancel very small parent scales with very
+            # large child scales. Both are valid native float32 values;
+            # dropping the child multiplier collapses every cover to zero.
+            limit = 3.4028234663852886e38 if key == "Scale" else 10000000
+            out[key] = {axis: float(vector.get(axis, 0)) for axis in axes if number(vector.get(axis, 0), limit)}
     if isinstance(patch.get("Visible"), bool):
         out["Visible"] = patch["Visible"]
     return out
@@ -262,7 +266,7 @@ def convert_layout(archive, target, warning_limit=80):
                     event={"Active":"active","Inactive":"inactive","FocusKey":"focus","UnFocusKey":"blur","FocusTouch":"touch","DecideKey":"decide","DecideTouch":"touch","Effect":"effect","In":"enter","Out":"exit","Wait":"wait"}.get(suffix)
                 if anim_file=="Cursor3.bflyt" and name in ("P_Main","P_Grow"):
                     semantic=slot(anim_file,name)
-                    event={"LimitB":"limitBottom","LimitT":"limitTop","LimitL":"limitLeft","LimitR":"limitRight"}.get(suffix,event)
+                    event={"LimitB":"limitBottom","LimitT":"limitTop","LimitL":"limitLeft","LimitR":"limitRight","Wait":"wait"}.get(suffix,event)
                 if anim_file=="BgNml.bflyt" and name=="N_Root":
                     semantic="backgroundSystem"
                     event={"In":"enter","Out":"exit"}.get(suffix)
@@ -284,7 +288,9 @@ def convert_layout(archive, target, warning_limit=80):
                             prop=18 # Integer USD palette selector; the runtime indexes C_W/C_B by C_Id.
                         elif tag.get("TagType")=="FLEU" and track.get("FLEUEntryName")=="S_DropShadowSize" and prop==0 and track.get("Index",0)==0:
                             prop=26
-                        elif tag.get("TagType")=="FLTS" and prop in (0,1,2,3,4) and track.get("Index",0)==0 and semantic.startswith("widget:"):
+                        elif tag.get("TagType")=="FLEU" and track.get("FLEUEntryName")=="S_RoundRadius" and prop==0 and track.get("Index",0)==0:
+                            prop=27
+                        elif tag.get("TagType")=="FLTS" and prop in (0,1,2,3,4) and track.get("Index",0)==0 and (semantic.startswith("widget:") or (anim_file=="RdtBtnIconGame.bflyt" and name=="P_IconGame")):
                             prop={0:23,1:24,2:22,3:19,4:20}[prop]
                         elif tag.get("TagType")=="FLEU" and track.get("FLEUEntryName")=="S_BorderSize" and prop==0 and track.get("Index",0)==0:
                             prop=21

@@ -45,6 +45,7 @@ export function paneMotionFrame(animations:SwitchAnimation[],frame:number,base:S
  if(values.has(9))result.height=`${values.get(9)!*unitY}px`;
  if(values.has(18))result['--dht-nx-palette-state']=String(values.get(18)!);
  if(values.has(26))result['--dht-nx-shadow-size']=String(values.get(26)!);
+ if(values.has(27))result['--dht-nx-round-radius']=String(Math.max(0,values.get(27)!));
  if(values.has(19))result['--dht-nx-uv-x']=String(values.get(19)!);
  if(values.has(20))result['--dht-nx-uv-y']=String(values.get(20)!);
  if(values.has(21))result[alphaProperty.startsWith('--')?'--dht-nx-border-width':'borderWidth']=`${Math.max(0,values.get(21)!)*unitX}px`;
@@ -100,7 +101,7 @@ export function paneMotionGroups(animations:SwitchAnimation[],alphaProperty='opa
   if(property===16)return [alphaProperty];if(property===17)return ['visibility'];
   if(property===8)return ['width'];if(property===9)return ['height'];
   if(property===21)return [alphaProperty.startsWith('--')?'--dht-nx-border-width':'borderWidth'];
-  if(property===25)return ['--dht-nx-shadow-volume'];if(property===18)return ['--dht-nx-palette-state'];if(property===26)return ['--dht-nx-shadow-size'];
+  if(property===25)return ['--dht-nx-shadow-volume'];if(property===18)return ['--dht-nx-palette-state'];if(property===26)return ['--dht-nx-shadow-size'];if(property===27)return ['--dht-nx-round-radius'];
   if(property>=32&&property<48||property>=64&&property<72)return ['--dht-nx-color-'+property];
   const uv:Record<number,string>={19:'--dht-nx-uv-x',20:'--dht-nx-uv-y',22:'--dht-nx-uv-angle',23:'--dht-nx-uv-offset-x',24:'--dht-nx-uv-offset-y'};
   return uv[property]?[uv[property]]:[];
@@ -143,6 +144,7 @@ export function useSwitchPaneMotion(animations:SwitchAnimation[],pane:string,eve
   registerMotionProperty('--dht-nx-shadow-volume','<number>','1');
   registerMotionProperty('--dht-nx-palette-state','<number>','0');
   registerMotionProperty('--dht-nx-shadow-size','<number>','0');
+  registerMotionProperty('--dht-nx-round-radius','<number>','0');
   for(const animation of paneAnimations)for(const track of animation.tracks)if(track.property>=32&&track.property<48||track.property>=64&&track.property<72)registerMotionProperty('--dht-nx-color-'+track.property,'<number>','255');
   const groups=paneMotionGroups(selected,alphaProperty,raster);
   const bindings=groups.map(group=>({...group,key:JSON.stringify([group,geometry,unitX,unitY,relativePosition,playbackKey,rasterGeometry,alphaProperty,enabled])}));

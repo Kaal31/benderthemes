@@ -28,7 +28,7 @@ try:
 except Exception:  # pragma: no cover
     wiiu_themes = None
 
-READER_VERSION = 43  # Keep distinct theme variants with identical names/authors.
+READER_VERSION = 45  # Refresh cursor idle and animated rounded-quad channels.
 MAX_FILE = 48 * 1024 * 1024
 ICON_NAMES = ("album", "news", "shop", "controller", "settings", "power", "nso", "card", "share")
 TARGET_LABELS = {"home": "Home menu", "lock": "Lock screen", "apps": "All software", "news": "News", "psl": "Player select",

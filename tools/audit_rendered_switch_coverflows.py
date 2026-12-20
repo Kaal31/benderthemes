@@ -2,7 +2,7 @@
 import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
-sources=['themezer-fresh-layouts','themezer-next-layouts','themezer-unique-coverflows','themezer-distinct-2026-12-19']
+sources=['themezer-fresh-layouts','themezer-next-layouts','themezer-unique-coverflows','themezer-distinct-2026-12-19','themezer-custom-200','themezer-distinct-search-2026-12-20']
 groups={};records=[]
 for source in sources:
  if not (ROOT/'preview'/source/'checks.json').exists():continue

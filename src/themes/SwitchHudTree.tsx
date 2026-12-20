@@ -86,7 +86,9 @@ export function SwitchHudTree({effects,animations,modern,dark,enabled,open,now,l
    const signal=file==='HudSignal'&&node.name==='P_Wifi'?native?.nativeTextures?.['IcoWifi_00_32^s']:undefined;
    content=<SwitchPicture picture={signal?{...picture,source:signal,texture:'IcoWifi_00_32^s'}:picture} uv={uv}/>;
   }
-  if(content)content=<div style={{position:'absolute',inset:0,display:'flex'}}><SwitchMaterial surfaceStyle={false} effect={{...effect,Position:undefined,Size:undefined,Scale:undefined,Rotation:undefined,Visible:undefined}}>{content}</SwitchMaterial></div>;
+  // Authored substitute glyphs carry a transparent silhouette. An opaque
+  // black register recolors that silhouette; it must not fill the glyph's quad.
+  if(content)content=<div style={{position:'absolute',inset:0,display:'flex'}}><SwitchMaterial surfaceStyle={false} alphaMask={!picture&&!node.name.startsWith('P_Gauge')} effect={{...effect,Position:undefined,Size:undefined,Scale:undefined,Rotation:undefined,Visible:undefined}}>{content}</SwitchMaterial></div>;
  }
   const className=[digitClass?'dht-switch-battery-digit':'',file==='Hud'&&node.name==='N_BatteryNum'?'dht-switch-battery-number':'',node.type==='bnd1'?'dht-switch-battery-hit':''].filter(Boolean).join(' ');
   if(node.type==='bnd1'){style.pointerEvents='auto';content=<button aria-label="Toggle battery percentage" onClick={()=>setPercentage(v=>!v)} style={{position:'absolute',inset:0,width:'100%',height:'100%',border:0,background:'transparent',pointerEvents:'auto'}}/>;}

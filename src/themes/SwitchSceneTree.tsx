@@ -21,9 +21,9 @@ function sceneIndex(list:SwitchScenePane[],order?:Record<string,number>){
 function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
  const {list,effects,animations,dark,events,enabled,render,kind='scene',parts,depth=0,order,materials}=props;
  const path=[...(props.path??[]),node];
- const [numeric,setNumeric]=useState<{paletteState?:number;shadow?:number}>({});
+ const [numeric,setNumeric]=useState<{paletteState?:number;shadow?:number;radius?:number}>({});
  const activeTracks=switchPaneAnimations(animations,node.slot).filter(a=>events.includes(a.event)).flatMap(a=>a.tracks);
- const numericTracks=JSON.stringify(activeTracks.filter(t=>t.property===18||t.property===26));
+ const numericTracks=JSON.stringify(activeTracks.filter(t=>t.property===18||t.property===26||t.property===27));
 
  const index=sceneIndex(list,order),parent=node.parent?index.byName.get(node.parent):undefined,materialNode=node.material&&materials?.[node.material]?{...node,effect:mergeSceneEffect(node.effect,materials[node.material])}:node,layout=scenePaneLayout(materialNode,parent,{...effects[node.slot],...numeric},parent?effects[parent.slot]:undefined,dark),custom=render(node,layout.effect,path);
  const alphaVariable='--nx-alpha-'+useId().replace(/[^a-zA-Z0-9]/g,'').toLowerCase(),nativeAlpha=node.influenceAlpha!==undefined;
@@ -34,14 +34,15 @@ function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
  // Read the same compositor timeline used for geometry. This also honors
  // paused screenshots, disabled animation and reduced-motion terminal poses.
  useLayoutEffect(()=>{
-  const palette=activeTracks.some(t=>t.property===18),shadow=activeTracks.some(t=>t.property===26);
-  if(!palette&&!shadow){setNumeric(old=>Object.keys(old).length?{}:old);return;}
+  const palette=activeTracks.some(t=>t.property===18),shadow=activeTracks.some(t=>t.property===26),radius=activeTracks.some(t=>t.property===27);
+  if(!palette&&!shadow&&!radius){setNumeric(old=>Object.keys(old).length?{}:old);return;}
   let frame=0;
   const paint=()=>{
-   const el=ref.current;if(!el)return;const css=getComputedStyle(el),next:{paletteState?:number;shadow?:number}={};
+   const el=ref.current;if(!el)return;const css=getComputedStyle(el),next:{paletteState?:number;shadow?:number;radius?:number}={};
    if(palette)next.paletteState=Math.max(0,Math.min(3,Math.trunc(Number(css.getPropertyValue('--dht-nx-palette-state'))||0)));
    if(shadow)next.shadow=Math.max(0,Number(css.getPropertyValue('--dht-nx-shadow-size'))||0);
-   setNumeric(old=>old.paletteState===next.paletteState&&old.shadow===next.shadow?old:next);
+   if(radius)next.radius=Math.max(0,Number(css.getPropertyValue('--dht-nx-round-radius'))||0);
+   setNumeric(old=>old.paletteState===next.paletteState&&old.shadow===next.shadow&&old.radius===next.radius?old:next);
    if(el.getAnimations().some(a=>a.playState==='running'))frame=requestAnimationFrame(paint);
   };
   frame=requestAnimationFrame(paint);return()=>cancelAnimationFrame(frame);

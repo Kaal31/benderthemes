@@ -1,9 +1,19 @@
 import sys,json,zipfile,tempfile,unittest,math
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).parents[1]/"py_modules"))
-from switch_layout import convert_layout
+from switch_layout import convert_layout,pane_patch
 from switch_import import import_theme
 class ConversionTests(unittest.TestCase):
+ def test_cursor_idle_rotation_and_radius_channels(self):
+  entry={'Name':'P_Main','Target':2,'Tags':[{'TagType':'FLEU','Entries':[{'AnimationTarget':0,'Index':0,'FLEUEntryName':'S_RoundRadius','DataType':2,'KeyFrames':[{'Frame':0,'Value':200},{'Frame':60,'Value':0}]}]}]}
+  anim={'FileName':'anim/Cursor3_Wait.bflan','AnimJson':json.dumps({'pai1':{'FrameSize':60,'Flags':1,'Entries':[entry]}})}
+  result=convert_layout({'layout.json':json.dumps({'Anims':[anim]}).encode()},'home')
+  self.assertFalse(result['warnings']);motion=result['animations'][0]
+  self.assertEqual((motion['pane'],motion['event'],motion['loop']),('cursor','wait',True))
+  self.assertEqual(motion['tracks'][0]['property'],27)
+  entry['Tags'][0]['Entries'][0]['FLEUEntryName']='UnknownShape'
+  anim['AnimJson']=json.dumps({'pai1':{'FrameSize':60,'Entries':[entry]}})
+  self.assertTrue(convert_layout({'layout.json':json.dumps({'Anims':[anim]}).encode()},'home')['warnings'])
  def test_nonbinary_draw_modes_keep_native_register_and_gate(self):
   props=[{'PropName':'S_DropShadowDrawMode','PropValues':['30'],'type':1},{'PropName':'S_BorderDrawMode','PropValues':['3'],'type':1}]
   doc={'Files':[{'FileName':'blyt/Cursor3.bflyt','Patches':[{'PaneName':'P_Main','UsdPatches':props}]}]}
@@ -125,6 +135,24 @@ class ConversionTests(unittest.TestCase):
   result=convert(0);self.assertFalse(result['warnings']);self.assertEqual(result['animations'][0]['event'],'wait')
   self.assertEqual([track['property'] for track in result['animations'][0]['tracks']],[23,24,22,19,20])
   self.assertTrue(convert(1)['warnings'],'Additional texture samplers must remain unsupported until actually painted')
+ def test_reciprocal_game_scales_preserve_finite_world_geometry(self):
+  files=[{'FileName':'blyt/RdtBase.bflyt','Patches':[{'PaneName':'N_GameRoot','Scale':{'X':1e-10,'Y':1}},{'PaneName':'N_Game','Scale':{'X':1e10,'Y':1}}]}]
+  result=convert_layout({'layout.json':json.dumps({'Files':files}).encode()},'home')
+  self.assertFalse(result['warnings']);panes=result['panes']
+  self.assertEqual(panes['N_Game']['Scale']['X'],1e10)
+  self.assertAlmostEqual(panes['N_GameRoot']['Scale']['X']*panes['N_Game']['Scale']['X'],1)
+  self.assertNotIn('X',pane_patch({'Scale':{'X':float('inf'),'Y':1}})['Scale'])
+  self.assertNotIn('X',pane_patch({'Scale':{'X':1e40,'Y':1}})['Scale'])
+ def test_game_art_texture_motion_is_independent_of_pane_rotation(self):
+  def convert(index):
+   tracks=[{'AnimationTarget':target,'Index':index,'DataType':2,'KeyFrames':[{'Frame':0,'Value':value}]} for target,value in enumerate([.25,.5,15,-1,2])]
+   anim={'FileName':'anim/RdtBtnIconGame_Inactive.bflan','AnimJson':json.dumps({'pai1':{'FrameSize':180,'Entries':[{'Name':'P_IconGame','Tags':[{'TagType':'FLTS','Entries':tracks}]}]}})}
+   return convert_layout({'layout.json':json.dumps({'Anims':[anim]}).encode()},'home')
+  result=convert(0);self.assertFalse(result['warnings'])
+  native=result['nativeAnimations']['RdtBtnIconGame'][0]
+  self.assertEqual(native['pane'],'P_IconGame');self.assertEqual(native['event'],'inactive')
+  self.assertEqual([t['property'] for t in native['tracks']],[23,24,22,19,20])
+  self.assertTrue(convert(1)['warnings'],'An additional game-art sampler is still unsupported')
  def test_repeated_native_animation_entries_merge_independent_channels(self):
   def anim(entries):return {'FileName':'anim/RdtBtnIconGame_Inactive.bflan','AnimJson':json.dumps({'pai1':{'FrameSize':10,'Entries':entries}})}
   def entry(tag,target,value):return {'Name':'N_Root','Tags':[{'TagType':tag,'Entries':[{'AnimationTarget':target,'DataType':2,'KeyFrames':[{'Frame':0,'Value':value}]}]}]}

@@ -119,7 +119,7 @@ export function SwitchGameMotion({children,animations,effects,nativePanes,native
    if(node.name.startsWith('L_ProgressBar'))return {content:downloadProgress!==undefined&&node.part?<div role="progressbar" aria-valuenow={downloadProgress} style={{position:'absolute',inset:0}}><SwitchServiceScene file={node.part} size={[effect.Size?.X??node.size[0],effect.Size?.Y??node.size[1]]} {...{effects,animations,modern,dark,enabled}} progress={downloadProgress}/></div>:undefined};
    if(node.name==='N_Promotion')return {hidden:!installable};
    if(node.name==='L_Promotion')return {hidden:!installable,attrs,content:<SwitchServiceScene file="RdtIconPromotion" size={[effect.Size?.X??node.size[0],effect.Size?.Y??node.size[1]]} {...{effects,animations,modern,dark,enabled}} label="Install"/>};
-   if(node.name==='P_IconGame')return {attrs,content:<div data-switch-game-art="" style={{position:'absolute',inset:0,overflow:'hidden',borderRadius:effect.radius??0}}><SwitchMaterial surfaceStyle={false} effect={{...effect,Size:undefined,Position:undefined,Scale:undefined,Rotation:undefined,radius:undefined}}>{children}</SwitchMaterial></div>};
+   if(node.name==='P_IconGame')return {attrs,content:<div data-switch-game-art="" style={{position:'absolute',inset:0,overflow:'hidden',borderRadius:effect.radius??0}}><SwitchMaterial surfaceStyle={false} textureMotion effect={{...effect,Size:undefined,Position:undefined,Scale:undefined,Rotation:undefined,radius:undefined}}>{children}</SwitchMaterial></div>};
    if(node.name==='P_BtnBase'||node.name==='P_Blank') {
     const blank=node.name==='P_Blank';
     return {attrs,hidden:blank&&ready,content:blank&&!ready&&title?<NameArt name={title} style={{width:'100%',height:'100%',borderRadius:'inherit'}}/>:undefined,
