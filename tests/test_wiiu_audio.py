@@ -126,6 +126,59 @@ def cstm(channels,block_samples=4,loop_start=0):
     return header(b'CSTM',len(info),payload,info)
 
 class WiiuAudioTests(unittest.TestCase):
+    def test_sequence_sample_trigger_and_compound_rejection(self):
+        def archive_for(commands):
+            seq=container(b'FSEQ',[(0x5000,b'DATA'+struct.pack('>I',8+len(commands))+commands)])
+            info=bytearray(88);info[:4]=b'INFO';struct.pack_into('>I',info,4,len(info))
+            struct.pack_into('>HHIHHI',info,8,0x0100,0,16,0x0101,0,28)
+            struct.pack_into('>III',info,24,1,0x05000000,0)
+            struct.pack_into('>IHHI',info,36,1,0x5900,0,12)
+            struct.pack_into('>HHIHHIHHIHHI',info,48,0x6000,0,8,0x5901,0,8,0x6000,0,8,0x5902,0,8)
+            struct.pack_into('>II',info,80,0,0)
+            bank=container(b'FBNK',[(0x5800,info)])
+            wav=fwav();war=container(b'FWAR',[(0x6800,b'INFO'+struct.pack('>IIHHII',24,1,0x1f00,0,0,len(wav))),(0x6801,b'FILE'+struct.pack('>I',8+len(wav))+wav)])
+            raw=bytearray(fsar(['SE_CMN_SELECT_CURSOR'],[seq,bank,war]));r=W.Archive(raw,b'FSAR');i=r.section(0x2001,b'INFO');offset,size=r.sections[0x2001];end=offset+size
+            # Real sound-type data points to a bank-ID table and a DATA offset.
+            extra=bytearray(72)
+            struct.pack_into('>IHHII',extra,0,1,0x2207,0,12,2)
+            struct.pack_into('>IHHII',extra,16,1,0x2206,0,12,1)
+            struct.pack_into('>HHI',extra,32,0x0100,0,24)
+            struct.pack_into('>II',extra,48,0,0)
+            struct.pack_into('>II',extra,56,1,0x03000000)
+            sound=r.table(r.ref(i+8,i+8))[0]
+            struct.pack_into('>HHI',raw,sound+12,0x2203,0,end+32-sound)
+            struct.pack_into('>I',raw,i+0x24,end-(i+8))
+            struct.pack_into('>HHI',raw,i+0x18,0x2102,0,end+16-(i+8))
+            raw[end:end]=extra
+            struct.pack_into('>I',raw,12,len(raw));struct.pack_into('>I',raw,i+4,size+len(extra))
+            struct.pack_into('>I',raw,40,size+len(extra))
+            struct.pack_into('>I',raw,48,r.sections[0x2002][0]+len(extra))
+            return bytes(raw)
+        items,errors=W.sounds(archive_for(bytes.fromhex('81003c7f00ff')))
+        self.assertFalse(errors);self.assertEqual(items[0]['data'],fwav())
+        items,errors=W.sounds(archive_for(bytes.fromhex('81003c7f003c7f00ff')))
+        self.assertFalse(items);self.assertIn('Multiple sequence notes',errors[0])
+
+    def test_grouped_file_and_alignment_padding(self):
+        wave_data=fwav()+bytes(8)
+        info=bytearray(36);info[:4]=b'INFO'
+        struct.pack_into('>IIHHIIHHII',info,4,36,1,0x7900,0,12,0,0x1f00,0,0,len(wave_data))
+        group=container(b'FGRP',[(0x7800,info),(0x7801,b'FILE'+struct.pack('>I',8+len(wave_data))+wave_data)])
+        archive=bytearray(fsar(['SE_CAFE_CURSOR'],[fwav(),group]))
+        reader=W.Archive(archive,b'FSAR');section=reader.section(0x2001,b'INFO')
+        files=reader.table(reader.ref(section+0x38,section+8));block=reader.ref(files[0],files[0])
+        struct.pack_into('>II',archive,block+4,0xffffffff,0xffffffff)
+        items,errors=W.sounds(bytes(archive))
+        self.assertFalse(errors);self.assertEqual(items[0]['data'][:4],b'FWAV')
+        self.assertEqual(A.decode(items[0]['data'])['wav'],A.decode(fwav())['wav'])
+
+    def test_no_release_or_calibration_cues_as_navigation(self):
+        self.assertEqual(W.cue_kind('SE_CMN_SELECT_CURSOR'),'cursor')
+        self.assertIsNone(W.cue_kind('SE_CMN_DECIDE_OFF'))
+        self.assertIsNone(W.cue_kind('SE_SET_TROLL_SELECT'))
+        self.assertIsNone(W.cue_kind('SE_FOLDER_DROP_THROW_BACK'))
+        self.assertEqual(W.cue_kind('BGM_MEN_TV'),'music')
+
     def test_wiiu_big_and_little_endian_pcm(self):
         for endian in (">","<"):
             decoded=A.decode(fwav(endian=endian))

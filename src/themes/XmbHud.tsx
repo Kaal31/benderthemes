@@ -6,6 +6,7 @@ import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { pushModalInput } from "../input";
 import { fmtClock, musicPlayer, usePlayer, useFullMusicPlayer } from "../musicPlayer";
 import type { ThemeText } from "../skins";
+import {useNotices,type Notice,type NoticeKind} from '../activity';
 
 export interface HudArt {
   infobar?: string;
@@ -227,7 +228,7 @@ export function XmbMusicScreen({ W, H, art, k = 1, accentText }: { W: number; H:
 }
 
 /** The PS3's notification: a small box sliding in at the top right, under the clock. */
-export function Ps3Notice({ W, message, art }: { W: number; message: string; art?: string }) {
+export function Ps3Notice({ W, message, art,kind='download' }: { W: number; message: string; art?: string;kind?:NoticeKind }) {
   const [shown, setShown] = useState("");
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -266,10 +267,29 @@ export function Ps3Notice({ W, message, art }: { W: number; message: string; art
         {/* the theme's own notification picture (a .p3t's notification entry) sits behind the icon */}
         {art && <img src={art} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
         <svg viewBox="0 0 24 24" width={30 * s} height={30 * s} aria-hidden="true" style={{ position: "absolute", left: 2 * s, top: 2 * s }}>
-          <path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z" fill="#fff" />
+          <path d={kind==='message'?'M3 4h18v13H8l-5 4V4zm4 4v2h10V8H7zm0 4v2h7v-2H7z':kind==='friend'?'M8 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm9 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM1 21v-4a7 7 0 0 1 14 0v4H1zm16 0v-4c0-2-.6-3.6-1.6-5H17a6 6 0 0 1 6 6v3h-6z':kind==='achievement'?'M7 2h10v3h5v4a6 6 0 0 1-7 6l-2 2v3h4v2H7v-2h4v-3l-2-2a6 6 0 0 1-7-6V5h5V2zm0 5H4v2a4 4 0 0 0 4 4L7 7zm10 0-1 6a4 4 0 0 0 4-4V7h-3z':kind==='other'?'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 4v3h2V6h-2zm0 5v7h2v-7h-2z':'M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z'} fill="#fff" />
         </svg>
       </span>
       <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{shown}</span>
     </div>
   );
+}
+
+/** All new Steam tray notices share the imported notification art. Downloads
+ * retain the existing live progress announcements, without duplicate banners. */
+export function Ps3Notifications({W,message,art}:{W:number;message:string;art?:string}){
+ const notices=useNotices(),seen=useRef<Set<string>|null>(null),queue=useRef<Notice[]>([]),[current,setCurrent]=useState<Notice|null>(null);
+ useEffect(()=>{
+  if(!seen.current){seen.current=new Set(notices.items.map(n=>n.id));return;}
+  for(const notice of notices.items){
+   if(seen.current.has(notice.id))continue;
+   seen.current.add(notice.id);
+   if(notice.unread&&notice.kind!=='download')queue.current.push(notice);
+  }
+  if(seen.current.size>1024)seen.current=new Set([...seen.current].slice(-512));
+  queue.current=queue.current.slice(-20);
+  if(!current&&!message&&queue.current.length)setCurrent(queue.current.shift()!);
+ },[notices.items,current,message]);
+ useEffect(()=>{if(!current||message)return;const timer=setTimeout(()=>setCurrent(null),4500);return()=>clearTimeout(timer);},[current,message]);
+ return <Ps3Notice W={W} message={message||(current?[current.title,current.body].filter(Boolean).join(' · '):'')} kind={message?'download':current?.kind} art={art}/>;
 }

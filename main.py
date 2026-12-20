@@ -241,6 +241,7 @@ def _read_p3t(path: str):
 
     name = os.path.basename(path)
     icons = {}
+    pointers = {}
     backgrounds = []
     bgraw = []  # every picture of a slideshow theme (static pictures, no .raf), as (extension, bytes)
     bgseen = set()
@@ -262,6 +263,10 @@ def _read_p3t(path: str):
                 url = image(a["src"], a.get("size"))
                 if url:
                     icons[a["id"]] = url
+            elif tag == "pointer" and "src" in a and "id" in a:
+                url = image(a["src"], a.get("size"))
+                if url:
+                    pointers[a["id"]] = {"image": url, "x": max(0, min(127, int(a.get("base_x", 0)))), "y": max(0, min(127, int(a.get("base_y", 0))))}
             elif tag == "bgimage" and isinstance(a.get("anim"), tuple) and not raf:
                 _, off, ln = a["anim"]
                 raf.append((file_off + off, ln))
@@ -289,10 +294,10 @@ def _read_p3t(path: str):
         sounds = console_themes.p3t_sounds(d, nodes, lambda ref: blob(ref))
     except Exception as e:
         decky.logger.warning(f"p3t sounds failed: {e}")
-    return {"name": name, "author": author, "look": look, "backgrounds": backgrounds[:1], "icons": icons, "visuals": visuals, "_raf": raf[0] if raf else None, "_bgraw": bgraw if len(bgraw) > 1 and not raf else None, "_sounds": sounds}
+    return {"name": name, "author": author, "look": look, "backgrounds": backgrounds[:1], "icons": icons, "pointers": pointers, "visuals": visuals, "_raf": raf[0] if raf else None, "_bgraw": bgraw if len(bgraw) > 1 and not raf else None, "_sounds": sounds}
 
 
-_P3T_READER = 3  # bump when _read_p3t's output changes: cached reads are made again
+_P3T_READER = 4  # pointer artwork and authored cursor hotspots
 
 
 def _pickle_cached(subfolder: str, key_text: str, make, keep: int = 12, store=None):

@@ -1,3 +1,4 @@
+import {N3dsFileFrame} from "./N3dsFileFrame";
 import { t as localText } from "../i18n";
 import {BackgroundMedia} from "../WallpaperMedia";
 // Nintendo 3DS HOME Menu: the top screen (wallpaper, status bar, the selected software) above the bottom
@@ -789,9 +790,12 @@ export function N3dsHome() {
       );
     }
     const size = w, smallArt = rows >= 4;
+    const frameSmall=smallArt?!!look.fileArt?.small:!look.fileArt?.large&&!!look.fileArt?.small;
+    const frameArt=frameSmall?look.fileArt?.small:look.fileArt?.large;
     return (
-      <div className="dht-n3ds-icon" style={{ position: "absolute", inset: 0, borderRadius: size * (smallArt ? 0.16 : 0.2), background: look.fileArt?.large ? `url(${smallArt ? look.fileArt.small ?? look.fileArt.large : look.fileArt.large}) 0 0 / 100% 100%` : `var(--dht-n3ds-tile, linear-gradient(${look.file?.light??"#fff"},${fileColor ?? "#f1f2f5"},${look.file?.dark??fileColor??"#f1f2f5"}))`, boxShadow: smallArt ? "0 1px 3px #3b405566, inset 0 0 0 1px #fff" : "0 3px 5px #3b405566, inset 0 0 0 1px #fff", padding: size * (smallArt ? 0.08 : 0.115) }}>
-        <div style={{ width: "100%", height: "100%", borderRadius: smallArt ? 2 : 4, overflow: "hidden", boxShadow: "0 0 0 1px #0002", filter: e.game.installed ? "none" : "grayscale(.7) opacity(.7)" }}>
+      <div className="dht-n3ds-icon" style={{ position: "absolute", inset: 0, borderRadius: size * (smallArt ? 0.16 : 0.2), background: frameArt ? "transparent" : `var(--dht-n3ds-tile, linear-gradient(${look.file?.light??"#fff"},${fileColor ?? "#f1f2f5"},${look.file?.dark??fileColor??"#f1f2f5"}))`, boxShadow: smallArt ? "0 1px 3px #3b405566, inset 0 0 0 1px #fff" : "0 3px 5px #3b405566, inset 0 0 0 1px #fff", padding: size * (smallArt ? 0.08 : 0.115) }}>
+        {frameArt&&<N3dsFileFrame src={frameArt} small={frameSmall}/>}
+        <div style={{ position:"relative", width: "100%", height: "100%", borderRadius: smallArt ? 2 : 4, overflow: "hidden", boxShadow: "0 0 0 1px #0002", filter: e.game.installed ? "none" : "grayscale(.7) opacity(.7)" }}>
           <GameArt g={e.game} kind="portrait" position="50% 18%" style={{ width: "100%", height: "100%" }} />
         </div>
       </div>
@@ -1009,14 +1013,16 @@ export function N3dsHome() {
               {tabs.filter((t) => t !== "big" && t !== "small").map((id) => {
                 const i = tabs.indexOf(id), on = zone === "tabs" && tabIdx === i, wide = id === "settings" || id === "back" || id === "done";
                 const label = id === "back" ? "Back" : id === "done" ? "Done" : undefined;
+                const close = id === "back" ? look.controls.close_button : null;
+                const toolbar=look.controls.toolbar;
                 return (
                   <div key={id} className="dht-n3ds-tab" data-selected={on} data-name={label ?? TABS.find((t) => t.id === id)?.name} onClick={() => { setTab(i); runTab(id); }}
-                    style={{ minWidth: wide ? 46 : 38, height: wide ? 29 : 27, marginRight: wide ? 4 : 1, padding: label ? "0 8px" : 0, gap: 4, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "9px 9px 0 0", background: id === "done" ? `linear-gradient(${cur},${curDark})` : wide ? "linear-gradient(#fafbfc,#eef0f4)" : "transparent", color: id === "done" ? "#fff" : "#6a7080", fontWeight: 800, fontSize: 12.5, boxShadow: on ? `inset 0 0 0 2px ${id === "done" ? "#fff" : cur}` : "none", cursor: "pointer" }}>
+                    style={{ minWidth: wide ? 46 : 38, height: wide ? 29 : 27, marginRight: wide ? 4 : 1, padding: label ? "0 8px" : 0, gap: 4, display: "flex", alignItems: "center", justifyContent: "center", borderRadius: "9px 9px 0 0", background: close ? (on?close.pressed:close.main) : id === "done" ? `linear-gradient(${cur},${curDark})` : toolbar ? (on?toolbar[5]:toolbar[2]) : wide ? "linear-gradient(#fafbfc,#eef0f4)" : "transparent", color: close ? (on?close.textPressed:close.text) : id === "done" ? "#fff" : toolbar?.[3]??"#6a7080", fontWeight: 800, fontSize: 12.5, boxShadow: on ? `inset 0 0 0 2px ${id === "done" ? "#fff" : cur}` : "none", cursor: "pointer" }}>
                     {id !== "done" && <TabGlyph id={id} size={wide ? 25 : 25} />}{label}
                   </div>
                 );
               })}
-              {(inFolder || arranging) && <span className="dht-n3ds-strip-title" style={{ alignSelf: "center", fontSize: 12, fontWeight: 800, color: "#6a7080", marginLeft: 4, maxWidth: bw - 190, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{arranging ? (inFolder ? `Arrange · ${openOwn?.name ?? openColl?.name}` : "Arrange") : openOwn?.name ?? openColl?.name}</span>}
+              {(inFolder || arranging) && <span className="dht-n3ds-strip-title" style={{ alignSelf: "center", fontSize: 12, fontWeight: 800, color: look.controls.toolbar?.[3]??"#6a7080", marginLeft: 4, maxWidth: bw - 190, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{arranging ? (inFolder ? `Arrange · ${openOwn?.name ?? openColl?.name}` : "Arrange") : openOwn?.name ?? openColl?.name}</span>}
               <span style={{ flex: 1 }} />
               <div style={{ display: "flex", alignItems: "flex-end", background: look.controls.toolbar?.[1] ?? "linear-gradient(#fafbfc,#eef0f4)", borderRadius: "8px 0 0 0", paddingLeft: 3, height: 29 }}>
                 {(["big", "small"] as const).map((id) => {

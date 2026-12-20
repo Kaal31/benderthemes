@@ -540,7 +540,7 @@ def layout_textures(pack: dict, archive: str) -> dict:
 
 
 # ───────────── stock menu files (the user's own, supplied once) ─────────────
-READER_VERSION = 6  # native selection frames
+READER_VERSION = 11  # picture/parts bindings, layout wallpapers and cleared frame maps
 STOCK = ("Men.pack", "Men2.pack", "cafe_barista_men.bfsar")
 USED = ("Men", "Men2")
 AUDIO = "cafe_barista_men"
@@ -646,6 +646,10 @@ def import_stock(source, stock_dir):
 # ───────────── .utheme → pictures the Wii U screen uses ─────────────
 # slot → (pack, layout archive, texture). Slots match the file names in bundle/assets/wiiu.
 SLOTS = {
+    "cursor": ("Men", "Common/Layout/Cursor.szs", "CursorBase_00"),
+    "cursor-held": ("Men", "Common/Layout/Cursor.szs", "CursorHold_00"),
+    "cursor-glow": ("Men", "Common/Layout/Cursor.szs", "CursorBaseAlpha_01"),
+    "cursor-held-glow": ("Men", "Common/Layout/Cursor.szs", "CursorHoldAlpha_01"),
     "active-frame": ("Men2", "Common/Layout/LauncherIcon.szs", "ActiveFrame_01"),
     "active-frame-alt": ("Men2", "Common/Layout/LauncherIcon.szs", "ActiveFrame_04"),
     "tile-glass": ("Men2", "Common/Layout/LauncherIcon.szs", "LauncherBtnSpecGlass"),
@@ -662,17 +666,242 @@ SLOTS = {
     "account-frame": ("Men2", "Common/Layout/BtnAccountSelect.szs", "BtnAccountSpec_00"),
     "swap-arrow": ("Men", "Common/Layout/BtnSwap_00.szs", "SwapArrow"),
     "swap-button": ("Men", "Common/Layout/BtnSwap_00.szs", "BtnSwap_00"),  # the round GamePad-corner body (226 px)
+    "plaza-swap-button": ("Men", "Common/Layout/BtnSwapDrc.szs", "BtnSwap_00"),
     "swap-icon": ("Men", "Common/Layout/BtnSwap_00.szs", "SwapIcon_01"),  # TV over GamePad picture (142 x 160)
+}
+
+SLOT_MATERIALS = {
+    'active-frame': 'ActiveFrame_01', 'cursor': 'CursorBase',
+    'cursor-held': 'CursorHold', 'cursor-glow': 'CursorBaseAlpha',
+    'cursor-held-glow': 'CursorHoldAlpha', 'page-arrow': 'P_BtnSlideR',
+    'swap-button': 'P_BtnSwap_00', 'plaza-swap-button': 'P_BtnSwap_00', 'account-frame': 'PF_LauncherBtnSpec',
 }
 
 
 # Backgrounds come from the menu's 3D models (gsys.bfres inside Men2.pack): the home wallpaper is LoungeVR's
-# "bg02" (animated themes ship numbered frames 1..n instead and keep a placeholder in bg02; frame 1 is used),
+# "bg02" (animated themes use the model's texture-pattern timeline),
 # the Wara Wara Plaza floor is LoungeFloor's "Floor_Alb". slot -> (archive, picture, widest size kept)
 BACKGROUNDS = {
     "grid-background": ("Common/Model/LoungeVR.szs", "bg02", 1280),
     "plaza-floor": ("Common/Model/LoungeFloor.szs", "Floor_Alb", 1024),
 }
+
+
+def layout_material_colors(pack, archive):
+    """BFLYT black/white color registers, including palette-only theme edits.
+
+    Texture identity alone is insufficient: themes frequently recolor the
+    launcher frame in mat1 while retaining the original grayscale BFLIM.
+    Reads the Wii U material table; malformed sections are ignored.
+    """
+    key = _archive_key(pack, archive)
+    colors = {}
+
+    def walk(blob, depth=0):
+        for name, raw in sarc(blob).items():
+            if name.lower().endswith('.bflyt') and raw[:4] == b'FLYT' and len(raw) >= 20:
+                endian = '>' if raw[4:6] == b'\xfe\xff' else '<' if raw[4:6] == b'\xff\xfe' else None
+                if not endian:
+                    continue
+                offset = struct.unpack_from(endian + 'H', raw, 6)[0]
+                while offset + 8 <= len(raw):
+                    size = struct.unpack_from(endian + 'I', raw, offset + 4)[0]
+                    if size < 8 or offset + size > len(raw):
+                        break
+                    if raw[offset:offset + 4] == b'mat1' and size >= 12:
+                        count = struct.unpack_from(endian + 'H', raw, offset + 8)[0]
+                        if count <= 512 and 12 + count * 4 <= size:
+                            for i in range(count):
+                                entry = struct.unpack_from(endian + 'I', raw, offset + 12 + i * 4)[0]
+                                if entry < 12 + count * 4 or entry + 40 > size:
+                                    continue
+                                at = offset + entry
+                                label = raw[at:at + 28].split(b'\0', 1)[0].decode('utf-8', 'replace')
+                                colors[label] = (tuple(raw[at + 28:at + 32]), tuple(raw[at + 32:at + 36]))
+                    offset += size
+            elif depth < 3 and raw[:4] in (b'SARC', b'Yaz0'):
+                walk(raw, depth + 1)
+    if key:
+        walk(pack[key])
+    return colors
+
+
+def colorize_rgba(image, colors):
+    """Apply the Wii U black/white material registers to each texture channel."""
+    if not colors:
+        return image
+    w, h, pixels = image
+    black, white = colors
+    tables = [bytes(max(0, min(255, round(black[c] + (white[c] - black[c]) * i / 255))) for i in range(256)) for c in range(4)]
+    out = bytearray(len(pixels))
+    for channel in range(4):
+        out[channel::4] = bytes(pixels[channel::4]).translate(tables[channel])
+    return w, h, bytes(out)
+
+
+def layout_picture_styles(pack, archive):
+    """Authored picture visibility, opacity and vertex colors, including nested layouts."""
+    key = _archive_key(pack, archive)
+    pictures = {}
+    def walk(blob, depth=0):
+        for name, raw in sarc(blob).items():
+            if name.lower().endswith('.bflyt') and raw[:4] == b'FLYT' and len(raw) >= 20:
+                endian = '>' if raw[4:6] == b'\xfe\xff' else '<' if raw[4:6] == b'\xff\xfe' else None
+                if not endian:
+                    continue
+                offset = struct.unpack_from(endian + 'H', raw, 6)[0]
+                while offset + 8 <= len(raw):
+                    size = struct.unpack_from(endian + 'I', raw, offset + 4)[0]
+                    if size < 8 or offset + size > len(raw):
+                        break
+                    if raw[offset:offset + 4] == b'pic1' and size >= 104:
+                        label = raw[offset + 12:offset + 36].split(b'\0', 1)[0].decode('utf-8', 'replace')
+                        width, height = struct.unpack_from(endian + 'ff', raw, offset + 76)
+                        pictures[label] = {'visible': bool(raw[offset + 8] & 1), 'alpha': raw[offset + 10],
+                                           'width': width, 'height': height,
+                                           'colors': [tuple(raw[offset + i:offset + i + 4]) for i in range(84, 100, 4)]}
+                    offset += size
+            elif depth < 3 and raw[:4] in (b'SARC', b'Yaz0'):
+                walk(raw, depth + 1)
+    if key:
+        walk(pack[key])
+    return pictures
+
+
+def launcher_style(stock_pack, themed):
+    """Map changed launcher layers onto the native tile, preserving stock defaults."""
+    archive = 'Common/Layout/LauncherIcon.szs'
+    old, new = layout_picture_styles(stock_pack, archive), layout_picture_styles(themed, archive)
+    old_colors, colors = layout_material_colors(stock_pack, archive), layout_material_colors(themed, archive)
+    result = {}
+    def rgba(value, alpha=1):
+        return 'rgba(%d,%d,%d,%.4f)' % (*value[:3], value[3] / 255 * alpha)
+    # Some skins clear the frame's mask/specular maps without changing the
+    # frame pane or its tint. DummyFB is a live framebuffer, not a bitmap to
+    # display. Only suppress the native rim when all replacement frame maps
+    # are effectively clear (allowing low-alpha compression residue).
+    old_binding = layout_bound_pictures(stock_pack, archive).get('PF_LauncherBtnBase', {})
+    binding = layout_bound_pictures(themed, archive).get('PF_LauncherBtnBase', {})
+    old_maps, maps = old_binding.get('textures', []), binding.get('textures', [])
+    if len(maps) > 1 and len(maps) == len(old_maps) and maps[1:] != old_maps[1:]:
+        available = layout_textures(themed, archive)
+        decoded = [bflim_rgba(available[name]) if name in available else None for name in maps[1:]]
+        if all(image and max(image[2][3::4], default=255) <= 8 for image in decoded):
+            result.update(rim='rgba(0,0,0,0.0000)', empty='rgba(0,0,0,0.0000)', hiddenRim=True)
+    frame = new.get('PF_LauncherBtnBase')
+    if frame and (frame != old.get('PF_LauncherBtnBase') or colors.get('PF_LauncherBtnBase') != old_colors.get('PF_LauncherBtnBase')):
+        visible = frame['visible'] and frame['width'] > 0 and frame['height'] > 0
+        tint = colors.get('PF_LauncherBtnBase', ((0, 0, 0, 0), (255, 255, 255, 255)))[1]
+        result['rim'] = rgba(tint, frame['alpha'] / 255 if visible else 0)
+        result['empty'] = result['rim']
+        if not visible:
+            result['hiddenRim'] = True
+    for pane, key in (('PF_LauncherBtnSpec_00', 'glassOpacity'), ('P_LauncherBtnGrad', 'gradientOpacity')):
+        item = new.get(pane)
+        if item and item != old.get(pane):
+            result[key] = item['alpha'] / 255 if item['visible'] and item['width'] > 0 and item['height'] > 0 else 0
+    empty = colors.get('P_FreeAdd')
+    if empty and empty != old_colors.get('P_FreeAdd') and new.get('P_FreeAdd', {}).get('visible'):
+        result['empty'] = rgba(empty[1], new.get('P_FreeAdd', {}).get('alpha', 90) / 255)
+    shadow = colors.get('P_LauncherBtnBaseShdw')
+    pane = new.get('P_LauncherBtnBaseShdw')
+    if shadow != old_colors.get('P_LauncherBtnBaseShdw') or pane != old.get('P_LauncherBtnBaseShdw'):
+        if shadow:
+            result['shadow'] = rgba(shadow[1], pane.get('alpha', 255) / 255 if pane and pane['visible'] and pane['width'] > 0 and pane['height'] > 0 else 0)
+    return result
+
+
+def layout_bound_pictures(pack, archive):
+    """Resolve pictures by their indexed material, including prt1 overrides.
+
+    Material names are not unique in Wii U layouts. Parts can replace a child
+    picture with an arbitrary texture name, so neither names nor fixed texture
+    filenames identify its artwork reliably.
+    """
+    key = _archive_key(pack, archive)
+    result = {}
+    def walk(blob, depth=0):
+        for filename, raw in sarc(blob).items():
+            if raw[:4] in (b'SARC', b'Yaz0') and depth < 3:
+                walk(raw, depth + 1)
+                continue
+            if not filename.lower().endswith('.bflyt') or raw[:4] != b'FLYT' or len(raw) < 20:
+                continue
+            endian = '>' if raw[4:6] == b'\xfe\xff' else '<' if raw[4:6] == b'\xff\xfe' else None
+            if not endian:
+                continue
+            sections, textures, materials = [], [], []
+            offset = struct.unpack_from(endian + 'H', raw, 6)[0]
+            while offset + 8 <= len(raw):
+                size = struct.unpack_from(endian + 'I', raw, offset + 4)[0]
+                if size < 8 or offset + size > len(raw):
+                    break
+                tag = raw[offset:offset + 4]
+                sections.append((tag, offset, size))
+                if tag == b'txl1' and size >= 12:
+                    count = struct.unpack_from(endian + 'H', raw, offset + 8)[0]
+                    if count > 2048 or 12 + count * 4 > size:
+                        raise ValueError('invalid layout texture table')
+                    for i in range(count):
+                        at = offset + 12 + struct.unpack_from(endian + 'I', raw, offset + 12 + i * 4)[0]
+                        end = raw.find(b'\0', at, offset + size)
+                        if not offset <= at < offset + size or end < at:
+                            raise ValueError('invalid layout texture name')
+                        textures.append(raw[at:end].decode('utf-8', 'replace').rsplit('/', 1)[-1].removesuffix('.bflim').split('^')[0])
+                elif tag == b'mat1' and size >= 12:
+                    count = struct.unpack_from(endian + 'H', raw, offset + 8)[0]
+                    if count > 512 or 12 + count * 4 > size:
+                        raise ValueError('invalid layout material table')
+                    for i in range(count):
+                        relative = struct.unpack_from(endian + 'I', raw, offset + 12 + i * 4)[0]
+                        at = offset + relative
+                        if relative < 12 + count * 4 or relative + 40 > size:
+                            materials.append(None);continue
+                        flags = struct.unpack_from(endian + 'I', raw, at + 36)[0]
+                        refs = flags & 3
+                        if relative + 40 + refs * 4 > size:
+                            materials.append(None);continue
+                        materials.append({'texture': struct.unpack_from(endian + 'H', raw, at + 40)[0] if refs == 1 else None,
+                                          'textures': [struct.unpack_from(endian + 'H', raw, at + 40 + j * 4)[0] for j in range(refs)],
+                                          'colors': (tuple(raw[at + 28:at + 32]), tuple(raw[at + 32:at + 36]))})
+                offset += size
+            def picture(at, bound, name=None):
+                if at < 0 or at + 104 > bound or raw[at:at + 4] != b'pic1':
+                    return
+                size = struct.unpack_from(endian + 'I', raw, at + 4)[0]
+                if size < 104 or at + size > bound:
+                    return
+                index = struct.unpack_from(endian + 'H', raw, at + 100)[0]
+                if index >= len(materials) or not materials[index]:
+                    return
+                material = materials[index]
+                index = material['texture']
+                if index is not None and index >= len(textures):
+                    return
+                if any(i >= len(textures) for i in material['textures']):
+                    return
+                label = name or raw[at + 12:at + 36].split(b'\0', 1)[0].decode('utf-8', 'replace')
+                width, height = struct.unpack_from(endian + 'ff', raw, at + 76)
+                result[label] = {'texture': textures[index] if index is not None else None,
+                                 'textures': [textures[i] for i in material['textures']], 'colors': material['colors'], 'alpha': raw[at + 10],
+                                 'visible': bool(raw[at + 8] & 1), 'width': width, 'height': height}
+            for tag, at, size in sections:
+                if tag == b'pic1':
+                    picture(at, at + size)
+                elif tag == b'prt1' and size >= 96:
+                    count = struct.unpack_from(endian + 'I', raw, at + 84)[0]
+                    if count > 512 or 96 + count * 40 > size:
+                        continue
+                    parent = raw[at + 12:at + 36].split(b'\0', 1)[0].decode('utf-8', 'replace')
+                    for i in range(count):
+                        entry = at + 96 + i * 40
+                        relative = struct.unpack_from(endian + 'I', raw, entry + 28)[0]
+                        child = raw[entry:entry + 24].split(b'\0', 1)[0].decode('utf-8', 'replace')
+                        if relative >= 96 + count * 40:
+                            picture(at + relative, at + size, parent + '/' + child)
+    if key:
+        walk(pack[key])
+    return result
 
 
 def _shrink(w, h, rgba, widest):
@@ -706,6 +935,166 @@ def background_picture(pack, archive, tex):
     if pick not in found:
         return None
     return ftex_rgba(fres, found[pick])
+
+
+def fres_texture_animation(d, textures):
+    """Diffuse texture steps and authored 60 Hz durations from a Wii U FTXP.
+
+    Follow the resource dictionary, material and sampler pointers rather than
+    guessing an animation from numbered texture names. Unsupported curves are
+    reported to the caller, which can keep the static wallpaper.
+    """
+    def number(fmt, at):
+        if at < 0 or at + struct.calcsize('>' + fmt) > len(d):
+            raise ValueError('animation data outside the model')
+        return struct.unpack_from('>' + fmt, d, at)[0]
+
+    def pointer(at):
+        delta = number('i', at)
+        target = at + delta if delta else 0
+        if target < 0 or target >= len(d):
+            raise ValueError('invalid animation pointer')
+        return target
+
+    def string(at):
+        start = pointer(at)
+        end = d.find(b'\0', start, min(len(d), start + 256))
+        if not start or end < 0:
+            raise ValueError('invalid animation name')
+        return d[start:end].decode('utf-8', 'replace')
+
+    if d[:4] != b'FRES' or d[8:10] != b'\xfe\xff' or len(d) < 0x60:
+        return None
+    version = number('I', 4)
+    if not 0x03000000 <= version < 0x04000000:
+        return None
+    group = pointer(0x38)
+    if not group:
+        return None
+    count = number('I', group + 4)
+    if count > 128:
+        raise ValueError('too many wallpaper animations')
+    for i in range(count):
+        at = pointer(group + 8 + 16 * (i + 1) + 12)
+        if d[at:at + 4] != b'FTXP':
+            continue
+        flags = number('H', at + 12)
+        modern = version >= 0x03040000
+        length = number('I' if modern else 'H', at + (16 if modern else 14))
+        refs = number('H', at + (20 if modern else 16))
+        materials = number('H', at + (22 if modern else 18))
+        if not 0 < length <= 216000 or not 0 < refs <= 512 or not 0 < materials <= 128:
+            raise ValueError('invalid wallpaper animation size')
+        material_at = pointer(at + 44)
+        names_at = pointer(at + 48)
+        if modern:
+            if number('I', names_at + 4) != refs:
+                raise ValueError('invalid animation texture dictionary')
+            names = [string(names_at + 8 + 16 * (j + 1) + 8) for j in range(refs)]
+        else:
+            names = [string(names_at + j * 8) for j in range(refs)]
+        for j in range(materials):
+            mat = material_at + j * 28
+            patterns, curves = number('H', mat), number('H', mat + 2)
+            if patterns > 32 or curves > 128:
+                raise ValueError('invalid wallpaper material')
+            pattern_at, curve_at = pointer(mat + 16), pointer(mat + 20)
+            for k in range(patterns):
+                pat = pattern_at + k * 8
+                index = number('b', pat)
+                if string(pat + 4) != '_a0' or not 0 <= index < curves:
+                    continue
+                curve = curve_at + index * (36 if modern else 32)
+                mode, keys = number('H', curve), number('H', curve + 2)
+                if (mode & 0x70) != 0x40:
+                    raise ValueError('wallpaper texture curve is not a step curve')
+                if not 1 < keys <= 512:
+                    continue
+                frame_type, key_type = mode & 3, (mode >> 2) & 3
+                frame_format = ('f', 'H', 'B')[frame_type] if frame_type < 3 else None
+                key_format = ('I', 'h', 'b')[key_type] if key_type < 3 else None
+                if not frame_format or not key_format:
+                    raise ValueError('unsupported wallpaper curve encoding')
+                frames_at = pointer(curve + (28 if modern else 24))
+                values_at = pointer(curve + (32 if modern else 28))
+                frames = [number(frame_format, frames_at + k * struct.calcsize(frame_format)) / (32 if frame_type == 1 else 1) for k in range(keys)]
+                values = [number(key_format, values_at + k * struct.calcsize(key_format)) for k in range(keys)]
+                if frames[0] != 0 or any(not 0 <= f <= length for f in frames) or any(b <= a for a, b in zip(frames, frames[1:])):
+                    raise ValueError('invalid wallpaper keyframe order')
+                timeline = []
+                for k, (frame, value) in enumerate(zip(frames, values)):
+                    if not 0 <= value < len(names):
+                        raise ValueError('invalid wallpaper texture index')
+                    name = names[value]
+                    if name not in textures:
+                        break
+                    end = frames[k + 1] if k + 1 < keys else length
+                    if end > frame:
+                        timeline.append((name, (end - frame) / 60))
+                else:
+                    if len(timeline) > 1:
+                        return timeline, bool(flags & 4)
+    return None
+
+
+def animated_png(frames, count, loop=True):
+    """Stream full PNG frames into an APNG, keeping one decoded frame in memory."""
+    def chunk(kind, payload):
+        raw = kind + payload
+        return struct.pack('>I', len(payload)) + raw + struct.pack('>I', zlib.crc32(raw))
+    out = bytearray(b'\x89PNG\r\n\x1a\n')
+    sequence, dimensions, index = 0, None, -1
+    for index, (image, seconds) in enumerate(frames):
+        w, h, pixels = image
+        if not dimensions:
+            dimensions = (w, h)
+            out += chunk(b'IHDR', struct.pack('>IIBBBBB', w, h, 8, 6, 0, 0, 0))
+            out += chunk(b'acTL', struct.pack('>II', count, 0 if loop else 1))
+        if dimensions != (w, h) or not 0 < seconds <= 1092:
+            raise ValueError('inconsistent wallpaper frames')
+        # A millisecond denominator preserves non-integer/decimal frame timing.
+        delay = max(1, round(seconds * 1000))
+        from math import gcd
+        divisor = gcd(delay, 1000)
+        if delay // divisor > 65535:
+            raise ValueError('wallpaper frame duration too long')
+        out += chunk(b'fcTL', struct.pack('>IIIIIHHBB', sequence, w, h, 0, 0, delay // divisor, 1000 // divisor, 0, 0))
+        sequence += 1
+        stride = w * 4
+        raw = b''.join(b'\0' + pixels[y * stride:(y + 1) * stride] for y in range(h))
+        compressed = zlib.compress(raw, 6)
+        out += chunk(b'IDAT' if index == 0 else b'fdAT', compressed if index == 0 else struct.pack('>I', sequence) + compressed)
+        if index:
+            sequence += 1
+        if len(out) > 48 * 1024 * 1024:
+            raise ValueError('animated wallpaper exceeds the import memory budget')
+    if not dimensions or index + 1 != count:
+        raise ValueError('incomplete animated wallpaper')
+    return bytes(out + chunk(b'IEND', b''))
+
+
+def background_animation(pack, archive, widest):
+    key = _archive_key(pack, archive)
+    if not key:
+        return None
+    for raw in sarc(pack[key]).values():
+        if raw[:4] != b'FRES':
+            continue
+        textures = fres_textures(raw)
+        animation = fres_texture_animation(raw, textures)
+        if not animation:
+            return None
+        timeline, loop = animation
+        if len(timeline) > 128 or sum(min(widest, textures[n]['width']) * max(1, textures[n]['height'] * min(widest, textures[n]['width']) // textures[n]['width']) * 4 for n, _ in timeline) > 192 * 1024 * 1024:
+            raise ValueError('animated wallpaper exceeds the import memory budget')
+        def frames():
+            for name, seconds in timeline:
+                image = ftex_rgba(raw, textures[name])
+                if not image:
+                    raise ValueError('unsupported animated wallpaper texture')
+                yield _shrink(*image, widest), seconds
+        return animated_png(frames(), len(timeline), loop)
+    return None
 
 
 def _read_member(z, info, limit):
@@ -823,6 +1212,16 @@ def read_utheme(path, stock_dir, data_url):
             except Exception as e:
                 res["errors"].append("%s: %s" % (base, str(e)[:80]))
     memo = {}  # a layout archive is decompressed once however many pictures come from it
+    material_memo = {}
+
+    def materials(base, which, archive):
+        k = (base, which, archive)
+        if k not in material_memo:
+            try:
+                material_memo[k] = layout_material_colors(packs[base][which], archive)
+            except Exception:
+                material_memo[k] = {}
+        return material_memo[k]
 
     def textures(base, which, archive):
         k = (base, which, archive)
@@ -841,16 +1240,69 @@ def read_utheme(path, stock_dir, data_url):
             if kb is None or themed.get(kb) == stock_pack.get(ka):
                 continue
             new = textures(base, 1, archive).get(tex)
-            if new is None or new == textures(base, 0, archive).get(tex):
+            previous = textures(base, 0, archive).get(tex)
+            material = SLOT_MATERIALS.get(slot)
+            palette = materials(base, 1, archive) if material else {}
+            old_palette = materials(base, 0, archive) if material else {}
+            colors, previous_colors = palette.get(material), old_palette.get(material)
+            pointer_changed = slot.startswith('cursor') and palette != old_palette
+            if new is None or (new == previous and colors == previous_colors and not pointer_changed):
                 continue
             r = bflim_rgba(new)
             if r:
+                r = colorize_rgba(r, colors)
                 res["art"][slot] = data_url(png(*r), "image/png")
+                if slot == 'cursor' and palette.get('CursorBaseAlpha'):
+                    white = palette['CursorBaseAlpha'][1]
+                    res['cursorColor'] = '#%02x%02x%02x' % tuple(white[:3])
         except Exception:
             continue  # one broken picture never loses the whole theme
+    if 'Men2' in packs:
+        stock_pack, themed = packs['Men2']
+        for archive in ('Common/Layout/OverlayAppBase.szs', 'Common/Layout/LauncherBase.szs'):
+            try:
+                before = layout_bound_pictures(stock_pack, archive)
+                after = layout_bound_pictures(themed, archive)
+                for name, binding in after.items():
+                    previous = before.get(name)
+                    texture = textures('Men2', 1, archive).get(binding['texture'])
+                    old_texture = textures('Men2', 0, archive).get(previous['texture']) if previous else None
+                    if not texture or (binding == previous and texture == old_texture) or not binding['visible'] or not binding['alpha']:
+                        continue
+                    if archive.endswith('/LauncherBase.szs'):
+                        if binding['width'] < 800 or binding['height'] < 400:
+                            continue
+                        slot = 'grid-background'
+                    else:
+                        if not name.endswith('/P_base'):
+                            continue
+                        expected = (previous or binding)['texture']
+                        slot = next((key for key, (base, layout, tex) in SLOTS.items() if base == 'Men2' and layout == archive and tex == expected), None)
+                        if not slot:
+                            continue
+                    decoded = bflim_rgba(texture)
+                    if decoded:
+                        width, height, pixels = colorize_rgba(decoded, binding['colors'])
+                        if binding['alpha'] != 255:
+                            rgba = bytearray(pixels)
+                            rgba[3::4] = bytes(round(a * binding['alpha'] / 255) for a in rgba[3::4])
+                            pixels = bytes(rgba)
+                        res['art'][slot] = data_url(png(width, height, pixels), 'image/png')
+                        if slot == 'grid-background':
+                            res['layoutWallpaper'] = True
+            except Exception as error:
+                res['errors'].append('layout bindings: ' + str(error)[:80])
     if "Men2" in packs:  # wallpaper and plaza floor: a changed model archive whose picture decodes
         stock_pack, themed = packs["Men2"]
+        try:
+            style = launcher_style(stock_pack, themed)
+            if style:
+                res['launcherStyle'] = style
+        except Exception as error:
+            res['errors'].append('launcher style: ' + str(error)[:80])
         for slot, (archive, tex, widest) in BACKGROUNDS.items():
+            if slot == 'grid-background' and res.get('layoutWallpaper'):
+                continue  # the model can intentionally be black underneath a layout wallpaper
             try:
                 ka, kb = _archive_key(stock_pack, archive), _archive_key(themed, archive)
                 if kb is None or themed.get(kb) == stock_pack.get(ka):
@@ -859,8 +1311,27 @@ def read_utheme(path, stock_dir, data_url):
                 if r:
                     w, h, px = _shrink(*r, widest)
                     res["art"][slot] = data_url(png(w, h, px, opaque=all(px[3::4])), "image/png")
+                    try:
+                        animation = background_animation(themed, archive, widest)
+                        if animation:
+                            res["art"][slot] = data_url(animation, "image/png")
+                    except Exception as error:
+                        res.setdefault('animationErrors', []).append('%s: %s' % (slot, str(error)[:120]))
             except Exception as e:
                 res["errors"].append("%s: %s" % (slot, str(e)[:60]))
+    # These controls are drawn by the native Steam adaptation; preserve their
+    # authored palette even when no texture was replaced in the package.
+    for key, base, archive, material in (
+        ('page', 'Men2', 'Common/Layout/PageIndicator.szs', 'P_Base'),
+        ('pageActive', 'Men2', 'Common/Layout/PageIndicator.szs', 'P_Color'),
+        ('titleShadow', 'Men2', 'Common/Layout/LauncherIcon.szs', 'T_Title'),
+    ):
+        if base not in packs:
+            continue
+        color = materials(base, 1, archive).get(material)
+        if color and color != materials(base, 0, archive).get(material):
+            value = color[0 if key == 'titleShadow' else 1]
+            res.setdefault('colors', {})[key] = '#%02x%02x%02x' % tuple(value[:3])
     for base, (a, b) in packs.items():
         res["changed"] += sorted(k for k in b if a.get(k) != b[k])
     return res

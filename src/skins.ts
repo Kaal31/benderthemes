@@ -36,6 +36,7 @@ export interface P3tSkin {
   name: string;
   backgrounds: string[]; // data URLs (first = main background)
   icons: Record<string, string>; // icon_user, icon_setting, icon_game …
+  pointers?: Record<string,{image:string;x:number;y:number}>; // PS3 browser/pointer artwork with authored hotspots
   staticSlides?: boolean; // PS3: the slides are a static picture slideshow (no 3D scene): no pan and zoom unless asked
   slides?: string[]; // PS3 slideshow / animated themes: cached images, decoded in the background
   rafScene?: string; // PS3 dynamic theme: cached scene URL ("" while it is first being built)

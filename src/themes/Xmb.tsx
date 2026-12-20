@@ -32,7 +32,8 @@ import { fmtDuration, fmtSize, LocalVideo, LocalVideoView, TrailerVideo, useScre
 import { applyPreset, currentPresetId, presetGroups } from "../presets";
 import { downloadLine, pauseDownload, removeDownload, resumeDownload, useDownloads } from "../downloads";
 import { fmtClock, MusicAlbum, musicPlaybackItems, musicPlayer, useMusic, usePlayer } from "../musicPlayer";
-import { HudArt, Ps3Notice, XmbBar, XmbBusy, XmbInfoBar, XmbMusicScreen } from "./XmbHud";
+import { HudArt, Ps3Notifications, XmbBar, XmbBusy, XmbInfoBar, XmbMusicScreen } from "./XmbHud";
+import {Ps3Pointers} from './Ps3Pointers';
 
 // PSP shadow pictures are grey and opaque: brightness is how dark the shadow gets. Turn that into a
 // black picture with matching transparency (done once per picture).
@@ -756,7 +757,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
   );
   const vis = (k: XmbVisual) => (k === "focus" ? rawSkin?.visuals?.[k] : skin?.visuals?.[k]);
   const skinIcon=(key:string)=>{
-    const aliases:Record<string,string[]>={icon_setting_item:["icon_system_setting"],icon_psn:["icon_psnetwork","icon_accountmanage"],icon_store:variant==="ps3"?["icon_psstore","icon_network"]:["icon_psstore"],icon_photo_album_default:["icon_photo"]};
+    const aliases:Record<string,string[]>={icon_setting_item:["icon_system_setting"],icon_psn:["icon_psnetwork","icon_accountmanage"],icon_store:variant==="ps3"?["icon_psstore","icon_network"]:["icon_psstore"],icon_photo_album_default:["icon_photo"],icon_music_album_default:["icon_music"],icon_music_default:["icon_music"],icon_video_default:["icon_video"],icon_photo_default:["icon_photo"],icon_poweroff:["icon_setting_item"],icon_chatroom:["icon_chat"]};
     return skin?.icons[key] ?? aliases[key]?.map(k=>skin?.icons[k]).find(Boolean);
   };
 
@@ -851,7 +852,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
           sub: `${list.length} screenshot${list.length === 1 ? "" : "s"}`,
           icon: "photo",
           p3t: "icon_photo_album_default",
-          children: () => list.map((sh, i) => ({ key: sh.url, label: sh.created ? new Date(sh.created * 1000).toLocaleString() : `Screenshot ${i + 1}`, sub: name, image: sh.url, icon: "photo" as IconName, action: () => api.openMedia(appid, i) })),
+          children: () => list.map((sh, i) => ({ key: sh.url, label: sh.created ? new Date(sh.created * 1000).toLocaleString() : `Screenshot ${i + 1}`, sub: name, image: sh.url, icon: "photo" as IconName, p3t: "icon_photo_default", action: () => api.openMedia(appid, i) })),
         });
       }
     }
@@ -878,7 +879,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
           label: v.kind === "file" ? v.name : g?.name ?? (v.appid ? `App ${v.appid}` : "Steam"),
           sub: [kind, date, fmtDuration(v.duration) || fmtSize(v.size)].filter(Boolean).join(" · "),
           icon: "video",
-          p3t: "icon_video",
+          p3t: variant === "ps3" ? "icon_video_default" : "icon_video",
           image: v.thumb || g?.art.landscape[0],
           video: v,
           action: () => api.playVideo(v),
@@ -903,7 +904,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
     const musicItems: XItem[] = [];
     if (player.album) {
       const t = player.album.tracks[player.index];
-      musicItems.push({ key: "m-now", label: t?.title ?? "Now Playing", icon: "music", p3t: "icon_music", visual: "musicTrack", sub: `Now playing · ${player.album.name}`, track: { album: player.album.id, index: player.index }, action: () => (variant === "psp" ? musicPlayer.show(true) : musicPlayer.toggle()) });
+      musicItems.push({ key: "m-now", label: t?.title ?? "Now Playing", icon: "music", p3t: variant === "ps3" ? "icon_music_default" : "icon_music", visual: "musicTrack", sub: `Now playing · ${player.album.name}`, track: { album: player.album.id, index: player.index }, action: () => (variant === "psp" ? musicPlayer.show(true) : musicPlayer.toggle()) });
     }
     if (music === null) musicItems.push({ key: "m-load", label: "Looking for music…", icon: "music", p3t: "icon_music", visual: "loading" });
     else {
@@ -912,11 +913,11 @@ export function XmbHome({ variant }: { variant: Variant }) {
           key: `al${al.id}`,
           label: al.name,
           icon: "folder",
-          p3t: "icon_music",
+          p3t: variant === "ps3" ? "icon_music_album_default" : "icon_music",
           visual: al.cover ? undefined : "musicAlbum",
           image: al.cover || undefined,
           sub: [`${al.tracks.length} track${al.tracks.length === 1 ? "" : "s"}`, al.artist, al.source === "steam" ? "Steam soundtrack" : "Music folder"].filter(Boolean).join(" · "),
-          children: () => al.tracks.map((t, i) => ({ key: `tr${t.id}`, label: t.title, icon: "music" as IconName, p3t: "icon_music", visual: "musicTrack" as XmbVisual, sub: [al.name, t.disc].filter(Boolean).join(" · "), track: { album: al.id, index: i }, action: () => playAlbum(al, i) })),
+          children: () => al.tracks.map((t, i) => ({ key: `tr${t.id}`, label: t.title, icon: "music" as IconName, p3t: variant === "ps3" ? "icon_music_default" : "icon_music", visual: "musicTrack" as XmbVisual, sub: [al.name, t.disc].filter(Boolean).join(" · "), track: { album: al.id, index: i }, action: () => playAlbum(al, i) })),
         });
       if (!music.length) musicItems.push({ key: "m-none", label: "No music", icon: "music", p3t: "icon_music", visual: "unknown", sub: "Steam soundtracks and music in Music or on an SD card show up here" });
     }
@@ -951,12 +952,12 @@ export function XmbHome({ variant }: { variant: Variant }) {
       p3t: "icon_user",
       items: [
         { key: "me", p3t: "icon_user", label: api.user, icon: "user", sub: "Signed in", action: () => openSteam("friends") },
-        { key: "off", p3t: "icon_setting_item", label: "Turn Off System", icon: "power", action: () => openSteam("power") },
+        { key: "off", p3t: "icon_poweroff", label: "Turn Off System", icon: "power", action: () => openSteam("power") },
         { key: "steamhome", p3t: "icon_user", label: "Home", icon: "home", sub: "Show Steam's own home", action: api.showSteamHome },
       ],
       start: 0,
     };
-    const friends: XCat = { key: "friends", label: "Friends", icon: "friends", p3t: "icon_friend", items: [{ key: "chat", p3t: "icon_chat", label: "Friends & Chat", icon: "friends", action: () => openSteam("friends") }] };
+    const friends: XCat = { key: "friends", label: "Friends", icon: "friends", p3t: "icon_friend", items: [{ key: "chat", p3t: "icon_chatroom", label: "Friends & Chat", icon: "friends", action: () => openSteam("friends") }] };
     return [users, settingsCat, photo, music_, video, tv, game, network, psn, friends];
   }, [api.lib, s.theme, s.clock24, s.sounds, colorIdx, s.xmb.collectionFolders, api.user, shots, vids, s.trailers.video, s.trailers.sound, s.trailers.preview, skin, music, player.album?.id, player.index]);
 
@@ -1264,6 +1265,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
   return (
     <ThemeRoot onInput={onInput} hints={{ a: "Select", y: "Options", menu: "Options" }}>
       <Stage>
+        {variant==='ps3'&&<Ps3Pointers pointers={fx.icons?rawSkin?.pointers:undefined}/>}
         <div style={{ position: "absolute", inset: 0, filter: fx.bgLevel !== 100 ? `brightness(${fx.bgLevel / 100})` : undefined }}>
           <XmbBackground variant={variant} color={color} animate={s.animations} now={now} skin={skin} fx={fx} month={month} />
         </div>
@@ -1439,7 +1441,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
         </div>
 
         {variant === "psp" && <XmbInfoBar W={W} H={H} message={infoMsg} art={art} text={fx.labels ? rawSkin?.text?.info : undefined} />}
-        {variant === "ps3" && <Ps3Notice W={W} message={infoMsg} art={skin?.visuals?.notice} />}
+        {variant === "ps3" && <Ps3Notifications W={W} message={infoMsg} art={skin?.visuals?.notice} />}
         {downloads.running && <XmbBusy W={W} H={H} art={art} />}
         {variant === "psp" && <XmbMusicScreen W={W} H={H} art={art} />}
         <MenuView menu={menu} variant={variant === "psp" ? "psp" : "xmb"} art={variant === "psp" && fx.visuals ? { panel: rawSkin?.visuals?.optionMenu, focus: rawSkin?.visuals?.menuFocus } : undefined} />

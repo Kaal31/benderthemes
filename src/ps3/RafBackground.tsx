@@ -57,6 +57,7 @@ export function RafBackground({ url, animate, fallback, fps = 30, dim = 0, layer
       for(const actor of scene.actors){const id=scene.models[actor.model]?.mesh,m=id?scene.meshes[id]:undefined;if(id&&!(m as any)?.empty&&(!m||!(m.ok||(m as any).partial)||!m.indexes?.length))issue(`Actor ${actor.id??actor.model}: mesh ${id} is unavailable; remaining actors continue rendering`);}
       const rt = new RafRuntime(scene);
       rt.log = issue;
+      rt.output = (message) => logInfo(`PS3 scene output ${url}: ${message}`);
       const size = () => [Math.max(1, cv.clientWidth), Math.max(1, cv.clientHeight)] as const;
       const still = () => { if (!dead && r) { const [w, h] = size(); r.draw(rt, w, h, layersRef.current); } };
       let last = performance.now(), settled = false;

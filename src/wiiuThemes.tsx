@@ -15,6 +15,9 @@ export interface WiiuSkin {
   author: string;
   id: string;
   art: Record<string, string>; // slot (tile-glass, empty-slot, downloads, icon-browser …) → data URL
+  cursorColor?: string; // authored CursorBaseAlpha material color
+  colors?: {page?:string;pageActive?:string;titleShadow?:string};
+  launcherStyle?: {rim?:string;hiddenRim?:boolean;glassOpacity?:number;gradientOpacity?:number;empty?:string;shadow?:string};
   version?: string;
   region?: string;
   preview?: string; // the theme's own launcher screenshot (needs no menu files)
@@ -24,6 +27,8 @@ export interface WiiuSkin {
   soundPack?: string;
   musicPack?: string;
   audioErrors?: string[];
+  audioUnsupported?: string[];
+  animationErrors?: string[];
   audioInventory?: {name:string;mapping:string|null}[];
   changed: string[];
   errors?: string[]; // parts that could not be read (the rest still shows)
@@ -99,6 +104,7 @@ export function wiiuProblem(skin: WiiuSkin | null): string {
   if (skin.stockMismatch?.length) return `This theme was made for different Wii U menu files${skin.stockVersion ? ` than yours (${skin.stockVersion})` : ""}.`;
   if (skin.errors?.length && !Object.keys(skin.art).length) return "Parts of this theme could not be read.";
   if(skin.audioErrors?.length)return "Theme audio: "+skin.audioErrors[0];
+  if(skin.animationErrors?.length)return "Theme animation: "+skin.animationErrors[0]+". The still background remains available.";
   return "";
 }
 
