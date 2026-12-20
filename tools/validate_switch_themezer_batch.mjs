@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync,mkdirSync,existsSync} from 'node:fs';
+import {readFileSync,writeFileSync,mkdirSync,existsSync,unlinkSync} from 'node:fs';
 
 import {chromium} from 'playwright';
 
@@ -53,6 +53,7 @@ try{
   if(item.fetchError){result.error=item.fetchError;results.set(item.id,result);return;}
 
   const skin=JSON.parse(readFileSync(`work/themezer-validation/${item.id}.json`,'utf8'));
+  result.inputRepairs=skin.screens?.home?.conversion?.inputRepairs??[];
 
   for(const screen of Object.values(skin.screens))if(screen.conversion){screen.conversion.nativePictures={};screen.conversion.nativeTextures={};screen.conversion.nativeFonts={};}
 
@@ -104,7 +105,7 @@ try{
 
   }catch(error){result.error=String(error);result.errors=errors;result.pass=false;console.log('FAIL',item.id,String(error).slice(0,240));}
 
-  finally{try{await page.close();results.set(item.id,result);writeFileSync(out+'/checks.json',JSON.stringify([...results.values()],null,2));}finally{releaseAdmission();}}
+  finally{try{await page.close();results.set(item.id,result);writeFileSync(out+'/checks.json',JSON.stringify([...results.values()],null,2));if(result.skippedDuplicate&&arg('prune-duplicates')==='true')unlinkSync(`${out}/skins/${item.id}.json`);}finally{releaseAdmission();}}
 
  };
  let nextCase=0;

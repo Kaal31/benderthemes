@@ -1,5 +1,7 @@
 # Additional distinct Switch arrangements — 2026-12-20
 
+Current status: the Cartopeia-v2/OEM input diagnostics described in this earlier run are now resolved by validated shared repairs; see [repair verification](switch-input-repairs-and-layout-search.md).
+
 60 previously untested Home candidates were converted and screened against the existing 40 captured arrangements. Eight new arrangements passed full browser behavior checks and were compared with their author screenshots; 52 repeats were excluded. A captured-pose difference does not establish complete animation or interaction uniqueness.
 
 ## Shared renderer improvements

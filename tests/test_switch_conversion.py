@@ -4,6 +4,28 @@ sys.path.insert(0,str(Path(__file__).parents[1]/"py_modules"))
 from switch_layout import convert_layout,pane_patch
 from switch_import import import_theme
 class ConversionTests(unittest.TestCase):
+ def test_recorded_news_name_repair_preserves_source_and_rejects_ambiguous_edits(self):
+  file={'FileName':'blyt/RdtBtnNoti.bflyt','Patches':[{'PaneName':'N_Tip','Visible':False}]}
+  raw=json.dumps({'Files':[file]}).encode();archive={'layout.json':raw}
+  result=convert_layout(archive,'home');self.assertFalse(result['warnings'])
+  self.assertEqual(archive['layout.json'],raw,'Repair must not rewrite the source archive')
+  self.assertFalse(result['nativePanes']['RdtBtnNtf']['N_Tip']['Visible'])
+  self.assertEqual(result['inputRepairs'][0]['kind'],'resource-name-repair')
+  file['Patches'][0]['PaneName']='UnknownPane'
+  self.assertTrue(convert_layout({'layout.json':json.dumps({'Files':[file]}).encode()},'home')['warnings'])
+  file['Patches'][0]['PaneName']='N_Tip';file['Materials']=[{'MaterialName':'Unknown'}]
+  self.assertTrue(convert_layout({'layout.json':json.dumps({'Files':[file]}).encode()},'home')['warnings'])
+ def test_boolean_visibility_input_repair_is_recorded_and_not_alpha(self):
+  def convert(value=1,index=0,pane='P_Pict'):
+   animation={'pai1':{'FrameSize':1,'Entries':[{'Name':pane,'Target':1,'Tags':[{'TagType':'FLVI','Entries':[{'AnimationTarget':16,'Index':index,'DataType':2,'KeyFrames':[{'Frame':0,'Value':0},{'Frame':1,'Value':value}]}]}]}]}}
+   anim={'FileName':'anim/RdtBtnShop_Active.bflan','AnimJson':json.dumps(animation)}
+   return convert_layout({'layout.json':json.dumps({'Anims':[anim]}).encode()},'home')
+  result=convert();self.assertFalse(result['warnings'])
+  track=result['nativeAnimations']['RdtBtnShop'][0]['tracks'][0]
+  self.assertEqual((track['property'],track['interpolation']),(17,'step'))
+  self.assertEqual(result['inputRepairs'][0]['from'],{'contentTarget':1,'animationTarget':16})
+  for result in (convert(255),convert(1,1),convert(1,0,'N_ScaleDecide')):
+   self.assertTrue(result['warnings']);self.assertFalse(result.get('inputRepairs'))
  def test_cursor_idle_rotation_and_radius_channels(self):
   entry={'Name':'P_Main','Target':2,'Tags':[{'TagType':'FLEU','Entries':[{'AnimationTarget':0,'Index':0,'FLEUEntryName':'S_RoundRadius','DataType':2,'KeyFrames':[{'Frame':0,'Value':200},{'Frame':60,'Value':0}]}]}]}
   anim={'FileName':'anim/Cursor3_Wait.bflan','AnimJson':json.dumps({'pai1':{'FrameSize':60,'Flags':1,'Entries':[entry]}})}

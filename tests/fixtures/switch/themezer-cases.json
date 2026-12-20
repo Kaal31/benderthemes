@@ -1671,5 +1671,26 @@
     "category": "Custom Home catalog",
     "batch": "themezer-distinct-2026-12-20",
     "referenceColors": "dark"
+  },
+  {
+    "id": "8ECD",
+    "slug": "fizz-aero",
+    "category": "Screenshot-selected console reinterpretation",
+    "batch": "themezer-toward-100",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "11A38",
+    "slug": "dark-wii-menu-home",
+    "category": "Screenshot-selected console reinterpretation",
+    "batch": "themezer-toward-100",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "FD70",
+    "slug": "ps5-ui-home-theme-v3",
+    "category": "Custom Home catalog",
+    "batch": "themezer-toward-100",
+    "referenceColors": "dark"
   }
 ]

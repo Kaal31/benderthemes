@@ -1,5 +1,7 @@
 # 200-candidate Switch survey — 2026-12-19
 
+Current status: the Cartopeia-v2/OEM input diagnostics described in this earlier run are now resolved by validated shared repairs; see [repair verification](switch-input-repairs-and-layout-search.md).
+
 200 previously unregistered Home candidate IDs, each with a distinct archive SHA-256, were converted and screened in the browser. Nine arrangements were admitted after runtime checks and reference comparison; 191 repeated arrangements were excluded. Ten cases received full behavior checks, including one duplicate retained for investigation of its warning. This does **not** meet a target of 200 genuinely different coverflows.
 
 The geometry filter compares rendered relative cover bounds, aspect ratio and painted membership. It ignores wallpaper, color, whole-row translation and uniform scaling. It measures one captured pose, so it does not prove that grouped themes have identical navigation or animation. Duplicate candidates do not receive repeated full behavior checks.

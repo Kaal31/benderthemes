@@ -81,6 +81,7 @@ def fetch(case):
         item['ignoredProperties'] = conversion.get('ignoredProperties', [])
         item['ignoredProperties'] = conversion.get('ignoredProperties', [])
         item['ignoredAssignments'] = conversion.get('ignoredAssignments', [])
+        item['inputRepairs'] = conversion.get('inputRepairs', [])
         item['notes'] = conversion.get('notes', [])
         print(ident, item['title'], 'converted', item['converted'], 'warnings', item['warningCount'], flush=True)
     except Exception as error:

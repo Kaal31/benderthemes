@@ -23,8 +23,8 @@ manifest_path=out/'manifest.json';old=json.loads(manifest_path.read_text(encodin
 results={x['id']:x for x in old if not x.get('fetchError')};status={'target':args.target,'prepared':len(results),'rateLimited':False}
 if args.refresh:candidates={x['id']:x for x in old};results={}
 def save():
- manifest_path.write_text(json.dumps(list(results.values()),indent=2),encoding='utf-8',newline='\n')
- (out/'prepare-status.json').write_text(json.dumps(status,indent=2),encoding='utf-8',newline='\n')
+ for path,data in ((manifest_path,list(results.values())),(out/'prepare-status.json',status)):
+  temporary=path.with_name(path.name+'.tmp');temporary.write_text(json.dumps(data,indent=2),encoding='utf-8',newline='\n');temporary.replace(path)
 for ident,x in candidates.items():
  if len(results)>=args.target:break
  if ident in results:continue
@@ -43,7 +43,7 @@ for ident,x in candidates.items():
   conversion=convert_layout(archive,'home',warning_limit=None);screen['conversion']=conversion
   skin={'name':screen['name'],'author':screen['author'],'file':ident+'.nxtheme','screens':{'home':screen},'icons':screen['icons'],'otherScreens':[]}
   (archives/(ident+'.json')).write_text(json.dumps(skin),encoding='utf-8',newline='\n')
-  item.update(title=screen['name'],reference=x.get('reference',''),warningCount=conversion['warningCount'],warnings=conversion['warnings'],archiveSha256=hashlib.sha256(path.read_bytes()).hexdigest(),referenceColors='dark')
+  item.update(title=screen['name'],reference=x.get('reference',''),warningCount=conversion['warningCount'],warnings=conversion['warnings'],inputRepairs=conversion.get('inputRepairs',[]),archiveSha256=hashlib.sha256(path.read_bytes()).hexdigest(),referenceColors=x.get('referenceColors','dark'))
   results[ident]=item;status.update(prepared=len(results),lastId=ident)
   print('Prepared',len(results),ident,item['title'],'warnings',item['warningCount'],flush=True);save()
  except urllib.error.HTTPError as e:

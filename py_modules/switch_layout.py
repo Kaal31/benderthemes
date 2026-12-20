@@ -7,10 +7,11 @@ import json
 import math
 import re
 from pathlib import Path
+from switch_input_repair import repair_document
 
 GAME_GROUP_PANES = set(json.loads(Path(__file__).with_name("switch_game_panes.json").read_text())["RdtBtnIconGame.bflyt"])
 BASE_ANIMATION_NAMES = set(json.loads((Path(__file__).with_name("switch_base_animation_names.json")).read_text()))
-from switch_effects import convert_effect, convert_materials, absent_target, CHILD_LOCK_PANES, HUD_PANES, WIDGET_PANES, SCENE_PANES, slot
+from switch_effects import convert_effect, convert_materials, absent_target, CHILD_LOCK_PANES, HUD_PANES, WIDGET_PANES, SCENE_PANES, BASE_RESOURCES, slot
 
 BASE_PANES = {"N_Root","N_GameRoot", "N_Game", "N_ScrollArea", "N_ScrollWindow", "N_System", "N_MyPage", "L_Hud"}
 DOCK = {"L_BtnNoti": "news", "L_BtnShop": "shop", "L_BtnPvr": "album", "L_BtnCtrl": "controller", "L_BtnSet": "settings", "L_BtnPow": "power", "L_BtnLR":"online", "L_BtnSplay":"gameShare", "L_BtnVgc":"virtualCards"}
@@ -40,6 +41,16 @@ def pane_patch(patch):
 
 def convert_layout(archive, target, warning_limit=80):
     result = {"version": 5, "animationFiles": [], "nativePanes": {}, "nativeAnimations": {}, "nativeMaterials": {}, "effects": {}, "panes": {}, "animations": [], "converted": 0, "warnings": []}
+    archive=dict(archive)
+    for member in ('common.json','layout.json'):
+        if member not in archive:continue
+        try:
+            doc,repairs=repair_document(json.loads(archive[member].decode('utf-8')),BASE_RESOURCES)
+            if repairs:
+                archive[member]=json.dumps(doc).encode('utf-8')
+                result.setdefault('inputRepairs',[]).extend({'source':member,**repair} for repair in repairs)
+                result.setdefault('notes',[]).extend('Input repaired: '+repair['kind']+' on '+str(repair.get('file',repair.get('from'))) for repair in repairs)
+        except (ValueError,TypeError,AttributeError):pass
     warnings = set()
     imported_groups=set()
     for raw in (archive.get("layout.json"),archive.get("common.json")):

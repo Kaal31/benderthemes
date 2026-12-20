@@ -6,6 +6,8 @@ p=argparse.ArgumentParser();p.add_argument('--pages',type=int,default=60);p.add_
 out=ROOT/args.out;out.mkdir(parents=True,exist_ok=True)
 known={x['id'] for x in json.loads((ROOT/'tests/fixtures/switch/themezer-cases.json').read_text(encoding='utf-8'))}
 items={};status={'pagesRead':0,'target':args.target,'rateLimited':False}
+def atomic_json(path,data):
+ temporary=path.with_name(path.name+'.tmp');temporary.write_text(json.dumps(data,indent=2),encoding='utf-8');temporary.replace(path)
 for number in range(args.start_page,args.pages+1):
  cache=out/f'page-{number}.html'
  try:
@@ -26,7 +28,7 @@ for number in range(args.start_page,args.pages+1):
   print('Stopped at HTTP',e.code,flush=True);break
  except Exception as e:status['error']=str(e);print('Stopped',str(e),flush=True);break
  finally:
-  (out/'candidates.json').write_text(json.dumps(list(items.values()),indent=2),encoding='utf-8')
-  (out/'discovery-status.json').write_text(json.dumps(status,indent=2),encoding='utf-8')
+  atomic_json(out/'candidates.json',list(items.values()))
+  atomic_json(out/'discovery-status.json',status)
  if len(items)>=args.target:break
 print('Discovered',len(items),'untested Home candidates; this is not a count of distinct coverflows',flush=True)
