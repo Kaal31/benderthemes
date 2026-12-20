@@ -125,7 +125,7 @@ def convert_layout(archive, target, warning_limit=80):
                 if semantic:
                     allowed = {"game:RootPane": {"Scale", "Rotation"}, "game:P_IconGame": {"Size"},
                                "N_GameRoot": {"Position", "Scale", "Rotation"}, "N_Game": {"Position", "Scale", "Rotation", "Size"},
-                               "N_ScrollArea": {"Position", "Scale", "Size", "Visible"}, "N_System": {"Position", "Scale", "Size"}, "N_MyPage": {"Position", "Scale", "Size", "Visible"}, "L_Hud": {"Position", "Scale", "Size", "Visible"}}.get(semantic, {"Position", "Scale", "Rotation", "Size", "Visible"})
+                               "N_ScrollArea": {"Position", "Scale", "Rotation", "Size", "Visible"}, "N_System": {"Position", "Scale", "Size"}, "N_MyPage": {"Position", "Scale", "Size", "Visible"}, "L_Hud": {"Position", "Scale", "Size", "Visible"}}.get(semantic, {"Position", "Scale", "Rotation", "Size", "Visible"})
                     for key in set(converted) - allowed:
                         warnings.add("Unmapped property: " + filename + ":" + name + "." + key)
                     converted = {key: value for key, value in converted.items() if key in allowed}

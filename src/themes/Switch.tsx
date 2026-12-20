@@ -1,4 +1,6 @@
 import { t as localText } from "../i18n";
+import {switchScrollContains} from './switchScrollArea';
+import {switchGameAnchor} from './switchGameGeometry';
 import {SwitchTiledBackground} from "./SwitchTiledBackground";
 import {SwitchSecondary,SwitchSecondaryBackground} from "./SwitchSecondary";
 import {SwitchPromptGlyph} from './SwitchPromptGlyph';
@@ -350,6 +352,7 @@ export function SwitchHome() {
   // ScrollArea/ScrollWindow are clipping/hit-test panes, not game transforms.
   // Each N_Icon is an individually placed slot; a custom grid must retain its Y.
   const gameScale = {X:(panes.N_GameRoot?.Scale?.X??1)*(panes.N_Game?.Scale?.X??1),Y:(panes.N_GameRoot?.Scale?.Y??1)*(panes.N_Game?.Scale?.Y??1)};
+  const gameAnchor=switchGameAnchor(panes.N_GameRoot,panes.N_Game);
   const explicitSlots=slots.some(x=>x?.Position!==undefined);
   const stationary=Math.abs(panes.N_GameRoot?.Scale?.X??1)<.001&&Math.abs(panes.N_Game?.Scale?.X??1)>1000;
   // Fixed pages often park unused slots far outside the scene instead of
@@ -357,8 +360,8 @@ export function SwitchHome() {
   const slotOnStage=(slot:typeof slots[number])=>{
     const radians=-(panes.N_GameRoot?.Rotation?.Z??0)*Math.PI/180;
     const dx=(slot?.Position?.X??0)*gameScale.X,dy=-(slot?.Position?.Y??0)*gameScale.Y;
-    const x=640+(panes.N_GameRoot?.Position?.X??0)+(panes.N_Game?.Position?.X??0)*(panes.N_GameRoot?.Scale?.X??1)+dx*Math.cos(radians)-dy*Math.sin(radians);
-    const y=360-(panes.N_GameRoot?.Position?.Y??0)-(panes.N_Game?.Position?.Y??0)*(panes.N_GameRoot?.Scale?.Y??1)+dx*Math.sin(radians)+dy*Math.cos(radians);
+    const x=gameAnchor.x+dx*Math.cos(radians)-dy*Math.sin(radians);
+    const y=gameAnchor.y+dx*Math.sin(radians)+dy*Math.cos(radians);
     const half=Math.max((iconPane?.Size?.X??262)*(rootScale?.X??1)*Math.abs(gameScale.X),(iconPane?.Size?.Y??262)*(rootScale?.Y??1)*Math.abs(gameScale.Y))/2;
     return y+half>0&&y-half<720&&(!stationary||(x+half>0&&x-half<1280));
   };
@@ -384,14 +387,14 @@ export function SwitchHome() {
   useSwitchCoverPreload(games, !!conversion && view === "home", fixedSlots ? pageStart : cur, fixedSlots ? pageSize : 0, T > tileHeight * 1.1);
   const F=conversion?T:T*276/262;
   const gameRotation={X:(panes.N_GameRoot?.Rotation?.X??0)+(panes.N_Game?.Rotation?.X??0),Y:(panes.N_GameRoot?.Rotation?.Y??0)+(panes.N_Game?.Rotation?.Y??0),Z:(panes.N_GameRoot?.Rotation?.Z??0)+(panes.N_Game?.Rotation?.Z??0)};
-  const gameCenterX=(640+(panes.N_GameRoot?.Position?.X??0)+(panes.N_Game?.Position?.X??0)*(panes.N_GameRoot?.Scale?.X??1))*k;
+  const gameCenterX=gameAnchor.x*k;
   const startX=explicitSlots?gameCenterX+(slots[0]?.Position?.X??0)*gameScale.X*k-T/2:100*k;
   const pitch=explicitSlots?((slots[1]?.Position?.X??(slots[0]?.Position?.X??0)+266)-(slots[0]?.Position?.X??0))*gameScale.X*k:conversion?dimensions(0).width+4*k:280*k;
   // Fixed layouts page in place. Continuous rows pan together, keeping their
   // authored tile coordinates and hit areas on the same composited layer.
   const focusColumn=conversion&&pitch>0?clamp(Math.floor((W-startX-T)/pitch),0,3):3;
   const scroll=fixedSlots?0:Math.max(0,cur-focusColumn)*pitch;
-  const centerY=H/2-((panes.N_Game?.Position?.Y??0)*(panes.N_GameRoot?.Scale?.Y??1)+(panes.N_GameRoot?.Position?.Y??0))*k;
+  const centerY=conversion?gameAnchor.y*k:H/2;
   const gameBounds={width:(panes.N_Game?.Size?.X??10)*gameScale.X*k,height:(panes.N_Game?.Size?.Y??10)*gameScale.Y*k};
   // The firmware describes twelve slots; extend the authored row when Steam
   // has more games instead of wrapping its coordinates under a global scroll.
@@ -456,7 +459,7 @@ export function SwitchHome() {
         <div ref={sceneRef} className="dht-switch-scene" onPointerDown={event=>{
           if(!event.isPrimary||event.button!==0)return;
           const area=panes.N_ScrollArea,r=event.currentTarget.getBoundingClientRect(),x=(event.clientX-r.left)/k-640,y=360-(event.clientY-r.top)/k;
-          const inside=area?.Visible!==false&&Math.abs(x-(area?.Position?.X??0))<=(area?.Size?.X??1280)*Math.abs(area?.Scale?.X??1)/2&&Math.abs(y-(area?.Position?.Y??0))<=(area?.Size?.Y??720)*Math.abs(area?.Scale?.Y??1)/2;
+          const inside=switchScrollContains(area,x,y);
           swipe.current={x:event.clientX,y:event.clientY,pointerId:event.pointerId,active:inside&&view==="home",dragged:false};
         }} onPointerMove={event=>{
           const start=swipe.current;if(!start?.active||start.pointerId!==event.pointerId)return;

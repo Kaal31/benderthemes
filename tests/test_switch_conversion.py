@@ -4,6 +4,12 @@ sys.path.insert(0,str(Path(__file__).parents[1]/"py_modules"))
 from switch_layout import convert_layout,pane_patch
 from switch_import import import_theme
 class ConversionTests(unittest.TestCase):
+ def test_scroll_input_rotation_is_retained_without_rotating_artwork(self):
+  patch={'PaneName':'N_ScrollArea','Position':{'X':-480,'Y':97.5},'Rotation':{'Z':90},'Scale':{'X':.9,'Y':.9},'Size':{'X':1300,'Y':300}}
+  result=convert_layout({'layout.json':json.dumps({'Files':[{'FileName':'blyt/RdtBase.bflyt','Patches':[patch]}]}).encode()},'home')
+  self.assertFalse(result['warnings'])
+  self.assertEqual(result['panes']['N_ScrollArea']['Rotation'],{'X':0,'Y':0,'Z':90})
+  self.assertNotIn('N_Game',result['panes'])
  def test_recorded_news_name_repair_preserves_source_and_rejects_ambiguous_edits(self):
   file={'FileName':'blyt/RdtBtnNoti.bflyt','Patches':[{'PaneName':'N_Tip','Visible':False}]}
   raw=json.dumps({'Files':[file]}).encode();archive={'layout.json':raw}

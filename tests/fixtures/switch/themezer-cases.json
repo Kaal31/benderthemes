@@ -51,7 +51,7 @@
     "id": "3595",
     "slug": "switch-animated-bg-home-alt",
     "category": "Animated pixel background and breathing icons",
-    "sourceQuality": "The source has 640 × 120 pixels per animation frame, displayed at 1280 × 360 by the authored layout. Live playback now paints the atlas at its final size to avoid Chromium blur from enlarging an animated compositor layer.",
+    "sourceQuality": "The source has 640 \u00d7 120 pixels per animation frame, displayed at 1280 \u00d7 360 by the authored layout. Live playback now paints the atlas at its final size to avoid Chromium blur from enlarging an animated compositor layer.",
     "regression": false
   },
   {
@@ -1689,6 +1689,34 @@
   {
     "id": "FD70",
     "slug": "ps5-ui-home-theme-v3",
+    "category": "Custom Home catalog",
+    "batch": "themezer-toward-100",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "E2B9",
+    "slug": "the-breath-of-wild-home",
+    "category": "Custom Home catalog",
+    "batch": "themezer-toward-100",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "15114",
+    "slug": "cyberpunk-arasaka-ui-2-0-es-layout-home",
+    "category": "Custom Home catalog",
+    "batch": "themezer-toward-100",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "119FF",
+    "slug": "ps5-home-menu-2-0",
+    "category": "Custom Home catalog",
+    "batch": "themezer-toward-100",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "FFF4",
+    "slug": "psp-classic-home-theme",
     "category": "Custom Home catalog",
     "batch": "themezer-toward-100",
     "referenceColors": "dark"
