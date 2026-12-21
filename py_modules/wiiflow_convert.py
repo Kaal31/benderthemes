@@ -47,6 +47,30 @@ def read_ini(path):
     return config
 
 
+def coverflow_sections(config):
+    """Game layout families, keeping the standard flow first and source menus separate."""
+    classic = [s for s in config.sections() if re.fullmatch(r'_COVERFLOW_\d+', s)]
+    families = {}
+    for section in config.sections():
+        if section in ('_SMALLFLOW',) or not re.fullmatch(r'_?[A-Z][A-Z0-9_]{0,63}', section):
+            continue
+        try:
+            count = config.getint(section, 'number_of_modes', fallback=0)
+        except (ValueError, TypeError):
+            continue
+        if section != '_COVERFLOW' and 0 < count <= 256:
+            families[section] = count
+    extra = []
+    for section in config.sections():
+        match = re.fullmatch(r'(.+)_(\d+)', section)
+        if not match or match[1] not in families or not 1 <= int(match[2]) <= families[match[1]]:
+            continue
+        # A declared family alone is not proof that unrelated UI settings are 3D layouts.
+        if any(config.has_option(section, key) for key in ('center_pos', 'center_pos_4_3', 'left_pos', 'camera_pos', 'center_scale')):
+            extra.append(section)
+    return sorted(classic, key=lambda s: int(s.rsplit('_', 1)[1])) + sorted(extra, key=lambda s: (s.rsplit('_', 1)[0], int(s.rsplit('_', 1)[1])))
+
+
 def source_fingerprint(source):
     digest=hashlib.sha256()
     if source.is_file():
@@ -178,7 +202,7 @@ def convert(source, output, selected=None, ident=None, *, source_kind='community
             # Never borrow a same-named file from a different theme or edition in a pack.
             local=[p for p in (ini.parent/'coverflows').glob('*') if p.is_file() and p.suffix.lower()=='.ini' and p.stem.casefold()==ini.stem.casefold()]
             if len(local)>1:raise ValueError('Ambiguous companion layout. Specify --coverflow with its exact archive-relative path.')
-            embedded=any(re.fullmatch(r'_COVERFLOW_\d+',sec) for sec in config.sections())
+            embedded=bool(coverflow_sections(config))
             distant=[p for p in root.rglob('*') if p.is_file() and p.suffix.lower()=='.ini' and p.stem.casefold()==ini.stem.casefold() and p!=ini and p not in local]
             if not local and not embedded and distant:raise ValueError('Same-named layouts exist outside this theme folder. Specify --coverflow explicitly.')
             flow_files=local+[ini]
@@ -202,11 +226,13 @@ def convert(source, output, selected=None, ident=None, *, source_kind='community
             return result
         for flow_path in flow_files:
             flow=read_ini(flow_path)
-            sections=sorted([sec for sec in flow.sections() if re.fullmatch(r'_COVERFLOW_\d+',sec)],key=lambda sec:int(sec.rsplit('_',1)[1]))
+            sections=coverflow_sections(flow)
             for section in sections:
                 mode=parse_flow(flow,section)
                 selected_mode=parse_flow(flow,section+'_S') if flow.has_section(section+'_S') else {}
-                modes.append({'name':section.replace('_COVERFLOW_','Layout '),'browse':mode,'selected':selected_mode})
+                family, number = section.rsplit('_', 1)
+                label = 'Layout' if family == '_COVERFLOW' else family.strip('_').replace('_', ' ').title()
+                modes.append({'name':label+' '+number,'family':family,'browse':mode,'selected':selected_mode})
             if modes:
                 provenance['coverflowIni']=flow_path.relative_to(root).as_posix()
                 break

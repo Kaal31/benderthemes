@@ -108,6 +108,30 @@ class ImportTests(unittest.TestCase):
             self.assertTrue(any('missing.png' in w for w in report['warnings']))
 
 
+class LayoutFamiliesTests(unittest.TestCase):
+    def test_declared_game_families_preserve_selected_poses_and_classic_default(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);source=root/'Skin';source.mkdir()
+            (source/'Skin.ini').write_text('[MAIN/BG]\n[CART_BOX]\nnumber_of_modes=2\n[CART_BOX_2]\ncenter_pos=2,0,1\n[CART_BOX_1]\ncenter_pos=1,0,1\n[CART_BOX_1_S]\ncenter_angle=0,395,0\n[_SMALLFLOW]\nnumber_of_modes=1\n[_SMALLFLOW_1]\ncenter_pos=9,9,9\n[_COVERFLOW_1]\ncenter_pos=0,0,1\n')
+            report=importer.convert(source,root/'out.zip')
+            self.assertEqual([m['family'] for m in report['modes']],['_COVERFLOW','CART_BOX','CART_BOX'])
+            self.assertEqual([m['name'] for m in report['modes']],['Layout 1','Cart Box 1','Cart Box 2'])
+            self.assertEqual(report['modes'][1]['selected']['center_angle'],[0,395,0])
+
+    def test_family_only_theme_uses_its_own_layout(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root=Path(temp);source=root/'Skin';source.mkdir()
+            (source/'Skin.ini').write_text('[MAIN/BG]\n[CD_CASE]\nnumber_of_modes=1\n[CD_CASE_1]\ncenter_scale=1.3,0.7,0.5\n')
+            report=importer.convert(source,root/'out.zip')
+            self.assertEqual(report['coverflow']['center_scale'],[1.3,0.7,0.5])
+            self.assertFalse(any('No coverflow mode' in w for w in report['warnings']))
+
+    def test_unrelated_and_undeclared_sections_are_not_game_layouts(self):
+        config=importer.configparser.ConfigParser(interpolation=None,allow_no_value=True)
+        config.read_string('[UI]\nnumber_of_modes=2\n[UI_1]\nx=2\n[CD_CASE]\nnumber_of_modes=1\n[CD_CASE_2]\ncenter_pos=1,2,3\n[CART_BOX]\nnumber_of_modes=bad\n[CART_BOX_1]\ncenter_pos=1,2,3\n')
+        self.assertEqual(importer.coverflow_sections(config),[])
+
+
 class SelectedArtworkTests(unittest.TestCase):
     def test_controller_focus_uses_imported_artwork_and_normal_fallback(self):
         with tempfile.TemporaryDirectory() as temp:

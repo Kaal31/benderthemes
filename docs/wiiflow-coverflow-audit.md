@@ -1,0 +1,91 @@
+# Expanded WiiFlow coverflow checks
+
+21 December 2026, local experimental checkout. No new source downloads.
+
+The cached BOB, Metallic, Royal and VioletGrey packages provide 21 configured
+modes, grouped into 16 distinct browse-geometry configurations. Some shared
+browse configurations have different preview poses; these are retained in the
+fixtures. A source configuration count is not a claim of 16 perceptually unique
+layouts or of completing the earlier 100-arrangement target.
+
+## Checks completed
+
+- 32 rendered browser cases: one representative of each browse configuration in
+  widescreen and 4:3. Visual captures cover ordinary rows, curved walls, tilted
+  rows, nine-row arrangements, edge-on shelves and vertical piles.
+- 84 source browse/preview centre-pose checks across all 21 modes and both aspect
+  ratios, including full-turn authored rotations.
+- Delayed artwork, unique game allocation, directional selection, preview/back,
+  five-game libraries, empty libraries and no accidental launch while browsing.
+- An additional 80-game Royal nine-row check in both aspect ratios.
+- Existing multi-row and transition-clearance browser checks, plus 20 Python
+  WiiFlow importer/runtime/download checks.
+
+VioletGrey's pile intentionally blocks the next browse move during a slotting
+animation. The expanded test waits for that animation before checking the
+reverse input; the interaction itself was not changed.
+
+## Fix
+
+The imported renderer limited row counts to five even when Royal's mode 4
+requests nine. The cached original WiiFlow `CCoverFlow::setRange` implementation
+supports nine visible rows. Both game allocation and horizontal browse stepping
+now honor nine rows, and the shipped renderer bundle was rebuilt.
+
+The fast source-pose regression is included in the experimental workflow. The
+full browser matrix remains a separate local audit because it is much heavier.
+
+## Artifacts and limits
+
+The local gallery is
+`http://127.0.0.1:8829/out/wiiflow-layout-matrix/index.html` while the preview
+server runs. Numbered test art makes duplicate games easy to spot. The gallery
+shows browsing and preview-transition samples, not original theme artwork or
+necessarily settled preview poses.
+
+These checks do not establish console shader fidelity, collision freedom at
+every animation frame, or hardware performance on a Steam Deck. The changes
+remain uncommitted.
+
+## Second expansion
+
+Six additional numeric layout files from
+[WiiFlow Mod6, revision a9fbd217](https://github.com/iamerror80/WiiFlow_Mod6/tree/a9fbd217517319a4fed1f7b7b005710fff8ec6b0/wii/wiiflow/themes_lite/coverflows)
+provide 102 configured modes. After excluding existing configurations and
+normalizing floating-point noise, they add 42 source geometry configurations.
+They include cartridge boxes, CD/FDS cases, PC boxes, rotated SNES cartridges,
+snapshot grids, stacks and curved walls. This remains a source-configuration
+count, not proof of 42 perceptually distinct designs or the earlier 100 target.
+
+- All 42 were rendered in widescreen and 4:3 using the production layout code:
+  84 geometry/selected-pose pairs. The wide contact sheets were visually reviewed.
+  The geometry atlas uses simplified numbered cases without the full UI,
+  reflections, authored shaders or production texture-loading path.
+- The fast regression now checks 252 browse/preview centre poses across 63
+  retained source modes, plus short/large allocations and row-index ordering.
+- Ten additional full-renderer cases cover five representative configurations
+  in both aspect ratios, including delayed art, Up/Down selection, preview/back
+  and empty libraries.
+
+### Further fixes
+
+The converter now reads declared game-layout families such as `CART_BOX`,
+`CD_CASE`, `FDS_CASE`, `PC_BOX` and `_SNAPSHOTS`, preserving selected poses and
+family labels. Standard `_COVERFLOW` layouts remain first. `_SMALLFLOW` stays
+reserved for source menus; unrelated UI sections are not treated as game layouts.
+Previously, imports with classic layouts omitted their other families, while
+family-only files fell back to compatibility placement. Existing converted
+imports need reimporting to recover omitted source data.
+
+Multi-row slot placement now follows the native index direction: the previous
+game is above the focused game, matching Up; the next is below, matching Down.
+The former inverted row assignment made vertical input select the opposite case.
+
+The expanded numeric fixtures contain no source artwork, audio or fonts. Each
+new configuration records its pinned source URL. Changes remain uncommitted.
+
+Geometry atlas:
+`http://127.0.0.1:8829/out/wiiflow-layout-matrix/expansion/geometry-atlas/index.html`
+
+Additional full renderer captures:
+`http://127.0.0.1:8829/out/wiiflow-layout-matrix/expansion/full-renderer/index.html`

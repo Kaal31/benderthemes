@@ -14,12 +14,15 @@ export function importedFlow(scene,camera,hub,invalidate){
  previousColumn.onclick=()=>shiftColumn(-1);nextColumn.onclick=()=>shiftColumn(1);columnControls.append(previousColumn,columnLabel,nextColumn);document.body.append(columnControls);config.shiftStackColumn=shiftColumn;
  const value=(data,key,fallback)=>key==='columns'?layoutPolicy(data,config.coverflowWidthFactor||1,config.continueCoverPattern===true).columns:aspectValue(data,key,fallback);
  config.slotColumns=d=>d.library_stack?Math.max(1,config.libraryCount||1):layoutPolicy(d,config.coverflowWidthFactor||1,config.continueCoverPattern===true).bufferColumns;config.layoutPolicy=d=>layoutPolicy(d,config.coverflowWidthFactor||1,config.continueCoverPattern===true);config.readLayout=key=>value(data(),key);
- // Allocate real games to every row; never clone another row's case or texture.
- config.browseStep=()=>Math.min(5,Math.max(1,Math.round(value(data(),'rows',1))|1));
+ // Native CCoverFlow::setRange supports up to nine visible rows. Allocate
+ // real games to every row; never clone another row's case or texture.
+ config.browseStep=()=>Math.min(9,Math.max(1,Math.round(value(data(),'rows',1))|1));
  config.coverSlots=(length,selected=false)=>{
-  const d=data(selected),columns=config.slotColumns(d),rowCount=d.library_stack?1:Math.min(5,Math.max(1,Math.round(value(d,'rows',1))|1));
+  const d=data(selected),columns=config.slotColumns(d),rowCount=d.library_stack?1:Math.min(9,Math.max(1,Math.round(value(d,'rows',1))|1));
   const count=Math.min(length,columns*rowCount),start=d.library_stack?-(config.libraryIndex||0):-Math.floor((count-1)/2),slots=[];
-  for(let index=start;index<start+count;index++){const offset=Math.floor((index+Math.floor(rowCount/2))/rowCount),row=index-offset*rowCount;slots.push({index,offset,row});}
+  // Native indices increase down a column: the previous game is above the
+  // focused one. Positive pose rows use top_spacer, so invert the index delta.
+  for(let index=start;index<start+count;index++){const offset=Math.floor((index+Math.floor(rowCount/2))/rowCount),row=offset*rowCount-index;slots.push({index,offset,row});}
   return slots;
  };
 
