@@ -2,8 +2,9 @@
 import hashlib,json
 from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
-sources=['themezer-fresh-layouts','themezer-next-layouts','themezer-unique-coverflows','themezer-distinct-2026-12-19','themezer-custom-200','themezer-distinct-search-2026-12-20','themezer-toward-100-arrangements']
-groups={};records=[]
+sources=['themezer-fresh-layouts','themezer-next-layouts','themezer-unique-coverflows','themezer-distinct-2026-12-19','themezer-custom-200','themezer-distinct-search-2026-12-20','themezer-toward-100-arrangements','themezer-expanded-2026-12-21','themezer-fixes-2026-12-21','themezer-exhaust-2026-12-21']
+sources += ['themezer-frontier-2026-12-21','themezer-current-corpus-2026-12-21']
+groups={};records=[];latest={}
 for source in sources:
  if not (ROOT/'preview'/source/'checks.json').exists():continue
  for item in json.loads((ROOT/'preview'/source/'checks.json').read_text(encoding='utf-8')):
@@ -17,9 +18,11 @@ for source in sources:
   payload={'pose':pose,'aspect':round(base['width']/base['height'],2)}
   signature=hashlib.sha256(json.dumps(payload,sort_keys=True).encode()).hexdigest()
   record={'id':item['id'],'title':item['title'],'source':source,'signature':signature,'geometry':payload,'reference':item['page']}
-  group=groups.setdefault(signature,[])
-  if group:record['sameArrangementAs']=group[0]['id']
-  group.append(record);records.append(record)
+  latest[record['id']]=record
+for record in latest.values():
+ group=groups.setdefault(record['signature'],[])
+ if group:record['sameArrangementAs']=group[0]['id']
+ group.append(record);records.append(record)
 out=ROOT/'preview/switch-coverflow-inventory';out.mkdir(exist_ok=True)
 report={'comparedThemes':len(records),'distinctRenderedArrangements':len(groups),'scope':'First captured home pose, axis-aligned cover bounds and relative spacing/aspect/membership; ignores translation and uniform scale. Does not prove complete interaction or motion equivalence.','records':records}
 (out/'inventory.json').write_text(json.dumps(report,indent=2),encoding='utf-8')

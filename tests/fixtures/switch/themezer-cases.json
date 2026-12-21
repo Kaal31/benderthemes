@@ -1720,5 +1720,26 @@
     "category": "Custom Home catalog",
     "batch": "themezer-toward-100",
     "referenceColors": "dark"
+  },
+  {
+    "id": "F33F",
+    "slug": "doki-doki-home-screen",
+    "category": "Custom Home catalog",
+    "batch": "themezer-expanded-2026-12-21",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "10AA4",
+    "slug": "minimalist-zelda-remastered",
+    "category": "Custom Home catalog",
+    "batch": "themezer-expanded-2026-12-21",
+    "referenceColors": "dark"
+  },
+  {
+    "id": "EBC1",
+    "slug": "monster-hunter-gen-ultimate-home",
+    "category": "Custom Home catalog",
+    "batch": "themezer-expanded-2026-12-21",
+    "referenceColors": "dark"
   }
 ]

@@ -4,6 +4,28 @@ sys.path.insert(0,str(Path(__file__).parents[1]/"py_modules"))
 from switch_layout import convert_layout,pane_patch
 from switch_import import import_theme
 class ConversionTests(unittest.TestCase):
+ def test_news_resource_picture_group_and_animation_repair(self):
+  doc={'Files':[{'FileName':'blyt/RdtBtnNoti.bflyt','Patches':[{'PaneName':'P_Pict_00','ColorTL':'FFFFFFFF'}],'AddGroups':[{'GroupName':'NSX_G_Active','Panes':['N_Pict_00']}]}],
+   'Anims':[{'FileName':'anim/RdtBtnNoti_Active.bflan','AnimJson':{'pai1':{'FrameSize':1,'Entries':[{'Name':'P_PictNtf_00','Tags':[{'TagType':'FLPA','Entries':[{'AnimationTarget':6,'DataType':2,'KeyFrames':[{'Frame':0,'Value':1},{'Frame':1,'Value':1.2}]}]}]}]},'pat1':{'Groups':['NSX_G_Active']}}}]}
+  raw=json.dumps(doc).encode();result=convert_layout({'layout.json':raw},'home')
+  self.assertFalse(result['warnings']);self.assertEqual(json.loads(raw),doc)
+  self.assertIn('P_PictNtf_00',result['nativePanes']['RdtBtnNtf'])
+  self.assertEqual(result['nativeAnimations']['RdtBtnNtf'][0]['source'],'RdtBtnNtf_Active.bflan')
+  self.assertIn('news-animation-name-repair',[r['kind'] for r in result['inputRepairs']])
+ def test_capture_window_frame_material_has_a_native_binding(self):
+  doc={'Files':[{'FileName':'blyt/SystemAppletFader.bflyt','Materials':[{'MaterialName':'W_MaskLT','BackgroundColor':'FF000000'}]}]}
+  result=convert_layout({'common.json':json.dumps(doc).encode()},'home')
+  self.assertFalse(result['warnings']);self.assertEqual(result['nativeMaterials']['SystemAppletFader']['W_MaskLT']['white'],[0,0,0,255])
+ def test_finite_oversized_radius_saturates_but_nonfinite_stays_diagnostic(self):
+  patch={'PaneName':'P_IconGame','UsdPatches':[{'PropName':'S_RoundRadius','PropValues':['2101004800'],'type':1}]}
+  def run():return convert_layout({'layout.json':json.dumps({'Files':[{'FileName':'blyt/RdtBtnIconGame.bflyt','Patches':[patch]}]}).encode()},'home')
+  result=run();self.assertFalse(result['warnings']);self.assertEqual(result['effects']['gameArt']['radius'],10000000)
+  patch['UsdPatches'][0].update(type=2,PropValues=['Infinity']);self.assertTrue(run()['warnings'])
+ def test_draw_mode_accepts_the_full_native_signed_register(self):
+  doc={'Files':[{'FileName':'blyt/Cursor3.bflyt','Patches':[{'PaneName':'P_Grow','UsdPatches':[{'PropName':'S_BorderDrawMode','PropValues':['1065353216'],'type':1}]}]}]}
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home')
+  self.assertFalse(result['warnings']);self.assertTrue(result['effects']['cursorGlow']['borderDraw'])
+  self.assertEqual(result['effects']['cursorGlow']['borderDrawMode'],1065353216)
  def test_scroll_input_rotation_is_retained_without_rotating_artwork(self):
   patch={'PaneName':'N_ScrollArea','Position':{'X':-480,'Y':97.5},'Rotation':{'Z':90},'Scale':{'X':.9,'Y':.9},'Size':{'X':1300,'Y':300}}
   result=convert_layout({'layout.json':json.dumps({'Files':[{'FileName':'blyt/RdtBase.bflyt','Patches':[patch]}]}).encode()},'home')

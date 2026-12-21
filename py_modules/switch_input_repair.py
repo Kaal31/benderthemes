@@ -8,19 +8,35 @@ import copy,json,math
 def repair_document(document,resources):
     if not isinstance(document,dict):return document,[]
     repaired=copy.deepcopy(document);records=[]
+    news_repaired=False
+    news_aliases={'P_Pict_00':'P_PictNtf_00','P_Pict_01':'P_PictNtf_01'}
     for file in repaired.get('Files',[]) if isinstance(repaired.get('Files'),list) else []:
         if not isinstance(file,dict) or file.get('FileName')!='blyt/RdtBtnNoti.bflyt':continue
         patches=file.get('Patches');target=resources.get('RdtBtnNtf.bflyt',{})
-        # The misspelled news resource is only recovered for a valid pane-only
-        # edit. Material names, groups and unsupported geometry are not guessed.
-        allowed={'PaneName','Visible','Position','Scale','Rotation','Size','OriginX','OriginY','ParentOriginX','ParentOriginY'}
-        if set(file)-{'FileName','Patches'} or not isinstance(patches,list) or not patches:continue
-        if not all(isinstance(p,dict) and p.get('PaneName') in target.get('panes',[]) and not set(p)-allowed for p in patches):continue
+        # Recover the historical news spelling only with concrete destinations.
+        # Keep unknown materials, panes and group edits diagnostic failures.
+        allowed={'PaneName','Visible','Position','Scale','Rotation','Size','OriginX','OriginY','ParentOriginX','ParentOriginY','ColorTL','ColorTR','ColorBL','ColorBR'}
+        if set(file)-{'FileName','Patches','AddGroups'} or not isinstance(patches,list) or not patches:continue
+        if not all(isinstance(p,dict) and news_aliases.get(p.get('PaneName'),p.get('PaneName')) in target.get('panes',[]) and not set(p)-allowed for p in patches):continue
+        groups=file.get('AddGroups',[])
+        if not isinstance(groups,list) or not all(isinstance(g,dict) and set(g)<= {'GroupName','Panes'} and isinstance(g.get('GroupName'),str) and isinstance(g.get('Panes'),list) and all(p in target.get('panes',[]) for p in g['Panes']) for g in groups):continue
+        changed_panes={p['PaneName']:news_aliases[p['PaneName']] for p in patches if p['PaneName'] in news_aliases}
+        for patch in patches:patch['PaneName']=news_aliases.get(patch['PaneName'],patch['PaneName'])
         file['FileName']='blyt/RdtBtnNtf.bflyt'
         records.append({'kind':'resource-name-repair','from':'blyt/RdtBtnNoti.bflyt','to':file['FileName'],'reason':'known-news-name-spelling-with-validated-pane-only-edits'})
+        if changed_panes:records.append({'kind':'news-picture-name-repair','file':file['FileName'],'panes':changed_panes,'reason':'validated-news-picture-destinations'})
+        news_repaired=True
     for anim in repaired.get('Anims',[]) if isinstance(repaired.get('Anims'),list) else []:
         if not isinstance(anim,dict):continue
         source=str(anim.get('FileName',''));filename=source.rsplit('/',1)[-1]
+        if news_repaired and filename in ('RdtBtnNoti_Active.bflan','RdtBtnNoti_Inactive.bflan'):
+            try:
+                payload=anim.get('AnimJson',{});payload=json.loads(payload) if isinstance(payload,str) else payload
+                entries=payload.get('pai1',{}).get('Entries',[])
+                if isinstance(entries,list) and entries and all(isinstance(e,dict) and e.get('Name') in resources.get('RdtBtnNtf.bflyt',{}).get('panes',[]) for e in entries):
+                    anim['FileName']=source.replace('RdtBtnNoti_','RdtBtnNtf_');filename=filename.replace('RdtBtnNoti_','RdtBtnNtf_')
+                    records.append({'kind':'news-animation-name-repair','from':source,'to':anim['FileName'],'reason':'validated-news-animation-pane-destinations'})
+            except (ValueError,TypeError,AttributeError):pass
         names=[n for n in resources if filename.startswith(n.removesuffix('.bflyt')+'_')]
         if not names:continue
         resource=resources[max(names,key=len)]

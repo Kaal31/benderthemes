@@ -86,7 +86,7 @@ try{
 
    const selected=page.locator('.dht-switch-tile[data-selected="true"]');const before=await selected.getAttribute('data-name');await page.keyboard.press('ArrowRight');await page.waitForTimeout(120);result.navigation=before!==await selected.getAttribute('data-name');result.errors=errors;
 
-   for(let i=0;i<20;i++)await page.keyboard.press('ArrowRight');await page.waitForTimeout(400);
+   await page.evaluate(async()=>{for(let i=0;i<20;i++){window.dispatchEvent(new CustomEvent('preview-controller-input',{detail:12}));await new Promise(requestAnimationFrame);}});await page.waitForTimeout(400);
 
    result.selectedOnscreen=await selected.evaluate(e=>{const a=e.getBoundingClientRect(),b=e.closest('.dht-switch-root').getBoundingClientRect();return [a.x,a.y,a.width,a.height].every(Number.isFinite)&&a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom;});
 

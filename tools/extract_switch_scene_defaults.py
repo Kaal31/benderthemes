@@ -30,7 +30,7 @@ for version,profile in [('19.0.1','classic'),('22.5.0','modern')]:
   # These dialog panes have real host bindings: fixed header, scrolling content
   # bounds and an indicator driven by that scroll position. The mask is a
   # referenced BgMask layout; the margin helper has no host binding yet.
-  if file=='SystemAppletFader':panes=[pane for pane in panes if pane['name'] not in ('W_Mask','L_Bg')]
+  if file=='SystemAppletFader':panes=[pane for pane in panes if pane['name']!='L_Bg']
   if file=='DBaseNml':panes=[pane for pane in panes if pane['name'] not in ('N_IndicatorAreaMargin',)]
   out[profile][file]=panes;provenance[profile][file]={'firmware':source_version,'sha256':layout['sha256'],'path':key}
   motion[profile][file]=[]

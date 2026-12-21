@@ -57,6 +57,15 @@ def numeric_layout(root,analysis,file,slot_for):
   if length<8:raise ValueError('Invalid section length')
   if tag in (b'pan1',b'pic1',b'txt1',b'prt1',b'bnd1',b'wnd1'):
    name=body[4:28].split(b'\0')[0].decode();extra[name]={'influenceAlpha':bool(body[0]&2)}
+   if tag==b'wnd1' and len(body)>=104:
+    count=body[92];table=struct.unpack_from(endian+'I',body,100)[0]-8
+    frames=[]
+    for i in range(count):
+     frame=struct.unpack_from(endian+'I',body,table+i*4)[0]-8
+     mi=struct.unpack_from(endian+'H',body,frame)[0]
+     frames.append(file+':'+layout['materials'][mi]['name'])
+    extra[name]['window']={'frameSizes':list(struct.unpack_from(endian+'4h',body,84)),'materials':frames,'flags':body[93]}
+    if count==1:extra[name]['materialIndex']=mi
    if tag==b'txt1':
     extra[name]['text']={'fontSize':list(struct.unpack_from(endian+'ff',body,104)),'alignment':body[84],'lineAlignment':body[85],'characterSpace':struct.unpack_from(endian+'f',body,112)[0],'lineSpace':struct.unpack_from(endian+'f',body,116)[0]}
     extra[name]['materialIndex']=struct.unpack_from(endian+'H',body,80)[0]
@@ -84,7 +93,7 @@ def numeric_layout(root,analysis,file,slot_for):
   node={k:p[k] for k in ('name','parent','type','position','rotation','scale','size','alpha','visible','origin')};node['slot']=slot_for(file,p['name'])
   legacy=slot(file+'.bflyt',p['name'])
   if legacy:node['legacySlot']=legacy
-  additions=extra.get(p['name'],{});node.update({k:v for k,v in additions.items() if k in ('text','part','influenceAlpha','partOverrides','partMagnify')})
+  additions=extra.get(p['name'],{});node.update({k:v for k,v in additions.items() if k in ('text','part','influenceAlpha','partOverrides','partMagnify','window')})
   mi=additions.get('materialIndex',p.get('materialIndex'))
   if mi is not None:
    material=layout['materials'][mi];node['material']=file+':'+material['name'];node['effect']={'white':material['white'],'black':material['black']}

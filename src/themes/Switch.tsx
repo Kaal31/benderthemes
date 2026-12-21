@@ -1,6 +1,6 @@
 import { t as localText } from "../i18n";
 import {switchScrollContains} from './switchScrollArea';
-import {switchGameAnchor} from './switchGameGeometry';
+import {switchGameAnchor,switchVisibleRowScroll,switchGameInstanceScale} from './switchGameGeometry';
 import {SwitchTiledBackground} from "./SwitchTiledBackground";
 import {SwitchSecondary,SwitchSecondaryBackground} from "./SwitchSecondary";
 import {SwitchPromptGlyph} from './SwitchPromptGlyph';
@@ -173,9 +173,6 @@ export function SwitchHome() {
     : {}, [conversion,firmwareProfile]);
   const slots=Array.from({length:13},(_,i)=>panes[`N_Icon_${String(i).padStart(2,"0")}`]);
   const gameSlots=slots.slice(0,12);
-  const boundedSlots=gameSlots.some(slot=>slot?.Visible===false)&&
-    gameSlots.filter(slot=>slot?.Visible!==false&&slot?.Position).length>=2&&
-    gameSlots.every(slot=>slot?.Visible===false||!!slot?.Position);
   // All imported Home panes share the firmware's 16:9 coordinate space.
   // Extending individual anchors to the Deck height separates text/glyphs
   // from their imported picture panes and wallpaper backings.
@@ -357,14 +354,19 @@ export function SwitchHome() {
   const stationary=Math.abs(panes.N_GameRoot?.Scale?.X??1)<.001&&Math.abs(panes.N_Game?.Scale?.X??1)>1000;
   // Fixed pages often park unused slots far outside the scene instead of
   // marking them invisible. Those slots must not receive games or focus.
-  const slotOnStage=(slot:typeof slots[number])=>{
+  const slotOnStage=(slot:typeof slots[number],includeX=stationary)=>{
     const radians=-(panes.N_GameRoot?.Rotation?.Z??0)*Math.PI/180;
     const dx=(slot?.Position?.X??0)*gameScale.X,dy=-(slot?.Position?.Y??0)*gameScale.Y;
     const x=gameAnchor.x+dx*Math.cos(radians)-dy*Math.sin(radians);
     const y=gameAnchor.y+dx*Math.sin(radians)+dy*Math.cos(radians);
     const half=Math.max((iconPane?.Size?.X??262)*(rootScale?.X??1)*Math.abs(gameScale.X),(iconPane?.Size?.Y??262)*(rootScale?.Y??1)*Math.abs(gameScale.Y))/2;
-    return y+half>0&&y-half<720&&(!stationary||(x+half>0&&x-half<1280));
+    return y+half>0&&y-half<720&&(!includeX||(x+half>0&&x-half<1280));
   };
+  // Hiding spare slots does not turn a scrolling row into a fixed page.
+  // In particular, rotated rows still contain visible slots below the screen.
+  const boundedSlots=gameSlots.some(slot=>slot?.Visible===false)&&
+    gameSlots.filter(slot=>slot?.Visible!==false&&slot?.Position).length>=2&&
+    gameSlots.every(slot=>slot?.Visible===false||(!!slot?.Position&&slotOnStage(slot,true)));
   const visibleSlots=slots.map((slot,index)=>({slot,index})).filter(x=>x.slot?.Visible!==false&&(x.index===12||slotOnStage(x.slot)));
   const grid=explicitSlots&&new Set(visibleSlots.filter(x=>x.index<12).map(x=>Math.round(x.slot?.Position?.Y??0))).size>1;
   const fixedSlots=grid||stationary||boundedSlots;
@@ -380,7 +382,7 @@ export function SwitchHome() {
     const slot=slotFor(i);
     const sourceKey=i===n?-1:fixedSlots?pageSlots[(i-pageStart)%pageSize]?.index:pageSlots[i%pageSize]?.index;
     const importedSlot=conversion?.panes[`N_Icon_${String(sourceKey).padStart(2,"0")}`];
-    const sx=i===n?(slot?.Scale?.X??1)*(effects.allSoftwareRoot?.Scale?.X??1):(importedSlot?.Scale?.X??rootScale?.X??slot?.Scale?.X??1),sy=i===n?(slot?.Scale?.Y??1)*(effects.allSoftwareRoot?.Scale?.Y??1):(importedSlot?.Scale?.Y??rootScale?.Y??slot?.Scale?.Y??1);
+    const sx=i===n?(slot?.Scale?.X??1)*(effects.allSoftwareRoot?.Scale?.X??1):switchGameInstanceScale(importedSlot?.Scale?.X??slot?.Scale?.X,rootScale?.X),sy=i===n?(slot?.Scale?.Y??1)*(effects.allSoftwareRoot?.Scale?.Y??1):switchGameInstanceScale(importedSlot?.Scale?.Y??slot?.Scale?.Y,rootScale?.Y);
     return {width:(i===n?160:iconPane?.Size?.X??262)*sx*gameScale.X*k,height:(i===n?160:iconPane?.Size?.Y??262)*sy*gameScale.Y*k};
   };
   const T=dimensions(cur).width,tileHeight=dimensions(cur).height;
@@ -393,7 +395,7 @@ export function SwitchHome() {
   // Fixed layouts page in place. Continuous rows pan together, keeping their
   // authored tile coordinates and hit areas on the same composited layer.
   const focusColumn=conversion&&pitch>0?clamp(Math.floor((W-startX-T)/pitch),0,3):3;
-  const scroll=fixedSlots?0:Math.max(0,cur-focusColumn)*pitch;
+  const baseScroll=fixedSlots?0:Math.max(0,cur-focusColumn)*pitch;
   const centerY=conversion?gameAnchor.y*k:H/2;
   const gameBounds={width:(panes.N_Game?.Size?.X??10)*gameScale.X*k,height:(panes.N_Game?.Size?.Y??10)*gameScale.Y*k};
   // The firmware describes twelve slots; extend the authored row when Steam
@@ -403,8 +405,10 @@ export function SwitchHome() {
   // Some themes stretch the launcher into a scene backing; keep its authored
   // offset even when the host has more games than the console's twelve slots.
   const rowOffset=(i:number)=>fixedSlots||(i===n&&(dimensions(i).width>W||dimensions(i).height>H))?0:i===n?(n-pageSize)*nativePitch:Math.floor(i/pageSize)*rowSpan;
-  const tileX=(i:number)=>i===n&&explicitSlots?gameCenterX+((launcherSlot?.Position?.X??2807)+rowOffset(i)+(effects.allSoftwareRoot?.Position?.X??23)*(launcherSlot?.Scale?.X??1))*gameScale.X*k-dimensions(i).width/2-scroll:explicitSlots?gameCenterX+((slotFor(i)?.Position?.X??(slots[0]?.Position?.X??0)+i*nativePitch)+rowOffset(i))*gameScale.X*k-dimensions(i).width/2-scroll:startX+i*pitch-scroll+(conversion?(i>cur?F-T:0):(262*k-dimensions(i).width)/2);
+  const tileBaseX=(i:number)=>i===n&&explicitSlots?gameCenterX+((launcherSlot?.Position?.X??2807)+rowOffset(i)+(effects.allSoftwareRoot?.Position?.X??23)*(launcherSlot?.Scale?.X??1))*gameScale.X*k-dimensions(i).width/2:explicitSlots?gameCenterX+((slotFor(i)?.Position?.X??(slots[0]?.Position?.X??0)+i*nativePitch)+rowOffset(i))*gameScale.X*k-dimensions(i).width/2:startX+i*pitch+(conversion?(i>cur?F-T:0):(262*k-dimensions(i).width)/2);
   const tileTop=(i:number)=>i===n&&explicitSlots?centerY-((launcherSlot?.Position?.Y??0)+(effects.allSoftwareRoot?.Position?.Y??0)*(launcherSlot?.Scale?.Y??1))*gameScale.Y*k-dimensions(i).height/2:explicitSlots?centerY-(slotFor(i)?.Position?.Y??0)*gameScale.Y*k-dimensions(i).height/2:H*.29+(!conversion?(262*k-dimensions(i).height)/2:0);
+  const scroll=conversion&&!fixedSlots?switchVisibleRowScroll({scroll:baseScroll,anchor:{x:gameCenterX,y:centerY},x:tileBaseX(cur)+T/2-gameCenterX,y:tileTop(cur)+tileHeight/2-centerY,width:T,height:tileHeight,viewportWidth:W,viewportHeight:H,rotation:gameRotation}):baseScroll;
+  const tileX=(i:number)=>tileBaseX(i)-scroll;
   const tileY=tileTop(cur);
   const dockY = H * 0.7;
   const standardFocus:CSSProperties={

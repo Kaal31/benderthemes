@@ -17,7 +17,7 @@ export type SwitchBackgroundRaster={width:number;height:number;texture:NonNullab
  * layer: Chromium otherwise down-rasters the live animation at narrow sizes. */
 export function backgroundRaster(animations:SwitchAnimation[],effect:SwitchEffect|undefined,base:SwitchPane|undefined,width:number,height:number):SwitchBackgroundRaster|undefined{
  const tracks=animations.filter(a=>a.pane==='background').flatMap(a=>a.tracks),texture=effect?.texture;
- if(!texture||!texture.repeatX||!texture.repeatY||!tracks.some(isFrameSequence)||tracks.some(t=>![0,1,6,7,16,17].includes(t.property))||Object.values(base?.Rotation??{}).some(v=>v!==0))return;
+ if(!texture||!texture.repeatX||!texture.repeatY||!tracks.some(t=>isFrameSequence(t)||t.property===6||t.property===7)||tracks.some(t=>![0,1,6,7,16,17].includes(t.property))||Object.values(base?.Rotation??{}).some(v=>v!==0))return;
  return {width,height,texture};
 }
 

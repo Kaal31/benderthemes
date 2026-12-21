@@ -126,7 +126,9 @@ export function SwitchGameMotion({children,animations,effects,nativePanes,native
      style:{background:blank&&ready?'transparent':blank?panelColor(effect):`var(--dht-reference-game-backing, ${panelColor(effect)})`,
       borderRadius:nativePanes?.RdtBtnIconGame?.[node.name]?.radius??effects.gameArt?.radius??effect.radius}};
    }
-   if(node.name==='UF_Cursor')return {attrs,hidden:!active,content:<div style={{position:'absolute',inset:0,...effectStyle(effects.cursorRoot)}}>{focus}</div>};
+   // The owning focus pane already supplies the cursor's runtime dimensions.
+   // Applying the template root scale again distorts non-square cursors.
+   if(node.name==='UF_Cursor')return {attrs,hidden:!active,content:<div style={{position:'absolute',inset:0,...effectStyle({...effects.cursorRoot,Scale:undefined,Size:undefined})}}>{focus}</div>};
    if(node.name==='P_InnerCursor')return {attrs,hidden:!active||effect.Visible===false};
    if(node.name==='P_EffectDecide')return {attrs,hidden:!touch&&!launching&&!retainedLaunch,style:{background:panelColor(effect)}};
    if(node.name==='P_BtnDecideKey'||node.name==='P_BtnTouch')return {attrs,hidden:!active||!touch,style:{background:'#fff3'}};

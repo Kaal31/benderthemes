@@ -356,7 +356,8 @@
     "P_Base",
     "P_Capture",
     "P_GameCapture",
-    "RootPane"
+    "RootPane",
+    "W_Mask"
   ],
   "BgMask.bflyt": [
     "P_Mask",

@@ -110,6 +110,8 @@ def slot(filename, name):
         return "footerLineRoot"
     if leaf == "SystemAppletFader.bflyt" and name == "P_Base":
         return "menuBackdrop"
+    if leaf == "SystemAppletFader.bflyt" and name == "W_MaskLT":
+        return "captureMaskFrame"
     if leaf == "DBaseNml.bflyt" and name == "P_Base":
         return "menuPanel"
     if leaf == "BtnDialogNml.bflyt" and name == "P_BtnBase":
@@ -229,10 +231,10 @@ def convert_effect(result, warnings, filename, patch, geometry, native_target=No
             except (TypeError, ValueError, struct.error):
                 warnings.add("Invalid USD value: "+str(name)+" on "+target)
                 continue
-            if math.isfinite(value) and abs(value)<=10000000:
+            if math.isfinite(value) and (abs(value)<=10000000 or name=='S_RoundRadius'):
                 # Negative widths cannot paint a border. Large corner radii
                 # are valid and saturate against the actual pane bounds.
-                effect[{"S_BorderSize":"borderWidth", "S_RoundRadius":"radius", "S_DropShadowSize":"shadow"}[name]] = max(0,value)
+                effect[{"S_BorderSize":"borderWidth", "S_RoundRadius":"radius", "S_DropShadowSize":"shadow"}[name]] = min(10000000,max(0,value))
             else:
                 warnings.add("Unsupported USD value: "+str(name)+" on "+target)
         elif name == 'S_DropShadowKnockout' and isinstance(values,list) and len(values)==1:
@@ -263,7 +265,7 @@ def convert_effect(result, warnings, filename, patch, geometry, native_target=No
         elif name in ("S_BorderDrawMode", "S_DropShadowDrawMode", "S_BorderVolume", "S_DropShadowVolume", "S_DropShadowAngle", "S_DropShadowDistance") and isinstance(values, list) and len(values)==1:
             try:
                 value=float(str(values[0]).replace(",", "."))
-                if not math.isfinite(value) or abs(value)>10000:
+                if not math.isfinite(value) or (not name.endswith('DrawMode') and abs(value)>10000):
                     raise ValueError()
                 if name.endswith("DrawMode"):
                     if not value.is_integer() or not -(1<<31)<=value<(1<<31): raise ValueError()

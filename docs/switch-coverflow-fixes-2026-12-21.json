@@ -1,0 +1,26 @@
+{
+  "screenedNewUniqueIds": 232,
+  "currentRegressionThemes": 188,
+  "currentRegressionPassed": 188,
+  "aggregateComparedThemes": 193,
+  "distinctCapturedArrangements": 75,
+  "pythonConversionTestsPassed": 72,
+  "typescript": "passed",
+  "extendedInteractionSets": {
+    "finalFixes": 7,
+    "correctedInstanceScale": 4,
+    "lastCache": 4,
+    "allPassed": true
+  },
+  "rateLimitedAt": "E593",
+  "remainingUnsupported": {
+    "208A4": {
+      "secondaryDialogVisualEdits": 41
+    }
+  },
+  "authorReferenceUnavailableForLastCache": 37,
+  "committed": false,
+  "cachedHomeArchives": 853,
+  "uncheckedCachedHome": 0,
+  "numericLayoutTestsPassed": 3
+}

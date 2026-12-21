@@ -5,6 +5,8 @@ ROOT=Path(__file__).resolve().parent.parent
 p=argparse.ArgumentParser();p.add_argument('--pages',type=int,default=60);p.add_argument('--target',type=int,default=200);p.add_argument('--start-page',type=int,default=1);p.add_argument('--out',default='work/themezer-custom-survey');args=p.parse_args()
 out=ROOT/args.out;out.mkdir(parents=True,exist_ok=True)
 known={x['id'] for x in json.loads((ROOT/'tests/fixtures/switch/themezer-cases.json').read_text(encoding='utf-8'))}
+for checked in (ROOT/'preview').glob('themezer-*/checks.json'):
+ known.update(x['id'] for x in json.loads(checked.read_text(encoding='utf-8')) if x.get('pass') or x.get('skippedDuplicate'))
 items={};status={'pagesRead':0,'target':args.target,'rateLimited':False}
 def atomic_json(path,data):
  temporary=path.with_name(path.name+'.tmp');temporary.write_text(json.dumps(data,indent=2),encoding='utf-8');temporary.replace(path)
