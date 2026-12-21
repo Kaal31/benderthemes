@@ -41,3 +41,15 @@ the full browser matrix to select the extended cases. The faster
 settled selected poses with simplified cases; it does not exercise the full UI,
 artwork loader, reflections or shaders. `WIIFLOW_ATLAS_OUT` sets its output folder.
 Set `WIIFLOW_GALLERY_GEOMETRY=1` when building a gallery for these atlas captures.
+
+`continued-layout-modes.json` adds 141 normalized browse configurations from
+20 retrieved INI files (203 configured modes before deduplication), including
+WiiFlow Lite's legacy and current defaults, Rhapsodii, Carbonik and the official
+v4.4.0-r1161 theme release. Each entry records its source URL. These counts
+describe source configurations, not necessarily perceptually distinct designs.
+Headerless `_BREWFLOW_N` and `_EMUFLOW_N` sections are covered explicitly.
+The fast test now checks 816 browse/selected centre poses across all 204 retained
+modes. The continuation atlas contains 282 browse/selected pairs, visually
+reviewed in both aspect ratios. Eight full-renderer cases additionally exercise
+legacy families, sideways cases, navigation, delayed artwork and preview/back.
+Set `WIIFLOW_ATLAS_FIXTURE` to select this fixture for the geometry atlas.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';import{build}from'esbuild';import{readFileSync,writeFileSync,mkdirSync}from'node:fs';import{resolve}from'node:path';import{launch}from'./browser.mjs';
 const output=resolve(process.env.WIIFLOW_ATLAS_OUT||'out/wiiflow-extended-atlas');mkdirSync(output,{recursive:true});
-const cases=JSON.parse(readFileSync('tests/fixtures/wiiflow/extended-layout-modes.json'));
+const cases=JSON.parse(readFileSync(process.env.WIIFLOW_ATLAS_FIXTURE||'tests/fixtures/wiiflow/extended-layout-modes.json'));
 const bundle=await build({stdin:{resolveDir:process.cwd(),contents:`import * as T from 'three';import{importedFlow}from'./themes/wiiflow-default/importedFlow.js';
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(57.82,4/3,.1,200),renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});renderer.setSize(innerWidth,innerHeight);renderer.setClearColor(0x101925);document.body.style.margin='0';document.body.append(renderer.domElement);
 const geometry=new T.BoxGeometry(1.05,1.5,.14),plane=new T.PlaneGeometry(1.038,1.488),materials=[];let flow=null;

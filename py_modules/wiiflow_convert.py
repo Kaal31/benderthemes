@@ -60,6 +60,11 @@ def coverflow_sections(config):
             continue
         if section != '_COVERFLOW' and 0 < count <= 256:
             families[section] = count
+    # Older full themes number emulator/homebrew layouts directly, without a
+    # family header or number_of_modes. Keep this exception limited to the
+    # known game families; source-menu _SMALLFLOW remains separate.
+    for legacy in ('_EMUFLOW', '_BREWFLOW'):
+        families.setdefault(legacy, 256)
     extra = []
     for section in config.sections():
         match = re.fullmatch(r'(.+)_(\d+)', section)

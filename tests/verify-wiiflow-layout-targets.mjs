@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';import {build} from 'esbuild';import{rea
 const result=await build({stdin:{contents:'export {importedFlow} from "./themes/wiiflow-default/importedFlow.js";export {Vector3} from "three";',resolveDir:process.cwd()},bundle:true,write:false,platform:'node',format:'esm'});
 const {importedFlow,Vector3}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
 const element=()=>({style:{},append(){},setAttribute(){},remove(){}});globalThis.document={createElement:element,getElementById:element,querySelector:element,body:element(),dispatchEvent(){}};
-const cases=['real-layout-modes.json','extended-layout-modes.json'].flatMap(file=>JSON.parse(readFileSync('tests/fixtures/wiiflow/'+file)));let poses=0;
+const cases=['real-layout-modes.json','extended-layout-modes.json','continued-layout-modes.json'].flatMap(file=>JSON.parse(readFileSync('tests/fixtures/wiiflow/'+file)));let poses=0;
 for(const wide of [true,false])for(const item of cases){globalThis.window={WiiFlowImport:{modes:[item.mode]}};globalThis.innerWidth=wide?1280:1024;globalThis.innerHeight=wide?800:768;
  const flow=importedFlow(null,null,{on(){},save(){}},()=>{}),config=window.WiiFlowImport;
  const read=(data,key,fallback)=>wide?(data[key]??data[key+'_4_3']??fallback):(data[key+'_4_3']??data[key]??fallback);

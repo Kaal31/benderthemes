@@ -1,6 +1,7 @@
 # Expanded WiiFlow coverflow checks
 
-21 December 2026, local experimental checkout. No new source downloads.
+21 December 2026, experimental checkout. The first pass used cached sources;
+the expansions below also retrieved public source configurations.
 
 The cached BOB, Metallic, Royal and VioletGrey packages provide 21 configured
 modes, grouped into 16 distinct browse-geometry configurations. Some shared
@@ -82,10 +83,38 @@ game is above the focused game, matching Up; the next is below, matching Down.
 The former inverted row assignment made vertical input select the opposite case.
 
 The expanded numeric fixtures contain no source artwork, audio or fonts. Each
-new configuration records its pinned source URL. Changes remain uncommitted.
+new configuration records its pinned source URL. The first two passes were
+committed and pushed to experimental in `82f1cec`.
 
 Geometry atlas:
 `http://127.0.0.1:8829/out/wiiflow-layout-matrix/expansion/geometry-atlas/index.html`
 
 Additional full renderer captures:
 `http://127.0.0.1:8829/out/wiiflow-layout-matrix/expansion/full-renderer/index.html`
+
+## Third expansion
+
+Retrieved 20 INI files from public WiiFlow theme repositories, WiiFlow Lite's
+defaults and the official v4.4.0-r1161 theme archive. These contain 203 configured
+modes and contribute 141 normalized browse configurations beyond the earlier
+fixtures. Source URLs are retained in `continued-layout-modes.json`.
+
+Older themes declare `_BREWFLOW_N` and `_EMUFLOW_N` directly without a family
+header or `number_of_modes`. The converter now recognizes those known legacy
+families while retaining the geometry requirement and excluding source menus.
+Existing converted imports must be reimported to recover omitted source modes.
+
+Validation: 24 Python tests, 816 source centre-pose checks across 204 retained
+modes, 282 geometry/selected-pose pairs and eight additional full-renderer
+navigation/artwork/preview cases passed. Both widescreen and 4:3 contact sheets
+were visually reviewed. The geometry atlas uses simplified numbered cases;
+full-renderer preview captures may show an intermediate transition.
+
+No unrecognized game-layout sections remain in the retrieved queue. This does
+not establish exhaustive internet coverage, native GX shader fidelity, or
+Steam Deck performance. The third-pass importer fix and fixtures remain local
+and uncommitted.
+
+Continuation galleries:
+`http://127.0.0.1:8829/out/wiiflow-layout-matrix/continued/geometry-atlas/index.html`
+`http://127.0.0.1:8829/out/wiiflow-layout-matrix/continued/full-renderer/index.html`

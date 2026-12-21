@@ -109,6 +109,11 @@ class ImportTests(unittest.TestCase):
 
 
 class LayoutFamiliesTests(unittest.TestCase):
+    def test_legacy_emulator_and_homebrew_modes_need_no_family_header(self):
+        config=importer.configparser.ConfigParser(interpolation=None)
+        config.read_string('[_BREWFLOW_2]\ncenter_pos=1,2,3\n[_EMUFLOW_1]\ncenter_scale=1,0.6,1\n[_BREWFLOW_1]\ncenter_pos=0,1,2\n[_SMALLFLOW_1]\ncenter_pos=9,9,9\n[_EMUFLOW_1_S]\ncenter_angle=0,380,0\n')
+        self.assertEqual(importer.coverflow_sections(config),['_BREWFLOW_1','_BREWFLOW_2','_EMUFLOW_1'])
+
     def test_declared_game_families_preserve_selected_poses_and_classic_default(self):
         with tempfile.TemporaryDirectory() as temp:
             root=Path(temp);source=root/'Skin';source.mkdir()
