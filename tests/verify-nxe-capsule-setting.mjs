@@ -13,7 +13,7 @@ try{
 
   await menu.getByText('Games and covers',{exact:true}).click();
 
-  await menu.getByText('Game artwork',{exact:true}).click();
+  // Artwork choices are exposed directly in Games and covers.
  };
  await open();
  await page.locator('.dht-menu-item').filter({has:page.getByText('NXE game artwork',{exact:true})}).click();
