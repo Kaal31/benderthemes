@@ -32,6 +32,7 @@ try {
  assert.equal(await page.evaluate(()=>window.__caseEntries.get('1').angle),260,'Closing preview retains manual rotation and flip');
  await page.evaluate(()=>window.ThemeHub.emit('input',{btn:'right'}));
  assert.equal(await page.evaluate(()=>window.__caseEntries.get('2').angle),260,'Manual rotation carries over to the next focused cover');
+ assert.equal(await page.evaluate(()=>window.__caseEntries.get('2').textures[0].image.width),768,'Next game also needs a full back when browsing rotated cases');
  // A late local landscape update must replace the existing blank 3D front,
  // even when the portrait URL (and therefore the DOM primary image) is unchanged.
  await page.evaluate(()=>{const state=window.ThemeHub.state;window.ThemeHub.emit('state',{...state,games:state.games.map(g=>g.appid===2?{...g,shortcut:true,name:'Simple 2000 Series Vol. 94 - The Aka-Champion - Come on Baby (Japan)',art:{...g.art,landscape:[location.origin+'/preview/good.svg']}}:g)});});
@@ -43,6 +44,7 @@ try {
  mkdirSync('out/wiiflow-case-preview',{recursive:true});await page.screenshot({path:'out/wiiflow-case-preview/fallback-artwork.png'});
  await page.addInitScript(()=>{window.WiiFlowImport={initialMode:0,modes:[{name:'Standard coverflow',browse:{},selected:{}},{name:'Flat coverflow',browse:{center_angle:[0,20,0]},selected:{}}]};});
  await page.reload();
+ await page.evaluate(()=>window.ThemeHub.emit('state',{games:[{appid:1,name:'Layout test',installed:true,art:{}}],settings:{animations:false},saved:{}}));
  await page.evaluate(()=>window.ThemeHub.emit('input',{btn:'up'}));
  const layout=page.getByRole('button',{name:'Coverflow layout: Standard coverflow',exact:true}),speed=page.getByRole('button',{name:'Transition speed: Smooth',exact:true});await layout.waitFor();await speed.waitFor();
  const l=await layout.boundingBox(),v=await speed.boundingBox();assert(l.x+l.width<=v.x||v.x+v.width<=l.x,'Layout and speed hit areas must not overlap');
@@ -51,7 +53,7 @@ try {
  await page.screenshot({path:'out/wiiflow-case-preview/separate-controls.png'});await page.close();
  const native=await browser.newPage({viewport:{width:1304,height:870}});
  await native.addInitScript(()=>{window.__pad=new Set();window.__padEnabled=false;window.SteamClient={Input:{RegisterForControllerAnalogInputMessages(fn){window.__pad.add(fn);return {unregister(){window.__pad.delete(fn)}}},EnableControllerAnalogInputMessages(value){window.__padEnabled=value},SetKeyboardActionset(){}}};});
- await native.goto(url+'?theme=frame&active=wiiflow-default&still=1');
+ await native.goto(new URL(process.env.HUB_PREVIEW||'preview.html',url).href+'?theme=frame&active=wiiflow-default&still=1');
  await native.waitForFunction(()=>!!window.__updateTheme);
  await native.evaluate(()=>window.__updateTheme({theme:'frame',activeTheme:'wiiflow-default',themeStartupIntros:{'wiiflow-default':false}}));
  const host=native.locator('[data-native-theme="wiiflow-default"]');await host.locator('#covers .selected').waitFor({state:'attached'});

@@ -92,6 +92,7 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
   texture.generateMipmaps=true;texture.minFilter=T.LinearMipmapLinearFilter;texture.magFilter=T.LinearFilter;texture.anisotropy=renderer.capabilities.getMaxAnisotropy();texture.needsUpdate=true;(texture.spineVariants??=[]).push({signature,canvas});if(texture.spineVariants.length>4)texture.spineVariants.shift();
  }
  function paintBack(entry){
+  if(!entry.backRequested)return;
   const game=gameData.get(entry.button.dataset.appid)||{name:entry.button.getAttribute('aria-label')};const signature=[game.name,game.installed,entry.backImage,entry.heroImage,entry.coverImage,entry.landscapeImage,entry.extraImage];if(entry.backSignature&&signature.every((v,i)=>v===entry.backSignature[i]))return;entry.backSignature=signature;const canvas=entry.textures[0].image;canvas.width=768;canvas.height=1152;const c=canvas.getContext('2d');
   if(entry.backImage){c.drawImage(entry.backImage,0,0,768,1152);entry.textures[0].needsUpdate=true;invalidate();return;}
   const image=entry.heroImage||entry.coverImage,accent='#c6ab70';
@@ -168,7 +169,11 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
  function sharedCaseTexture(key,create){let texture=caseTextures.get(key);if(!texture){texture=create();texture.userData.sharedCase=true;caseTextures.set(key,texture);}return texture;}
  function make(button){
   const name=button.getAttribute('aria-label'),group=new T.Group(),mirror=new T.Group();
-  const back=labelTexture(name),frontPlaceholder=labelTexture(name,false,true),spine=labelTexture(name,true),plastic=new T.MeshStandardMaterial({color:0x24282d,roughness:.42,metalness:.05});
+  // The default shelf only shows fronts and spines. Keep the texture identity
+  // (including its mirror and UVs), but allocate the full back on inspection.
+  const backCanvas=document.createElement('canvas');backCanvas.width=backCanvas.height=1;
+  const back=new T.CanvasTexture(backCanvas);back.colorSpace=T.SRGBColorSpace;
+  const frontPlaceholder=labelTexture(name,false,true),spine=labelTexture(name,true),plastic=new T.MeshStandardMaterial({color:0x24282d,roughness:.42,metalness:.05});
   paintSpine(spine,name);
   const spineMaterial=new T.MeshStandardMaterial({map:spine,roughness:.48,metalness:0});
   const openingTexture=sharedCaseTexture('opening',()=>{const openingCanvas=document.createElement('canvas');openingCanvas.width=96;openingCanvas.height=512;const oc=openingCanvas.getContext('2d');
@@ -227,7 +232,7 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
    entry.frontSettled=true;invalidate();
   };void loadFront();
 
-  paintBack(entry);applyCaseEdge(entry);
+  applyCaseEdge(entry);
   return entry;
  }
  function release(e){e.released=true;if(e.coverResource)e.coverResource.users--;scene.remove(e.group,e.mirror);if(e.importShadow){sourceShadowScene.remove(e.importShadow);e.importShadow.material.dispose();}e.textures.forEach(t=>{if(!t.userData.sharedCase)t.dispose();});const mats=new Set();[e.group,e.mirror].forEach(g=>g.traverse(n=>{if(n.isMesh)(Array.isArray(n.material)?n.material:[n.material]).forEach(m=>mats.add(m));}));mats.forEach(m=>m.dispose());trimCoverCache();}
@@ -237,9 +242,17 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
   const flat=document.getElementById('layout').getAttribute('aria-pressed')==='true',open=document.body.classList.contains('game-open');
   for(const [id,e] of entries)if(!buttons.includes(e.button)){parkCase(id,e);entries.delete(id);}
   buttons.forEach((button,index)=>{const id=button.dataset.appid;let e=entries.get(id);const artSignature=JSON.stringify(frontSources(button));if(e&&e.artSignature!==artSignature){release(e);entries.delete(id);e=null;}if(!e){e=parkedCases.get(id);if(e){parkedCases.delete(id);if(e.artSignature!==artSignature){release(e);e=null;}else{e.button=button;e.offset=undefined;e.nativeState=null;e.stackClearance=0;e.spinGap=0;scene.add(e.group,e.mirror);applyCaseEdge(e);paintSpine(e.textures[1],button.getAttribute('aria-label'),e.coverImage,e.logoImage);}}if(!e)e=make(button);entries.set(id,e);e.group.position.set(0,-.05,0);}
-   for(const [key,url] of [['landscape',gameData.get(id)?.art?.landscape?.[0]],['extra',gameData.get(id)?.art?.hero?.[1]||gameData.get(id)?.art?.landscape?.[1]]]){if(url&&e[key+'Url']!==url){e[key+'Url']=url;const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(entries.get(id)!==e&&parkedCases.get(id)!==e)return;e[key+'Image']=img;paintBack(e);};img.src=url;}}
-   for(const key of ['back','spine']){const url=gameData.get(id)?.art?.[key]?.[0];if(url&&e[key+'ImportUrl']!==url){e[key+'ImportUrl']=url;const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(entries.get(id)!==e&&parkedCases.get(id)!==e)return;if(key==='back'){e.backImage=img;paintBack(e);}else{e.textures[1].importedImage=img;paintSpine(e.textures[1],button.getAttribute('aria-label'),e.coverImage,e.logoImage,e.spineDetail||0);invalidate();}};img.src=url;}}
-   const heroUrl=gameData.get(id)?.art?.hero?.[0]||gameData.get(id)?.art?.landscape?.[0];if(heroUrl&&e.heroUrl!==heroUrl){e.heroUrl=heroUrl;const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(entries.get(id)!==e&&parkedCases.get(id)!==e)return;e.heroImage=img;paintBack(e);};img.src=heroUrl;}
+   // Imported layouts can expose a back at any angle, including mid-spin.
+   if(window.WiiFlowImport||((open||flipped||dragAngle||dragTilt)&&button===selected)){
+    // WebGL2 allocates immutable storage on first render. Release the 1px
+    // allocation before the first full-sized upload, preserving the map object.
+    if(!e.backRequested)e.textures[0].dispose();
+    e.backRequested=true;
+    paintBack(e);
+   }
+   if(e.backRequested)for(const [key,url] of [['landscape',gameData.get(id)?.art?.landscape?.[0]],['extra',gameData.get(id)?.art?.hero?.[1]||gameData.get(id)?.art?.landscape?.[1]]]){if(url&&e[key+'Url']!==url){e[key+'Url']=url;const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(entries.get(id)!==e&&parkedCases.get(id)!==e)return;e[key+'Image']=img;paintBack(e);};img.src=url;}}
+   for(const key of e.backRequested?['back','spine']:['spine']){const url=gameData.get(id)?.art?.[key]?.[0];if(url&&e[key+'ImportUrl']!==url){e[key+'ImportUrl']=url;const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(entries.get(id)!==e&&parkedCases.get(id)!==e)return;if(key==='back'){e.backImage=img;paintBack(e);}else{e.textures[1].importedImage=img;paintSpine(e.textures[1],button.getAttribute('aria-label'),e.coverImage,e.logoImage,e.spineDetail||0);invalidate();}};img.src=url;}}
+   const heroUrl=gameData.get(id)?.art?.hero?.[0]||gameData.get(id)?.art?.landscape?.[0];if(e.backRequested&&heroUrl&&e.heroUrl!==heroUrl){e.heroUrl=heroUrl;const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(entries.get(id)!==e&&parkedCases.get(id)!==e)return;e.heroImage=img;paintBack(e);};img.src=heroUrl;}
    const logoUrl=logos.get(id);if(logoUrl&&e.logoUrl!==logoUrl){e.logoUrl=logoUrl;const img=new Image();img.crossOrigin='anonymous';img.onload=()=>{if(entries.get(id)!==e&&parkedCases.get(id)!==e)return;e.logoImage=img;paintSpine(e.textures[1],button.getAttribute('aria-label'),e.coverImage,img,e.spineDetail||0);invalidate();};img.src=logoUrl;}
    // DOM order is retained during navigation; recover the signed carousel offset.
    const x=Number(button.style.transform.match(/translate3d\(([-\d.]+)/)?.[1]||0),offset=Number(button.dataset.offset??0),d=Math.abs(offset);
@@ -310,7 +323,10 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
  function invalidate(){if(active&&!document.hidden&&!window.WiiFlowImport?.sourceMenuOpen&&!raf)raf=requestAnimationFrame(draw);}
  document.addEventListener('wiiflow-source-visibility',()=>{timing.pause();invalidate();});document.addEventListener('visibilitychange',()=>{last=0;timing.pause();invalidate();});
  window.addEventListener('resize',()=>{renderer.setPixelRatio(Math.min(2.5,devicePixelRatio*Math.min(innerWidth/640,innerHeight/480)));renderer.setSize(640,480);invalidate();});
- new MutationObserver(sync).observe(covers,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});new MutationObserver(sync).observe(document.body,{attributes:true,attributeFilter:['class']});
+ // Selection and the open state often change within one input event.
+ const changes=new MutationObserver(sync);
+ changes.observe(covers,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
+ changes.observe(document.body,{attributes:true,attributeFilter:['class']});
  renderer.domElement.style.touchAction='none';
  renderer.domElement.addEventListener('pointerdown',e=>{
   if(rotationPointer!==null||e.button!==0)return;
@@ -352,6 +368,6 @@ const reversed=realisticCaseEdges&&swapCaseSides;entry.textures[0].repeat.x=reve
  window.ThemeHub.on('state',receiveArtState);if(window.ThemeHub.state)receiveArtState(window.ThemeHub.state);
  window.ThemeHub.on('activity',value=>{active=value;timing.pause();if(active)invalidate();else{cancelAnimationFrame(raf);raf=0;}});
  document.addEventListener('visibilitychange',()=>{active=!document.hidden;if(active)invalidate();});
- window.ThemeHub.on('dispose',()=>{timing.dispose();window.removeEventListener('resize',updateBackgroundBlend);cacheDisposed=true;clearTimeout(portableTimer);for(const job of portableQueue.splice(0))job.resolve(null);portablePending.clear();portableResults.clear();preloadEpoch++;clearTimeout(preloadTimer);cancelAnimationFrame(raf);entries.forEach(release);parkedCases.forEach(release);parkedCases.clear();for(const resource of coverCache.values())resource.texture?.dispose();coverCache.clear();caseTextures.forEach(texture=>texture.dispose());caseTextures.clear();geometry.dispose();artGeometry.dispose();shadowGeometry.dispose();flow?.dispose();extension?.dispose();renderer.dispose();});sync();
+ window.ThemeHub.on('dispose',()=>{changes.disconnect();timing.dispose();window.removeEventListener('resize',updateBackgroundBlend);cacheDisposed=true;clearTimeout(portableTimer);for(const job of portableQueue.splice(0))job.resolve(null);portablePending.clear();portableResults.clear();preloadEpoch++;clearTimeout(preloadTimer);cancelAnimationFrame(raf);entries.forEach(release);parkedCases.forEach(release);parkedCases.clear();for(const resource of coverCache.values())resource.texture?.dispose();coverCache.clear();caseTextures.forEach(texture=>texture.dispose());caseTextures.clear();geometry.dispose();artGeometry.dispose();shadowGeometry.dispose();flow?.dispose();extension?.dispose();renderer.dispose();});sync();
 })();
 
