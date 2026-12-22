@@ -53,3 +53,30 @@ modes. The continuation atlas contains 282 browse/selected pairs, visually
 reviewed in both aspect ratios. Eight full-renderer cases additionally exercise
 legacy families, sideways cases, navigation, delayed artwork and preview/back.
 Set `WIIFLOW_ATLAS_FIXTURE` to select this fixture for the geometry atlas.
+
+`additional-layout-modes.json` retains two further WiiFlow Kids configurations,
+with pinned upstream URLs. `unique-coverflows.json` selects 200 distinct complete
+arrangements from the four fixture files. Its signatures use actual generated
+visible-slot targets (position, rotation and scale), camera position and aim,
+for browsing and selected previews in both aspects. Values are rounded to two
+decimal places to exclude floating-point noise. Names, colors and text do not
+participate. Close variants remain possible: this is a geometry distinction,
+not a count of 200 radically different visual designs or 200 separate themes.
+
+Run `node tests/verify-wiiflow-unique-layouts.mjs` for that regression and
+`node tests/verify-wiiflow-200-transitions.mjs` for actual animated layout code
+across six navigation/preview changes in both aspects. The latter samples
+21,600 animated states for invalid transforms, repeated games and missing
+focused cases. It does not measure hardware frame rate or all intersections.
+
+`node tests/verify-wiiflow-200-renderers.mjs` runs all 200 through the production
+renderer and app in widescreen and 4:3. It checks source row navigation, unique
+game allocation, delayed numbered artwork and preview/cancel without launching.
+It captures each browse and selected pose with animations disabled for visual
+comparison. The 27-game sample leaves unused slots empty in larger layouts.
+These tests use default UI and generated art, not each original theme's button
+art, fonts, background or original GX shaders. Set `WIIFLOW_200_OUT` to choose
+an artifact folder; captures and downloaded source archives are not committed.
+`WIIFLOW_200_IDS` selects comma-separated case IDs; `WIIFLOW_200_RESUME=1`
+retains completed cases. Build the compact visual gallery with
+`node tools/build_wiiflow_200_gallery.mjs <artifact-folder>`.

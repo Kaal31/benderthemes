@@ -1,0 +1,1100 @@
+[
+  {
+    "id": "gmaxpwnage-WiiFlow-Kids-1",
+    "source": "gmaxpwnage/WiiFlow-Kids",
+    "mode": {
+      "name": "Layout 1",
+      "family": "_COVERFLOW",
+      "browse": {
+        "left_pos": [
+          -1.500000119,
+          0,
+          0.850000024
+        ],
+        "left_pos_4_3": [
+          -1.420000076,
+          0,
+          0.850000024
+        ],
+        "right_pos": [
+          1.500000119,
+          0,
+          0.850000024
+        ],
+        "right_pos_4_3": [
+          1.420000076,
+          0,
+          0.850000024
+        ],
+        "center_pos": [
+          0,
+          0,
+          2.449999809
+        ],
+        "center_pos_4_3": [
+          0,
+          0,
+          2.449999809
+        ],
+        "row_center_pos": [
+          0,
+          0,
+          0
+        ],
+        "row_center_pos_4_3": [
+          0,
+          0,
+          0
+        ],
+        "left_spacer": [
+          -0.920000017,
+          0,
+          -0.220000014
+        ],
+        "right_spacer": [
+          0.920000017,
+          0,
+          -0.220000014
+        ],
+        "top_spacer": [
+          0,
+          2,
+          0
+        ],
+        "bottom_spacer": [
+          0,
+          -2,
+          0
+        ],
+        "left_angle": [
+          0,
+          55,
+          0
+        ],
+        "right_angle": [
+          0,
+          -55,
+          0
+        ],
+        "center_angle": [
+          0,
+          0,
+          0
+        ],
+        "row_center_angle": [
+          0,
+          0,
+          0
+        ],
+        "top_angle": [
+          0,
+          0,
+          0
+        ],
+        "bottom_angle": [
+          0,
+          0,
+          0
+        ],
+        "left_delta_angle": [
+          0,
+          6,
+          0
+        ],
+        "right_delta_angle": [
+          0,
+          -6,
+          0
+        ],
+        "top_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "bottom_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "left_scale": [
+          0.940000057,
+          0.940000057,
+          0.940000057
+        ],
+        "right_scale": [
+          0.940000057,
+          0.940000057,
+          0.940000057
+        ],
+        "left_delta_scale": [
+          0.940000057,
+          0.940000057,
+          0.940000057
+        ],
+        "right_delta_scale": [
+          0.940000057,
+          0.940000057,
+          0.940000057
+        ],
+        "center_scale": [
+          1.080000043,
+          1.080000043,
+          1.080000043
+        ],
+        "row_center_scale": [
+          1,
+          1,
+          1
+        ],
+        "top_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "bottom_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "camera_pos": [
+          0,
+          1.080000043,
+          6.350000381
+        ],
+        "camera_pos_4_3": [
+          0,
+          1.080000043,
+          6.050000191
+        ],
+        "camera_aim": [
+          0,
+          0,
+          -15
+        ],
+        "camera_aim_4_3": [
+          0,
+          0,
+          -15
+        ],
+        "camera_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_amp_4_3": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_speed_4_3": [
+          0,
+          0,
+          0
+        ],
+        "cover_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "cover_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "cover_pos_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "cover_pos_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "flip_pos": [
+          0,
+          0,
+          0
+        ],
+        "flip_pos_4_3": [
+          0,
+          0,
+          0
+        ],
+        "flip_angle": [
+          0,
+          0,
+          0
+        ],
+        "flip_angle_4_3": [
+          0,
+          0,
+          0
+        ],
+        "flip_scale": [
+          0,
+          0,
+          0
+        ],
+        "flip_scale_4_3": [
+          0,
+          0,
+          0
+        ],
+        "text_center_pos": [
+          0,
+          2.420000076,
+          2.599999905
+        ],
+        "text_center_pos_4_3": [
+          0,
+          2.520000076,
+          2.599999905
+        ],
+        "rows": 1,
+        "columns": 7,
+        "rows_4_3": 1,
+        "columns_4_3": 7,
+        "mirror_alpha": 0.160000011,
+        "shadow_scale": 1.100000024,
+        "shadow_x": 0,
+        "shadow_y": 0,
+        "text_center_wrap_width": 705,
+        "text_center_wrap_width_4_3": 675,
+        "text_center_angle": 0,
+        "text_center_angle_4_3": 0,
+        "color_beg": "#FFFFFFFF",
+        "color_end": "#FFFFFF66",
+        "color_off": "#FFFFFFFF",
+        "color_shadow_beg": "#00000000",
+        "color_shadow_center": "#00000000",
+        "color_shadow_end": "#00000000",
+        "color_shadow_off": "#00000000"
+      },
+      "selected": {
+        "left_pos": [
+          -2.549999237,
+          -0.04999921843,
+          1.349999905
+        ],
+        "left_pos_4_3": [
+          -2.549999237,
+          -0.04999921843,
+          1.349999905
+        ],
+        "right_pos": [
+          0.1500005424,
+          -0.04999921843,
+          0
+        ],
+        "right_pos_4_3": [
+          0.1500005424,
+          -0.04999921843,
+          0
+        ],
+        "center_pos": [
+          -0.7500000596,
+          0,
+          2.300000191
+        ],
+        "center_pos_4_3": [
+          -0.7500000596,
+          0,
+          2.300000191
+        ],
+        "row_center_pos": [
+          0,
+          2,
+          0
+        ],
+        "row_center_pos_4_3": [
+          0,
+          2,
+          0
+        ],
+        "left_spacer": [
+          -0.7500000596,
+          0,
+          0.4500000477
+        ],
+        "right_spacer": [
+          0.7500000596,
+          0,
+          -0.4000000358
+        ],
+        "top_spacer": [
+          0,
+          2,
+          0
+        ],
+        "bottom_spacer": [
+          0,
+          -2,
+          0
+        ],
+        "left_angle": [
+          -15,
+          14,
+          0
+        ],
+        "right_angle": [
+          -22,
+          14,
+          0
+        ],
+        "center_angle": [
+          -15,
+          20,
+          0
+        ],
+        "row_center_angle": [
+          0,
+          0,
+          0
+        ],
+        "top_angle": [
+          0,
+          0,
+          0
+        ],
+        "bottom_angle": [
+          0,
+          0,
+          0
+        ],
+        "left_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "right_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "top_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "bottom_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "left_scale": [
+          1,
+          1,
+          1
+        ],
+        "right_scale": [
+          1,
+          1,
+          1
+        ],
+        "left_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "right_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "center_scale": [
+          1,
+          1,
+          1
+        ],
+        "row_center_scale": [
+          1,
+          1,
+          1
+        ],
+        "top_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "bottom_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "camera_pos": [
+          0,
+          1.5,
+          5
+        ],
+        "camera_pos_4_3": [
+          0,
+          1.5,
+          5
+        ],
+        "camera_aim": [
+          0,
+          0.3000000119,
+          -1
+        ],
+        "camera_aim_4_3": [
+          0,
+          0.3000000119,
+          -1
+        ],
+        "camera_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_amp_4_3": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_speed_4_3": [
+          0,
+          0,
+          0
+        ],
+        "cover_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "cover_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "cover_pos_osc_amp": [
+          7.450580597e-09,
+          -3.725290298e-08,
+          7.450580597e-09
+        ],
+        "cover_pos_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "flip_pos": [
+          0.4500000477,
+          -0.200000003,
+          1.000000119
+        ],
+        "flip_pos_4_3": [
+          0.4500000477,
+          -0.200000003,
+          1.000000119
+        ],
+        "flip_angle": [
+          25,
+          160,
+          0
+        ],
+        "flip_angle_4_3": [
+          26,
+          160,
+          0
+        ],
+        "flip_scale": [
+          1,
+          1,
+          1
+        ],
+        "flip_scale_4_3": [
+          1.089999914,
+          1,
+          1
+        ],
+        "text_center_pos": [
+          1.150000572,
+          1.949999809,
+          1.600000024
+        ],
+        "text_center_pos_4_3": [
+          1.050000668,
+          2.049999714,
+          1.600000024
+        ],
+        "rows": 0,
+        "columns": 0,
+        "rows_4_3": 0,
+        "columns_4_3": 0,
+        "text_center_wrap_width": 458,
+        "text_center_wrap_width_4_3": 458,
+        "text_center_angle": 0,
+        "text_center_angle_4_3": 0,
+        "color_beg": "#7A7A7AFF",
+        "color_end": "#45454500",
+        "color_off": "#FFFFFFFF",
+        "color_shadow_beg": "#00007F00",
+        "color_shadow_center": "#00007F00",
+        "color_shadow_end": "#00007F00",
+        "color_shadow_off": "#00007F00"
+      }
+    },
+    "origin": "https://raw.githubusercontent.com/gmaxpwnage/WiiFlow-Kids/4cd490629413373a0037257d29b4f3b8be0a8d8c/data/theme/kids_coverflow.ini",
+    "signature": "af392b772d227166fe33b791fb021519a17ab522ee37f66442c6a6b0ceec4c92",
+    "poseSignature": "d42123953b1918808f806f40764728898ce7b19c9e3fa3865c038bfea9aa9735"
+  },
+  {
+    "id": "gmaxpwnage-WiiFlow-Kids-6",
+    "source": "gmaxpwnage/WiiFlow-Kids",
+    "mode": {
+      "name": "Layout 6",
+      "family": "_COVERFLOW",
+      "browse": {
+        "left_pos": [
+          -1.420000076,
+          0,
+          1.080000043
+        ],
+        "left_pos_4_3": [
+          -1.350000024,
+          0,
+          1.080000043
+        ],
+        "right_pos": [
+          1.420000076,
+          0,
+          1.080000043
+        ],
+        "right_pos_4_3": [
+          1.350000024,
+          0,
+          1.080000043
+        ],
+        "center_pos": [
+          0,
+          0.020000001,
+          2.549999714
+        ],
+        "center_pos_4_3": [
+          0,
+          0.020000001,
+          2.549999714
+        ],
+        "row_center_pos": [
+          0,
+          0,
+          0
+        ],
+        "row_center_pos_4_3": [
+          0,
+          0,
+          0
+        ],
+        "left_spacer": [
+          -0.900000036,
+          0,
+          -0.280000001
+        ],
+        "right_spacer": [
+          0.900000036,
+          0,
+          -0.280000001
+        ],
+        "top_spacer": [
+          0,
+          2,
+          0
+        ],
+        "bottom_spacer": [
+          0,
+          -2,
+          0
+        ],
+        "left_angle": [
+          0,
+          50,
+          0
+        ],
+        "right_angle": [
+          0,
+          -50,
+          0
+        ],
+        "center_angle": [
+          0,
+          0,
+          0
+        ],
+        "row_center_angle": [
+          0,
+          0,
+          0
+        ],
+        "top_angle": [
+          0,
+          0,
+          0
+        ],
+        "bottom_angle": [
+          0,
+          0,
+          0
+        ],
+        "left_delta_angle": [
+          0,
+          8,
+          0
+        ],
+        "right_delta_angle": [
+          0,
+          -8,
+          0
+        ],
+        "top_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "bottom_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "left_scale": [
+          0.920000017,
+          0.920000017,
+          0.920000017
+        ],
+        "right_scale": [
+          0.920000017,
+          0.920000017,
+          0.920000017
+        ],
+        "left_delta_scale": [
+          0.920000017,
+          0.920000017,
+          0.920000017
+        ],
+        "right_delta_scale": [
+          0.920000017,
+          0.920000017,
+          0.920000017
+        ],
+        "center_scale": [
+          1.179999828,
+          1.179999828,
+          1.179999828
+        ],
+        "row_center_scale": [
+          1.220000029,
+          1.220000029,
+          1.220000029
+        ],
+        "top_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "bottom_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "camera_pos": [
+          0,
+          1.0200001,
+          6.450000286
+        ],
+        "camera_pos_4_3": [
+          0,
+          1.0200001,
+          6.200000286
+        ],
+        "camera_aim": [
+          0,
+          0,
+          -15
+        ],
+        "camera_aim_4_3": [
+          0,
+          0,
+          -15
+        ],
+        "camera_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_amp_4_3": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_speed_4_3": [
+          0,
+          0,
+          0
+        ],
+        "cover_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "cover_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "cover_pos_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "cover_pos_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "flip_pos": [
+          0,
+          0,
+          0
+        ],
+        "flip_pos_4_3": [
+          0,
+          0,
+          0
+        ],
+        "flip_angle": [
+          0,
+          0,
+          0
+        ],
+        "flip_angle_4_3": [
+          0,
+          0,
+          0
+        ],
+        "flip_scale": [
+          0,
+          0,
+          0
+        ],
+        "flip_scale_4_3": [
+          0,
+          0,
+          0
+        ],
+        "text_center_pos": [
+          0,
+          2.120000124,
+          2.599999905
+        ],
+        "text_center_pos_4_3": [
+          0,
+          2.180000067,
+          2.599999905
+        ],
+        "rows": 1,
+        "columns": 5,
+        "rows_4_3": 1,
+        "columns_4_3": 5,
+        "mirror_alpha": 0.120000004,
+        "shadow_scale": 1.100000024,
+        "shadow_x": 0,
+        "shadow_y": 0,
+        "text_center_wrap_width": 620,
+        "text_center_wrap_width_4_3": 580,
+        "text_center_angle": 0,
+        "text_center_angle_4_3": 0,
+        "color_beg": "#FFFFFFFF",
+        "color_end": "#FFFFFF55",
+        "color_off": "#FFFFFFFF",
+        "color_shadow_beg": "#00000000",
+        "color_shadow_center": "#00000000",
+        "color_shadow_end": "#00000000",
+        "color_shadow_off": "#00000000"
+      },
+      "selected": {
+        "left_pos": [
+          -4.349998951,
+          0.2500007749,
+          6.705522537e-08
+        ],
+        "left_pos_4_3": [
+          -2.549999237,
+          -0.04999921843,
+          1.349999905
+        ],
+        "right_pos": [
+          1.050000668,
+          -4.299997807,
+          0
+        ],
+        "right_pos_4_3": [
+          0.1500005424,
+          -0.04999921843,
+          0
+        ],
+        "center_pos": [
+          -0.7500000596,
+          0,
+          2.300000191
+        ],
+        "center_pos_4_3": [
+          -0.7500000596,
+          0,
+          2.300000191
+        ],
+        "row_center_pos": [
+          0,
+          2,
+          0
+        ],
+        "row_center_pos_4_3": [
+          0,
+          2,
+          0
+        ],
+        "left_spacer": [
+          -1.349999785,
+          0,
+          7.450580597e-09
+        ],
+        "right_spacer": [
+          1.349999785,
+          0,
+          -7.450580597e-09
+        ],
+        "top_spacer": [
+          0,
+          2,
+          0
+        ],
+        "bottom_spacer": [
+          0,
+          -2,
+          0
+        ],
+        "left_angle": [
+          -10,
+          0,
+          0
+        ],
+        "right_angle": [
+          -10,
+          0,
+          0
+        ],
+        "center_angle": [
+          -10,
+          0,
+          0
+        ],
+        "row_center_angle": [
+          0,
+          0,
+          0
+        ],
+        "top_angle": [
+          0,
+          0,
+          0
+        ],
+        "bottom_angle": [
+          0,
+          0,
+          0
+        ],
+        "left_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "right_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "top_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "bottom_delta_angle": [
+          0,
+          0,
+          0
+        ],
+        "left_scale": [
+          1,
+          1,
+          1
+        ],
+        "right_scale": [
+          1,
+          1,
+          1
+        ],
+        "left_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "right_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "center_scale": [
+          1,
+          1,
+          1
+        ],
+        "row_center_scale": [
+          1,
+          1,
+          1
+        ],
+        "top_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "bottom_delta_scale": [
+          1,
+          1,
+          1
+        ],
+        "camera_pos": [
+          0,
+          1.5,
+          5
+        ],
+        "camera_pos_4_3": [
+          0,
+          1.5,
+          5
+        ],
+        "camera_aim": [
+          0,
+          0.3000000119,
+          -1
+        ],
+        "camera_aim_4_3": [
+          0,
+          0.3000000119,
+          -1
+        ],
+        "camera_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_amp_4_3": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "camera_osc_speed_4_3": [
+          0,
+          0,
+          0
+        ],
+        "cover_osc_amp": [
+          0,
+          0,
+          0
+        ],
+        "cover_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "cover_pos_osc_amp": [
+          7.450580597e-09,
+          -3.725290298e-08,
+          7.450580597e-09
+        ],
+        "cover_pos_osc_speed": [
+          0,
+          0,
+          0
+        ],
+        "flip_pos": [
+          0.4500000477,
+          -0.200000003,
+          1.000000119
+        ],
+        "flip_pos_4_3": [
+          0.4500000477,
+          -0.200000003,
+          1.000000119
+        ],
+        "flip_angle": [
+          25,
+          160,
+          0
+        ],
+        "flip_angle_4_3": [
+          26,
+          160,
+          0
+        ],
+        "flip_scale": [
+          1,
+          1,
+          1
+        ],
+        "flip_scale_4_3": [
+          1.089999914,
+          1,
+          1
+        ],
+        "text_center_pos": [
+          1.150000572,
+          1.949999809,
+          1.600000024
+        ],
+        "text_center_pos_4_3": [
+          1.050000668,
+          2.049999714,
+          1.600000024
+        ],
+        "rows": 0,
+        "columns": 0,
+        "rows_4_3": 0,
+        "columns_4_3": 0,
+        "text_center_wrap_width": 458,
+        "text_center_wrap_width_4_3": 458,
+        "text_center_angle": 0,
+        "text_center_angle_4_3": 0,
+        "color_beg": "#7A7A7AFF",
+        "color_end": "#45454500",
+        "color_off": "#FFFFFFFF",
+        "color_shadow_beg": "#00007F00",
+        "color_shadow_center": "#00007F00",
+        "color_shadow_end": "#00007F00",
+        "color_shadow_off": "#00007F00"
+      }
+    },
+    "origin": "https://raw.githubusercontent.com/gmaxpwnage/WiiFlow-Kids/4cd490629413373a0037257d29b4f3b8be0a8d8c/data/theme/kids_coverflow.ini",
+    "signature": "2de1e8c950e544e40f52b31c9d90c6047299413b7f1e5584cfdcbfa088d48c2e",
+    "poseSignature": "a9f1cac715b477b8b73a14dca44620c11f6816c79ad6ece232f76c090fb93d19"
+  }
+]

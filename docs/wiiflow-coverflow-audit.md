@@ -45,8 +45,8 @@ shows browsing and preview-transition samples, not original theme artwork or
 necessarily settled preview poses.
 
 These checks do not establish console shader fidelity, collision freedom at
-every animation frame, or hardware performance on a Steam Deck. The changes
-remain uncommitted.
+every animation frame, or hardware performance on a Steam Deck. This first
+pass was committed with the second expansion in `82f1cec`.
 
 ## Second expansion
 
@@ -112,9 +112,49 @@ full-renderer preview captures may show an intermediate transition.
 
 No unrecognized game-layout sections remain in the retrieved queue. This does
 not establish exhaustive internet coverage, native GX shader fidelity, or
-Steam Deck performance. The third-pass importer fix and fixtures remain local
-and uncommitted.
+Steam Deck performance. The third-pass importer fix and fixtures were committed
+locally as `8e9dd1a`.
 
 Continuation galleries:
 `http://127.0.0.1:8829/out/wiiflow-layout-matrix/continued/geometry-atlas/index.html`
 `http://127.0.0.1:8829/out/wiiflow-layout-matrix/continued/full-renderer/index.html`
+
+## 200-arrangement verification
+
+Added two source configurations from
+[WiiFlow Kids, revision 4cd4906](https://github.com/gmaxpwnage/WiiFlow-Kids/blob/4cd490629413373a0037257d29b4f3b8be0a8d8c/data/theme/kids_coverflow.ini).
+Also screened the default configurations in FIX94/open-wiiflow-mod,
+miigotu/wiiflow-plus and etcetera-yt/wiiflow-lite-media; those did not contribute
+additional configurations beyond this retained set.
+
+The four fixture files contain 206 retained modes. The verification index selects
+200 distinct complete arrangements, based on generated visible-slot positions,
+angles and scales plus camera position/aim, for browsing and selected previews
+in both aspects. Values are rounded to two decimal places. Names, color, text
+and floating-point noise do not inflate the count. Close variants can remain;
+this is not a claim of 200 radically different designs or 200 separate themes.
+
+Completed and visually reviewed 400 production-renderer cases: all 200 in
+widescreen and 4:3, with browsing and selected screenshots for each case.
+Every case checks unique game allocation, numbered artwork loading, directional
+selection, preview/cancel, finite transforms and no accidental game launch.
+Additional centre-pose assertions were exercised on eight representative browser
+cases; the separate source-target regression checks 824 centre poses across all
+206 retained modes. The complete browser run used 27 games and animations off
+for settled captures. Larger layouts leave unused slots empty.
+
+The actual animated layout code also passed six navigation/preview transitions
+per arrangement and aspect, with 21,600 sampled animated states checked for
+nonfinite transforms, repeated games and disappearing focused cases. This
+numeric test does not inspect every collision or establish hardware frame rate.
+No new functional defect was reproduced beyond the legacy-family importer gap
+already fixed in `8e9dd1a`.
+
+The new visual captures include production case geometry/artwork loading with
+generated numbered covers and default UI. They do not validate every source's
+custom fonts, buttons, background, cover tints or native GX shader effects.
+The fast uniqueness regression is included in the experimental workflow; the
+long browser and animation suites remain separately runnable.
+
+Gallery: `http://127.0.0.1:8829/out/wiiflow-200/index.html`
+Artifact folder: `D:/ThemeHub-coverflow-200-2026-12-21/full-renderer`.
