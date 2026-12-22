@@ -1,4 +1,7 @@
 import type {SwitchPane} from '../switchThemes';
+export function switchLastHomeSelection(gameCount:number,launcherVisible:boolean){
+ return Math.max(0,gameCount-(launcherVisible?0:1));
+}
 /** Home's icon slots supply a button-instance scale. Identity slots retain the
  * shared button root; a custom instance scale replaces that shared value. */
 export function switchGameInstanceScale(slot:number|undefined,root:number|undefined){

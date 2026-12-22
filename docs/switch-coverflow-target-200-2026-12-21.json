@@ -1,0 +1,25 @@
+{
+  "targetDistinctCoverflows": 200,
+  "distinctCapturedArrangements": 75,
+  "remainingDistinctTarget": 125,
+  "comparisonCases": 241,
+  "additionalPublishedLayoutFixtures": 43,
+  "additionalAuthorPackages": 5,
+  "additionalCasesPassed": 48,
+  "newDistinctArrangements": 0,
+  "newFix": "Imported N_System SystemAppletPos translation/alpha/visibility binding",
+  "conversionTestsPassed": 73,
+  "typescript": "passed",
+  "downloadStatus": {
+    "httpStatus": 429,
+    "retryAfter": null,
+    "furtherRequestsStopped": true
+  },
+  "targetComplete": false,
+  "priorLocalCommit": "26211c2",
+  "additionalFixes": [
+    "N_System SystemAppletPos translation/alpha/visibility playback",
+    "Hidden All Software launcher excluded from Home selection"
+  ],
+  "authorSmallLibraryTraversal": "passed 42/3/1 games"
+}

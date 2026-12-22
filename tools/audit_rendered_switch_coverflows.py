@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 sources=['themezer-fresh-layouts','themezer-next-layouts','themezer-unique-coverflows','themezer-distinct-2026-12-19','themezer-custom-200','themezer-distinct-search-2026-12-20','themezer-toward-100-arrangements','themezer-expanded-2026-12-21','themezer-fixes-2026-12-21','themezer-exhaust-2026-12-21']
 sources += ['themezer-frontier-2026-12-21','themezer-current-corpus-2026-12-21']
+sources += ['themezer-published-layouts-2026-12-21','themezer-author-packs-2026-12-21']
 groups={};records=[];latest={}
 for source in sources:
  if not (ROOT/'preview'/source/'checks.json').exists():continue

@@ -259,7 +259,7 @@ def convert_layout(archive, target, warning_limit=80):
                         event="resume" if suffix=="BtnChangeUserOut" else "userChange"
                     elif suffix=="GameIn":event="launch"
                     elif suffix=="MyPage":event="myPage"
-                    elif suffix=="SystemAppletPos" and name in DOCK:event="appletLayout"
+                    elif suffix=="SystemAppletPos" and (name in DOCK or name=="N_System"):event="appletLayout"
                     elif suffix in ('RefreshIn','RefreshOut'):event='refresh' if suffix=='RefreshIn' else 'refreshExit'
                 if anim_file=="SystemAppletFader.bflyt" and name in SCENE_PANES.get(anim_file,[]):
                     event={"In":"enter","Out":"exit","GameIn":"gameEnter","GameOut":"gameExit"}.get(suffix)
@@ -317,6 +317,12 @@ def convert_layout(archive, target, warning_limit=80):
                             prop = 17
                         elif tag.get("TagType") != "FLPA" or prop not in (0, 1, 3, 4, 5, 6, 7, 8, 9):
                             warnings.add("Unsupported animation channels: " + filename)
+                            continue
+                        # The flattened system row already applies static scale
+                        # to its children. Only its mounted translation/alpha/
+                        # visibility channels are supported by this binding.
+                        if semantic=="N_System" and event=="appletLayout" and prop not in (0,1,16,17):
+                            warnings.add("Unsupported system-row animation channel: " + filename + ":" + str(prop))
                             continue
                         frames = []
                         for key in track.get("KeyFrames", [])[:2048]:

@@ -1,6 +1,6 @@
 import { t as localText } from "../i18n";
 import {switchScrollContains} from './switchScrollArea';
-import {switchGameAnchor,switchVisibleRowScroll,switchGameInstanceScale} from './switchGameGeometry';
+import {switchGameAnchor,switchVisibleRowScroll,switchGameInstanceScale,switchLastHomeSelection} from './switchGameGeometry';
 import {SwitchTiledBackground} from "./SwitchTiledBackground";
 import {SwitchSecondary,SwitchSecondaryBackground} from "./SwitchSecondary";
 import {SwitchPromptGlyph} from './SwitchPromptGlyph';
@@ -256,7 +256,9 @@ export function SwitchHome() {
   },[]);
   const userOptions=()=>menu.open([{label:api.user,disabled:true},{label:"Account settings",action:()=>openSteam("settings")}],"User");
   const n = games.length; // tiles: the games, then "All Software"
-  const cur = clamp(sel, 0, n);
+  const launcherVisible=panes.N_Icon_12?.Visible!==false&&effects.allSoftwareRoot?.Visible!==false;
+  const lastHomeSelection=switchLastHomeSelection(n,launcherVisible);
+  const cur = clamp(sel, 0, lastHomeSelection);
   const g: Game | undefined = games[cur];
   useReportFocus(view === "apps" ? games[asel] : view === "home" && row === "tiles" ? g : undefined);
   const COLS = 6;
@@ -324,9 +326,9 @@ export function SwitchHome() {
       return true;
     }
     if (b === "left" || b === "right" || b === "l1" || b === "r1") {
-      const k = clamp(cur + (b === "left" ? -1 : b === "right" ? 1 : b === "l1" ? -4 : 4), 0, n);
+      const k = clamp(cur + (b === "left" ? -1 : b === "right" ? 1 : b === "l1" ? -4 : 4), 0, lastHomeSelection);
       if (k !== cur) (setSel(k), playSound("tile"));else signalLimit(b);
-    } else if (boundedSlots&&!grid&&launcherSlot?.Visible!==false&&launcherSlot?.Position&&n>0&&
+    } else if (boundedSlots&&!grid&&launcherVisible&&launcherSlot?.Visible!==false&&launcherSlot?.Position&&n>0&&
       ((b==="up"&&cur<n)||(b==="down"&&cur===n))&&
       (launcherSlot.Position.Y??0)>(slotFor(cur===n?lastGameSelection.current:cur)?.Position?.Y??0)+5) {
       setSel(cur===n?lastGameSelection.current:n);playSound("tile");
@@ -510,7 +512,7 @@ export function SwitchHome() {
           <div className="dht-switch-game-stack" style={{position:"absolute",left:gameCenterX-gameBounds.width/2,top:centerY-gameBounds.height/2,width:gameBounds.width,height:gameBounds.height,transformOrigin:'50% 50%',transform:`rotateX(${gameRotation.X}deg) rotateY(${gameRotation.Y}deg) rotate(${-gameRotation.Z}deg)`,zIndex:order.N_GameRoot??0,pointerEvents:"none"}}>
           <div ref={refreshRef} style={{position:"absolute",inset:0}}><div className={conversion?fixedSlots?"dht-switch-game-canvas":"dht-switch-game-canvas dht-switch-imported-track":"dht-switch-game-canvas dht-switch-standard-track"}
             data-motion={animationOn} style={{transform:fixedSlots?undefined:`translate3d(${-scroll}px,0,0)`,position:'absolute',left:gameBounds.width/2-gameCenterX,top:gameBounds.height/2-centerY,width:W,height:H}}>
-          {Array.from({ length: n + 1 }, (_, i) => i).filter((i) => fixedSlots ? (i===n?(!grid||!!launcherSlot?.Position)&&launcherSlot?.Visible!==false:i>=pageStart&&i<pageStart+pageSize&&i<n) : (i===n&&explicitSlots || i >= cur - 4 && i <= cur + 8) && slotFor(i)?.Visible!==false).map((i) => {
+          {Array.from({ length: n + 1 }, (_, i) => i).filter(i=>i!==n||launcherVisible).filter((i) => fixedSlots ? (i===n?(!grid||!!launcherSlot?.Position)&&launcherSlot?.Visible!==false:i>=pageStart&&i<pageStart+pageSize&&i<n) : (i===n&&explicitSlots || i >= cur - 4 && i <= cur + 8) && slotFor(i)?.Visible!==false).map((i) => {
             const hit=i===n?effects.allSoftwareHit:effects.gameHit;
             const on = i === cur, dim=dimensions(i), artRadius=(effects.gameArt?.radius??0)*dim.width/(iconPane?.Size?.X??262), size = dim.width, height = dim.height, game = games[i];
             const download=game?downloads.byApp.get(game.appid):undefined;
@@ -546,7 +548,7 @@ export function SwitchHome() {
           {effects.changeUser?.Visible!==false&&conversion&&(effects.changeUser||conversion.animations.some(a=>a.pane==="changeUser"))&&<SwitchMotionPane pane="changeUser" animations={conversion.animations} events={[g?.overview?.running&&row==="tiles"?"userChange":"resume"]} enabled={animationOn} relativePosition unitX={k} unitY={k} effect={effects.changeUser} className="dht-switch-change-user" style={{position:"absolute",left:tileX(cur)+T/2+(effects.changeUser?.Position?.X??0)*k,top:tileTop(cur)+tileHeight/2-(effects.changeUser?.Position?.Y??-159)*k,width:(effects.changeUser?.Size?.X??384)*k,height:(effects.changeUser?.Size?.Y??34)*k,transformOrigin:"0 0",background:"transparent",color:ink,border:0,opacity:g?.overview?.running&&row==="tiles"?1:0,...effectStyle({...effects.changeUser,Position:undefined})}}><SwitchServiceScene file="RdtBtnChangeUser" size={[effects.changeUser?.Size?.X??384,effects.changeUser?.Size?.Y??34]} effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} label="User options" pressed={pressed||pointerPressed} onActivate={userOptions}/></SwitchMotionPane>}
           {n === 0 && (conversion?<SwitchEmptyLibrary effects={effects} animations={conversion.animations} modern={!!panes.L_BtnSplay} dark={dark} enabled={animationOn} scale={k}/>:<div style={{position:"absolute",left:startX,top:H*.62,color:ink,opacity:.7,fontSize:18}}>{localText("noGamesFound")}</div>)}
           </div>
-          <div className="dht-switch-dock" style={{zIndex:order.N_System,position: "absolute", left: 0, right: 0, top: panes.N_System ? (panes.N_System.Size?H/2-(panes.N_System.Position?.Y??0)*k-(panes.N_System.Size.Y??80)*k/2:0) : dockY,...(panes.N_System?.Size?{left:(640+(panes.N_System.Position?.X??0)-(panes.N_System.Size.X??1160)/2)*k,right:undefined,width:(panes.N_System.Size.X??1160)*k,height:(panes.N_System.Size.Y??80)*k}:{}), display: "flex", justifyContent: "center", gap: 20 * k }}>
+          <SwitchMotionPane pane="N_System" animations={conversion?.animations??[]} events={["appletLayout"]} enabled={animationOn} relativePosition unitX={k} unitY={k} effect={{Position:panes.N_System?.Position}} className="dht-switch-dock" style={{bottom:"auto",zIndex:order.N_System,position: "absolute", left: 0, right: 0, top: panes.N_System ? (panes.N_System.Size?H/2-(panes.N_System.Position?.Y??0)*k-(panes.N_System.Size.Y??80)*k/2:0) : dockY,...(panes.N_System?.Size?{left:(640+(panes.N_System.Position?.X??0)-(panes.N_System.Size.X??1160)/2)*k,right:undefined,width:(panes.N_System.Size.X??1160)*k,height:(panes.N_System.Size.Y??80)*k}:{}), display: "flex", justifyContent: "center", gap: 20 * k }}>
             {dock.map((d, i) => {
               const on = row === "dock" && i === dsel, art = parts.icons[d.art??d.id];
               const dockPane = panes[({news:"L_BtnNoti",shop:"L_BtnShop",album:"L_BtnPvr",controller:"L_BtnCtrl",settings:"L_BtnSet",power:"L_BtnPow",online:"L_BtnLR",gameShare:"L_BtnSplay",virtualCards:"L_BtnVgc"} as Record<string,string>)[d.art??d.id]];
@@ -567,7 +569,7 @@ export function SwitchHome() {
                 </>}
               </SwitchMotionPane>;
             })}
-          </div>
+          </SwitchMotionPane>
           {!conversion&&<div className="dht-switch-standard-focus" data-focus-row={row} style={standardFocus}><div className="dht-switch-focus" style={{position:"absolute",inset:0,borderRadius:"inherit"}}/></div>}
         </>}
         </div>

@@ -4,6 +4,16 @@ sys.path.insert(0,str(Path(__file__).parents[1]/"py_modules"))
 from switch_layout import convert_layout,pane_patch
 from switch_import import import_theme
 class ConversionTests(unittest.TestCase):
+ def test_system_row_layout_translation_is_mounted_and_other_channels_stay_diagnostic(self):
+  entry={'Name':'N_System','Tags':[{'TagType':'FLPA','Entries':[{'AnimationTarget':0,'DataType':2,'KeyFrames':[{'Frame':0,'Value':0},{'Frame':1,'Value':120}]}]}]}
+  doc={'Anims':[{'FileName':'anim/RdtBase_SystemAppletPos.bflan','AnimJson':{'pai1':{'FrameSize':1,'Entries':[entry]}}}]}
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home')
+  self.assertFalse(result['warnings']);self.assertEqual(result['animations'][0]['pane'],'N_System');self.assertEqual(result['animations'][0]['event'],'appletLayout')
+  self.assertEqual(result['animations'][0]['tracks'][0]['keys'][-1]['value'],120)
+  entry['Tags'][0]['Entries'][0]['AnimationTarget']=6
+  result=convert_layout({'layout.json':json.dumps(doc).encode()},'home')
+  self.assertTrue(any('Unsupported system-row animation channel' in x for x in result['warnings']))
+  self.assertFalse(result['animations'])
  def test_news_resource_picture_group_and_animation_repair(self):
   doc={'Files':[{'FileName':'blyt/RdtBtnNoti.bflyt','Patches':[{'PaneName':'P_Pict_00','ColorTL':'FFFFFFFF'}],'AddGroups':[{'GroupName':'NSX_G_Active','Panes':['N_Pict_00']}]}],
    'Anims':[{'FileName':'anim/RdtBtnNoti_Active.bflan','AnimJson':{'pai1':{'FrameSize':1,'Entries':[{'Name':'P_PictNtf_00','Tags':[{'TagType':'FLPA','Entries':[{'AnimationTarget':6,'DataType':2,'KeyFrames':[{'Frame':0,'Value':1},{'Frame':1,'Value':1.2}]}]}]}]},'pat1':{'Groups':['NSX_G_Active']}}}]}

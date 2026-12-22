@@ -28,7 +28,7 @@ try:
 except Exception:  # pragma: no cover
     wiiu_themes = None
 
-READER_VERSION = 48  # Refresh capture masks, validated news aliases and saturated corner radii.
+READER_VERSION = 49  # Refresh imported SystemAppletPos system-row animation bindings.
 MAX_FILE = 48 * 1024 * 1024
 ICON_NAMES = ("album", "news", "shop", "controller", "settings", "power", "nso", "card", "share")
 TARGET_LABELS = {"home": "Home menu", "lock": "Lock screen", "apps": "All software", "news": "News", "psl": "Player select",

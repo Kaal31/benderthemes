@@ -25,7 +25,7 @@ Visual review compares cover placement, size, shape and focus against the author
 
 - **MacOS Tahoe Glass / 208A4:** Home coverflow behavior passes, but 41 visual edits to secondary dialogs remain unsupported. They include virtual-card and cloud-backup controls for which this renderer has no complete mounted equivalent/base geometry. These warnings remain visible; the theme is not represented as fully supported.
 - **Further discovery:** Themezer returned HTTP 429 while fetching E593 after 32 packages in the next preparation batch. Requests were stopped. The prepared cached queues have been checked; unprepared candidates and the entire remote catalogue have not been exhausted.
-- Third-party archives, screenshots and generated research bundles stay local. No changes from this pass have been committed or pushed.
+- Third-party archives, screenshots and generated research bundles stay local. This pass was subsequently committed locally as `26211c2`; it has not been pushed. See [the follow-up toward 200 distinct coverflows](switch-coverflow-target-200-2026-12-21.md).
 
 ## Reproduction
 

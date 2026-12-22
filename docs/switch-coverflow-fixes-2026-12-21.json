@@ -19,8 +19,9 @@
     }
   },
   "authorReferenceUnavailableForLastCache": 37,
-  "committed": false,
+  "committed": true,
   "cachedHomeArchives": 853,
   "uncheckedCachedHome": 0,
-  "numericLayoutTestsPassed": 3
+  "numericLayoutTestsPassed": 3,
+  "localCommit": "26211c2"
 }

@@ -43,7 +43,7 @@ try{
      assert(art&&art.width>65&&art.width<220&&art.height>65&&art.height<220,'Custom button-instance scale must not multiply the shared root again: '+id);
     }
     // Allow authored one-cover-at-a-time layouts to complete a focus transition.
-    await page.keyboard.press('ArrowRight');await page.waitForTimeout(450);assert.notEqual(await selected.getAttribute('data-name'),first,id+' advances');await verify('right');
+    await page.keyboard.press('ArrowRight');await page.waitForTimeout(450);if(count===1&&id==='CA9BFAE964')assert.equal(await selected.getAttribute('data-name'),first,'hidden launcher must not receive selection');else assert.notEqual(await selected.getAttribute('data-name'),first,id+' advances');await verify('right');
     await page.keyboard.press('ArrowLeft');await page.waitForTimeout(450);assert.equal(await selected.getAttribute('data-name'),first,id+' reverses to the same game');
     const rapid=async button=>page.evaluate(async({button,steps})=>{for(let i=0;i<steps;i++){window.dispatchEvent(new CustomEvent('preview-controller-input',{detail:button}));await new Promise(requestAnimationFrame);}}, {button,steps:count+4});
     await rapid(12);await page.waitForTimeout(650);await verify('rapid right through library end');
