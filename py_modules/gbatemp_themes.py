@@ -1,7 +1,7 @@
 """Read public WiiFlow theme indexes. No login, archive downloads, or challenge bypass."""
 import re
 from html import unescape
-from html.parser import HTMLParser
+from theme_markup import HTMLParser
 from urllib.parse import urljoin, urlsplit
 
 THREADS = (

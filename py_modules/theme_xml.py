@@ -1,7 +1,7 @@
 """Small bounded XML tree reader for Decky's trimmed Python runtime.
 Only tree operations needed by theme metadata are exposed. No DTD/entity definitions.
 """
-from html.parser import HTMLParser
+from theme_markup import HTMLParser
 
 class ThemeXmlError(ValueError):pass
 

@@ -15,7 +15,7 @@ try:
     import xml.etree.ElementTree as ET
 except ImportError:  # Decky's trimmed Python does not include xml.etree.
     ET = None
-from html.parser import HTMLParser
+from theme_markup import HTMLParser
 import time
 import zipfile
 

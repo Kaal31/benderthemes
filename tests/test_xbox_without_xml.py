@@ -13,7 +13,7 @@ class XboxWithoutXmlTests(unittest.TestCase):
 import builtins, runpy
 original = builtins.__import__
 def without_xml(name, *args, **kwargs):
-    if name == 'xml.etree' or name.startswith('xml.etree.'):
+    if name == 'html.parser' or name == 'xml.etree' or name.startswith('xml.etree.'):
         raise ModuleNotFoundError("No module named 'xml.etree'")
     return original(name, *args, **kwargs)
 builtins.__import__ = without_xml

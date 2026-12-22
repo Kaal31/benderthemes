@@ -10,6 +10,11 @@ class Ps4WithoutXml(unittest.TestCase):
         code = '''
 import sys
 sys.modules['xml.etree'] = None
+sys.modules['html.parser'] = None
+from gbatemp_themes import Body
+body = Body()
+body.feed('<div class="bbWrapper"><a href="/downloads/abc/">A &amp; B</a></div>')
+assert body.links == ['https://gbatemp.net/downloads/abc/'] and body.parts == ['A & B']
 import ps4_themes as P
 r = P._xml(b'<theme><format-version>1</format-version><themecolor>0</themecolor><label>A &amp; B</label></theme>')
 assert r.findtext('label') == 'A & B'
