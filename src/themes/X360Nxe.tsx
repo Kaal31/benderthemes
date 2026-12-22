@@ -121,15 +121,15 @@ export function NxeHome() {
   const chan = channels[ci];
   const sel = clamp(sels[chan.id] ?? 0, 0, chan.slots.length - 1);
   const cur = chan.slots[sel];
-  const previousChannel=useRef({channel:chan,index:ci,selection:sel});
-  const [outgoing,setOutgoing]=useState<{channel:Channel;selection:number;direction:number}|null>(null);
-  const direction=ci===previousChannel.current.index?(outgoing?.direction??1):ci>previousChannel.current.index?1:-1;
+  // Move only the incoming stack. A second, fading stack shows through the
+  // staggered edges and reflections, especially when reversing mid-transition.
+  const previousChannel=useRef(ci);
+  const slide=useRef(1);
   useEffect(()=>{
-    const previous=previousChannel.current;
-    if(previous.channel.id!==chan.id&&s.animations)setOutgoing({channel:previous.channel,selection:previous.selection,direction:ci>=previous.index?1:-1});
-    previousChannel.current={channel:chan,index:ci,selection:sel};
-  },[chan.id,ci,sel,s.animations]);
-  useEffect(()=>{if(!outgoing)return;const timer=setTimeout(()=>setOutgoing(null),340);return()=>clearTimeout(timer);},[outgoing]);
+    if(ci!==previousChannel.current)slide.current=ci>previousChannel.current?1:-1;
+    previousChannel.current=ci;
+  },[ci]);
+  const direction=ci===previousChannel.current?slide.current:ci>previousChannel.current?1:-1;
 
   const [insideCard,setInsideCard]=useState(false),[profileRow,setProfileRow]=useState(0),[profileDialog,setProfileDialog]=useState(false);
   const profileActions=[
@@ -198,6 +198,7 @@ export function NxeHome() {
   const k = Math.min(W / 1280, H / 720);
   const ox = (W - 1280 * k) / 2;
   const oy = (H - 720 * k) / 2;
+  const channelAnim=s.animations?"220ms cubic-bezier(.18,.72,.24,1)":"0ms";
   const anim = s.animations ? "320ms cubic-bezier(.18,.72,.24,1)" : "0ms";
 
   // panel d places after the current one recedes up and to the right, overlapped by the one in front
@@ -211,11 +212,11 @@ export function NxeHome() {
     return {left:0,top:0,opacity:d>5?0:1,transform:`translate3d(${left}px,${top+PANEL_H*(1-scale)}px,0) scale(${scale})`,zIndex:30-d,filter:`brightness(${Math.max(.90,1-d*.018)})`,pointerEvents:d>5?"none":"auto"};
   };
   const capsuleArtwork = s.x360.nxeGameArtwork === "capsule";
-  const panel = (e: Slot, i: number, selection=sel,exiting=false,slots=chan.slots) => {
-    const d = i - selection;
+  const panel = (e: Slot, i: number) => {
+    const d = i - sel;
     if (d < -1 || d > 6 || (profileActive&&d!==0)) return null;
     const on = d === 0;
-    const expanded=on&&!exiting&&profileActive&&e.key==='me';
+    const expanded=on&&profileActive&&e.key==='me';
     const height=expanded?492:PANEL_H;
     const cardWidth=e.game&&capsuleArtwork?PANEL_H*2/3:PANEL_W;
     const position=place(d);
@@ -224,7 +225,7 @@ export function NxeHome() {
       const stops=[0,420,725,910,1030,1116,1180];
       let offset=0;
       for(let step=1;step<=Math.min(d,6);step++){
-        const width=slots[selection+step-1]?.game?PANEL_H*2/3:PANEL_W;
+        const width=chan.slots[sel+step-1]?.game?PANEL_H*2/3:PANEL_W;
         offset+=(stops[step]-stops[step-1])*width/PANEL_W;
       }
       const scale=Math.pow(.75,d);
@@ -233,15 +234,15 @@ export function NxeHome() {
     const titleVisible=!e.game||showTitle(s,"x360",on);
     const nativeTray=!e.game&&!expanded?consoleArt[e.tray==='slot-profile'?'slot-blankgreen':e.tray??'slot-green']??consoleArt['slot-green']:undefined;
     return (
-      <div key={e.key} className="dht-x360n-card dht-tile" data-selected={on&&!exiting} data-name={e.label} role="button" tabIndex={on&&!exiting?0:-1} data-nxe-expanded={expanded||undefined} aria-label={e.label+' card'} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(!on)setSels(m=>({...m,[chan.id]:i}));else onInput({btn:'a',repeat:event.repeat});}}} onClick={() => {if(!on){setInsideCard(false);setSels(m=>({...m,[chan.id]:i}));}else if(e.key==='me'){setInsideCard(true);setProfileRow(1);}else e.run();}}
-        style={{ position: "absolute", width: expanded?456:cardWidth, height, transformOrigin: "0 0", transition: `transform ${anim}, opacity ${anim}, filter ${anim}, width ${anim}, height ${anim}`, willChange:s.animations?"transform":undefined, cursor: "pointer", WebkitBoxReflect: "below 2px linear-gradient(transparent 85%, rgba(255,255,255,.07))", ...position,...(expanded?{transform:'translate3d(96px,104px,0)'}:on&&e.key==='me'?{transform:`translate3d(${SAFE_X}px,${PANEL_TOP}px,0)`}:profileActive&&d>0?{transform:`translate3d(${552+(d-1)*340}px,${145+(d-1)*30}px,0) scale(${Math.pow(.835,d)})`}:{}),...(exiting?{pointerEvents:"none" as const}:{} ) } as CSSProperties}>
+      <div key={e.key} className="dht-x360n-card dht-tile" data-selected={on} data-name={e.label} role="button" tabIndex={on?0:-1} data-nxe-expanded={expanded||undefined} aria-label={e.label+' card'} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(!on)setSels(m=>({...m,[chan.id]:i}));else onInput({btn:'a',repeat:event.repeat});}}} onClick={() => {if(!on){setInsideCard(false);setSels(m=>({...m,[chan.id]:i}));}else if(e.key==='me'){setInsideCard(true);setProfileRow(1);}else e.run();}}
+        style={{ position: "absolute", width: expanded?456:cardWidth, height, transformOrigin: "0 0", transition: `transform ${anim}, opacity ${anim}, filter ${anim}, width ${anim}, height ${anim}`, willChange:s.animations?"transform":undefined, cursor: "pointer", WebkitBoxReflect: "below 2px linear-gradient(transparent 85%, rgba(255,255,255,.07))", ...position,...(expanded?{transform:'translate3d(96px,104px,0)'}:on&&e.key==='me'?{transform:`translate3d(${SAFE_X}px,${PANEL_TOP}px,0)`}:profileActive&&d>0?{transform:`translate3d(${552+(d-1)*340}px,${145+(d-1)*30}px,0) scale(${Math.pow(.835,d)})`}:{}) } as CSSProperties}>
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", background:expanded?"linear-gradient(#3b515a,#253740)":nativeTray?`linear-gradient(180deg,transparent 55%,#18320099),url("${nativeTray}") center/100% 100%`:"radial-gradient(ellipse at 50% 5%,#d2f75655,transparent 65%),linear-gradient(180deg,#92cd11 0%,#78b706 72%,#3d7102 100%)", borderRadius:2,boxShadow:on?"inset 0 0 0 1px #c1d0d34d,0 3px 10px #00000014":"inset 0 0 0 1px #9fb1b326,0 2px 8px #00000010" }}>
           {e.key==='me'?<div style={{position:'absolute',left:24,right:24,top:expanded?64:28}}>
             {expanded?<div style={{display:'flex',gap:14,alignItems:'center'}}>{pickedPic?<SafeImage src={pickedPic} alt="" style={{width:64,height:64}}/>:<NxeOriginalIcon name="achievements-small" size={56}/>}<span style={{fontSize:20}}>{st.online?'Signed In':'Offline'}{expanded&&<><div style={{fontSize:18,marginTop:6}}>Games: {games.length}</div>{progress&&<div style={{fontSize:18}}>Achievements: {progress.unlocked} / {progress.total}</div>}</>}</span></div>:<div data-nxe-profile-summary style={{fontSize:26,lineHeight:'30px'}}>{api.user}<div style={{fontSize:19,lineHeight:'26px'}}>{st.online?'Online':'Offline'}</div></div>}
             {expanded?<div data-nxe-profile-card-actions style={{position:'relative',marginTop:25}}><NxeFocus selected={profileDialog?1:profileRow} motion={!!s.animations}/>{cardActions.map((action,n)=><button key={action.name} aria-selected={!profileDialog&&profileRow===n} onFocus={()=>setProfileRow(n)} onMouseEnter={()=>{if(!profileDialog)setProfileRow(n);}} onClick={event=>{event.stopPropagation();action.run();}} style={{position:'relative',display:'block',height:45,width:'100%',border:0,borderBottom:'1px solid #82949b33',background:'transparent',color:'inherit',font:'inherit',fontSize:21,textAlign:'left',cursor:'pointer'}}>{action.name}</button>)}</div>:<><div style={{fontSize:17,opacity:.85,marginTop:58,marginBottom:8}}>Last Games</div>
             <div style={{display:'flex',gap:8}}>{games.slice(0,3).map(game=><GameArt key={game.appid} g={game} kind="portrait" style={{width:52,height:70,objectFit:'cover'}}/>)}</div></>}
           </div>:e.game ? (
-            <GameArt g={e.game} kind={capsuleArtwork?"portrait":"landscape"} style={{ position: "absolute", left:0,top:0, width: "100%", height:capsuleArtwork?"100%":titleVisible?235:320, objectFit: "cover" }} />
+            <GameArt g={e.game} rememberSource kind={capsuleArtwork?"portrait":"landscape"} style={{ position: "absolute", left:0,top:0, width: "100%", height:capsuleArtwork?"100%":titleVisible?235:320, objectFit: "cover" }} />
           ) : e.icon ? (
             <SafeImage data-nxe-card-icon={e.key} src={e.icon} style={{ position: "absolute", left: 105, top: 35, height: 180, width:210, objectFit: "contain" }} />
           ) : (
@@ -276,14 +277,14 @@ export function NxeHome() {
           {/* Horizon: the light band the panels stand on */}
 
 
-          {/* channel queue: current lowest, the following channels above it, clipped to the 512×164 scene */}
-          <div style={{ position: "absolute", opacity:profileActive?0:1,pointerEvents:profileActive?"none":"auto",left: SAFE_X-20, top: 102, width: 820, height: 128, overflow: "hidden", zIndex:65 }}>
+          {/* Keep a full row of travel at each end. Fade labels before they leave the queue. */}
+          <div style={{ position: "absolute", opacity:profileActive?0:1,left: SAFE_X-20, top: 56, width: 820, height: 202, overflow: "visible", zIndex:65, pointerEvents:"none" }}>
             {channels.map((c, i) => {
               const d = ci - i;
-              if (d < -1 || d > 4) return null;
+              // Leave hidden labels mounted so rapid reversals keep the same row spacing.
               return (
-                <div key={c.id} className="dht-x360n-channel" data-selected={d === 0} onClick={() => (setInsideCard(false),setCh(i), playSound("tab"))}
-                  style={{ position: "absolute", left: 20, top: 80 - d * 30, height: 36, lineHeight: "36px", fontSize: d===0?34:27, whiteSpace: "nowrap", textShadow: "0 1px 3px rgba(0,0,0,.27)", opacity: d === 0 ? 1 : d < 0 ? 0 : Math.max(0.25, 0.7 - (d - 1) * 0.18), transition: `top ${anim}, opacity ${anim}`, cursor: "pointer" }}>
+                <div key={c.id} className="dht-x360n-channel" data-selected={d === 0} aria-hidden={d < 0 || d > 3} onClick={() => (setInsideCard(false),setCh(i), playSound("tab"))}
+                  style={{ position: "absolute", left: 20, top: 126 - d * 30, pointerEvents:profileActive||d<0||d>3?"none":"auto", height: 36, lineHeight: "36px", fontSize: d===0?34:27, whiteSpace: "nowrap", textShadow: "0 1px 3px rgba(0,0,0,.27)", opacity: d === 0 ? 1 : d < 0 || d > 3 ? 0 : Math.max(0.25, 0.7 - (d - 1) * 0.18), transition: d === 0 ? `top ${channelAnim}` : `top ${channelAnim}, opacity ${channelAnim}`, cursor: "pointer" }}>
                   {d===0&&<NxeOriginalIcon name="channel-small" size={17} style={{position:"absolute",left:-20,top:9}}/>}<span>{c.label}</span>
                 </div>
               );
@@ -292,17 +293,13 @@ export function NxeHome() {
 
           <style>{`
             ${!s.animations?'.dht-nxe-page-panel{animation:none!important}':''}
-            @keyframes dhtNxeIn {from{opacity:0;transform:translate3d(0,var(--nxe-slide),0)}to{opacity:1;transform:translate3d(0,0,0)}}
+            @keyframes dhtNxeIn {from{transform:translate3d(0,var(--nxe-slide),0)}to{transform:translate3d(0,0,0)}}
             @keyframes dhtNxePageIn {from{opacity:0;transform:translate3d(0,12px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
             .dht-nxe-page-panel{animation:none}
-            @keyframes dhtNxeOut {from{opacity:1;transform:translate3d(0,0,0)}to{opacity:0;transform:translate3d(0,var(--nxe-slide),0)}}
             @media(prefers-reduced-motion:reduce){.dht-x360n-card,.dht-nxe-channel-row,.dht-x360n-channel,.dht-nxe-page-panel,[data-nxe-focus]{animation:none!important;transition:none!important}}
           `}</style>
-          {outgoing&&s.animations&&<div data-nxe-outgoing aria-hidden="true" className="dht-nxe-channel-row" style={{position:'absolute',inset:0,pointerEvents:'none',animation:'dhtNxeOut 320ms ease-in both','--nxe-slide':`${-outgoing.direction*24}px`} as CSSProperties}>
-            {outgoing.channel.slots.map((entry,i)=>panel(entry,i,outgoing.selection,true,outgoing.channel.slots))}
-          </div>}
-          <div key={chan.id} data-nxe-channel={chan.id} className="dht-nxe-channel-row" style={{position:'absolute',inset:0,animation:s.animations?'dhtNxeIn 320ms cubic-bezier(.18,.72,.24,1) both':undefined,'--nxe-slide':`${direction*32}px`} as CSSProperties}>
-            {chan.slots.map((entry,i)=>panel(entry,i))}
+          <div key={chan.id} data-nxe-channel={chan.id} className="dht-nxe-channel-row" style={{position:'absolute',inset:0,animation:s.animations?`dhtNxeIn ${channelAnim} both`:undefined,'--nxe-slide':`${direction*10}px`} as CSSProperties}>
+            {chan.slots.map(panel)}
             {profileActive&&<div data-nxe-profile-progress style={{position:'absolute',left:552,top:146,width:376,height:412,boxSizing:'border-box',padding:20,background:'linear-gradient(#3b515a,#253740)',boxShadow:'inset 0 0 0 1px #81949b66',fontSize:22}}><div>Achievement Progress</div><div style={{marginTop:22,fontSize:19}}>{progress?`${progress.unlocked} / ${progress.total} achievements`:'View achievement progress in Steam'}</div>{progress&&<progress aria-label="Achievement progress" value={progress.unlocked} max={Math.max(1,progress.total)} style={{width:'100%',marginTop:12,accentColor:'#8ac421'}}/>}<p style={{fontSize:17,marginTop:65}}>View your games and achievement details from Profile.</p></div>}
 
           </div>

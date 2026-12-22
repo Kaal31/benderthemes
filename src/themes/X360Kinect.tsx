@@ -182,7 +182,7 @@ export function KinectHome() {
         {a.slotsideshadow && <SafeImage src={a.slotsideshadow} aria-hidden="true" style={{ position: "absolute", left: w - 74, top: 0, width: 148, height: SLOT_H, opacity: 0.6, pointerEvents: "none" }} />}
         <div style={{ position: "absolute", inset: 0, overflow: "hidden", background: glass ? `#f4f6f2 url("${glass}") center/100% 100%` : "linear-gradient(180deg,#ffffff,#e4e8e0)", boxShadow: on ? "0 0 0 3px #fff, 0 0 18px 4px rgba(190,255,90,.75)" : "0 2px 6px rgba(0,0,0,.25)" }}>
           {e.game ? (
-            <GameArt g={e.game} kind="portrait" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+            <GameArt g={e.game} rememberSource kind="portrait" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <>
               <div style={{ position: "absolute", left: 0, top: 0, width: w, height: ART_H, overflow: "hidden", background: "linear-gradient(180deg,#bcd3e4,#e9f0f4)" }}>
@@ -237,8 +237,8 @@ export function KinectHome() {
             })}
           </div>
 
-          <div key={chan.id} data-kinect-channel={chan.id} style={{ position: "absolute", inset: 0, opacity:page&&page!=="power"?0:1,pointerEvents:page?"none":undefined, animation: s.animations ? "dhtKinectIn 300ms ease-out" : undefined }}>
-            <style>{`@keyframes dhtKinectIn { from { opacity: 0; transform: translateY(-28px) } to { opacity: 1; transform: none } }`}</style>
+          <div key={chan.id} data-kinect-channel={chan.id} style={{ position: "absolute", inset: 0, opacity:page&&page!=="power"?0:1,pointerEvents:page?"none":undefined, animation: s.animations ? `dhtKinectIn ${anim} both` : undefined }}>
+            <style>{`@keyframes dhtKinectIn { from { transform: translateY(-10px) } to { transform: none } }`}</style>
             {chan.slots.map(slot)}
           </div>
 
