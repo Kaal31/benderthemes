@@ -11,7 +11,7 @@ import {getSettings as getFeisarSettings, updateSettings as updateFeisarSettings
 import {callable, toaster} from '@decky/api';
 import {getSettings as getPaperSettings,updateSettings as updatePaperSettings} from "./themes/paper/settings";
 import {cabinetWallpapers} from "./x360Cabinet";
-import {avatarRendererMode,refreshAvatarRendererMode,setAvatarRendererMode} from './x360AvatarSettings';
+import {avatarLibraryStatus,installAvatarLibrary,avatarRendererMode,refreshAvatarRendererMode,setAvatarRendererMode} from './x360AvatarSettings';
 import {consoleArtworkItems} from './consoleArtwork';
 import { saverOptions, updateSaver, addSaverMedia, previewSaver } from "./themeScreensavers";
 import { achievementPopupStatus, achievementPopupsBlocked, previewAchievementPopup } from "./achievementPopups";
@@ -88,6 +88,41 @@ function choice<T>(label: string, options: { id: T; name: string }[], get: () =>
     sub: () => [...options.map((o) => ({ label: o.name, get checked() { return get() === o.id; }, afterAction:"back", action: () => set(o.id) }) as MenuItem), ...(note ? [{ label: note, disabled: true } as MenuItem] : [])],
   } as MenuItem;
 }
+function avatarRendererSetting():MenuItem {
+  const row=choice('Avatar renderer', [{id:'auto',name:'Stock avatars (when installed)'},{id:'legacy',name:'Legacy avatars'}] as const,
+      avatarRendererMode, next=>{
+        if(!next)return;
+        void setAvatarRendererMode(next).then(status=>{
+          if(status&&next==='auto'&&!status.ready)toaster.toast({title:'Stock avatars selected',body:'Choose Download and use stock avatars in Avatar renderer.'});
+        }).catch(error=>toaster.toast({title:'Could not change the Xbox avatar renderer',body:String(error)}));
+      },undefined,'Applies to Xbox 360 dashboards with avatars. Changing the renderer keeps your saved avatar.');
+  const choices=row.sub!;
+  row.sub=()=>{
+    const status=avatarLibraryStatus();
+    const items=choices();
+    if(!status||status.ready)return items;
+    items.splice(2,0,{
+      get label(){
+        const current=avatarLibraryStatus()??status;
+        if(current.ready)return 'Stock avatar library installed';
+        if(current.installing)return `Downloading avatars · ${current.completed??0} / ${current.total??73}`;
+        return current.canInstall===false?'Legacy avatars in use · 7 GiB free required':'Download and use stock avatars (3.05 GiB · 7 GiB free required)';
+      },
+      get disabled(){
+        const current=avatarLibraryStatus()??status;
+        return !!(current.ready||current.installing||current.canInstall===false);
+      },
+      keepOpen:true,action:()=>{
+        void installAvatarLibrary().then(result=>toaster.toast({title:'Stock avatars',body:result.ready?'Avatar library installed.':'Downloading in the background.'}))
+          .catch(error=>toaster.toast({title:'Avatar download failed',body:String(error)}));
+      }
+    });
+    if(status.error)items.splice(3,0,{label:status.error,disabled:true});
+    return items;
+  };
+  return row;
+}
+
 function numericSetting(label:string,min:number,max:number,step:number,get:()=>number,set:(value:number)=>void,unit=""):MenuItem {
   const row=choice(label,Array.from({length:Math.round((max-min)/step)+1},(_,i)=>({id:min+i*step,name:String(min+i*step)+unit})),get,set);
   Object.defineProperty(row,"value",{get:()=>String(get())+unit});
@@ -423,13 +458,7 @@ function lookOptionItems(th: ThemeId): MenuItem[] {
   if (th === "x360") items.push(
     // each dashboard era is a look of its own: picking one shows that look's preset
     choice("Dashboard", X360_STYLES, () => S().x360.style, (v) => showLook(`x360:${v}`)),
-    choice('Avatar renderer', [{id:'auto',name:'Stock avatars (when installed)'},{id:'legacy',name:'Legacy avatars'}] as const,
-      avatarRendererMode, next=>{
-        if(!next)return;
-        void setAvatarRendererMode(next).then(status=>{
-          if(status&&next==='auto'&&!status.ready)toaster.toast({title:'Stock avatars selected',body:'Open the Xbox avatar editor to install the stock avatar library.'});
-        }).catch(error=>toaster.toast({title:'Could not change the Xbox avatar renderer',body:String(error)}));
-      },undefined,'Applies to Xbox 360 dashboards with avatars. Changing the renderer keeps your saved avatar.'),
+    avatarRendererSetting(),
     ...(S().x360.style==='nxe'?[toggle("Theme Hub corner logo", () => S().x360.showThemeHubLogo!==false, (v) => updateSettings(p => ({x360:{...p.x360,showThemeHubLogo:v}})))]:[]),
   );
   if (th === "castle" || th === "republic") items.push(onOff("Video background", () => S().videoBackgrounds[th] !== false, (v) => updateSettings((p) => ({ videoBackgrounds: { ...p.videoBackgrounds, [th]: v } }))));

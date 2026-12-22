@@ -4,7 +4,7 @@ import {FullAvatarEditor} from './X360FullAvatarEditor';
 import {CSSProperties, ReactNode, useEffect, useRef, useState} from 'react';
 import {callable} from '@decky/api';
 import {pushModalInput, Press, useStage} from '../input';
-import {useAvatarRendererMode} from '../x360AvatarSettings';
+import {useAvatarRendererMode,avatarLibraryStatus,publishAvatarLibrary} from '../x360AvatarSettings';
 import {logInfo} from '../diag';
 
 type Description = Record<string, any>;
@@ -61,15 +61,17 @@ function Preview({base,description,fallback,onError,framing='editor',animate=tru
 
 export function MetroAvatar({fallback,revision=0,framing='social',animate=true}:{fallback:ReactNode;revision?:number;framing?:'social'|'nxe';animate?:boolean}) {
   const mode=useAvatarRendererMode();
+  const installed=avatarLibraryStatus()?.ready===true;
   const [status,setStatus]=useState<Status>();
   const [resolved,setResolved]=useState(false);
   useEffect(()=>{
-    let alive=true,timer:ReturnType<typeof setTimeout>;
+    let alive=true;
     setResolved(false);
     const check=async()=>{
       try{
         let next=await statusCall();
         if(!alive)return;
+        if(!next)throw Error('Avatar service unavailable');
         if(next?.mode==='legacy')logDashboardIssue('Legacy renderer selected');
         else if(next?.error)logDashboardIssue('Stock avatar installation failed: '+next.error);
         else if(!next?.ready)logDashboardIssue(next?.installing?'Installing stock avatar library':'Stock avatar library is not installed');
@@ -80,13 +82,12 @@ export function MetroAvatar({fallback,revision=0,framing='social',animate=true}:
           next={...next,description:data.presets[0].description};
         }
         if(!alive)return;
-        setStatus(next);setResolved(true);
-        if(next?.installing)timer=setTimeout(check,2000);
+        setStatus(next);setResolved(true);publishAvatarLibrary(next);
       }catch(error){if(alive){logDashboardIssue('Stock avatar setup failed: '+(error instanceof Error?error.message:String(error)));setStatus(undefined);setResolved(true);}}
     };
     void check();
-    return()=>{alive=false;clearTimeout(timer);};
-  },[revision,mode]);
+    return()=>{alive=false;};
+  },[revision,mode,installed]);
   if(!resolved)return null;
   if(!status?.ready||status.mode==='legacy'||!status.base||!status.description)return <>{fallback}</>;
   return <Preview base={status.base} description={status.description} fallback={fallback} framing={framing} animate={animate}
@@ -127,7 +128,7 @@ function PreviousAvatarEditor({onClose,fallback,variant='metro',name='My Avatar'
   const [note,setNote]=useState('Loading avatar options…'),[busy,setBusy]=useState(false);
   const [dataFailed,setDataFailed]=useState(false);
   const mounted=useRef(true);
-  const refresh=async()=>{const result=await statusCall();if(mounted.current)setStatus(result??{ready:false});return result;};
+  const refresh=async()=>{const result=await statusCall();if(mounted.current)publishAvatarLibrary(result);if(mounted.current)setStatus(result??{ready:false});return result;};
   useEffect(()=>{mounted.current=true;refresh().catch(()=>setNote('The avatar service is unavailable. Your current avatar is still available.'));const timer=setInterval(()=>{refresh().catch(()=>{});},2000);return()=>{mounted.current=false;clearInterval(timer);};},[]);
   useEffect(()=>{
     if(!status?.ready||!status.base)return;let alive=true;setDataFailed(false);
