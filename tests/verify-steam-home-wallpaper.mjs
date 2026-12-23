@@ -71,7 +71,19 @@ try{
  assert.equal(await shortcutBackground.evaluate(el=>getComputedStyle(el).visibility),'hidden');
  assert.equal(await shortcutBackground.evaluate(el=>getComputedStyle(el.parentElement).backgroundColor),'rgba(0, 0, 0, 0)');
  assert.equal(await layer.evaluate(el=>getComputedStyle(el).visibility),'visible');
+ // Non-Steam and Steam artwork change geometry, including during hero zoom.
+ await shortcutBackground.evaluate(el=>{el.parentElement.style.height='72%';el.style.transform='scale(1.12)'});
+ await p.waitForTimeout(100);
+ assert.deepEqual(await layer.boundingBox(),before,'Shortcut must not resize or shift the wallpaper');
  await p.evaluate(()=>window.__switchHero(3));
+ await hero.first().waitFor({state:'attached'});
+ await hero.first().evaluate(el=>{el.style.height='78%';el.style.transform='translateX(-40px) scale(1.1)'});
+ await p.waitForTimeout(100);
+ assert.deepEqual(await layer.boundingBox(),before,'Hero zoom must not affect the wallpaper crop');
+ await p.setViewportSize({width:1440,height:900});
+ await p.waitForFunction(()=>document.querySelector('[data-dht-steam-wallpaper-layer]').offsetWidth===1440);
+ assert.deepEqual(await layer.boundingBox(),{x:0,y:0,width:1440,height:900});
+ await p.setViewportSize({width:1280,height:800});
  await hero.waitFor({state:'attached'});
  assert.equal(await video.getAttribute('data-persisted'),'yes','The same video survives a Steam hero remount');
  assert.equal(await layer.evaluate(el=>el.parentElement===window.__wallParent&&!window.__wallReconnected),true,'The media layer remains attached to its original parent');

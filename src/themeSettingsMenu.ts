@@ -761,7 +761,14 @@ export function themeSettingsItems(): MenuItem[] {
     ...manageThemeItems().map((item,index)=>Object.assign(item,{sectionBreak:index===0})),
   ].map(item=>Object.assign(item,{settingsMenu:true}));
 }
-export function settingsMenuItems():MenuItem[] { return themeSettingsItems(); }
+// Standalone settings pages (including frame themes) bypass optionsMenu.
+// Give them the same Media entry without duplicating it in Options > Settings or QAM.
+export function settingsMenuItems():MenuItem[] {
+  const items=themeSettingsItems();
+  const manage=items.findIndex(item=>item.sectionBreak);
+  items.splice(manage<0?items.length:manage,0,mediaMenuItem());
+  return items;
+}
 /** Compatibility entry point; every host now opens the same settings tree. */
 export function globalSettingsItems():MenuItem[] { return themeSettingsItems(); }
 export function resourceSettingsItems():MenuItem[] { return legacyGlobalSettingsItems().filter(item=>item.label==="Original console artwork"); }

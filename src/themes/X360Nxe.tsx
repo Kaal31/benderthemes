@@ -85,7 +85,7 @@ export function NxeHome() {
       { key: "dl", label: "Active Downloads", sub: st.downloads ? `${st.downloads} downloading` : "Queue and updates", tray: "slot-green", glyph: "download", run: () => setPage("downloads") },
     ] },
     { id: "friends", label: "Friends", slots: [
-      { key: "friends", label: "Friends", sub: st.friendsOnline !== undefined ? `${st.friendsOnline} online` : "Friends and chat", tray: "slot-friends", icon:nxeIcons["friends-small"], run: () => setPage("friends") },
+      { key: "friends", label: "Friends", sub: st.friendsOnline !== undefined ? `${st.friendsOnline} online` : "Friends and chat", tray: "slot-green", icon:nxeIcons["friends-small"], glyph:"friends", run: () => setPage("friends") },
       { key: "msg", label: "Messages", sub: st.notifications ? `${st.notifications} new` : "Notifications", tray: "slot-green", icon: nxeIcons["mail-small"], glyph: "bell", run: () => setPage("messages") },
     ] },
     {id:'video',label:'Video Library',slots:[
@@ -232,6 +232,7 @@ export function NxeHome() {
       position.transform=`translate3d(${SAFE_X+32+offset}px,${PANEL_TOP+PANEL_H*(1-scale)/2}px,0) scale(${scale})`;
     }
     const titleVisible=!e.game||showTitle(s,"x360",on);
+    // slot-friends is an Add Friend silhouette, not a background for the Friends glyph.
     const nativeTray=!e.game&&!expanded?consoleArt[e.tray==='slot-profile'?'slot-blankgreen':e.tray??'slot-green']??consoleArt['slot-green']:undefined;
     return (
       <div key={e.key} className="dht-x360n-card dht-tile" data-selected={on} data-name={e.label} role="button" tabIndex={on?0:-1} data-nxe-expanded={expanded||undefined} aria-label={e.label+' card'} onKeyDown={event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();if(!on)setSels(m=>({...m,[chan.id]:i}));else onInput({btn:'a',repeat:event.repeat});}}} onClick={() => {if(!on){setInsideCard(false);setSels(m=>({...m,[chan.id]:i}));}else if(e.key==='me'){setInsideCard(true);setProfileRow(1);}else e.run();}}

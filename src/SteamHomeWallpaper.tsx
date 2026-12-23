@@ -65,62 +65,48 @@ export function SteamHomeWallpaper({file}: {file: string}) {
     const view = scope?.ownerDocument.defaultView;
     if (!scope || !view || !layer || !src) return;
     const mediaReady = !!ready && layer.contains(ready);
-    let anchor: Element | undefined;
-    let lastHero: DOMRect | undefined;
     let masked = new Set<Element>();
     let containers = new Set<Element>();
-    const resize = new ResizeObserver(() => scan());
+    // Steam animates the selected game's hero and uses a different sized
+    // placeholder for shortcuts. Only the viewport defines the wallpaper crop.
+    const position = () => placeLayer(layer, new DOMRect(0, 0, view.innerWidth, view.innerHeight), view);
     const scan = () => {
-      const candidates = new Map<Element, DOMRect>();
+      const candidates = new Set<Element>();
       for (const img of scope.querySelectorAll(`${HERO_SELECTOR},${BACKGROUND_LAYER}`)) {
         if (layer.contains(img) || img.closest("[data-dht-root]")) continue;
         const rect = img.getBoundingClientRect();
         if (rect.width < view.innerWidth * .55 || rect.height < view.innerHeight * .44 ||
             rect.right <= 0 || rect.bottom <= 0 || rect.left >= view.innerWidth || rect.top >= view.innerHeight) continue;
-        candidates.set(img, rect);
+        candidates.add(img);
       }
       const backgroundContainers = new Set(scope.querySelectorAll(BACKGROUND_CONTAINER));
-      const hero = anchor && candidates.has(anchor) ? anchor : candidates.keys().next().value;
-      const container = backgroundContainers.values().next().value;
-      const next = hero ?? container;
-      if (next !== anchor) {
-        if (anchor) resize.unobserve(anchor);
-        anchor = next;
-        if (anchor) resize.observe(anchor);
-      }
-      // Steam can crossfade two heroes or briefly have neither in the tree. Keep
-      // the last valid geometry and hide both heroes as soon as they are inserted.
-      const heroRect = hero && candidates.get(hero);
-      if (heroRect) lastHero = heroRect;
-      const containerRect = container?.getBoundingClientRect();
-      const rect = heroRect ??
-        (containerRect?.width && containerRect.height ? containerRect : lastHero) ??
-        new DOMRect(0, 0, view.innerWidth, view.innerHeight);
-      placeLayer(layer, rect, view);
       if (!mediaReady) return;
       layer.style.visibility = "visible";
       for (const node of containers) if (!backgroundContainers.has(node)) node.removeAttribute(CONTAINER_ATTRIBUTE);
       for (const node of backgroundContainers) if (!containers.has(node)) node.setAttribute(CONTAINER_ATTRIBUTE, "");
       containers = backgroundContainers;
       for (const img of masked) if (!candidates.has(img)) img.removeAttribute(HERO_ATTRIBUTE);
-      for (const img of candidates.keys()) if (!masked.has(img)) img.setAttribute(HERO_ATTRIBUTE, "");
-      masked = new Set(candidates.keys());
+      for (const img of candidates) if (!masked.has(img)) img.setAttribute(HERO_ATTRIBUTE, "");
+      masked = candidates;
     };
+    const refresh = () => { position(); scan(); };
+    const resize = new ResizeObserver(refresh);
     const observer = new MutationObserver(mutations => {
       if (mutations.some(({target}) => !layer.contains(target))) scan();
     });
     observer.observe(scope, {subtree:true, childList:true, attributes:true, attributeFilter:["src","srcset","class","style"]});
+    position();
     resize.observe(scope);
-    view.addEventListener("resize", scan);
-    view.addEventListener("scroll", scan, true);
+    view.addEventListener("resize", refresh);
+    view.addEventListener("scroll", refresh, true);
     scope.addEventListener("load", scan, true);
     scope.addEventListener("transitionend", scan);
     scan();
     return () => {
       observer.disconnect();
       resize.disconnect();
-      view.removeEventListener("resize", scan);
-      view.removeEventListener("scroll", scan, true);
+      view.removeEventListener("resize", refresh);
+      view.removeEventListener("scroll", refresh, true);
       scope.removeEventListener("load", scan, true);
       scope.removeEventListener("transitionend", scan);
       for (const img of masked) img.removeAttribute(HERO_ATTRIBUTE);

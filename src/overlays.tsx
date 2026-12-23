@@ -198,6 +198,7 @@ export function VideoPlayer({ video, lib, onClose }: { video: LocalVideo; lib: M
   const s = useMediaSettings();
   const [state, setState] = useState<"loading" | "playing" | "none">("loading");
   const [el, setEl] = useState<HTMLVideoElement | null>(null);
+  const [repeat, setRepeat] = useState(false);
   const [, tick] = useState(0);
   const [showInfo, setShowInfo] = useState(true);
   const poke = () => setShowInfo(true);
@@ -226,7 +227,8 @@ export function VideoPlayer({ video, lib, onClose }: { video: LocalVideo; lib: M
     } else if (p.btn === "a") {
       if (el) el.paused ? el.play().catch(() => {}) : el.pause();
       poke();
-    } else if (p.btn === "left") seek(-10);
+    } else if (p.btn === "y") { if (!p.repeat) setRepeat(value=>!value); poke(); }
+    else if (p.btn === "left") seek(-10);
     else if (p.btn === "right") seek(10);
     else if (p.btn === "l1") seek(-60);
     else if (p.btn === "r1") seek(60);
@@ -240,9 +242,13 @@ export function VideoPlayer({ video, lib, onClose }: { video: LocalVideo; lib: M
   return (
     <div className="dht-media" data-theme={s.theme} style={{ ...mediaVars(s), background: "#000" }} onClick={() => (el ? (el.paused ? el.play().catch(() => {}) : el.pause(), poke()) : onClose())}>
       <style>{MEDIA_CSS}</style>
-      <LocalVideoView video={video} sound videoRef={setEl} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} onReady={() => setState("playing")} onNone={() => setState("none")} onEnded={() => setShowInfo(true)} />
-      <div className="dht-media-info" style={{ opacity: showInfo || paused || state !== "playing" ? 1 : 0 }}>
+      <LocalVideoView video={video} sound loop={repeat} videoRef={setEl} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "contain" }} onReady={() => setState("playing")} onNone={() => setState("none")} onEnded={() => setShowInfo(true)} />
+      <div className="dht-media-info" style={{ opacity: showInfo || paused || state !== "playing" ? 1 : 0, pointerEvents:showInfo||paused||state!=="playing"?"auto":"none" }}>
         <div style={{ fontSize: 22 }}>
+          <button type="button" aria-pressed={repeat} onClick={event=>{event.stopPropagation();setRepeat(value=>!value);poke();}}
+            style={{float:"right",font:"inherit",fontSize:16,color:"inherit",cursor:"pointer",background:"transparent",border:"1px solid currentColor",padding:"6px 14px",borderRadius:"var(--m-radius)"}}>
+            {t("mediaHintRepeat")} · {t(repeat?"on":"off")}
+          </button>
           {videoTitle(video, lib)}
           <span style={{ fontSize: 15, color: "var(--m-sub)", marginLeft: 12 }}>{date}</span>
         </div>

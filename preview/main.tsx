@@ -201,7 +201,7 @@ if(params.has("protondb"))setPreviewLoadedPlugins(params.get("protondb")==="1"?[
 const initialTheme = (params.get("theme") as ThemeId) || themedPreview || "vita";
 (window as any).__testPacks=[...((window as any).__testPacks??[]),ONYX_SOUND_PACK];
 // Preview-only generated audio, never part of the Deck's scanned library.
-(window as any).__testMusic={ok:true,albums:[
+(window as any).__testMusic??={ok:true,albums:[
  {id:"demo-evening",name:"Evening Sessions",artist:"Preview Studio",cover:REAL_GAME_ART["Hollow Knight"].portrait[0],source:"local",appid:0,tracks:[{id:"demo-evening-1",title:"Evening Glow",file:"evening.wav",url:new URL("test-music/evening.wav",location.href).href,size:1323044,disc:"1"},{id:"demo-evening-2",title:"Slow Drift",file:"drift.wav",url:new URL("test-music/drift.wav",location.href).href,size:1323044,disc:"1"}]},
  {id:"demo-drift",name:"Quiet Horizons",artist:"Preview Studio",cover:REAL_GAME_ART["Stardew Valley"].portrait[0],source:"local",appid:0,tracks:[{id:"demo-drift-1",title:"Quiet Horizon",file:"drift.wav",url:new URL("test-music/drift.wav",location.href).href,size:1323044,disc:"1"}]},
  {id:"demo-orbit",name:"Night Orbit",artist:"Preview Studio",cover:REAL_GAME_ART["Cyberpunk 2077"].portrait[0],source:"local",appid:0,tracks:[{id:"demo-orbit-1",title:"Night Orbit",file:"orbit.wav",url:new URL("test-music/orbit.wav",location.href).href,size:1323044,disc:"1"}]}
@@ -209,6 +209,7 @@ const initialTheme = (params.get("theme") as ThemeId) || themedPreview || "vita"
 
 seedSettings({
   theme: initialTheme,
+  ...(params.has("skipStartup") ? {themeStartupIntros:{[initialTheme]:false}, ...(initialTheme==="ps2" ? {styles:{ps2:{languageSelect:false}}}:{})} : {}),
   pspFallbackIconStyle: (["classic","flat","outline","legacy"].includes(params.get("fallbackStyle")??"")?params.get("fallbackStyle"):"classic") as any,
   ...(params.has("switchSkin") ? {styles:{switch:{standardSkin:params.get("switchSkin")==="black"?"black":"white"}}} : {}),
   ...(themedPreview === "ios6" && params.has("folders") ? {frameData:{ios6:{folders:[{id:"demo-games",name:"Games",items:["game:1000","game:1001","game:1002"]}],order:["system:settings","system:downloads","system:recent","folder:demo-games"]}}} : {}),
@@ -380,7 +381,7 @@ function App() {
         {(s.theme === 'old-big-picture'||s.theme === 'old-beta-big-picture') && <div aria-label="Preview controller" style={{display:'flex',gap:5}}>{([[9,'↑'],[10,'↓'],[11,'←'],[12,'→'],[1,'A'],[2,'B'],[3,'X'],[4,'Y']] as const).map(([button,label])=><button key={button} aria-label={`Controller ${label}`} onPointerDown={e=>e.preventDefault()} onClick={()=>window.dispatchEvent(new CustomEvent('preview-controller-input',{detail:button}))}>{label}</button>)}</div>}
         <span style={{ opacity: 0.65, marginLeft: 10 }}>Arrows = D-pad · Enter = Ⓐ · Esc = Ⓑ · X · Y = △/Options · M = ≡ · Q/E = L1/R1 · Z/C = L2/R2 (presets). Old Big Picture: LB = Web · RB = Chat · Select Library to enter.</span>
       </div>
-      {!daisyPreview&&(s.theme==='old-big-picture'||s.theme==='old-beta-big-picture')&&<ControllerTest/>}
+      {!edgeToEdge&&(s.theme==='old-big-picture'||s.theme==='old-beta-big-picture')&&<ControllerTest/>}
       <div style={{ position: "relative", width: size.w, height: size.h, margin: edgeToEdge ? "0" : "0 12px", transform: "translateZ(0)", overflow: "hidden", borderRadius: edgeToEdge ? 0 : 10, boxShadow: "0 10px 40px #000" }}>
         {s.enabled || marketplace.opened ? <ThemedHome standalone /> : <div style={{ padding: 70, background: "#162331", height: "100%", boxSizing: "border-box" }}><h1>Steam Home restored</h1><p>The deleted theme is hidden. Open Hub to download it again.</p><button onClick={() => openMarketplace()}>Open Hub</button></div>}
       </div>

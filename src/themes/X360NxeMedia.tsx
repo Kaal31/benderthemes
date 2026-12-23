@@ -6,7 +6,7 @@ import {useEffect,useRef,useState,KeyboardEvent} from 'react';
 import {useHome} from '../common';
 import {Press,pushModalInput,useStage} from '../input';
 import {useScreenshots,useVideos} from '../media';
-import {fmtClock,musicPlayer,useMusic,usePlayer,useFullMusicPlayer} from '../musicPlayer';
+import {fmtClock,REPEAT_NAMES,musicPlayer,useMusic,usePlayer,useFullMusicPlayer} from '../musicPlayer';
 import {playSound} from '../steam';
 export type NxeMediaPage='pictures'|'videos'|'music';
 type Item={id:string;name:string;detail:string;image?:string;run:()=>void};
@@ -58,7 +58,7 @@ export function NxeMediaPage({page,onClose,onExitStart}:{page:NxeMediaPage;onClo
     {id:'previous',name:'Previous Track',detail:'Play the previous track.',run:()=>musicPlayer.prev()},
     {id:'next',name:'Next Track',detail:'Play the next track.',run:()=>musicPlayer.next()},
     {id:'shuffle',name:'Shuffle: '+(player.shuffle?'On':'Off'),detail:'Change playback order.',run:()=>musicPlayer.setShuffle(!player.shuffle)},
-    {id:'repeat',name:'Repeat: '+player.repeat,detail:'Change repeat mode.',run:()=>musicPlayer.cycleRepeat()}];
+    {id:'repeat',name:'Repeat: '+REPEAT_NAMES[player.repeat],detail:'Change repeat mode.',run:()=>musicPlayer.cycleRepeat()}];
   }
  }
  const index=Math.min(selected,Math.max(0,items.length-1)),current=items[index];

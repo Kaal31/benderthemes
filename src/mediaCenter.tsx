@@ -6,7 +6,7 @@ import {switchPageVars} from "./themes/switchStandardSkin";
 // one place, what is playing, the queue, shuffle / repeat and the viewer's place stay the same when
 // you switch themes, open the player from another menu, or play a video (the music pauses for it
 // and comes back afterwards).
-import { CSSProperties, MouseEvent as RMouseEvent, ReactNode, useEffect, useRef, useState } from "react";
+import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { Icon } from "./common";
 import { pageSettings } from "./engine/pages";
 import { pushModalInput, Press, Stage } from "./input";
@@ -22,6 +22,20 @@ export function useMediaSettings(): Settings {
   return pageSettings(useSettings(), "media");
 }
 
+const mediaPalettes:Partial<Record<Settings["theme"],CSSProperties>>={
+  "castle": {"--m-bg": "linear-gradient(130deg,#fbf8ed,#dceaf4)", "--m-panel": "#fffcf5", "--m-text": "#21374f", "--m-sub": "#505e70", "--m-accent": "#efcc70", "--m-accent-text": "#34250c", "--m-radius": "2px"} as CSSProperties,
+  "feisar-home": {"--m-bg": "linear-gradient(112deg,#fafbfd,#d5dae5)", "--m-panel": "#f5f6fb", "--m-text": "#1a2b4a", "--m-sub": "#445571", "--m-accent": "#bb0e32", "--m-accent-text": "#fff", "--m-radius": "1px"} as CSSProperties,
+  "retrovision": {"--m-bg": "repeating-linear-gradient(0deg,#17043c55 0 1px,transparent 1px 3px),linear-gradient(#320e65,#11162e)", "--m-panel": "#151433", "--m-text": "#fffaeb", "--m-sub": "#73ece6", "--m-accent": "#ffe638", "--m-accent-text": "#1c1336", "--m-radius": "2px"} as CSSProperties,
+  "paper-home": {"--m-bg": "linear-gradient(110deg,#f2e6c9,#ddc2a1)", "--m-panel": "#fff7df", "--m-text": "#402e24", "--m-sub": "#6f5540", "--m-accent": "#455f4d", "--m-accent-text": "#fff", "--m-radius": "4px"} as CSSProperties,
+  "reading": {"--m-bg": "linear-gradient(110deg,#f2e6c9,#ddc2a1)", "--m-panel": "#fff7df", "--m-text": "#402e24", "--m-sub": "#6f5540", "--m-accent": "#455f4d", "--m-accent-text": "#fff", "--m-radius": "4px"} as CSSProperties,
+  "ios6": {"--m-bg": "repeating-linear-gradient(90deg,#c1cbd8 0 2px,#cbd4e0 2px 4px)", "--m-panel": "linear-gradient(#fff,#e9eef5)", "--m-text": "#20354e", "--m-sub": "#435976", "--m-accent": "linear-gradient(#4187df,#1957ae)", "--m-accent-text": "#fff", "--m-radius": "12px"} as CSSProperties,
+  "gameamp": {"--m-bg": "linear-gradient(110deg,#c5d0dd,#a0b3c7 26%,#eef2f6 49%,#b4bdc8)", "--m-panel": "linear-gradient(#f4f7fc,#bac9d9)", "--m-text": "#132c40", "--m-sub": "#34516e", "--m-accent": "linear-gradient(#245783,#143454)", "--m-accent-text": "#fff", "--m-radius": "2px"} as CSSProperties,
+  "old-beta-big-picture": {"--m-bg": "radial-gradient(ellipse at top,#164761,#07182c)", "--m-panel": "#123b54", "--m-text": "#edf7fa", "--m-sub": "#b6d8ec", "--m-accent": "#79cef9", "--m-accent-text": "#102b41"} as CSSProperties,
+  "old-big-picture": {"--m-bg": "radial-gradient(ellipse at top,#164761,#07182c)", "--m-panel": "#123b54", "--m-text": "#edf7fa", "--m-sub": "#b6d8ec", "--m-accent": "#79cef9", "--m-accent-text": "#102b41"} as CSSProperties,
+  "onyx": {"--m-bg": "linear-gradient(125deg,#4e5560,#181b23 65%)", "--m-panel": "#1c2027", "--m-text": "#fafafa", "--m-sub": "#bac7d4", "--m-accent": "linear-gradient(#3490db,#135cac)", "--m-accent-text": "#fff", "--m-radius": "9px"} as CSSProperties,
+  "silver": {"--m-bg": "linear-gradient(125deg,#ecedef,#aeb4bf)", "--m-panel": "#f6f7f9", "--m-text": "#1d2431", "--m-sub": "#405166", "--m-accent": "linear-gradient(#3490db,#135cac)", "--m-accent-text": "#fff", "--m-radius": "9px"} as CSSProperties,
+};
+
 /** CSS variables for the shared media screens, from the theme's skin. */
 export function mediaVars(s: Settings): CSSProperties {
   const k = storeSkin(s);
@@ -35,7 +49,7 @@ export function mediaVars(s: Settings): CSSProperties {
     "--m-accent-text": k.accentText,
     "--m-radius": `${k.radius}px`,
     "--m-font": k.font ?? '"Segoe UI", "Motiva Sans", Arial, sans-serif',
-    ...iisuPageVars(s),...switchPageVars(s),
+    ...iisuPageVars(s),...switchPageVars(s),...mediaPalettes[s.theme],
   } as CSSProperties;
 }
 
@@ -55,7 +69,7 @@ export const MEDIA_CSS = `
 .dht-media-row[data-on=true] small{color:inherit;opacity:.8}
 .dht-media-row[data-playing=true]>.dht-media-eq{opacity:1}
 .dht-media-eq{opacity:0;margin-left:auto;display:flex;gap:2px;align-items:flex-end;height:16px}
-.dht-media-eq i{width:3px;background:currentColor;animation:dhtEq .9s ease-in-out infinite alternate}
+.dht-media-eq i{width:3px;height:10px;background:currentColor;animation:dhtEq .9s ease-in-out infinite alternate}
 .dht-media-eq i:nth-child(2){animation-delay:-.3s}.dht-media-eq i:nth-child(3){animation-delay:-.6s}
 .dht-media-eq[data-paused=true] i{animation:none;height:4px}
 @keyframes dhtEq{from{height:3px}to{height:16px}}
@@ -75,7 +89,7 @@ export const MEDIA_CSS = `
 .dht-media-tile{position:absolute;overflow:hidden;border-radius:var(--m-radius);background:var(--m-panel);transition:transform 140ms}
 .dht-media-tile img{width:100%;height:100%;object-fit:cover}
 .dht-media-tile span{position:absolute;right:8px;bottom:6px;padding:2px 7px;font-size:13px;border-radius:4px;background:#000a;color:#fff}
-.dht-media-info{position:absolute;left:0;right:0;bottom:0;padding:44px 48px 24px;color:var(--m-text);background:linear-gradient(180deg,transparent,color-mix(in srgb,var(--m-panel) 92%,#000) 60%);transition:opacity 600ms}
+.dht-media-info{--m-text:#fff;--m-sub:#dce3ee;position:absolute;left:0;right:0;bottom:0;padding:44px 48px 24px;color:var(--m-text);background:linear-gradient(180deg,transparent,rgba(0,0,0,.84) 60%);transition:opacity 600ms}
 .dht-media-mini{position:absolute;right:26px;bottom:26px;z-index:60;display:flex;align-items:center;gap:12px;padding:8px 14px 8px 8px;min-width:300px;max-width:440px;border-radius:var(--m-radius);background:var(--m-panel);color:var(--m-text);font-family:var(--m-font);box-shadow:0 8px 26px #0007;cursor:pointer;backdrop-filter:blur(12px)}
 .dht-media-mini b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dht-media-mini small{display:block;font-size:13px;color:var(--m-sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -113,7 +127,7 @@ ${IISU_MEDIA_CSS}
 `;
 
 /** The shared frame: background, title, optional tabs and the button hints, in the theme's look. */
-export function MediaFrame({ s, title, tabs, children, hints, onTab }: { s: Settings; title: ReactNode; tabs?: { id: string; label: string; on: boolean }[]; onTab?: (id: string) => void; hints?: string[]; children: ReactNode }) {
+export function MediaFrame({ s, title, tabs, children, hints, onTab, onClose }: { s: Settings; title: ReactNode; onClose?:()=>void; tabs?: { id: string; label: string; on: boolean }[]; onTab?: (id: string) => void; hints?: string[]; children: ReactNode }) {
   return (
     <div className="dht-media" data-theme={s.theme} data-variant={s.theme === "x360" ? s.x360?.style : undefined} data-scheme={iisuSchemeAttr(s)} style={mediaVars(s)}>
       <style>{MEDIA_CSS}</style>
@@ -121,6 +135,7 @@ export function MediaFrame({ s, title, tabs, children, hints, onTab }: { s: Sett
         <header className="dht-media-head">
           <h1 className="dht-media-title">{title}</h1>
           {tabs && <nav className="dht-media-tabs">{tabs.map((t) => <button key={t.id} aria-current={t.on} onClick={() => onTab?.(t.id)}>{t.label}</button>)}</nav>}
+        {onClose && <button className="music-close" onClick={onClose}>{t("closePrompt")}</button>}
         </header>
         {children}
         {hints && <div className="dht-media-hints">{hints.map((h) => <span key={h}>{h}</span>)}</div>}
@@ -134,8 +149,22 @@ function Eq({ paused }: { paused: boolean }) {
 }
 
 function Cover({ src, size }: { src?: string; size: number }) {
-  const [bad, setBad] = useState(false);
-  return <div className="dht-media-cover" style={{ width: size, height: size }}>{src && !bad ? <img src={src} alt="" onError={() => setBad(true)} /> : <Icon name="music" size={size * 0.45} />}</div>;
+  const [failed, setFailed] = useState<string>();
+  return <div className="dht-media-cover" style={{ width: size, height: size }}>{src && src!==failed ? <img src={src} alt="" onError={() => setFailed(src)} /> : <Icon name="music" size={size * 0.45} />}</div>;
+}
+
+const controlPaths = {
+  play:"M7 4L21 12 7 20Z", pause:"M6 4H10V20H6ZM14 4H18V20H14Z",
+  next:"M4 5L15 12 4 19ZM17 5H20V19H17Z", previous:"M20 5L9 12 20 19ZM4 5H7V19H4Z",
+  shuffle:"M3 6H5Q8 6 12 12T19 18H21M18 15L21 18 18 21M3 18H5Q7 18 9 15M15 9Q17 6 19 6H21M18 3L21 6 18 9",
+  repeat:"M3 11V9Q3 6 6 6H20M17 3L20 6 17 9M21 13V15Q21 18 18 18H4M7 15L4 18 7 21"
+};
+function TransportIcon({name,one}:{name:keyof typeof controlPaths;one?:boolean}) {
+  const line=name==="shuffle"||name==="repeat";
+  return <svg aria-hidden="true" viewBox="0 0 24 24" width={name==="play"||name==="pause"?28:22} height="26">
+    <path d={controlPaths[name]} fill={line?"none":"currentColor"} stroke={line?"currentColor":"none"} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"/>
+    {one&&<path d="M10 11L12 9V15" fill="none" stroke="currentColor" strokeWidth={1.8}/>}
+  </svg>;
 }
 
 /** The crossfade steps a button / L2 R2 go through (every second from 1 to 12 is in the Y menu's "Music playback"). */
@@ -150,6 +179,60 @@ function nextCrossfade(cur: number, d: 1 | -1): number {
 const where = { album: 0, track: 0, zone: "albums" as "albums" | "tracks" };
 
 // ───────────── the music player screen ─────────────
+const PLAYER_CSS = `
+/* Music layout keeps each theme's control shapes, type and focus styles. */
+.dht-music{position:absolute;inset:108px 56px 76px;display:grid;grid-template-columns:34% minmax(0,1fr);grid-template-rows:minmax(0,1fr) 148px;gap:18px}
+.dht-music .dht-media-panel{min-height:0;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.dht-music .music-list{min-height:0;overflow-y:auto;padding:9px;scrollbar-width:thin}
+.dht-music .dht-media-row{scroll-margin-block:9px;gap:13px;min-height:49px;padding:9px 15px;line-height:1.2}
+.dht-music .dht-media-row:not([data-on=true]):hover{background:color-mix(in srgb,currentColor 10%,transparent)}
+.dht-music .dht-media-row[data-album=true]:not([data-on=true]){box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 38%,transparent)}
+.dht-music .dht-media-row small,.dht-music .music-line{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dht-music .music-info{min-width:0;flex:1}
+.dht-music .music-top{min-height:68px;padding:12px 24px;display:flex;gap:16px;align-items:center;border-bottom:1px solid color-mix(in srgb,currentColor 16%,transparent)}
+.dht-music .music-top strong{font-size:21px;font-weight:600}
+.dht-music .music-top small,.dht-music .music-artist{font-size:15px;color:var(--m-sub);margin-top:3px}
+.dht-music .music-count,.dht-music .music-index,.dht-music .music-time{font-variant-numeric:tabular-nums;font-size:15px}
+.dht-music .music-count{margin-left:auto;opacity:.85}
+.dht-music .music-index{text-align:center;min-width:34px;opacity:.8}
+.dht-music .dht-media-cover{border-radius:min(12px,var(--m-radius));background:linear-gradient(135deg,transparent,#0002),color-mix(in srgb,currentColor 12%,transparent)}
+.dht-music .music-transport{grid-column:1/-1;flex-direction:row;align-items:center;gap:22px;padding:14px 24px}
+.dht-music .music-track{font-size:23px;font-weight:600}
+.dht-music .music-time{display:flex;align-items:center;gap:12px;margin-top:6px}
+.dht-music .music-time input{appearance:none;flex:1;min-width:0;height:24px;background:transparent;cursor:pointer;margin:0;color:inherit}
+.dht-music .music-time input::-webkit-slider-runnable-track{height:6px;border-radius:4px;background:linear-gradient(to right,currentColor var(--progress),color-mix(in srgb,currentColor 20%,transparent) var(--progress))}
+.dht-music .music-time input::-webkit-slider-thumb{appearance:none;height:14px;width:14px;margin-top:-4px;border-radius:50%;background:currentColor}
+.dht-music .dht-media-status{font-size:15px;gap:16px;white-space:nowrap;overflow:hidden;margin-top:6px}
+.dht-music .dht-media-status span{overflow:hidden;text-overflow:ellipsis}
+.dht-music .dht-media-ctl button{font-size:15px;transition:transform .12s}
+.dht-music .dht-media-ctl button:hover:not(:disabled){transform:scale(1.06)}
+.dht-music .dht-media-ctl button:active:not(:disabled){transform:scale(.93)}
+.dht-music .dht-media-ctl button:disabled{opacity:.48;cursor:default}
+.dht-music .dht-media-ctl button.dht-media-big{width:64px;height:64px;background:var(--m-accent);color:var(--m-accent-text);border:0}
+.dht-music .dht-media-ctl button.dht-media-xf{line-height:1.1;gap:0;min-width:88px;max-width:158px}
+.dht-music .dht-media-xf small{font-size:12px;text-overflow:ellipsis;max-width:100%;overflow:hidden}
+.dht-music .music-empty{grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;padding:20px;font-size:20px}
+.music-empty span{max-width:570px;line-height:1.5}
+.dht-media .music-close{margin-left:auto;display:flex;align-items:center;gap:10px;background:var(--m-panel);color:var(--m-text);border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:var(--m-radius);font:inherit;font-size:17px;padding:9px 18px;cursor:pointer}
+.dht-media .music-close:hover{background:var(--m-accent);color:var(--m-accent-text)}
+.dht-media .dht-music~.dht-media-hints{max-height:66px;gap:4px 18px;align-content:center;font-size:15px}
+.dht-media[data-theme=switch] .dht-music{bottom:94px}
+.dht-media[data-theme=n3ds] .dht-music{top:80px}
+.dht-media[data-theme=x360][data-variant=metro] .dht-music .dht-media-ctl button{border-radius:0}
+.dht-media[data-theme=x360][data-variant=kinect] .dht-music{--m-sub:#555;--m-accent:#4d9d18;--m-accent-text:#101d06}
+.dht-media[data-theme=x360][data-variant=blades] .dht-music{--m-accent-text:#963e04}
+.dht-media[data-theme=x360][data-variant=nxe] .dht-music .music-transport{box-shadow:inset 0 2px #ffffff26,0 10px 20px #0004}
+.dht-media[data-theme=xbox] .dht-music .dht-media-cover{border-radius:50%;box-shadow:0 0 10px #98ff444d}
+.dht-media:is([data-theme=psp],[data-theme=ps3]) .music-transport{border-top:1px solid #ffffff59}
+.dht-media:is([data-theme=wii],[data-theme=wiiu]) .dht-music{--m-sub:#425e71;--m-text:#27485d}
+.dht-media:is([data-theme=wii],[data-theme=wiiu]) .dht-music .dht-media-ctl button[data-on=true]{background:linear-gradient(#117ba4,#075783);color:white;border-color:#52c2ed}
+.dht-media[data-theme=retrovision] .dht-music{font-family:Consolas,monospace}
+.dht-media[data-theme=feisar-home] .music-top{border-color:#b90830}
+.dht-media[data-theme=paper-home] .dht-music .dht-media-panel{box-shadow:3px 4px 0 #392c2440}
+@media(prefers-reduced-motion:reduce){.dht-music *{transition:none!important;animation:none!important}.dht-media-eq i{height:8px}}
+
+`;
+
 export function MusicPlayerView({ onClose }: { onClose: () => void }) {
   useFullMusicPlayer(true);
   const s = useMediaSettings();
@@ -160,11 +243,18 @@ export function MusicPlayerView({ onClose }: { onClose: () => void }) {
   const [album, setAlbum] = useState(() => (playingAlbum >= 0 && where.zone === "albums" ? playingAlbum : where.album));
   const [track, setTrack] = useState(where.track);
   const [zone, setZone] = useState(where.zone);
+  useEffect(()=>{
+    if (!albums) return;
+    const index=Math.min(album, Math.max(0, albums.length-1));
+    setAlbum(index);
+    setTrack(i=>Math.min(i,Math.max(0,(albums[index]?.tracks.length??0)-1)));
+  },[albums,album]);
   const al = list[Math.min(album, Math.max(0, list.length - 1))];
+  const multidisc = al?.tracks.some(item=>item.disc && item.disc!==al.tracks[0]?.disc);
   useEffect(() => { where.album = album; where.track = track; where.zone = zone; }, [album, track, zone]);
   const albumsRef = useRef<HTMLDivElement>(null), tracksRef = useRef<HTMLDivElement>(null);
-  useEffect(() => { albumsRef.current?.querySelector("[data-on=true]")?.scrollIntoView({ block: "nearest" }); }, [album]);
-  useEffect(() => { tracksRef.current?.querySelector("[data-on=true]")?.scrollIntoView({ block: "nearest" }); }, [track, album, zone]);
+  useEffect(() => { albumsRef.current?.querySelector("[data-on=true]")?.scrollIntoView({ block: "nearest" }); }, [album,albums,zone]);
+  useEffect(() => { tracksRef.current?.querySelector("[data-on=true]")?.scrollIntoView({ block: "nearest" }); }, [track, album, zone, albums]);
   const isPlaying = (a: MusicAlbum | undefined, i: number) => !!a && p.album?.id === a.id && p.index === i;
   const start = (a: MusicAlbum, i: number) => {
     if (isPlaying(a, i)) musicPlayer.toggle();
@@ -185,7 +275,7 @@ export function MusicPlayerView({ onClose }: { onClose: () => void }) {
       case "left": if (c.zone === "tracks") { setZone("albums"); playSound("move"); } break;
       case "a":
         if (c.zone === "albums" && c.al) { setZone("tracks"); playSound("select"); }
-        else if (c.al) { start(c.al, c.track); playSound("select"); }
+        else if (c.al?.tracks[c.track]) { start(c.al, c.track); playSound("select"); }
         break;
       case "x": musicPlayer.setShuffle(!musicPlayer.state().shuffle); playSound("select"); break;
       case "y": musicPlayer.cycleRepeat(); playSound("select"); break;
@@ -200,59 +290,73 @@ export function MusicPlayerView({ onClose }: { onClose: () => void }) {
   }), []);
   const cur = p.album?.tracks[p.index];
   const pct = p.duration ? Math.min(100, (p.time / p.duration) * 100) : 0;
-  const seekAt = (ev: RMouseEvent<HTMLDivElement>) => {
-    const r = ev.currentTarget.getBoundingClientRect();
-    if (p.duration) musicPlayer.seek((ev.clientX - r.left) / r.width * p.duration - p.time);
-  };
   return (
-    <MediaFrame s={s} title={t("music")} hints={[t("mediaHintPlayPause"), t("mediaHintTrack"), t("mediaHintShuffle"), t("mediaHintRepeat"), t("mediaHintCrossfade"), t("mediaHintStop"), t("mediaHintClose")]}>
-      <div ref={albumsRef} className="dht-media-panel" style={{ position: "absolute", left: 56, top: 100, width: 400, bottom: 210, overflowY: "auto", padding: 8 }}>
-        {albums === null && <div style={{ padding: 16, opacity: 0.7 }}>{t("lookingForMusic")}</div>}
-        {albums !== null && !list.length && <div style={{ padding: 16, opacity: 0.8, lineHeight: 1.4 }}>{t("noMusicYet")}</div>}
-        {list.map((a, i) => (
-          <button key={a.id} className="dht-media-row" data-on={i === album && zone === "albums"} data-playing={p.album?.id === a.id} onClick={() => { setAlbum(i); setTrack(0); setZone("tracks"); }} style={i === album && zone !== "albums" ? { outline: "1px solid var(--m-sub)" } : undefined}>
-            <Cover src={a.cover} size={40} />
-            <span style={{ minWidth: 0, overflow: "hidden" }}><span style={{ display: "block", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.name}</span><small>{[a.artist, `${a.tracks.length} track${a.tracks.length === 1 ? "" : "s"}`].filter(Boolean).join(" · ")}</small></span>
-            <Eq paused={!p.playing} />
-          </button>
-        ))}
-      </div>
-      <div ref={tracksRef} className="dht-media-panel" style={{ position: "absolute", left: 476, right: 56, top: 100, bottom: 210, overflowY: "auto", padding: 8 }}>
-        {al?.tracks.map((t, i) => (
-          <button key={t.id} className="dht-media-row" data-on={zone === "tracks" && i === track} data-playing={isPlaying(al, i)} onClick={() => { setZone("tracks"); setTrack(i); start(al, i); }}>
-            <span style={{ width: 30, textAlign: "right", opacity: 0.6, fontSize: 15 }}>{i + 1}</span>
-            <span style={{ minWidth: 0, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>{t.title}</span>
-            <Eq paused={!p.playing} />
-          </button>
-        ))}
-      </div>
-      <div className="dht-media-panel" style={{ position: "absolute", left: 56, right: 56, bottom: 62, height: 130, display: "flex", alignItems: "center", gap: 22, padding: "0 22px" }}>
-        <Cover src={p.album?.cover} size={96} />
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontSize: 22, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{cur?.title ?? t("nothingPlaying")}</div>
-          <div style={{ fontSize: 15, color: "var(--m-sub)", marginTop: 3 }}>{p.album ? [p.album.name, p.album.artist].filter(Boolean).join(" · ") : t("pickAlbumAndTrack")}</div>
+    <MediaFrame s={s} title={t("musicPlayer")} onClose={onClose} hints={[t("mediaHintPlayPause"), t("mediaHintTrack"), t("mediaHintShuffle"), t("mediaHintRepeat"), t("mediaHintCrossfade"), t("mediaHintStop"), t("mediaHintClose")]}>
+      <style>{PLAYER_CSS}</style>
+      <div className="dht-music">
+      {!list.length ? <div className="music-empty dht-media-panel">
+        <Icon name="music" size={64} />
+        <span>{albums === null ? t("lookingForMusic") : t("noMusicYet")}</span>
+      </div> : <>
+        <section className="dht-media-panel">
+          <header className="music-top"><strong>{t("album")}</strong><span className="music-count">{album+1} / {list.length}</span></header>
+          <div ref={albumsRef} className="music-list">
+            {list.map((a, i) => (
+              <button key={a.id} className="dht-media-row" data-on={i === album && zone === "albums"} data-album={i === album} data-playing={p.album?.id === a.id} onClick={() => { setAlbum(i); setTrack(0); setZone("tracks"); }}>
+                <Cover src={a.cover} size={48} />
+                <span className="music-info"><span className="music-line">{a.name}</span><small>{a.artist || t("tracksCount",{count:a.tracks.length})}</small></span>
+                <Eq paused={!p.playing} />
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="dht-media-panel">
+          <header className="music-top">
+            <Cover src={al?.cover} size={54} />
+            <div className="music-info"><strong className="music-line">{al?.name}</strong>{al?.artist && <small className="music-line">{al.artist}</small>}</div>
+            <span className="music-count">{t("tracksCount",{count:al?.tracks.length??0})}</span>
+          </header>
+          <div ref={tracksRef} className="music-list">
+            {al?.tracks.map((item, i) => (
+              <button key={item.id} className="dht-media-row" data-on={zone === "tracks" && i === track} data-playing={isPlaying(al, i)} onClick={() => { setZone("tracks"); setTrack(i); start(al, i); }}>
+                <span className="music-index">{String(i+1).padStart(2,"0")}</span>
+                <span className="music-line music-info">{item.title}</span>
+                {multidisc && item.disc && <small className="music-line">◉ {item.disc}</small>}
+                <Eq paused={!p.playing} />
+              </button>
+            ))}
+          </div>
+        </section>
+      </>}
+      <section className="dht-media-panel music-transport" aria-label={t("nowPlaying")}>
+        <Cover src={p.album?.cover ?? al?.cover} size={108} />
+        <div className="music-info">
+          <div className="music-track music-line">{cur?.title ?? t("nothingPlaying")}</div>
+          <div className="music-artist music-line">{p.album ? [p.album.name, p.album.artist].filter(Boolean).join(" · ") : t("pickAlbumAndTrack")}</div>
+          <div className="music-time">
+            <span>{fmtClock(p.time)}</span>
+            <input type="range" aria-label="Playback position" disabled={!p.duration} min={0} max={p.duration||1} step={0.1} value={p.time}
+              style={{"--progress":pct+"%"} as CSSProperties} onChange={e=>musicPlayer.seekTo(Number(e.currentTarget.value))} />
+            <span>{fmtClock(p.duration)}</span>
+          </div>
           <div className="dht-media-status" data-error={!!p.error}>
             {p.error ? <span>{p.error}</span> : <>
-              {p.shuffle && <span><b>⤨</b> {t("shuffle")}</span>}
-              {p.repeat !== "off" && <span><b>{p.repeat === "one" ? "↻1" : "↻"}</b> Repeat {REPEAT_NAMES[p.repeat].toLowerCase()}</span>}
-              {p.crossfade > 0 && <span><b>⇌</b> {p.fading ? t("crossfading") : t("crossfadeSeconds", { sec: p.crossfade })}</span>}
+              <span>{t("repeat")} {p.repeat==="off"?t("off"):REPEAT_NAMES[p.repeat].toLowerCase()}</span>
+              {p.shuffle && <span>{t("shuffle")}</span>}
+              {p.crossfade > 0 && <span>{p.fading ? t("crossfading") : t("crossfadeSeconds", { sec: p.crossfade })}</span>}
             </>}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 12, fontSize: 14 }}>
-            <span>{fmtClock(p.time)}</span>
-            <div className="dht-media-bar" style={{ flex: 1 }} onClick={seekAt}><div style={{ width: `${pct}%` }} /></div>
-            <span>{fmtClock(p.duration)}</span>
           </div>
         </div>
         <div className="dht-media-ctl">
-          <button aria-label="Shuffle" data-on={p.shuffle} onClick={() => musicPlayer.setShuffle(!p.shuffle)}>⤨</button>
-          <button aria-label="Previous" onClick={() => musicPlayer.prev()}>⏮</button>
-          <button className="dht-media-big" aria-label={p.playing ? "Pause" : "Play"} onClick={() => (p.album ? musicPlayer.toggle() : al && start(al, 0))}>{p.playing ? "❚❚" : "▶"}</button>
-          <button aria-label="Next" onClick={() => musicPlayer.next()}>⏭</button>
-          <button aria-label={`Repeat ${p.repeat}`} data-on={p.repeat !== "off"} onClick={() => musicPlayer.cycleRepeat()}>{p.repeat === "one" ? "↻1" : "↻"}</button>
-          <button className="dht-media-xf" aria-label={`Crossfade ${crossfadeName(p.crossfade)}`} data-on={p.crossfade > 0} onClick={() => musicPlayer.setCrossfade(nextCrossfade(p.crossfade, 1))}>⇌ {p.crossfade ? `${p.crossfade} s` : "Off"}<small>{t("crossfade")}</small></button>
+          <button aria-label="Shuffle" aria-pressed={p.shuffle} data-on={p.shuffle} onClick={() => musicPlayer.setShuffle(!p.shuffle)}><TransportIcon name="shuffle" /></button>
+          <button aria-label="Previous" disabled={!p.album} onClick={() => musicPlayer.prev()}><TransportIcon name="previous" /></button>
+          <button className="dht-media-big" aria-label={p.playing ? "Pause" : "Play"} disabled={!p.album&&!al?.tracks.length} onClick={() => (p.album ? musicPlayer.toggle() : al && start(al, track))}><TransportIcon name={p.playing?"pause":"play"} /></button>
+          <button aria-label="Next" disabled={!p.album} onClick={() => musicPlayer.next()}><TransportIcon name="next" /></button>
+          <button aria-label={`Repeat ${p.repeat}`} title={REPEAT_NAMES[p.repeat]} data-on={p.repeat !== "off"} onClick={() => musicPlayer.cycleRepeat()}><TransportIcon name="repeat" one={p.repeat==="one"} /></button>
+          <button className="dht-media-xf" aria-label={`Crossfade ${crossfadeName(p.crossfade)}`} data-on={p.crossfade > 0} onClick={() => musicPlayer.setCrossfade(nextCrossfade(p.crossfade, 1))}>{p.crossfade ? `${p.crossfade} s` : t("off")}<small>{t("crossfade")}</small></button>
         </div>
-      </div>
+      </section>
+    </div>
     </MediaFrame>
   );
 }
