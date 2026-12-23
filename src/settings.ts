@@ -281,7 +281,7 @@ export interface Settings {
   randomThemePool?: string[];
   source: string; // installed | all | steam | non-steam | uninstalled | col:<id> | collections
   themeCollections?: Partial<Record<ThemeId, { source: string; ids?: string[] }>>;
-  /** Missing Library choice follows Home; an explicit choice is independent. */
+  /** Library includes uninstalled games by default. "home" explicitly follows the shelf filter. */
   libraryCollections?: Partial<Record<ThemeId, { source: string; ids?: string[] }>>;
   iconSizes?: Partial<Record<ThemeId, number>>;
   themeFx: Record<string, ThemeFx>; // per imported theme file: "vita:<skin>", "psp:<file>", "p3t:<file>"

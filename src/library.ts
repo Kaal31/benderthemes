@@ -134,29 +134,49 @@ export interface LibrarySource {
   collections(): { id: string; name: string; apps: any[] }[];
 }
 
+// Steam can expose a collection before its backing list is populated on first login.
+function collectionApps(collection: any): any[] | undefined {
+  let found = false;
+  for (const key of ["allApps", "visibleApps", "apps"]) {
+    try {
+      const list = collection?.[key];
+      const items = Array.isArray(list) ? list : list?.values ? Array.from(list.values()) : undefined;
+      if (!items) continue;
+      found = true;
+      if (items.length && items[0]?.appid != null) return items;
+    } catch { /* a collection may still be initializing */ }
+  }
+  return found ? [] : undefined;
+}
+
 const steamSource: LibrarySource = {
   allApps() {
-    const c =
-      collectionStore?.GetCollection?.("type-games") ??
-      collectionStore?.allGamesCollection ??
-      collectionStore?.allAppsCollection;
-    if (!c || !Array.isArray(c.allApps)) throw new Error("Steam's library interface is unavailable. Steam Home has been restored.");
-    const games = c.allApps;
-    // Non-game applications/tools are offered on the "apps"/"media" screens.
-    let apps: any[] = [];
-    try {
-      const all = collectionStore?.allAppsCollection?.allApps ?? [];
-      apps = all.filter((a: any) => a?.app_type === APP_TYPE_APPLICATION || a?.app_type === APP_TYPE_DEMO); // tools/runtimes (Proton…) are left out
-    } catch {
-      /* ignore */
+    // Only read library collections. appStore also caches unowned store pages.
+    const apps = new Map<number, any>();
+    let available = false;
+    for (const read of [
+      () => collectionStore?.GetCollection?.("type-games"),
+      () => collectionStore?.allGamesCollection,
+      () => collectionStore?.allAppsCollection,
+    ]) {
+      let list;
+      try { list = collectionApps(read()); } catch { continue; }
+      if (!list) continue;
+      available = true;
+      for (const app of list) {
+        if (app?.appid != null && !apps.has(app.appid) &&
+          [APP_TYPE_GAME, APP_TYPE_DEMO, APP_TYPE_SHORTCUT, APP_TYPE_APPLICATION].includes(app.app_type))
+          apps.set(app.appid, app);
+      }
     }
-    return [...new Map([...games, ...apps].map((a:any)=>[a.appid,a])).values()];
+    if (!available) throw new Error("Steam's library interface is unavailable. Steam Home has been restored.");
+    return [...apps.values()];
   },
   hiddenIds() {
     const out = new Set<number>();
     try {
       const h = collectionStore?.GetCollection?.("hidden");
-      const list: any[] = h?.allApps ?? h?.visibleApps ?? (h?.apps?.values ? Array.from(h.apps.values()) : []);
+      const list: any[] = collectionApps(h) ?? [];
       for (const a of list) if (a?.appid != null) out.add(Number(a.appid));
     } catch {
       /* ignore */
@@ -165,11 +185,12 @@ const steamSource: LibrarySource = {
   },
   collections() {
     const out: { id: string; name: string; apps: any[] }[] = [];
-    const fav = collectionStore?.GetCollection?.("favorite");
-    if (fav) out.push({ id: "favorite", name: fav.displayName || "Favorites", apps: fav.allApps ?? fav.visibleApps ?? [] });
+    let fav;
+    try { fav = collectionStore?.GetCollection?.("favorite"); } catch { /* still syncing */ }
+    if (fav) out.push({ id: "favorite", name: fav.displayName || "Favorites", apps: collectionApps(fav) ?? [] });
     for (const c of collectionStore?.userCollections ?? []) {
       if (!c?.id || c.id === "favorite" || c.id === "hidden" || out.some((o) => o.id === c.id)) continue;
-      out.push({ id: String(c.id), name: c.displayName || String(c.id), apps: c.allApps ?? c.visibleApps ?? [] });
+      out.push({ id: String(c.id), name: c.displayName || String(c.id), apps: collectionApps(c) ?? [] });
     }
     return out;
   },

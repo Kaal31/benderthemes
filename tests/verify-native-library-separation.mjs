@@ -1,8 +1,9 @@
-import {launch} from './browser.mjs';import {startPreviewServer} from '../preview/server.mjs';import {readFileSync,writeFileSync} from 'node:fs';import assert from 'node:assert/strict';
+import {launch} from './browser.mjs';import {startPreviewServer} from '../preview/server.mjs';import {mkdirSync,writeFileSync} from 'node:fs';import assert from 'node:assert/strict';
 const out=process.env.CAPTURE_OUTPUT??'out/library-home-separation';const {server,url}=await startPreviewServer(0),browser=await launch();const results=[];
+mkdirSync(out,{recursive:true});
 const cases=[{id:'old-big-picture'},{id:'old-beta-big-picture'},{id:'switch'},{id:'aero'},{id:'aero2'},{id:'xbox'},{id:'iisu'},{id:'gamecube'},{id:'ps1'},{id:'ps2'},...['blades','nxe','kinect'].map(xs=>({id:'x360',xs,key:'x360-'+xs}))];
 try{for(const t of cases.filter(t=>!process.env.ONLY_THEMES||process.env.ONLY_THEMES.split(",").includes(t.key??t.id))){const page=await browser.newPage({viewport:{width:1304,height:940}});page.setDefaultTimeout(15000);try{
- await page.goto(url+`?theme=${t.id}&xs=${t.xs??'metro'}&still=1`,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!window.__updateTheme);
+ await page.goto(url.replace('preview.html',process.env.LIBRARY_PREVIEW??'preview.html')+`?demoGames=16&theme=${t.id}${t.id==='ps2'?'&skipStartup=1':''}&xs=${t.xs??'metro'}&still=1`,{waitUntil:'domcontentloaded'});await page.waitForFunction(()=>!!window.__updateTheme);
  await page.evaluate(({id,xs})=>{const s=window.__getThemeSettings();window.__updateTheme({theme:id==='gamecube'?'frame':id,activeTheme:id,source:'col:favorite',maxGames:2,themeCollections:{},libraryCollections:{[id==='gamecube'?'gamecube':id]:{source:'all'}},sounds:false,themeStartupIntros:{[id]:false},x360:{...s.x360,style:xs??'metro'}});},t);
  await page.locator('[data-dht-root]').first().waitFor();await page.waitForTimeout(900);
  if(t.id==='aero'){await page.waitForTimeout(1200);const b=await page.locator('[data-dht-root]').first().boundingBox();await page.screenshot({path:`${out}/aero-home.png`,clip:{x:b.x,y:b.y,width:Math.min(1280,b.width),height:Math.min(800,b.height)}});}

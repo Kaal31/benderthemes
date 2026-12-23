@@ -32,6 +32,15 @@ try {
  }
  await page.goto(preview+'?theme=ios6&bugs=1&onboarding=1&still=1');
  await page.getByRole('button',{name:'Get started',exact:true}).click();
+ const choices=page.locator('.dht-ob-item');
+ const count=await choices.count();
+ assert.ok(count>0);
+ for(let i=0;i<count;i++){
+   await choices.nth(i).focus();
+   await page.locator('.dht-ob-item[data-selected=true]').waitFor();
+   assert.ok(await page.locator('.dht-onboarding .dht-hub-deco').count(), 'palette for choice '+i);
+ }
+ console.log('PASS onboarding palettes for '+count+' entries');
  for(const name of ['iiSU style','iOS 6 Classic']){
   await page.locator('.dht-ob-item').filter({hasText:name}).focus();
   for(const edge of ['first','last']){

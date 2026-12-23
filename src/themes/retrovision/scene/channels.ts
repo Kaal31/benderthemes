@@ -1,10 +1,12 @@
 import { callable } from "@decky/api";
 // spelunkr.tv's channels. Each one is its own page (spelunkr.tv/<id>), and the site publishes its lineup at
-// spelunkr.tv/broadcast/lineup.json; main.py fetches that (on the Deck, so no cross-site rules apply) and caches it.
+// spelunkr.tv/broadcast/lineup.json; main.py fetches that (on the Deck, so no cross-site rules apply) and the room caches it.
 // If it can't, the TV still has today's channels to pick from.
 
 
-export interface Channel { id: string; name: string }
+export interface Channel { id: string; name: string; dial?: number | string }
+const dial = (c: Channel, fallback: number) =>
+  Number.isSafeInteger(Number(c.dial)) && Number(c.dial) > 0 ? Number(c.dial) : fallback;
 
 const FALLBACK = [
   "holiday-spirit", "saturday-morning", "primetime", "syndicate", "late-nite-local", "happy-trees", "computer-chronicles",
@@ -39,7 +41,7 @@ export async function randomChannel(): Promise<Channel & { url: string; number: 
   const pool = all.length > 1 ? all.filter((c) => c.id !== last) : all;
   const c = pool[Math.floor(Math.random() * pool.length)];
   last = c.id;
-  return { ...c, url: `https://spelunkr.tv/${c.id}`, number: all.indexOf(c) + 2 };
+  return { ...c, url: `https://spelunkr.tv/${c.id}`, number: dial(c, all.indexOf(c) + 2) };
 }
 
 /** the next (dir 1) or previous (dir -1) channel in the lineup, from the one that's on */
@@ -48,7 +50,7 @@ export async function stepChannel(dir: 1 | -1): Promise<Channel & { url: string;
   const i = Math.max(0, all.findIndex((c) => c.id === last));
   const c = all[(i + dir + all.length) % all.length];
   last = c.id;
-  return { ...c, url: `https://spelunkr.tv/${c.id}`, number: all.indexOf(c) + 2 };
+  return { ...c, url: `https://spelunkr.tv/${c.id}`, number: dial(c, all.indexOf(c) + 2) };
 }
 
 /** the default address (spelunkr's front page) means "spelunkr, any channel" */

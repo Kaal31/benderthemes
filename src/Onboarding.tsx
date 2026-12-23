@@ -7,7 +7,7 @@ import { HubLogo } from "./hubLogo";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { pushModalInput } from "./input";
 import { getSettings, THEMES, ThemeId, updateSettings } from "./settings";
-import { hubStyle, hubThemeKey, hubVarsCss, HUB_DECO_CSS, HUB_STYLES } from "./hubStyles";
+import { hubStyle, hubThemeKey, hubVarsCss, HUB_DECO_CSS } from "./hubStyles";
 import { ensurePackInstalled, themeCatalog, themeDownloadProgress } from "./themePacks";
 import { inventory } from "./Marketplace";
 import { playThemeIntro } from "./themeIntro";
@@ -65,10 +65,9 @@ export function Onboarding() {
   const s = getSettings();
   const sampleGames = useMemo(() => loadLibrary("all", "recent", 4).games.filter(g => !g.hidden).slice(0, 4), []);
   const previewTheme = step === 0 ? s.theme : chosen.id;
-  // The Hub deliberately uses neutral styling for authored themes; onboarding
-  // previews their own registered palette without that console-only restriction.
-  const shown = previewTheme === "x360" ? hubStyle(previewTheme, s.x360?.style) : HUB_STYLES[previewTheme];
-  const key = previewTheme === "x360" ? hubThemeKey(previewTheme, s.x360?.style) : previewTheme;
+  // Some installable themes have no Hub palette. Use the neutral style for those.
+  const shown = hubStyle(previewTheme, s.x360?.style);
+  const key = hubThemeKey(previewTheme, s.x360?.style);
   const go = () => {if(!installing.current){if(step<2)setStep(step+1);else void finish(true);}};
   return (
     <div className="dht-onboarding" data-hub-theme={key} data-step={step} data-motion={s.animations} role="dialog" aria-modal="true" aria-label={localText("obWelcomeAria")}>

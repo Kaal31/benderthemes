@@ -8,7 +8,7 @@ const source = await readFile(new URL('../src/steam.ts', import.meta.url), 'utf8
 const section = source.slice(source.indexOf('const FOOT_ATTR'), source.indexOf('// ───────────── live status'));
 const { code } = await transform(`
 const themeHomeOwnsRoute = () => window.routeOwnsHome !== false;
-const findClassModule = () => ({ FooterLegend: 'steam-footer-legend' });
+const findClassModule = () => window.noClasses ? null : ({ FooterLegend: 'steam-footer-legend' });
 const steamDocuments = () => [];
 const keyboardClasses = () => ({ classes: { Keyboard: 'hashed-keyboard', VirtualKeyboardContainer: 'hashed-container' } });
 const useEffect = (effect) => { window.cleanup = effect(); };
@@ -62,6 +62,29 @@ try {
   assert.equal(await page.locator('[data-dht-foot]').count(), 0);
   console.log('PASS: focus, controller keyboard, keyboard close, native pages, hints, show and cleanup.');
   await page.close();
+
+  // The December Steam client uses the same ID for Quick Access and the main bar.
+  const client = await browser.newPage({ viewport: {width: 854, height: 534} });
+  await client.setContent(`<style>
+    body{background:#181e2b;color:white;font:18px sans-serif;margin:0}
+    [id=Footer],.custom{position:fixed;bottom:0;left:0;width:100%;height:40px;background:#101010}
+    .custom{background:#234975}span{display:block;padding:9px}
+  </style><div data-dht-root><div class="custom"><span>Theme controls</span></div></div>
+  <div id="Footer" style="width:240px;bottom:80px"><span>Quick Access</span></div>
+  <div id="Footer" class="9f- x2"><span>STEAM Menu　 A Select　 B Back</span></div>`);
+  await client.evaluate(()=>window.noClasses=true);
+  await client.addScriptTag({content:code});
+  const main = client.locator('[id=Footer]').last();
+  for (const mode of ['hide','hints','show']) {
+    await client.evaluate(m=>{window.cleanup?.();window.start(m)},mode);
+    assert.equal(await main.isVisible(),mode!=='hide');
+    assert.equal(await main.locator('span').isVisible(),mode==='show');
+    assert.equal(await client.locator('[id=Footer]').first().isVisible(),true);
+    assert.equal(await client.locator('.custom').isVisible(),true);
+    await client.screenshot({path:'out/footer-keyboard/steam-client-'+mode+'.png'});
+  }
+  await client.close();
+  console.log('PASS main Footer, separate Quick Access footer and theme controls');
 
   // Deck-sized landscape/touch simulation. The keyboard position deliberately
   // depends on footer layout so collapsing the footer produces measurable drift.

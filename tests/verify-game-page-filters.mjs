@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';import {launch} from './browser.mjs';imp
 const {server,url}=await startPreviewServer(0),browser=await launch();
 try{for(const theme of ['gameamp','reading','castle','republic','nazarick','ios6','wiiu','ps4']){
  const p=await browser.newPage({viewport:{width:1304,height:940}}),errors=[];p.on('pageerror',e=>errors.push(e.message));
- await p.goto(url+`?theme=${theme}&still=1&bugs=1`,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!!window.__updateTheme);await p.locator('[data-dht-root]').waitFor();
+ await p.goto(url.replace('preview.html',process.env.LIBRARY_PREVIEW??'preview.html')+`?demoGames=16&theme=${theme}&still=1&bugs=1`,{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>!!window.__updateTheme);await p.locator('[data-dht-root]').waitFor();
  await p.evaluate(theme=>window.__updateTheme({source:'installed',maxGames:2,themeCollections:{},libraryCollections:{},themeStartupIntros:{[theme]:false}}),theme);
  await p.evaluate(()=>window.__openPlace('library'));await p.locator('.dht-destination-row').first().waitFor();
  const installed=await p.locator('.dht-destination-row').count();assert(installed>2,theme+' Library is uncapped');assert.equal(await p.evaluate(()=>window.__getThemeLibrary().games.length),2);

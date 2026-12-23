@@ -404,7 +404,7 @@ export function collectionMenu(theme: ThemeId, page: "home" | "library" = "home"
     return { label: "Collections", sub: () => {
       const collections = listCollectionsForSettings();
       return [
-        ...(page === "library" ? [{label:"Same as Home (default)",checked:!getSettings().libraryCollections?.[key()],action:()=>updateSettings(s=>{const choices={...s.libraryCollections};delete choices[key()];return {libraryCollections:choices};})}] : []),
+        ...(page === "library" ? [{label:"Same as Home",checked:getSettings().libraryCollections?.[key()]?.source==="home",action:()=>choose("home")}] : []),
         ...[{source:"steam",label:"Steam games"},{source:"non-steam",label:"Non-Steam games"},{source:"uninstalled",label:"Not installed"}].map(o=>({label:o.label,checked:choice().source===o.source,action:()=>choose(o.source)})),
         { label: "Installed games", checked: choice().source === "installed", action: () => choose("installed") },
         { label: "All games", checked: choice().source === "all", action: () => choose("all") },

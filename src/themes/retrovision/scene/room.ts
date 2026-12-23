@@ -234,17 +234,24 @@ export function buildRoom(screenTex: THREE.Texture): Room {
 
   // ── nightstand (left) with lamp and clock
   // a real cabinet (top, sides, back, plinth and the runners between the drawers) with three drawers that open
-  const wood = lam({ map: texFrom(planks("#5a3a26", 4, 256, 256)) });
+  const wood = lam({ map: texFrom(planks("#5a3a26", 1, 256, 256)) });
   const inner = lam({ color: 0x3a2616 });
   const NSX = -1.24, NSZ = -1.74, NW = 0.46, ND = 0.44, T = 0.018;
   const nsFront = NSZ + ND / 2;
-  box(NW, 0.02, ND, wood, NSX, 0.57, NSZ, group); // top (the lamp, the clock and the pens stand on it)
-  for (const sx of [-1, 1]) box(T, 0.56, ND, wood, NSX + sx * (NW / 2 - T / 2), 0.28, NSZ, group);
-  box(NW, 0.56, T, wood, NSX, 0.28, NSZ - ND / 2 + T / 2, group);
-  box(NW, 0.04, ND, wood, NSX, 0.02, NSZ, group); // plinth
-  for (const y of [0.205, 0.39]) box(NW - 2 * T, 0.014, ND - T, wood, NSX, y, NSZ + T / 2, group);
+  // Keep all cabinet joints on the same continuous projection. A snapped
+  // drawer edge can expose the brightly lit shelf behind it as the camera pans.
+  const cabinet = new THREE.Group();
+  cabinet.userData.noSnap = true;
+  group.add(cabinet);
+  const opening = NW - 2 * T;
+  const recess = new THREE.MeshBasicMaterial({ color: 0x110b10 });
+  box(NW + 0.008, 0.02, ND + 0.008, wood, NSX, 0.57, NSZ, cabinet); // top (the lamp, the clock and the pens stand on it)
+  for (const sx of [-1, 1]) box(T, 0.56, ND, wood, NSX + sx * (NW / 2 - T / 2), 0.28, NSZ, cabinet);
+  box(opening, 0.56, T, wood, NSX, 0.28, NSZ - ND / 2 + T / 2, cabinet);
+  box(opening, 0.04, ND - T, wood, NSX, 0.02, NSZ + T / 2, cabinet); // plinth
+  for (const y of [0.205, 0.39]) box(opening, 0.014, ND - T, wood, NSX, y, NSZ + T / 2, cabinet);
   // the dark inside of the carcass (seen past an open drawer)
-  box(NW - 2 * T - 0.002, 0.52, 0.004, inner, NSX, 0.3, NSZ - ND / 2 + T + 0.003, group);
+  box(NW - 2 * T - 0.002, 0.52, 0.004, inner, NSX, 0.3, NSZ - ND / 2 + T + 0.003, cabinet);
   const knob = lam({ color: 0xc9a46a });
   const drawers: Drawer[] = [];
   for (const [y0, y1] of [[0.04, 0.198], [0.212, 0.383], [0.397, 0.56]]) {
@@ -252,7 +259,11 @@ export function buildRoom(screenTex: THREE.Texture): Room {
     const g = new THREE.Group();
     g.position.set(NSX, y0, nsFront);
     // the front (flush with the cabinet), a knob, and the box behind it: sides, back and bottom, empty for now
-    box(wIn + 0.002, h - 0.006, 0.018, wood, 0, h / 2, -0.009, g);
+    // Recessed reveals stay dark even though the desk lamp has no shadow map.
+    box(opening, h, T, recess, 0, h / 2, -T / 2, g);
+    const front = new THREE.Mesh(new THREE.PlaneGeometry(wIn + 0.002, h - 0.006), wood);
+    front.position.set(0, h / 2, 0.0005);
+    g.add(front);
     const k = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.013, 0.022, 14), knob);
     k.rotation.x = Math.PI / 2;
     k.position.set(0, h / 2, 0.011);
@@ -262,7 +273,7 @@ export function buildRoom(screenTex: THREE.Texture): Room {
     box(wIn, sideH, 0.01, inner, 0, 0.008 + sideH / 2, -0.018 - dIn + 0.005, g);
     box(wIn, 0.008, dIn, inner, 0, 0.004, -0.018 - dIn / 2, g);
     g.traverse((o) => ((o as THREE.Mesh).receiveShadow = true));
-    group.add(g);
+    cabinet.add(g);
     drawers.push({ group: g, z: nsFront, open: 0, want: 0, depth: dIn * 0.62 });
   }
   // lamp
@@ -307,13 +318,13 @@ export function buildRoom(screenTex: THREE.Texture): Room {
   // the cabinet stands 8 cm further out than the TV's footprint, so there's a ledge in front of the screen
   const SX = 0, SZ = -1.64, SW = 1.3, SD = 0.48;
   box(SW + 0.04, 0.035, SD + 0.03, standWood, SX, 0.5475, SZ + 0.005, group); // top, a little proud of the sides
-  box(SW, 0.02, SD, standWood, SX, 0.28, SZ, group); // shelf
-  box(SW, 0.03, SD, standWood, SX, 0.03, SZ, group); // base
+  box(SW - 0.07, 0.02, SD, standWood, SX, 0.28, SZ, group); // shelf
+  box(SW - 0.07, 0.03, SD, standWood, SX, 0.03, SZ, group); // base
   box(0.035, 0.56, SD, standWood, SX - SW / 2 + 0.0175, 0.28, SZ, group);
   box(0.035, 0.56, SD, standWood, SX + SW / 2 - 0.0175, 0.28, SZ, group);
   box(0.03, 0.5, SD - 0.01, standWood, 0, 0.29, SZ, group); // centre divider
-  box(SW, 0.56, 0.01, standDark, SX, 0.28, SZ - SD / 2 + 0.005, group); // back panel
-  box(SW, 0.035, 0.02, standDark, SX, 0.0175, SZ + SD / 2 - 0.02, group); // kick board
+  box(SW - 0.07, 0.56, 0.01, standDark, SX, 0.28, SZ - SD / 2 + 0.005, group); // back panel
+  box(SW - 0.07, 0.035, 0.02, standDark, SX, 0.0175, SZ + SD / 2 - 0.02, group); // kick board
   for (const x of [-0.6, 0.6]) box(0.05, 0.02, 0.05, metal, x, 0.006, SZ + 0.18, group);
   // a strip of shadow under each shelf's front edge
   for (const y of [0.268, 0.528]) box(SW - 0.07, 0.006, 0.006, lam({ color: 0x140c06 }), SX, y, SZ + SD / 2 - 0.004, group);

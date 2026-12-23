@@ -8,7 +8,7 @@ import re
 import struct
 import time
 from urllib.parse import parse_qs, urlsplit
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 HOST = "127.0.0.1"
 PORT = 8080
@@ -292,10 +292,12 @@ async def heartbeat(token, channel, mode, volume, paused, since, meter):
 
 
 def _lineup():
-    with urlopen(CHANNELS, timeout=4) as response:
+    request = Request(CHANNELS, headers={"User-Agent": "ThemeHub/1.0 (Retrovision; Steam Deck)",
+                                        "Accept": "application/json"})
+    with urlopen(request, timeout=8) as response:
         channels = json.loads(response.read(1_000_000)).get("channels", [])
-    return [{"id": c["id"], "name": c.get("name", c["id"])}
-            for c in channels if isinstance(c, dict) and ID.fullmatch(str(c.get("id", "")))]
+    return [{"id": c["id"], "name": c.get("name", c["id"]), "dial": c.get("dial")}
+            for c in channels if isinstance(c, dict) and isinstance(c.get("id"), str) and ID.fullmatch(c["id"])]
 
 
 async def lineup():

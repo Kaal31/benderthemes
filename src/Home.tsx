@@ -337,6 +337,13 @@ function ThemedHomeContent({ standalone }: { standalone?: boolean }) {
     // Collection selectors retain access to every collection, regardless of the initial view.
     return {...complete, games:selection.games};
   }, [libraryChoice.source, libraryChoice.ids, s.sort, s.hiddenGames, rev, visibilityRevision]);
+  // On a fresh login Steam can publish an empty store before the first sync.
+  // Retry just past the library cache lifetime until games arrive.
+  useEffect(() => {
+    if (library.all.length || !doc) return;
+    const id = setInterval(() => { if (!doc.hidden) setRev(r => r + 1); }, 4500);
+    return () => clearInterval(id);
+  }, [doc, library.all.length]);
   // Empty libraries are valid; a missing/changed Steam API is a compatibility failure.
   if (lib.error) throw new Error(lib.error);
 

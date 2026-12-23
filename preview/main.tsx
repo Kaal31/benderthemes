@@ -72,13 +72,14 @@ const now = Math.floor(Date.now() / 1000);
 const simulatedGameCount=Math.min(200,Math.max(0,Number(new URLSearchParams(location.search).get('demoGames'))||0));
 const basePreviewTitles=referenceTitles??TITLES;
 const previewTitles=simulatedGameCount?Array.from({length:simulatedGameCount},(_,i)=>basePreviewTitles[i]??EXTRA_REAL_GAME_ART[i-basePreviewTitles.length]?.name??`Preview Game ${i+1}`):basePreviewTitles;
+const freshDeck = new URLSearchParams(location.search).has("freshDeck");
 const apps = previewTitles.map((name, i) => ({
   appid: 1000 + i,
   app_type: 1,
   display_name: name,
   rt_last_time_played: now - i * 86400 * 1.7 - (i % 5) * 3600,
   minutes_playtime_forever: ((i * 7919) % 6000) + (i % 4 === 0 ? 0 : 30),
-  installed: themedPreview === "pain" ? i >= 6 : i % 4 !== 3,
+  installed: freshDeck ? false : themedPreview === "pain" ? i >= 6 : i % 4 !== 3,
   steam_deck_compat_category: [3, 2, 3, 1, 0][i % 5],
   controller_support: [2, 1, 2, 0, -1][i % 5],
   size_on_disk: (12 + i * 3) * 1024 ** 3,
@@ -216,7 +217,7 @@ seedSettings({
   onboardingDone: params.get("onboarding") !== "1",
   ...(params.get("hubstyle") ? { hubStyle: params.get("hubstyle")! } : {}),
   tvMode: params.get("tvMode")==="1",
-  source: "all",
+  source: freshDeck ? "installed" : "all",
   vita: { folders: [{ id: "f1", name: "Adventures", apps: [1003, 1007, 1011, 1015], color: "#f5a623" }], order: [], collectionFolders: true, systemBubbles: true, art: "portrait", skin: params.get("vskin") ?? "", bubbleStyle: (params.get("bs") as any) ?? "lens" },
   animations: params.get("still") ? false : true,
   wiiuView: params.get("plaza") ? "plaza" : "grid",

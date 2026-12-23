@@ -929,16 +929,16 @@ export function useHiddenHeader(doc: Document | null | undefined, on: boolean) {
 // Only positively identified footer legends are hidden. Everything is restored when the home
 // closes or the setting is switched back.
 const FOOT_ATTR = "data-dht-foot";
-let legendClass: string | null | undefined;
+let legendClass: string | null = null;
+let retryLegendAt = 0;
 function footerLegendClass(): string | null {
-  if (legendClass !== undefined) return legendClass;
+  if (legendClass || Date.now() < retryLegendAt) return legendClass;
+  retryLegendAt = Date.now() + 5000;
   try {
-    const m: any = findClassModule((x: any) => typeof x?.FooterLegend === "string" && !x.FooterLegend.includes(" "));
-    legendClass = m?.FooterLegend ?? null;
-  } catch {
-    legendClass = null;
-  }
-  return legendClass ?? null;
+    const m: any = findClassModule((x: any) => typeof x?.FooterLegend === "string");
+    legendClass = m?.FooterLegend?.trim() || null;
+  } catch { /* Steam may still be starting */ }
+  return legendClass;
 }
 const ours = (el: Element) => !!(el.closest("[data-dht-root]") || el.querySelector("[data-dht-root]"));
 // Steam's on-screen keyboard is drawn in the page itself (class names like "virtualkeyboard_...", "...Keyboard...").
@@ -947,7 +947,9 @@ const ours = (el: Element) => !!(el.closest("[data-dht-root]") || el.querySelect
 const KEYBOARD_SEL = '[class*="eyboard"],[class*="KEYBOARD"],[data-keyboard],[aria-label*="eyboard"]';
 function keyboardSelector(): string {
   const { classes } = keyboardClasses();
-  return `${KEYBOARD_SEL},.${classes.Keyboard},.${classes.VirtualKeyboardContainer}`;
+  const selectors = [classes.Keyboard, classes.VirtualKeyboardContainer]
+    .filter(Boolean).map(name => name.trim().split(/\s+/).map(part => "." + CSS.escape(part)).join(""));
+  return [KEYBOARD_SEL, ...selectors].join(",");
 }
 export const touchesKeyboard = (el: Element) => {
   const selector = keyboardSelector();
@@ -1011,8 +1013,23 @@ function markFooter(el: HTMLElement, how: "display" | "visibility") {
 function hideFooter(doc: Document, mode: "hints" | "hide") {
   const view = doc.defaultView;
   const W = view?.innerWidth || 1280;
+  // Steam's bottom and Quick Access bars share an ID. Only the full-width
+  // bottom bar belongs to this route. Its first child is the button legend.
+  const footers = Array.from(doc.querySelectorAll<HTMLElement>('[id="Footer"]'));
+  if (footers.length) {
+    for (const footer of footers) {
+      const rect = footer.getBoundingClientRect();
+      if (rect.width < W * .8 || rect.height <= 0 || rect.height > 110 ||
+          Math.abs(rect.bottom - (view?.innerHeight ?? 0)) > 4 ||
+          ours(footer) || touchesKeyboard(footer)) continue;
+      const target = mode === "hide" ? footer : footer.firstElementChild;
+      if (target) markFooter(target as HTMLElement, "visibility");
+    }
+    return;
+  }
+  // Older clients expose a class module. Tokens may be composed or start with digits.
   const cls = footerLegendClass();
-  const legends = cls ? Array.from(doc.querySelectorAll<HTMLElement>(`.${cls}`)).filter((e) => !ours(e) && !touchesKeyboard(e)) : [];
+  const legends = cls ? (Array.from(doc.getElementsByClassName(cls)) as HTMLElement[]).filter((e) => !ours(e) && !touchesKeyboard(e)) : [];
   if (mode === "hints") {
     if (legends.length) legends.forEach((e) => markFooter(e, "visibility"));
 

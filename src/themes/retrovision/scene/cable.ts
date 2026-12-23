@@ -17,13 +17,13 @@ export class Cable {
   private shown = false;
   readonly token = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
   private last = "";
-  private connected = false;
+
   /** false in a plain browser (the preview) or when Steam won't make a view */
   available = false;
   error = "";
 
   constructor(private win: Window, enabled: boolean) {
-    this.available = this.connected = enabled && this.create();
+    this.available = enabled && this.create();
   }
 
   private create(): boolean {
@@ -74,7 +74,10 @@ export class Cable {
     this.last = "";
   }
 
-  get canReconnect() { return this.connected; }
+  get canReconnect() {
+    return this.available || !!(Router as any)?.WindowStore?.GamepadUIMainWindowInstance?.CreateBrowserView ||
+      (typeof SteamClient !== "undefined" && !!SteamClient?.BrowserView?.Create);
+  }
 
   reopen(url: string) {
     this.dispose();

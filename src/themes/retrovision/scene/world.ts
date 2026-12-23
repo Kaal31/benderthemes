@@ -567,7 +567,12 @@ export class World {
     const s = this.settings;
     if (!s.cable || this.loaded) return this.cable.off();
     const url = s.cableUrl || "https://spelunkr.tv/";
-    if (!isSpelunkrHome(url)) return this.cable.tune(url), this.startChannel();
+    if (!isSpelunkrHome(url)) {
+      this.cableTarget = url;
+      this.cable.tune(url);
+      this.startChannel();
+      return;
+    }
     // spelunkr: a random channel every time the TV comes back to cable
     const ticket = ++this.tuneTicket;
     randomChannel().then((ch) => this.showChannel(ch, ticket));
@@ -2000,7 +2005,7 @@ export class World {
   private watch() {
     if (!this.settings.cable) return uiSound("end");
     uiSound("open");
-    if (!this.cable.available || (this.cast.url && performance.now() - this.cast.started > 6500 && !this.cableStat?.s.ok)) {
+    if (!this.cable.available || !this.cable.tuned || this.cableNote.startsWith("NO SIGNAL")) {
       // no browser view in this Steam: open the channel in Steam's own web browser
       this.hooks.nav("cable", this.cableTarget);
       return;
@@ -3045,6 +3050,10 @@ export class World {
     this.lastToggle = performance.now();
     if (!this.settings.cable || this.loaded) return uiSound("end");
     this.cablePaused = !this.cablePaused;
+    if (!this.cablePaused) {
+      this.cast.started = performance.now();
+      if (this.cast.lastFrame) this.cast.lastFrame = this.cast.started;
+    }
     uiSound(this.cablePaused ? "close" : "select");
     this.flash(this.cablePaused ? "❚❚ PAUSE" : "▶ PLAY");
     drawVcr(this.room, this.cablePaused ? "PAUSE" : "PLAY", !this.cablePaused);
@@ -3921,7 +3930,10 @@ export class World {
     }
     if (!this.cable.tuned && this.cableTarget) this.cable.tune(this.cableTarget);
     const url = this.cable.url;
-    if (!url) return;
+    if (!url) {
+      if (this.cableTarget) this.cableNote = "NO SIGNAL\nR2 OPEN CHANNEL";
+      return;
+    }
     const mode = this.state === "watch" ? "fullscreen" : "crt";
     if (this.cast.url !== url) {
       if (this.cast.url) this.resetSignal();
@@ -3929,24 +3941,29 @@ export class World {
       this.cast.started = now;
     }
     const c = this.cast;
-    const stalled = mode === "crt" && !this.cablePaused && now - (c.lastFrame || c.started) > 4500;
-    const missing = !this.cableStat?.s.ok && now - c.started > 4500;
-    if ((stalled || missing) && now - this.lastRecovery > 10000) {
-      this.lastRecovery = now;
-      this.resetSignal(mode === "crt");
-      this.cable.reopen(url);
-      this.cableNote = "TUNING IN…";
-      return;
-    }
     const changedMode = c.mode !== mode;
     if (changedMode) {
-      if (c.mode && c.mode !== mode) {
-        c.ok = false;
-        c.started = now;
-        c.lastFrame = 0;
-      }
+      if (c.mode) c.ok = false;
+      c.started = now;
+      c.lastFrame = 0;
       c.mode = mode;
       c.seq = 0;
+    }
+    // Archive video often needs several range requests before its first frame.
+    // Reopening during buffering starts the whole request chain over.
+    const waiting = !this.cableStat?.s.ok || (mode === "crt" && !c.lastFrame);
+    const elapsed = now - (c.lastFrame || c.started);
+    if (!this.cablePaused && waiting && elapsed > 15000) {
+      c.ok = false;
+      this.cableNote = "NO SIGNAL\nR2 OPEN CHANNEL";
+    }
+    const stalled = mode === "crt" && c.lastFrame && elapsed > 15000;
+    if (!this.cablePaused && (stalled || (waiting && elapsed > 30000)) && now - this.lastRecovery > 45000) {
+      this.lastRecovery = now;
+      this.resetSignal();
+      this.cable.reopen(url);
+      this.cableNote = "NO SIGNAL\nR2 OPEN CHANNEL";
+      return;
     }
     if (c.busy || (!changedMode && now < c.poll)) return;
     c.poll = now + (mode === "crt" && !this.cablePaused ? 50 : 180);
@@ -3957,6 +3974,10 @@ export class World {
       if (this.cast !== c || c.mode !== mode || this.disposed || this.cable.url !== url) return;
       if (f?.status) {
         this.cableStat = { s: f.status, at: performance.now() };
+        if (mode === "fullscreen" && f.status.ok) {
+          c.lastFrame = performance.now();
+          this.cableNote = "";
+        }
         if (!f.status.ok && !c.img.naturalWidth) c.ok = false;
       } else if (now - c.started > 6500) {
         c.ok = false;
@@ -3971,6 +3992,7 @@ export class World {
       if (this.cast !== c || c.mode !== mode || this.disposed || this.cable.url !== url || !img.naturalWidth) return;
       c.seq = f.seq;
       c.lastFrame = performance.now();
+      this.cableNote = "";
       c.img = img;
       c.ok = true;
       this.screenDirty = 0;

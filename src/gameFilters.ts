@@ -5,7 +5,14 @@ export function gameFilterKey(settings:Settings,theme:ThemeId=settings.theme):Th
 }
 export function gameChoice(settings:Settings,page:GamePage,theme:ThemeId=settings.theme){
  const key=gameFilterKey(settings,theme);
- return (page==='library'?(settings.libraryCollections?.[key]??settings.libraryCollections?.[theme]):undefined)??settings.themeCollections?.[key]??settings.themeCollections?.[theme]??{source:settings.source};
+ const home=settings.themeCollections?.[key]??settings.themeCollections?.[theme];
+ if(page==='library'){
+  const choice=settings.libraryCollections?.[key]??settings.libraryCollections?.[theme];
+  if(choice && choice.source!=='home')return choice;
+  // The default installed-only shelf can be empty on a new Deck. Keep explicit filters intact.
+  if(!choice && !home && settings.source==='installed')return {source:'all'};
+ }
+ return home??{source:settings.source};
 }
 export function gameChoiceLabel(settings:Settings,page:GamePage,theme:ThemeId=settings.theme){
  const choice=gameChoice(settings,page,theme);
