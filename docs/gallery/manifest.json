@@ -3,6 +3,9 @@
   "sourceCommit": "852aa5a8a1eb9e8e30ecd96fa11fece6c0817295",
   "themeCount": 35,
   "recordingCount": 39,
+  "readmeThemeCount": 36,
+  "readmeDashboardCount": 40,
+  "readmeFeatureCount": 1,
   "sampleData": true,
   "recordings": [
     {
@@ -104,10 +107,13 @@
       "file": "wii.gif",
       "width": 640,
       "height": 400,
-      "frames": 24,
-      "durationMs": 3120,
-      "bytes": 291067,
-      "sha256": "077c4fbb79393c9d403ac834e4bcc581763d9861213760676a2310a235ba1c09"
+      "frames": 40,
+      "durationMs": 5010,
+      "bytes": 713164,
+      "sha256": "f7763612641910c347af6d9225eee54b6279ef0ef0840e705fc3d9aa9adff5c4",
+      "capturedOn": "2026-12-23",
+      "sourceCommit": "92033b366b9dea874fa834f186b54c90bbbf1e24",
+      "sourceWorkingTree": true
     },
     {
       "id": "wiiu",
@@ -210,10 +216,13 @@
       "file": "x360-nxe.gif",
       "width": 640,
       "height": 400,
-      "frames": 24,
-      "durationMs": 3120,
-      "bytes": 206375,
-      "sha256": "aad56481be8480189987f67dd91f79157abac94e1beb8e3b2d69326183aabffa"
+      "frames": 40,
+      "durationMs": 5010,
+      "bytes": 783322,
+      "sha256": "64151edfb0917ac3d9612d07691419b7acf7c5fcd8399b5ddfd019520038455c",
+      "capturedOn": "2026-12-23",
+      "sourceCommit": "92033b366b9dea874fa834f186b54c90bbbf1e24",
+      "sourceWorkingTree": true
     },
     {
       "id": "x360-kinect",
@@ -290,10 +299,13 @@
       "file": "gameamp.gif",
       "width": 640,
       "height": 400,
-      "frames": 24,
-      "durationMs": 3120,
-      "bytes": 121234,
-      "sha256": "548c564b7002818180e8796267a8256c9a56c207b92b6ff6a2f8845888a2147c"
+      "frames": 40,
+      "durationMs": 5010,
+      "bytes": 761770,
+      "sha256": "a334118e24ad313bc10dd1d7473c6ebab89d3ecb65cd1105be8e19f46d869142",
+      "capturedOn": "2026-12-23",
+      "sourceCommit": "92033b366b9dea874fa834f186b54c90bbbf1e24",
+      "sourceWorkingTree": true
     },
     {
       "id": "blue-glass",
@@ -323,7 +335,7 @@
     },
     {
       "id": "aero2",
-      "name": "Aero V2",
+      "name": "Aero v.2",
       "theme": "aero2",
       "group": "Desktop",
       "file": "aero2.gif",
@@ -401,7 +413,7 @@
     },
     {
       "id": "republic",
-      "name": "Republic Office",
+      "name": "Galactic Republic",
       "theme": "republic",
       "group": "Authored themes",
       "file": "republic.gif",
@@ -453,7 +465,7 @@
     },
     {
       "id": "iisu",
-      "name": "iiSU",
+      "name": "iiSU style",
       "theme": "iisu",
       "group": "Authored themes",
       "file": "iisu.gif",
@@ -523,5 +535,36 @@
     }
   ],
   "sourceWorkingTree": true,
-  "recordedOn": "2026-11-16"
+  "recordedOn": "2026-11-16",
+  "supplementalPreviews": [
+    {
+      "id": "paper-home",
+      "name": "Paper Home",
+      "theme": "paper-home",
+      "file": "../../defaults/hub-previews/paper-home.gif",
+      "group": "Bundled",
+      "width": 400,
+      "height": 250,
+      "frames": 67,
+      "durationMs": 6700,
+      "bytes": 1245444,
+      "sha256": "b3a707f7177fb4abb6388e5848e2f594893e9ede051e6b1062c57db2b08e04c6"
+    },
+    {
+      "id": "music",
+      "name": "Music player",
+      "theme": "ps5",
+      "file": "music.gif",
+      "group": "Features",
+      "capturedOn": "2026-12-23",
+      "sourceCommit": "92033b366b9dea874fa834f186b54c90bbbf1e24",
+      "sourceWorkingTree": true,
+      "width": 640,
+      "height": 400,
+      "frames": 40,
+      "durationMs": 5010,
+      "bytes": 446577,
+      "sha256": "b66f54373eec8c86b1993d29b1aa29d83601e75bf7dfaf5abfbca6ec6d6c6a39"
+    }
+  ]
 }

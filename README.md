@@ -1,235 +1,163 @@
-<p align="center"><img src="docs/logo.svg" width="128" height="128" alt="ThemeHub logo"></p>
-
-Theme authors can use the [standalone SDK viewer](sdk/viewer/README.md) with `npm run theme:viewer`, or open a compiled theme folder with `node sdk/viewer/server.mjs --theme /path/to/theme`. It supports code-heavy HTML/JavaScript, bundled React, canvas and Three.js themes with sample host data, controller input, multiple pages and saved state.
-
+<p align="center"><img src="docs/logo.svg" width="92" height="92" alt="ThemeHub logo"></p>
 <h1 align="center">ThemeHub</h1>
+<p align="center">A Decky Loader plugin for Steam Deck. Browse your Steam library, launch games and play music from a themed home screen.</p>
+<p align="center"><a href="https://github.com/Kaal31/benderthemes/releases/latest"><b>Download stable</b></a> · <a href="https://github.com/Kaal31/benderthemes/releases">Experimental builds</a> · <a href="#install">Install</a> · <a href="#controls-and-settings">Controls</a> · <a href="#import-a-theme">Import themes</a> · <a href="CREDITS.md">Credits</a></p>
 
-<p align="center">Console-style home screens for the Steam Deck: PlayStation, Xbox and Nintendo looks, a theme Hub, theme-file importers and Plugin Spotlight. A <a href="https://github.com/SteamDeckHomebrew/decky-loader">Decky Loader</a> plugin.</p>
-
-<p align="center"><a href="https://github.com/Kaal31/benderthemes/releases/latest"><b>Download the latest release</b></a></p>
-
-ThemeHub was previously called **Deck Home Themes** (and, as a repository, Bender Themes). The release ZIPs keep the `DeckHomeThemes-vX.Y.Z.zip` name so existing installs update normally.
+<a id="themes"></a>
 
 ## Gallery
 
-These animated dashboard previews use a sample game library at the Steam Deck’s 16:10 aspect ratio. The Feisar Home fly-by and Retrovision storm recordings were captured on 3 December 2026. Reading Room shows its animated background, and the Wii U Plaza loop shows its ambient scene. Startup screens and intros are excluded.
+**36 themes, 40 dashboard previews.** Xbox 360 has four separately installable dashboards. Wii U has two views. These 16:10 browser recordings use a sample Steam library. Select a preview to enlarge it. [Recording notes and file details](docs/gallery/README.md)
 
-The gallery has **39 recordings covering all 35 named themes**, with separate previews for all four Xbox 360 dashboard styles and Wii U’s Wara Wara Plaza. Importable console skins and community layouts can change these themes further.
-
-### PlayStation
+[PlayStation](#playstation) · [Nintendo](#nintendo) · [Xbox](#xbox) · [Desktop, players and wheels](#desktop-players-and-wheels) · [More themes](#more-themes)
 
 | | | |
 | :---: | :---: | :---: |
-| <img src="docs/gallery/ps1.gif" width="260" alt="PS1 animated home preview"><br>**PS1** | <img src="docs/gallery/ps2.gif" width="260" alt="PS2 animated home preview"><br>**PS2** | <img src="docs/gallery/ps3.gif" width="260" alt="PS3 XMB animated home preview"><br>**PS3 XMB** |
-| <img src="docs/gallery/psp.gif" width="260" alt="PSP XMB animated home preview"><br>**PSP XMB** | <img src="docs/gallery/ps4.gif" width="260" alt="PS4 animated home preview"><br>**PS4** | <img src="docs/gallery/ps5.gif" width="260" alt="PS5 animated home preview"><br>**PS5** |
-| <img src="docs/gallery/vita.gif" width="260" alt="PS Vita animated home preview"><br>**PS Vita** |  |  |
+| <a href="defaults/hub-previews/paper-home.gif"><img src="defaults/hub-previews/paper-home.gif" width="266" alt="Paper Home with hanging covers and a paper carousel"></a><br>**Paper Home** | <a href="docs/gallery/feisar-home.gif"><img src="docs/gallery/feisar-home.gif" width="266" alt="Feisar Home with ships flying past the selected game"></a><br>**Feisar Home** | <a href="docs/gallery/retrovision.gif"><img src="docs/gallery/retrovision.gif" width="266" alt="Retrovision tape library during a thunderstorm"></a><br>**Retrovision** |
+
+Paper Home hangs game covers from a corkboard. Feisar Home shows a ship fly-by with its optional models. In Retrovision, pick a tape from the shelf and play it on the CRT.
+
+### PlayStation
+
+| | | | |
+| :---: | :---: | :---: | :---: |
+| <a href="docs/gallery/ps1.gif"><img src="docs/gallery/ps1.gif" width="200" alt="PS1 dashboard preview"></a><br>**PS1** | <a href="docs/gallery/ps2.gif"><img src="docs/gallery/ps2.gif" width="200" alt="PS2 dashboard preview"></a><br>**PS2** | <a href="docs/gallery/ps3.gif"><img src="docs/gallery/ps3.gif" width="200" alt="PS3 XMB dashboard preview"></a><br>**PS3 XMB** | <a href="docs/gallery/psp.gif"><img src="docs/gallery/psp.gif" width="200" alt="PSP XMB dashboard preview"></a><br>**PSP XMB** |
+
+| | | |
+| :---: | :---: | :---: |
+| <a href="docs/gallery/ps4.gif"><img src="docs/gallery/ps4.gif" width="266" alt="PS4 dashboard preview"></a><br>**PS4** | <a href="docs/gallery/ps5.gif"><img src="docs/gallery/ps5.gif" width="266" alt="PS5 dashboard preview"></a><br>**PS5** | <a href="docs/gallery/vita.gif"><img src="docs/gallery/vita.gif" width="266" alt="PS Vita dashboard preview"></a><br>**PS Vita** |
+
+On **PSP, PS3 and PS5**, select a game and open **Options → Assign background**. Choose an image or video from the Hub’s wallpaper library. The assignment replaces automatic previews for that game in that theme. Pick **Default game artwork** to restore them. [Per-game backgrounds](docs/PER-GAME-BACKGROUNDS.md)
 
 ### Nintendo
 
 | | | |
 | :---: | :---: | :---: |
-| <img src="docs/gallery/wii.gif" width="260" alt="Wii animated home preview"><br>**Wii** | <img src="docs/gallery/wiiu.gif" width="260" alt="Wii U animated home preview"><br>**Wii U** | <img src="docs/gallery/switch.gif" width="260" alt="Switch animated home preview"><br>**Switch** |
-| <img src="docs/gallery/n3ds.gif" width="260" alt="Nintendo 3DS animated home preview"><br>**Nintendo 3DS** | <img src="docs/gallery/gamecube.gif" width="260" alt="GameCube animated home preview"><br>**GameCube** | <img src="docs/gallery/wiiflow-default.gif" width="260" alt="WiiFlow Default animated home preview"><br>**WiiFlow Default** |
+| <a href="docs/gallery/wii.gif"><img src="docs/gallery/wii.gif" width="266" alt="Wii dashboard preview"></a><br>**Wii** | <a href="docs/gallery/wiiu.gif"><img src="docs/gallery/wiiu.gif" width="266" alt="Wii U dashboard preview"></a><br>**Wii U** | <a href="docs/gallery/wiiu-plaza.gif"><img src="docs/gallery/wiiu-plaza.gif" width="266" alt="Wii U · Wara Wara Plaza dashboard preview"></a><br>**Wii U · Wara Wara Plaza** |
+
+| | | | |
+| :---: | :---: | :---: | :---: |
+| <a href="docs/gallery/switch.gif"><img src="docs/gallery/switch.gif" width="200" alt="Switch dashboard preview"></a><br>**Switch** | <a href="docs/gallery/n3ds.gif"><img src="docs/gallery/n3ds.gif" width="200" alt="Nintendo 3DS dashboard preview"></a><br>**Nintendo 3DS** | <a href="docs/gallery/gamecube.gif"><img src="docs/gallery/gamecube.gif" width="200" alt="GameCube dashboard preview"></a><br>**GameCube** | <a href="docs/gallery/wiiflow-default.gif"><img src="docs/gallery/wiiflow-default.gif" width="200" alt="WiiFlow Default dashboard preview"></a><br>**WiiFlow Default** |
+
+Switch between the Wii U grid and Wara Wara Plaza, arrange covers in WiiFlow or browse both screens of the 3DS. A custom Wii U theme can request [additional cached resources](docs/WIIU-STOCK-RESOURCE-CACHE.md) when it needs to patch menu files.
 
 ### Xbox
 
 | | | |
 | :---: | :---: | :---: |
-| <img src="docs/gallery/xbox.gif" width="260" alt="Original Xbox animated home preview"><br>**Original Xbox** | <img src="docs/gallery/x360-blades.gif" width="260" alt="Xbox 360 · Blades animated home preview"><br>**Xbox 360 · Blades** | <img src="docs/gallery/x360-nxe.gif" width="260" alt="Xbox 360 · NXE animated home preview"><br>**Xbox 360 · NXE** |
-| <img src="docs/gallery/x360-kinect.gif" width="260" alt="Xbox 360 · Kinect animated home preview"><br>**Xbox 360 · Kinect** | <img src="docs/gallery/x360.gif" width="260" alt="Xbox 360 · Metro animated home preview"><br>**Xbox 360 · Metro** |  |
+| <a href="docs/gallery/xbox.gif"><img src="docs/gallery/xbox.gif" width="266" alt="Original Xbox dashboard preview"></a><br>**Original Xbox** | <a href="docs/gallery/x360-blades.gif"><img src="docs/gallery/x360-blades.gif" width="266" alt="Xbox 360 · Blades dashboard preview"></a><br>**Xbox 360 · Blades** | <a href="docs/gallery/x360-nxe.gif"><img src="docs/gallery/x360-nxe.gif" width="266" alt="NXE moving from My Xbox to the Friends channel"></a><br>**Xbox 360 · NXE** |
 
-### Desktop, media players and wheels
+| | |
+| :---: | :---: |
+| <a href="docs/gallery/x360-kinect.gif"><img src="docs/gallery/x360-kinect.gif" width="400" alt="Xbox 360 · Kinect dashboard preview"></a><br>**Xbox 360 · Kinect** | <a href="docs/gallery/x360.gif"><img src="docs/gallery/x360.gif" width="400" alt="Xbox 360 · Metro dashboard preview"></a><br>**Xbox 360 · Metro** |
 
-| | | |
-| :---: | :---: | :---: |
-| <img src="docs/gallery/ios6.gif" width="260" alt="iOS 6 Classic animated home preview"><br>**iOS 6 Classic** | <img src="docs/gallery/old-big-picture.gif" width="260" alt="Old Big Picture animated home preview"><br>**Old Big Picture** | <img src="docs/gallery/old-beta-big-picture.gif" width="260" alt="Old Beta Big Picture animated home preview"><br>**Old Beta Big Picture** |
-| <img src="docs/gallery/gameamp.gif" width="260" alt="GameAmp animated home preview"><br>**GameAmp** | <img src="docs/gallery/blue-glass.gif" width="260" alt="Blue Glass animated home preview"><br>**Blue Glass** | <img src="docs/gallery/aero.gif" width="260" alt="Aero animated home preview"><br>**Aero** |
-| <img src="docs/gallery/aero2.gif" width="260" alt="Aero V2 animated home preview"><br>**Aero V2** | <img src="docs/gallery/onyx.gif" width="260" alt="Onyx Wheel animated home preview"><br>**Onyx Wheel** | <img src="docs/gallery/silver.gif" width="260" alt="Silver Wheel animated home preview"><br>**Silver Wheel** |
+[Install each dashboard separately](docs/XBOX-DASHBOARD-PACKS.md). Original Xbox and the installed Xbox 360 eras share one horizontal row in the home switcher. NXE supports wide artwork and portrait capsules. The [Xbox 360 avatar pack](docs/METRO-AVATAR-ENGINE.md) is optional.
 
-### Atmospheric authored themes
+### Desktop, players and wheels
 
 | | | |
 | :---: | :---: | :---: |
-| <img src="docs/gallery/reading.gif" width="260" alt="Reading Room animated home preview"><br>**Reading Room** | <img src="docs/gallery/dial.gif" width="260" alt="Alien Dial animated home preview"><br>**Alien Dial** | <img src="docs/gallery/castle.gif" width="260" alt="Floating Castle animated home preview"><br>**Floating Castle** |
-| <img src="docs/gallery/republic.gif" width="260" alt="Republic Office animated home preview"><br>**Republic Office** | <img src="docs/gallery/minecraft.gif" width="260" alt="Block Worlds animated home preview"><br>**Block Worlds** | <img src="docs/gallery/pain.gif" width="260" alt="Six Paths animated home preview"><br>**Six Paths** |
-| <img src="docs/gallery/nazarick.gif" width="260" alt="Nazarick animated home preview"><br>**Nazarick** | <img src="docs/gallery/iisu.gif" width="260" alt="iiSU animated home preview"><br>**iiSU** | <img src="docs/gallery/santa-express.gif" width="260" alt="Santa Express animated home preview"><br>**Santa Express** |
+| <a href="docs/gallery/ios6.gif"><img src="docs/gallery/ios6.gif" width="266" alt="iOS 6 Classic dashboard preview"></a><br>**iOS 6 Classic** | <a href="docs/gallery/old-beta-big-picture.gif"><img src="docs/gallery/old-beta-big-picture.gif" width="266" alt="Old Beta Big Picture dashboard preview"></a><br>**Old Beta Big Picture** | <a href="docs/gallery/old-big-picture.gif"><img src="docs/gallery/old-big-picture.gif" width="266" alt="Old Big Picture dashboard preview"></a><br>**Old Big Picture** |
+| <a href="docs/gallery/gameamp.gif"><img src="docs/gallery/gameamp.gif" width="266" alt="GameAmp dashboard preview"></a><br>**GameAmp** | <a href="docs/gallery/blue-glass.gif"><img src="docs/gallery/blue-glass.gif" width="266" alt="Blue Glass dashboard preview"></a><br>**Blue Glass** | <a href="docs/gallery/aero.gif"><img src="docs/gallery/aero.gif" width="266" alt="Aero dashboard preview"></a><br>**Aero** |
+| <a href="docs/gallery/aero2.gif"><img src="docs/gallery/aero2.gif" width="266" alt="Aero v.2 dashboard preview"></a><br>**Aero v.2** | <a href="docs/gallery/onyx.gif"><img src="docs/gallery/onyx.gif" width="266" alt="Onyx Wheel dashboard preview"></a><br>**Onyx Wheel** | <a href="docs/gallery/silver.gif"><img src="docs/gallery/silver.gif" width="266" alt="Silver Wheel dashboard preview"></a><br>**Silver Wheel** |
 
-| <img src="docs/gallery/feisar-home.gif" width="260" alt="Feisar Home dashboard with fly-by ships"><br>**Feisar Home** | <img src="docs/gallery/retrovision.gif" width="260" alt="Retrovision room during a rainstorm with lightning"><br>**Retrovision** |  |
-
-### Additional views
+### More themes
 
 | | | |
 | :---: | :---: | :---: |
-| <img src="docs/gallery/wiiu-plaza.gif" width="260" alt="Wii U · Wara Wara Plaza animated home preview"><br>**Wii U · Wara Wara Plaza** |  |  |
-
-## Themes
-
-| Collection | Available themes |
-| --- | --- |
-| PlayStation · 7 | PS1, PS2, PS3 XMB, PSP XMB, PS4, PS5, PS Vita (bubbles and LiveArea) |
-| Nintendo · 6 | Wii, Wii U (Home Menu and Wara Wara Plaza), Switch, Nintendo 3DS, GameCube, WiiFlow Default |
-| Xbox · 2 | Original Xbox; Xbox 360 with Blades, NXE, Kinect and Metro dashboard styles |
-| Desktop, media and wheels · 9 | iOS 6 Classic, Old Big Picture, Old Beta Big Picture, GameAmp, Blue Glass, Aero, Aero V2, Onyx Wheel, Silver Wheel |
-| Atmospheric authored themes · 9 | Reading Room, Alien Dial, Floating Castle, Republic Office, Block Worlds, Six Paths, Nazarick, iiSU, Santa Express |
-
-On a fresh install, **PSP is the default downloaded theme**. Use the Hub to download and activate the other themes individually, so you keep only the themes you use. Imported console skins and community layouts are additional options, rather than extra built-in themes.
-
-The Xbox 360 theme includes four dashboard styles. PS Vita also offers selectable bubble styles, including optional **Rounded glass**, and square game icons with cover-art fallback.
-
-## What's inside
-
-- **Hub:** browse every theme with animated previews, download, activate or delete it. The Hub can wear the look of the theme you came from (Auto), the theme focused in Discover (Preview), a fixed theme, or stay Neutral.
-- **Theme files:** search and download real console theme files (PS3 `.p3t`, PSP `.ptf`/`.ctf`, Vita, Switch `.nxtheme`, Wii, Xbox and more) from public sources, or add your own.
-- **Animated backgrounds:** one browser for local GIF/video imports, Wallpaper Engine video projects, Wallspace wallpapers and supported Rainmeter layouts. Preview, apply and remove downloaded media; inspect Rainmeter compatibility and optionally map its controls to Steam actions. See [supported formats and limitations](docs/ANIMATED-WALLPAPERS.md).
-- **Plugin Spotlight:** a hand-picked list of Decky plugins plus a search over every public Decky plugin, with installs handed to Decky for confirmation.
-- **Presets and switching:** every look, imported theme file and saved preset is a preset. Hold L1 and use the D-pad to switch console or preset; L2 / R2 step through all presets; Quick Access lists the downloaded looks.
-- **Themed extras:** a store, library and search pages styled like each console, themed loading screens, sound packs and background music, Steam keyboard skins, and update notices in each console's own style.
+| <a href="docs/gallery/reading.gif"><img src="docs/gallery/reading.gif" width="266" alt="Reading Room dashboard preview"></a><br>**Reading Room** | <a href="docs/gallery/santa-express.gif"><img src="docs/gallery/santa-express.gif" width="266" alt="Santa Express dashboard preview"></a><br>**Santa Express** | <a href="docs/gallery/iisu.gif"><img src="docs/gallery/iisu.gif" width="266" alt="iiSU style dashboard preview"></a><br>**iiSU style** |
+| <a href="docs/gallery/castle.gif"><img src="docs/gallery/castle.gif" width="266" alt="Floating Castle dashboard preview"></a><br>**Floating Castle** | <a href="docs/gallery/republic.gif"><img src="docs/gallery/republic.gif" width="266" alt="Galactic Republic dashboard preview"></a><br>**Galactic Republic** | <a href="docs/gallery/dial.gif"><img src="docs/gallery/dial.gif" width="266" alt="Alien Dial dashboard preview"></a><br>**Alien Dial** |
+| <a href="docs/gallery/minecraft.gif"><img src="docs/gallery/minecraft.gif" width="266" alt="Block Worlds dashboard preview"></a><br>**Block Worlds** | <a href="docs/gallery/pain.gif"><img src="docs/gallery/pain.gif" width="266" alt="Six Paths dashboard preview"></a><br>**Six Paths** | <a href="docs/gallery/nazarick.gif"><img src="docs/gallery/nazarick.gif" width="266" alt="Nazarick dashboard preview"></a><br>**Nazarick** |
 
 ## Install
 
-1. Install and enable Decky Loader on your Steam Deck.
-2. Download the latest **DeckHomeThemes-vX.Y.Z.zip** from the [Releases page](https://github.com/Kaal31/benderthemes/releases/latest) and copy it to your Deck.
-3. Enable Decky's developer options, then use **Install Plugin from ZIP** and pick the archive.
-4. Open **ThemeHub** in Quick Access. The first-run setup lets you pick a theme; the Hub downloads it.
+1. Install [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) on your Steam Deck.
+2. Download the **DeckHomeThemes-vX.Y.Z.zip** asset from [Releases](https://github.com/Kaal31/benderthemes/releases). Choose a build labelled **experimental** for the features shown on this branch. The automatic source archives are for development.
+3. Enable Decky’s developer options, choose **Install Plugin from ZIP** and select the downloaded file.
+4. Open **Quick Access → ThemeHub**. Pick a first theme and let the setup finish. Use **Open ThemeHub** to browse more looks or manage installed ones.
 
-Later versions are offered inside the plugin (Quick Access and an update notice on the home) and installed through Decky. Settings and downloaded themes are kept across updates. Do not use GitHub's automatic source ZIP as the install package.
+The ZIP keeps the previous **Deck Home Themes** name for compatibility. Some layouts ship with the plugin. Others need a download. The Hub shows what’s installed.
 
-## Your own theme files
+## Controls and settings
 
-Put theme files in the plugin's skins folder (the path is shown in Quick Access), or download them from the Hub's Theme files tab:
-
-| Folder | Files |
+| To… | On the themed home screen |
 | --- | --- |
-| `skins/p3t` | PS3 `.p3t`: background, icons, sound effects, slideshows |
-| `skins/psp` | PSP `.ptf` and custom-firmware `.ctf`: wallpaper, icons, sounds, animated backgrounds and the 3D wave |
-| `skins/vita` | PS Vita theme folder or `.zip` with `theme.xml`: wallpapers, bubbles, colours, lock screen, music |
-| `skins/switch` | Nintendo Switch `.nxtheme` |
-| `skins/wii` | Wii `.mym` / `.csm` |
-| `skins/wiiu` | Wii U `.utheme` |
-| `skins/3ds` | Nintendo 3DS themes (`.zip`, folder or `body_LZ.bin`) |
-| `skins/xbox` | Original Xbox skins |
-| `skins/x360` | Xbox 360 theme packages; FSD/Aurora `.xzp` skins, ZIP collections, extracted skin folders and `.cfljson` coverflows |
+| Move between installed looks | Press **L2 / R2**. |
+| Pick a family or variant | Hold **L1**. Move **up / down** between rows and **left / right** within a row. |
+| Change game or theme options | Open the dashboard’s **Options** menu, usually **Y**. Available actions depend on the selection. |
+| Keep different settings for one look | In **Settings**, enable **Customize shared settings for this theme**. Switch it off to return to shared values. Your separate copy stays saved. |
+| Check for a new build | Open **Quick Access → ThemeHub**. Enable **Advanced settings** to see the release channel, downloads, troubleshooting and detected integrations. |
 
-Vita theme music is ATRAC9. Playing it needs the free [vgmstream](https://github.com/vgmstream/vgmstream) decoder, which is not bundled; Quick Access offers to download its official Linux build once. The Vita lock screen is visual only: Steam's own PIN still protects the Deck.
+Quick Access has separate switches for the home screen, Steam Home background, Quick Access styling, store styling and screensavers. Settings save automatically. See the [settings guide](docs/SETTINGS-HIERARCHY.md) and [plugin compatibility notes](docs/PLUGIN-COMPATIBILITY.md).
+
+### Music and captures
+
+<p align="center"><img src="docs/gallery/music.gif" width="560" alt="PS5-style music player browsing a sample album with repeat and shuffle controls"></p>
+
+Open **Media → Music player** from Options or the theme’s Settings page. In the shared player, **A** selects a track or toggles playback, **L1 / R1** change tracks, **X** toggles shuffle and **Y** cycles through repeat off, all tracks and one track. **B** closes the player while music continues.
+
+Use **Media → Captures** for screenshots and local videos. In the local video player, **Y** loops the current video. Reading Room has its own notebook and expandable player. Some console dashboards have their own playback controls.
+
+### Backgrounds and artwork
+
+- **Animated backgrounds** accepts local video and GIF files, Wallpaper Engine video projects and supported Rainmeter layouts. Search the available providers or scan your Workshop folders. [Formats and limitations](docs/ANIMATED-WALLPAPERS.md)
+- **Steam Home background** lets you keep a wallpaper on Steam’s own Home page. Its size follows the screen as you move between games and non-Steam shortcuts.
+- **Console artwork** replaces supported parts of a layout. ThemeHub keeps its own artwork for missing elements. Optional stock resources, avatar models and imported skins have separate download requirements. [Stock and fallback artwork](docs/STOCK-AND-FALLBACK-ASSETS.md)
+
+<a id="your-own-theme-files"></a>
+
+## Import a theme
+
+In the Hub, choose a console and browse the available sources. A theme’s details can show its creator and multiple download sources. For local files, use the matching folder under `skins/` in ThemeHub’s data directory.
+
+| Folder | Accepted input |
+| --- | --- |
+| `p3t` | PS3 `.p3t` files with icons, backgrounds, slideshows and sounds |
+| `psp` | PSP `.ptf` and custom firmware `.ctf` files |
+| `ps4` | [Extracted themes, ZIPs or RARs](docs/PS4-THEME-IMPORT.md). Extract PKG files first. |
+| `vita` | Theme folder or ZIP with `theme.xml` |
+| `switch` | [Switch `.nxtheme` packages](docs/SWITCH-THEME-CONVERSION.md) |
+| `wii` | Wii `.mym` patches and `.csm` files |
+| `wiiu` | Wii U `.utheme` packages |
+| `3ds` | Theme ZIP, extracted folder or `body_LZ.bin` |
+| `wiiflow` | [WiiFlow themes and coverflows](docs/WIIFLOW-IMPORT.md). Some listings link to the author’s download page for a separate import. |
+| `xbox` | Original Xbox skins |
+| `x360` | Xbox 360 theme packages, [FSD and Aurora skins](docs/X360-FSD-AURORA-IMPORT.md), extracted folders and `.cfljson` coverflows |
+
+Import support depends on the format. Some layouts, animations and audio sequences cannot be reproduced. Vita theme music in ATRAC9 format needs the optional [vgmstream decoder](https://github.com/vgmstream/vgmstream). The Vita lock screen is cosmetic. Steam’s own PIN protects your Deck.
+
+## Startup videos and plugins
+
+Supported dashboards can download [startup videos from Steam Deck Repo](docs/INTRO-VIDEOS.md). Where available, a local or generated intro plays if a video is missing.
+
+**Plugin Spotlight** lists Decky plugins, links to their authors and hands installation to Decky for confirmation. See [supported plugin integrations](CREDITS.md#optional-plugin-integrations) for plugins ThemeHub can detect.
+
+## Updates and storage
+
+Updates and channel switches started in ThemeHub preserve settings and downloads. **Uninstalling through Decky or reinstalling from a ZIP can remove downloaded packs, imports, wallpapers, caches and tools.** Back up local files you want to keep. The plugin retains `settings.json`.
+
+[Experimental builds](docs/EXPERIMENTAL-RELEASES.md) are numbered prereleases. The [theme asset repository](https://github.com/Kaal31/deckthemes-assets) hosts downloadable packs and the Hub gallery. Optional [console artwork](docs/CONSOLE-ARTWORK-PACKS.md) uses a separate GitFlic repository.
 
 ## Build from source
 
-Requires Node.js with npm and Python 3.
+The experimental workflow uses Node.js 22, npm, Python 3.12 and Pillow. Run these commands from the repository root.
 
 ```sh
 npm ci
+python -m pip install Pillow
 npm run typecheck
 npm run build
 npm run package
 ```
 
-The installable archive is written to `out/DeckHomeThemes-v<version>.zip`.
+The installer is written to `out/DeckHomeThemes-v<version>.zip`. For a browser preview with mock Steam services, run `npm run preview`, then `node preview/server.mjs 8766`. Open the [local preview](http://127.0.0.1:8766/preview/preview.html). Controller handling, Steam integration and performance also need testing on a Deck.
 
-Browser previews: `npm run preview`, then serve the folder (`python -m http.server 8766`) and open `http://127.0.0.1:8766/preview/preview.html`. Previews use sample games and mock Steam services. Playwright checks in `tests/` use the same previews.
+### Build a community theme
 
-## Releases
-
-Every push to `main` is checked, built and packaged by GitHub Actions; a successful build publishes the next numbered release, which the plugin then offers as an update. Theme packs and the Hub's preview gallery are published separately on [Kaal31/deckthemes-assets](https://github.com/Kaal31/deckthemes-assets).
-
-## Current limits
-
-Most features are checked with browser previews, type checks and builds; behaviour on a Deck (controller handling, Steam's keyboard, performance) still needs on-device testing. These are console-inspired reconstructions, not original console software, and make no claim of exact visual parity. Floating Castle weather is opt-in and uses approximate IP location (ipwho.is) and current conditions (Open-Meteo).
+Start with the [author guide](docs/CUSTOM-THEMES.md) and [frame SDK](docs/FRAME-SDK.md). Launch the [standalone viewer](sdk/viewer/README.md) with `npm run theme:viewer` or open a compiled folder with `node sdk/viewer/server.mjs --theme /path/to/theme`.
 
 ## Credits
 
-ThemeHub is built on the work, art, sounds and research of many people. Thank you all.
+**Stefana** ([u/Sad_Engineering_5648](https://www.reddit.com/user/Sad_Engineering_5648/) on Reddit) is the original creator of **CyberpunkOS**.
 
-### Inspiration
-
-- **[justinca92 — SpinDeck](https://github.com/justinca92/spindeck)**, which inspired this plugin and was a reference during development.
-- **SLSDeck**'s numbered-release updater, which ThemeHub's own updater was adapted from.
-- The original **Deck Home Themes** plugin: its BSD-3-Clause notice is kept in [third-party/Original-Deck-Home-Themes-BSD.txt](third-party/Original-Deck-Home-Themes-BSD.txt).
-
-### Theme art and references
-
-| Creator / project | Used for |
-| --- | --- |
-| [MrMilenko — Theseus](https://github.com/MrMilenko/Theseus) (GPL-3.0) | Original Xbox dashboard reference, orb art and textures |
-| Team Blackbolt — MC360 2.1 skin | Xbox 360 Blades textures and font |
-| [thedev0ps — Xbox 360 Dashboard Archive](https://github.com/thedev0ps/Xbox-360-Dashboard-Archive) | Xbox 360 Blades, NXE, Kinect and Metro dashboard resources |
-| [Fabxx — XBMC360](https://github.com/Fabxx/XBMC360) | Xbox 360 Blades reference |
-| esseti (DeviantArt) — PlayStation 3 XMB icons | PS3 XMB icons |
-| DeviantArt creators and other PSP references | PSP icons and visual references |
-| [Libretro — RetroArch Assets](https://github.com/libretro/retroarch-assets) | Interface assets and icons |
-| [Saud — PS2-inspired browser](https://www.imsaud.me/browser) | PS2 interface reference |
-| [Warren Uhrich — SAO UI](https://warrenuhrich.github.io/SAO-UI/) | Floating Castle animation reference |
-| [kmturley — Cover Forge](https://github.com/kmturley/cover-forge) (CC0-1.0) | Reference for 3D game cases, sleeves, spines and gloss |
-| [TheRensei — SteamDeckCSSThemes](https://github.com/TheRensei/SteamDeckCSSThemes) (MIT) | Game-cover reflection reference |
-| [VitauMX — vita-ui](https://github.com/VitauMX/vita-ui), [uofw](https://github.com/uofw/uofw), [pauliquib — Vlnky](https://github.com/pauliquib/Vlnky) | Vita presentation, PSP research, PSP wave model layout (reference only, no code copied) |
-| [seatann-dev — decky-wall](https://github.com/seatann-dev/decky-wall) | Video-wallpaper ideas |
-| the iiSU emulation frontend | Inspiration for the iiSU style look (drawn from scratch, no iiSU artwork) |
-
-### Sound packs and music
-
-| Pack | Creator |
-| --- | --- |
-| Original Xbox sound and music packs | Ollum |
-| Theseus Xbox Dashboard sounds | Team UIX (Theseus) |
-| Xbox 360 UI | calencyr |
-| Xbox 360 dashboard sounds | Microsoft (extracted) |
-| MC360 Blades sounds | Team Blackbolt |
-| PS2 System Sounds | Junomede |
-| PS2 Ambience | superfluid-cs |
-| PS3 Menu Music | plumber-craic |
-| PS4 sounds | Midnight |
-| PlayStation 4 Home Menu | kobacat |
-| PS5 sounds | theamanproject |
-| PSP Sounds | SGL-Galaxy |
-| PS Vita SFX | trollfacegaming420 |
-| PS Vita Menu | Starlogical |
-| Wii U SFX | Creeper Of Doom#5959 |
-| Wii U Friends, Settings and Download Management music | Haxorzz |
-| iiSU SFX | DreamerSouls |
-| Windows XP sounds (Aero) | cadecomposer |
-| Minecraft Console Legacy (Block Worlds) | Gecked#0108 |
-| SAO sounds (Floating Castle) | Who!#6464 |
-| Classic Battlefront Menu SFX (Republic Office) | [EldeBH / Florisvdwetering](https://www.nexusmods.com/starwarsbattlefront22017/mods/2673?tab=description); Palpatine Suite supplied by Jorah the Andal |
-| Sweden — C418 (Block Worlds) | user-supplied recording |
-| Crossing Fields, instrumental remix — Half Ghoul Music (Floating Castle) | user-supplied recording |
-| No Man’s Dawn, instrumental — Mayu Maeshima (Nazarick) | user-supplied recording |
-| Girei, Pain’s Theme Song — Action X Now (Six Paths) | user-supplied recording |
-
-Many packs come from the [DeckThemes](https://deckthemes.com/) community. PlayStation sounds belong to Sony, Xbox sounds to Microsoft. The Alien Dial sounds are synthesised for this plugin.
-
-### Fonts
-
-| Font | License |
-| --- | --- |
-| [Aurek Fonts](https://github.com/AurekFonts/AurekFonts.github.io) — Aurebesh AF, Aurebesh English (Republic Office) | free for personal and commercial use; Rodian under MIT |
-| [Cinzel](https://github.com/NDISCOVER/Cinzel) and [Cormorant](https://github.com/CatharsisFonts/Cormorant) (Republic titles and text) | SIL OFL 1.1 |
-| Share Tech | SIL OFL 1.1 |
-| [The League of Moveable Type — Orbitron](https://github.com/theleagueof/orbitron) | SIL OFL 1.1 |
-| [South-Paw — typeface-minecraft](https://github.com/South-Paw/typeface-minecraft) (Block Worlds) | see its repository |
-
-### Code and data
-
-| Project | Used for |
-| --- | --- |
-| [Decky Loader](https://github.com/SteamDeckHomebrew/decky-loader) | the plugin platform |
-| [bs-community — skinview3d](https://github.com/bs-community/skinview3d) and skinview-utils | the live Minecraft player in Block Worlds |
-| [three.js](https://github.com/mrdoob/three.js) (MIT) | 3D rendering |
-| [Simple Icons](https://github.com/simple-icons/simple-icons) (CC0-1.0) | the Steam mark |
-| [vgmstream](https://github.com/vgmstream/vgmstream) | decoding Vita theme music and the supplied Battlefront sounds |
-| [safetzahirovic — Decky Plugins Explorer](https://safetzahirovic.github.io/decky-plugins-explorer/) | the plugin list behind Plugin Spotlight's search |
-| [Themezer](https://themezer.net), [PSPunk](https://www.pspunk.com), [Internet Archive](https://archive.org), [PS3-Pro/Themes](https://github.com/PS3-Pro/Themes), [Shenron0/PSP-Themes](https://github.com/Shenron0/PSP-Themes), [Acemad/VitaShell-Themes](https://github.com/Acemad/VitaShell-Themes) | the sources the Theme files tab searches; every theme file stays its creator's work |
-
-Plugin Spotlight credits each plugin's author on its own page.
-
-### Notices
-
-Bundled third-party notices are kept in [third-party/](third-party/) and next to the resources (`SOURCES.txt`, `SOURCE.txt`, `Copyright`). The Nazarick category wallpapers were generated from a supplied visual reference; Overlord characters and setting belong to their rights holders. PlayStation, Xbox, Nintendo, Wii, Steam and the other console and product names are trademarks of their owners; ThemeHub is a fan project and is not affiliated with or endorsed by them.
-
-No project-wide license is added by this repository.
-
-## Build a community theme
-
-See the [custom theme author guide](docs/CUSTOM-THEMES.md) for a working starter, multi-page navigation, 3D interfaces, saved data, controller input, live Steam services, packaging and Hub publishing status. The [frame SDK reference](docs/FRAME-SDK.md) describes the experimental bridge API.
-
-
-
-Uninstalling ThemeHub through Decky keeps only `settings.json`. Downloaded packs, imported skins, wallpapers, caches, tools and plugin logs are removed. Shared sound/CSS packs are removed only when recorded as installed by ThemeHub. Updates and channel switches initiated through ThemeHub preserve resources; manual Decky ZIP reinstalls clear resources while keeping settings.
+See [Credits and sources](CREDITS.md) for the theme artists, contributors, upstream projects, sound packs, fonts, catalogues and third-party notices. ThemeHub is an independent fan project. Game art and product names belong to their respective owners.

@@ -1,10 +1,18 @@
-# Experimental theme gallery
+# ThemeHub preview gallery
 
-These GIFs are browser recordings of the theme UI with sample Steam data, not recordings from a Steam Deck. The full 16:10 screen is recorded without preview controls. The 39 recordings cover 35 named themes, all four Xbox 360 dashboard styles, and a separate Wii U Wara Wara Plaza view.
+[Browse all previews](../../README.md#gallery) · [Credits and sources](../../CREDITS.md) · [File manifest](manifest.json)
 
-Each GIF is 640 × 400 and loops continuously. These recordings show the dashboard itself: console/video intros and GameCube's separate boot animation are dismissed before capture. Reading Room waits for its animated wallpaper to be playing. Browser-only test controls are hidden. Short navigation inputs are included; the Plaza scene shows ambient motion.
+The README has **40 dashboard recordings across 36 themes**, plus a [music player demonstration](music.gif). These looping GIFs use sample Steam data at a 16:10 aspect ratio. The captures show navigation and ambient movement in the browser preview. They do not measure performance on a Steam Deck.
 
-Refreshed on 16 November 2026 from the local experimental working tree based on `852aa5a`. The Feisar Home fly-by and Retrovision storm recordings were captured on 3 December 2026. Feisar Home uses its optional ship model pack. Imported console skins and user-generated community layouts are outside the finite shipped gallery. `manifest.json` records each actual frame count, duration and checksum.
+| Set | What it covers |
+| --- | --- |
+| 39 gallery recordings | 35 theme IDs in the external Hub gallery. Xbox 360 has four recordings for one layout ID. Wii U has a grid and a Plaza recording. |
+| 1 bundled dashboard | [Paper Home](../../defaults/hub-previews/paper-home.gif) ships with its own 400 × 250 preview. The README links directly to it. |
+| 1 feature demo | The shared music player in the PS5 style, with repeat and shuffle. |
+
+The manifest’s `recordings` and counts describe the external gallery theme set used by the Hub coverage check. `supplementalPreviews` describes the two additional files above. File paths are relative to this folder. The checksums identify the files displayed in the README. Refreshing the README does not publish a new Hub archive.
+
+Most recordings date from 16 November 2026. The Feisar Home fly-by with optional ship models and Retrovision storm were captured on 3 December. The 23 December update shows the Wii service channels, GameAmp cover navigation, the NXE Friends card and the shared music player. The dashboard gallery excludes imported skins and community submissions.
 
 ## Re-record
 
@@ -18,4 +26,4 @@ node tools/capture_theme_previews.mjs --gallery-only
 python tools/make_theme_gifs.py
 ```
 
-Set `PREVIEW_THEMES` to a comma-separated list of IDs to retry selected captures. `python tools/make_theme_gifs.py <id> ...` re-encodes selected themes. Select the theme IDs in the manifest to cover the full gallery, including the additional Xbox 360 variants and Wii U Plaza. Generated frames and Hub posters/GIFs live under ignored `out/theme-previews/`; copy the reviewed GIFs into this folder and update `manifest.json` when refreshing the README.
+Set `PREVIEW_THEMES` to a comma-separated list of IDs to retry selected captures. `python tools/make_theme_gifs.py <id> ...` re-encodes selected themes. Select the theme IDs in the manifest to cover the full gallery, including the additional Xbox 360 variants and Wii U Plaza. Generated frames and Hub posters/GIFs live under ignored `out/theme-previews/`. Review the first, middle and last frames for startup screens and missing artwork. Copy approved GIFs here and update the dimensions, duration, frame count, byte size and SHA-256 in `manifest.json`.
