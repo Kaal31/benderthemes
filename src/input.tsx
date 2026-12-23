@@ -59,16 +59,22 @@ export interface L1Switcher {
  end(stepped: boolean): void;
 }
 let l1Switcher: L1Switcher | null = null;
-export function setL1Switcher(h: L1Switcher | null) { l1Switcher = h; }
+export function setL1Switcher(h: L1Switcher | null) {
+ if (h !== l1Switcher) stopHold(false);
+ l1Switcher = h;
+ return () => { if (l1Switcher === h) setL1Switcher(null); };
+}
 const hold = { on: false, trigger: "" as Btn | "", used: false, guard: 0 as any };
 export const l1Held = () => hold.on;
 const DIR_AXIS: Partial<Record<Btn, [SwitchAxis, -1 | 1]>> = { up: ["console", -1], down: ["console", 1], left: ["variant", -1], right: ["variant", 1] };
-function stopHold() {
+function stopHold(commit = true) {
  clearTimeout(hold.guard);
- if (hold.on) {
-  if (!hold.used) l1Switcher?.step("console", hold.trigger === "l2" ? -1 : 1, false);
-  hold.on = false; hold.trigger = ""; hold.used = false; l1Switcher?.end(true);
- }
+ const {on,used,trigger}=hold;
+ hold.on=false; hold.trigger=""; hold.used=false;
+ if (!on || !l1Switcher) return;
+ const apply = commit && !modalInput && !modalLayers.length && l1Switcher.available();
+ if (apply && !used) l1Switcher.step("console", trigger === "l2" ? -1 : 1, false);
+ l1Switcher.end(apply);
 }
 export function setGlobalInput(h: InputHandler | null) {
   globalInput = h;
@@ -98,35 +104,45 @@ export function ThemeRoot({
 }) {
   const surface=useRef<HTMLDivElement>(null),steamNav=useRef<{TakeFocus:()=>unknown}|null>(null);
   useLayoutEffect(()=>{if(nativeControlFocus&&surface.current)return installNativeThemeFocus(surface.current,()=>steamNav.current);return undefined;},[nativeControlFocus]);
-  const direction = useRef<Btn | null>(null);
+  // Analog navigation does not always send a matching button-up.
+  const direction = useRef<{button:Btn; time:number} | null>(null);
+  useLayoutEffect(()=>{
+    const cancel=()=>{direction.current=null;stopHold(false);};
+    window.addEventListener("blur",cancel);
+    return ()=>window.removeEventListener("blur",cancel);
+  },[]);
   const latest = useRef(onInput);
   latest.current = onInput;
   const gate=useRef(activationGate);gate.current=activationGate;
   const fire = (btn: Btn, e: any, direct = false): boolean => {
-    if (guidedOwnsInput()) { hold.used = true; stopHold(); return false; }
-    if(!themeHomeOwnsRoute()){hold.used=true;stopHold();return false;}
-    if (document.querySelector("[data-dht-screensaver=true]")) { stopHold(); return false; }
+    if (guidedOwnsInput()) { direction.current=null; stopHold(false); return false; }
+    if(!themeHomeOwnsRoute()){direction.current=null;stopHold(false);return false;}
+    if (document.querySelector("[data-dht-screensaver=true]")) { direction.current=null; stopHold(false); return false; }
     const press = { btn, repeat: !!e?.detail?.is_repeat };
     if (!direct) {
       const modalOpen = modalLayers.length > 0 || !!modalInput;
-      if (modalOpen || !l1Switcher?.available()) stopHold();
+      if (modalOpen || !l1Switcher?.available()) {direction.current=null; stopHold(false);}
       if (!modalOpen && l1Switcher?.available()) {
         if (btn === "l2" || btn === "r2") {
           if (press.repeat) return true;
-          if (!hold.on) { hold.on = true; l1Switcher.begin(); }
+          if (hold.on) stopHold(false);
+          hold.used=false; hold.on = true; l1Switcher.begin();
           hold.trigger = btn;
-          const axis = direction.current ? DIR_AXIS[direction.current] : undefined;
+          const recent=direction.current;
+          direction.current=null;
+          const axis = recent && performance.now()-recent.time < 240 ? DIR_AXIS[recent.button] : undefined;
           if (axis) { hold.used = true; l1Switcher.step(axis[0], axis[1], false); }
           clearTimeout(hold.guard);
-          hold.guard = setTimeout(stopHold, 4000);
+          hold.guard = setTimeout(()=>stopHold(false), 4000);
           return true;
         }
         const axis = DIR_AXIS[btn];
         if (hold.on && axis) {
+          direction.current=null;
           hold.used = true;
           l1Switcher.step(axis[0], axis[1], press.repeat);
           clearTimeout(hold.guard);
-          hold.guard = setTimeout(stopHold, 4000);
+          hold.guard = setTimeout(()=>stopHold(false), 4000);
           return true;
         }
         if (hold.on) stopHold();
@@ -147,7 +163,7 @@ export function ThemeRoot({
     () => ({
       dir: (e: any) => {
         const b = DIRS[e?.detail?.button];
-        if (b) direction.current = b;
+        if (b) direction.current = {button:b,time:performance.now()};
         if (b && fire(b, e)) consume(e);
       },
       down: (e: any) => {
@@ -157,7 +173,7 @@ export function ThemeRoot({
       up: (e: any) => {
         const button = e?.detail?.button;
         const dir = DIRS[button];
-        if (dir && direction.current === dir) direction.current = null;
+        if (dir && direction.current?.button === dir) direction.current = null;
         if (hold.on && OTHER[button] === hold.trigger) { consume(e); stopHold(); }
       },
       ok:(e: any) => {

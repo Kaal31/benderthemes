@@ -10,6 +10,8 @@ try {
   const reg=name=>fn=>{window.__regs++;window.__callbacks[name]=fn;return{unregister(){delete window.__callbacks[name];}};};
   window.SteamClient={Apps:{RunGame(id){window.__runs.push(id);return Promise.resolve();},RegisterForGameActionTaskChange:reg('task'),RegisterForGameActionShowError:reg('error')},GameSessions:{RegisterForAppLifetimeNotifications:reg('life')},System:{UI:{RegisterForFocusChangeEvents:reg('focus')}},Overlay:{SetOverlayState(...args){window.__releases.push(args);}}};
   window.__shell={...window.__libraryGame(1000),appid:3999999999,gameid:'17179869179999999999',shortcut:true,name:'WebUI launcher.sh'};
+  window.__beginNativeLaunch({...window.__libraryGame(1000),installed:false,shortcut:false});
+  if (window.__launchState() !== null || window.__regs || window.__runs.pop()!=="1000") throw Error("Install must hand off directly to Steam");
   window.__beginNativeLaunch(window.__shell);
  });
  await p.waitForFunction(()=>window.__launchState()===null);

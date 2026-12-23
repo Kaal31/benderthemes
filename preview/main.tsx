@@ -254,7 +254,7 @@ function Toast() {
   return <div style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", background: "#111c", color: "#fff", padding: "10px 18px", borderRadius: 8, font: "14px system-ui", zIndex: 99999 }}>{msg}</div>;
 }
 setPreviewActions({
-  launch: (g) => (window as any).__previewToast?.(`▶ Launching ${g.name}`),
+  launch: (g) => (window as any).__previewToast?.(g.installed?`▶ Launching ${g.name}`:`Install ${g.name} in Steam`),
   nav: (w) => (window as any).__previewToast?.(w.startsWith("game:") ? `Steam game page (${w.slice(5)})` : `Steam → ${w}`),
 });
 

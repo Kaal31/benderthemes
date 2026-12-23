@@ -189,6 +189,7 @@ export function Home() {
   const play = (i: number) => {
     const g = pagePreview?.game ?? games[i];
     if (!g || launching) return;
+    if (!g.installed) { closePreview(); api.launch(g); return; }
     sfx("launch");setLaunching(true);
     launchTimer.current=setTimeout(()=>{setLaunching(false);closePreview();api.launch(g);},api.settings.animations?350:0);
   };
@@ -218,7 +219,7 @@ export function Home() {
   const ownedPreview=!pagePreview?.store||all.some(game=>game.appid===previewGame?.appid);
   const actions=previewGame?[
     ...(pagePreview?.store?[{label:"View in Steam Store",run:()=>openStore(`https://store.steampowered.com/app/${previewGame.appid}/`)}]:[]),
-    ...(!pagePreview?.store||previewGame.installed?[{label:previewGame.installed?"Play":"Install / Play",run:()=>play(sel)}]:[]),
+    ...(!pagePreview?.store||previewGame.installed?[{label:previewGame.installed?"Play":"Install",run:()=>play(sel)}]:[]),
     ...(ownedPreview?[{label:"Properties / Steam options",run:()=>setSubpage('options')}]:[]),
     {label:"Game details",run:()=>setShowDetails(true)},
     ...(ownedPreview?[{label:"Achievements",run:()=>setSubpage('achievements')}]:[]),
@@ -373,7 +374,7 @@ export function Home() {
             {games.slice(sel, sel + 4).map((g, i) => (
               <img key={g.appid} src={i ? g.portrait[0] : g.hero[0]} className={i ? "small" : "big"} onClick={() => (i ? setSel(sel + i) : openPreview())} />
             ))}
-            {preview&&cur&&<button aria-label="Play" className="fh-flat-play" data-selected={action===0} onPointerEnter={()=>setAction(0)} onClick={()=>play(sel)}>▶ PLAY</button>}
+            {preview&&cur&&<button aria-label={cur.installed?"Play":"Install"} className="fh-flat-play" data-selected={action===0} onPointerEnter={()=>setAction(0)} onClick={()=>play(sel)}>{cur.installed?"▶ PLAY":"↓ INSTALL"}</button>}
           </div>
         )}
         {flat && (

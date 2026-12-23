@@ -36,7 +36,7 @@ assert.equal(tv.resets,0);
 const offline=new Room();
 await advance(offline,0);
 await advance(offline,16000);
-assert.match(offline.cableNote,/R2 OPEN CHANNEL/);
+assert.match(offline.cableNote,/MENU: WATCH TV/);
 assert.equal(offline.resets,0);
 await advance(offline,31000);
 assert.equal(offline.resets,1);

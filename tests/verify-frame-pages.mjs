@@ -2,9 +2,11 @@ import {build} from 'esbuild';
 import assert from 'node:assert/strict';
 const calls=[];globalThis.__calls=calls;
 const stubs={
+ '../profilePicture':`export const profileAccountKey=()=>'';`,
+ './registry':`export const activeTheme=()=>undefined;`,
  '../musicPlayer':`const state={album:null,index:0,playing:false,time:0,duration:60,shuffle:false,repeat:'off',error:''};export const loadMusic=async()=>[{id:'a',name:'Album',tracks:[{id:'t',title:'Track'}]}];export const musicPlayer={state:()=>state,play:(a,i)=>Object.assign(state,{album:a,index:i,playing:true}),toggle:()=>{state.playing=!state.playing;},next(){},prev(){},seekTo:t=>{state.time=t;},setShuffle:v=>{state.shuffle=v;},cycleRepeat(){}};`,
  '@decky/ui':`export const Navigation={NavigateToSteamWeb:u=>globalThis.__calls.push(['checkout',u])};`,
- '@decky/api':`export async function fetchNoCors(){return new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'image/png'}});}`,
+ '@decky/api':`export const callable=()=>async()=>'';export async function fetchNoCors(){return new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'image/png'}});}`,
  '../activity':`export const readFriends=()=>[{id:'1',name:'Friend',online:true}];export const readNotices=()=>[];`,
  '../downloads':`export const pauseDownload=id=>globalThis.__calls.push(['pause',id]);export const resumeDownload=id=>globalThis.__calls.push(['resume',id]);`,
  '../media':`export const recordingPlan=()=>({streams:[],sequence:true});export const loadScreenshots=async()=>[{appid:10,url:'https://steamloopback.host/shot'}];export const loadVideos=async()=>[{id:'clip1',name:'Clip',appid:10,thumb:'http://127.0.0.1/thumb',duration:20}];`,

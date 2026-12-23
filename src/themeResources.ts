@@ -22,6 +22,7 @@ export function invalidateThemeResources(id:string){if(ready.delete(key(id)))rea
 
 /** Hub downloads and first-open recovery share one preparation operation. */
 export async function prepareThemeResources(id:string,onProgress?:(p:ResourceProgress)=>void):Promise<void>{
+ const introId=id==="old-beta-big-picture"?id:undefined;
  id=key(id);
  const dashboard=dashboardStyle(id),layout=dashboard?'x360':id;
  if(ready.has(id))return;
@@ -44,9 +45,12 @@ export async function prepareThemeResources(id:string,onProgress?:(p:ResourcePro
    }
    report({percent:92,message:"Downloading theme audio…"});
    if(!await ensureThemeAudio(dashboard?`x360:${dashboard}`:id,{notifyResources:false,quiet:true}))throw new Error("Could not download theme audio. Please retry.");
-   if(hasDefaultIntroVideo(layout)&&getSettings().themeStartupIntros?.[layout]!==false){
+   const intro=introId??layout;
+   if(hasDefaultIntroVideo(intro)&&getSettings().themeStartupIntros?.[intro]!==false){
     report({percent:96,message:"Downloading theme startup video…"});
-    await defaultIntroVideo(layout,true);
+    const download=defaultIntroVideo(intro,true);
+    // Big Picture can play the shared MP4 while an optional download finishes.
+    if(layout!=="old-big-picture")await download;
    }
    report({percent:98,message:'Preparing theme…'});
    await Promise.all([refreshThemes(),refreshPacks()]);

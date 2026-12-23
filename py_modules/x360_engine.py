@@ -6,7 +6,7 @@ import os
 from pathlib import Path, PurePosixPath
 import shutil
 import threading
-import urllib.request
+from theme_network import urlopen
 import zipfile
 
 _instances = {}
@@ -154,7 +154,7 @@ class Engine:
             self.root.mkdir(parents=True, exist_ok=True)
             if shutil.disk_usage(self.root).free < 7 * 1024**3: raise ValueError('At least 7 GiB of free space is needed to install avatar assets')
             pin = json.loads((Path(__file__).parent / 'avatar_engine/assets-release.json').read_text())
-            with urllib.request.urlopen(pin['manifestUrl'], timeout=60) as response: raw = response.read()
+            with urlopen(pin['manifestUrl'], timeout=60) as response: raw = response.read()
             with zipfile.ZipFile(io.BytesIO(raw)) as z: manifest = json.loads(z.read('packs.json'))
             if manifest.get('version') != 'assets-v1' or manifest.get('schema') != 'avatar-assets/packs@1': raise ValueError('Unsupported asset release')
             cache = self.root / '.downloads'; cache.mkdir(exist_ok=True)
@@ -167,7 +167,7 @@ class Engine:
                 if not archive.is_file() or sha(archive) != pack['sha256']:
                     if not pack['url'].startswith('https://gitflic.ru/'): raise ValueError('Unexpected pack host')
                     temporary = archive.with_suffix('.part')
-                    with urllib.request.urlopen(pack['url'], timeout=120) as response, temporary.open('wb') as output: shutil.copyfileobj(response, output, 1024*1024)
+                    with urlopen(pack['url'], timeout=120) as response, temporary.open('wb') as output: shutil.copyfileobj(response, output, 1024*1024)
                     if temporary.stat().st_size != pack['bytes'] or sha(temporary) != pack['sha256']: raise ValueError('Pack checksum failed: ' + name)
                     os.replace(temporary, archive)
                 with zipfile.ZipFile(archive) as z:

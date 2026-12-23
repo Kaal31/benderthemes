@@ -240,7 +240,7 @@ export class Osd {
     g.fillRect(0, 0, TV_W, TV_H);
     // VCR OSD
     tri(g, 40, 42, 12);
-    osdText(g, "PLAY", 66, 42, 28);
+    osdText(g, s.game?.installed===false?"INSTALL":"PLAY", 66, 42, 28);
     osdText(g, "SP", 40, 78, 24);
     osdText(g, fmtCounter(s.counter), TV_W - 34, 438, 28, "right");
     // the title: the game's logo when there is one, else its name
@@ -281,7 +281,7 @@ export class Osd {
         g.fillRect(36, y - 19, 250, 38);
         tri(g, 48, y, 9);
       }
-      osdText(g, localizeLabel(m), 76, y, 28, "left", i === s.item ? "#fff" : "#c9cdf5");
+      osdText(g, localizeLabel(i===0 && game && !game.installed ? "Install" : m), 76, y, 28, "left", i === s.item ? "#fff" : "#c9cdf5");
     });
     if (game) {
       const info = [game.mins ? `${(game.mins / 60).toFixed(game.mins < 600 ? 1 : 0)} h played` : "Never played", game.installed ? "" : "Not installed"].filter(Boolean).join("  ·  ");

@@ -26,7 +26,7 @@ export function OldBetaGame({game:g,onExit,onWeb,onFriends}:{game:Game;onExit:()
  return <div ref={root} className="beta-side-page beta-game-page" data-selected={selected}>
   <style>{nativeControlFocusCSS(CSS)}</style><div className="beta-game-art"><GameArt g={g} kind="hero" flat style={{width:'100%',height:'100%'}}/></div><header><h1>{g.name}</h1><small>{g.installed?'Ready to play':'Not installed'}</small></header>
   <div ref={ribbon} className="beta-game-ribbon" style={{transform:`translateX(calc(var(--beta-w)*${.36-selected*.225}))`}}>{panels.map((title,i)=><section key={title} className="beta-game-card" data-expanded={selected===i}>
-   <button className="beta-game-card-title" data-panel={i} onFocus={()=>{setSelected(i);setInside(false);}} onClick={enter}>{title}</button>
+   <button className="beta-game-card-title" data-panel={i} onFocus={()=>{setSelected(i);setInside(false);}} onClick={enter}>{i===2&&!g.installed?'INSTALL':title}</button>
    <div className="beta-game-summary" aria-hidden={selected===i}>
     {i===0&&<GameArt g={g} kind="landscape" flat style={{width:'100%',height:'100%',objectFit:'cover'}}/>}
     {i===1&&<><small>{details?.achievements.unlocked??0} / {details?.achievements.total??0} unlocked</small><div className="beta-game-thumbs">{details?.achievements.items.slice(0,4).map(a=>a.image?<img key={a.id} src={a.image} alt={a.name}/>:<span key={a.id}>◇</span>)}</div></>}

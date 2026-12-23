@@ -55,7 +55,23 @@ export function OldBetaBigPictureHome(){
  useEffect(()=>{setFilter(configuredView.source);setSelected(0);},[configuredView.source,configuredView.ids]);
  const [destination,setDestination]=useState<Destination|null>(null),[game,setGame]=useState<Game|null>(null);
  useLayoutEffect(()=>{if(destination!=='store'||!root.current||!storePeel.current)return;const clone=storePeel.current;storePeel.current=null;storePeelCancel.current=unfoldStoreSheet(root.current,clone,()=>{opening.current=false;root.current?.removeAttribute('data-opening');root.current?.removeAttribute('data-store-open');});return()=>{storePeelCancel.current?.();storePeelCancel.current=null;};},[destination]);
- const games=useMemo(()=>[...(mode==='sheet'?api.lib.games:views.find(v=>v.id===filter)?.games??api.library.games)].filter(g=>mode==='sheet'||g.name.toLowerCase().includes(query.toLowerCase())).sort((a,b)=>mode==='games'?a.name.localeCompare(b.name):b.lastPlayed-a.lastPlayed),[api.lib.games,api.library,filter,query,mode]);
+ const games=useMemo(()=>{
+  const source=mode==='sheet'?api.library.games:views.find(v=>v.id===filter)?.games??api.library.games;
+  const list=source.filter(g=>mode==='sheet'||g.name.toLowerCase().includes(query.toLowerCase()))
+   .sort((a,b)=>mode==='games'?a.name.localeCompare(b.name):b.lastPlayed-a.lastPlayed);
+  // A long recently-played list can fill every visible slot with installed games.
+  // Keep the central recent game and give the other library titles space on each sheet.
+  if(mode==='sheet'){
+   const front=largeSheets?15:8;
+   for(let i=3;i<Math.min(list.length,front);i+=4){
+    if(list.slice(i-3,i+1).some(g=>!g.installed))continue;
+    const next=list.findIndex((g,j)=>j>=front&&!g.installed);
+    if(next<0)break;
+    [list[i],list[next]]=[list[next],list[i]];
+   }
+  }
+  return list;
+ },[api.library,filter,query,mode,largeSheets]);
  const friends=useFriends(!destination),friendSlots=communitySlots(friends,largeSheets?18:8),[storeCovers,setStoreCovers]=useState<StoreItem[]>([]),[storeSheetCovers,setStoreSheetCovers]=useState<StoreItem[]>([]);
  useEffect(()=>{let live=true;loadStoreLists().then(lists=>{if(live){setStoreCovers(lists.featured??[]);const ids=new Set<number>(),art=new Set<string>();setStoreSheetCovers([...(lists.featured??[]),...Object.values(lists).flat()].filter(item=>{const image=item.capsule||item.header;if(ids.has(item.id)||art.has(image))return false;ids.add(item.id);art.add(image);return true;}));}}).catch(()=>{});return()=>{live=false;};},[]);
  const chosen=games[Math.min(selected,Math.max(0,games.length-1))];
@@ -194,7 +210,7 @@ export function OldBetaBigPictureHome(){
  const storeArt=storeSheetCovers.length?storeSheetCovers.map(p=>({id:p.id,name:p.name,src:p.capsule||p.header})):games.slice().reverse().map(g=>({id:g.appid,name:g.name,src:g.art.landscape[0]}));
  const friendCard=(f:CommunitySlot,i:number,front=false)=><div key={f.id} data-sheet-selected={front&&i===0} data-placeholder={f.placeholder||undefined} data-presence={f.placeholder?'empty':f.game?'playing':f.online?'online':'offline'} title={[f.name,f.status,f.game].filter(Boolean).join(' · ')} className="beta-sheet-friend" style={{'--layer':i%3,'--friend-phase':(-i*4.1)+'s'} as CSSProperties}><span className="beta-friend-avatar" role="img" aria-label={f.placeholder?'Empty friend slot':f.avatar?f.name+' Steam avatar':'Placeholder avatar for '+f.name}><span aria-hidden="true">{f.placeholder?<Icon name="user" size={40}/>:f.name.slice(0,1)}</span>{f.avatar&&<img src={f.avatar} alt="" onError={event=>{event.currentTarget.hidden=true;event.currentTarget.parentElement?.setAttribute('aria-label','Placeholder avatar for '+f.name);}}/>}</span><span>{f.name}{!f.placeholder&&<small>{f.game?(f.status&&f.status!=='Online'?'In-Game · '+f.status:'In-Game'):(f.status??(f.online?'Online':'Offline'))}</small>}{f.game&&<small>{f.game}</small>}</span></div>;
  const column=Math.floor(selected/3),columnOffset=Math.max(0,column-2);
- return <ThemeRoot nativeControlFocus onInput={input} hints={{a:'Select',b:'Back',x:'Play',y:'Options'}}>
+ return <ThemeRoot nativeControlFocus onInput={input} hints={{a:'Select',b:'Back',x:mode==='sheet'?undefined:chosen?.installed===false?'Install':'Play',y:'Options'}}>
   <div ref={root} className={'dht-oldbeta'+(!api.settings.animations?' no-motion':'')} data-sheet-layout={largeSheets?'large':'reference'} data-mode={mode} data-category={category} style={{'--beta-w':w+'px','--beta-h':h+'px','--beta-category':category} as CSSProperties}>
    <style>{nativeControlFocusCSS(OLD_BETA_CSS+OLD_BETA_PAGE_CSS+OLD_BETA_FOCUS_CSS+OLD_BETA_SHEET_CSS)}</style>{backdrop.background()}<div className="beta-home-scene" ref={n=>{if(n)n.inert=!!destination||searchOpen;}}><div className="beta-ambient" aria-hidden="true">{Array.from({length:26},(_,i)=><i key={i} style={{left:((i*37+9)%100)+'%',top:((i*23+13)%100)+'%','--dot-size':(i%6===0?2.3:.45+(i%5)*.3)+'%','--dot-time':(28+i%7*4)+'s','--dot-delay':(-i*3.7)+'s','--dot-alpha':.055+(i%4)*.023} as CSSProperties}/>)}</div>
    <header className="beta-header"><button aria-label="Profile" onClick={()=>go('profile')}><span className="beta-avatar"><ProfileAvatar size={32}/></span></button><div><button aria-label="Settings" onClick={()=>go('settings')}><Icon name="gear" size={22}/></button><button aria-label="Power" onClick={()=>Navigation.OpenPowerMenu()}><Icon name="power" size={22}/></button><span className="beta-stamp">BETA</span></div></header>

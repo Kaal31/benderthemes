@@ -27,11 +27,17 @@ let last = "";
 
 async function load(): Promise<Channel[]> {
   if (lineup) return lineup;
-  if (!loading)
-    loading = getChannels()
+  if (!loading) {
+    let timer: ReturnType<typeof setTimeout>;
+    const timeout = new Promise<Channel[]>(resolve => {
+      timer = setTimeout(() => resolve(FALLBACK), 6000);
+    });
+    loading = Promise.race([getChannels(),timeout])
+      .finally(() => clearTimeout(timer))
       .then((r) => (Array.isArray(r) && r.length ? r.filter((c) => c && /^[a-z0-9-]+$/.test(c.id)) : FALLBACK))
       .catch(() => FALLBACK)
       .then((l) => (lineup = l.length ? l : FALLBACK));
+  }
   return loading;
 }
 

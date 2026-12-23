@@ -58,6 +58,7 @@ export interface Hooks {
   frontmost: () => boolean;
   onState: (s: State) => void;
   onReady?: () => void;
+  onError?: (error:unknown) => void;
   /** who's online (names, with what they're playing), for the FRIENDS tape's page */
   friends?: () => string[];
   /** the writing things went up in front of you, or back on the nightstand */
@@ -305,7 +306,7 @@ export class World {
       this.mergedNote = `${m.before} → ${m.after}`;
     }
     this.cable = new Cable(win, getSettings().cable);
-    this.cableNote = this.cable.available ? "TUNING IN…" : "24/7 FORGOTTEN VIDEO\nFROM THE INTERNET ARCHIVE\nR2 FULL SCREEN";
+    this.cableNote = this.cable.available ? "TUNING IN…" : "24/7 FORGOTTEN VIDEO\nFROM THE INTERNET ARCHIVE\nMENU: WATCH TV";
     try {
       const hc = new Intl.DateTimeFormat([], { hour: "numeric" }).resolvedOptions() as any;
       this.h24 = hc.hourCycle ? /h2[34]/.test(hc.hourCycle) : !hc.hour12;
@@ -324,14 +325,10 @@ export class World {
     this.buildPortrait();
     // the lights: a steady set (lights coming and going rebuilt every shader)
     this.steady = new SteadyLights(this.scene);
-    // everything's built: its shaders, now (once the first frame is up)
-    win.setTimeout(() => !this.disposed && this.precompile(), 50);
     drawVcr(this.room, "--:--", false);
     this.lastT = performance.now();
     let firstFrame = true;
-    const loop = (t: number) => {
-      if (this.disposed) return;
-      this.raf = win.requestAnimationFrame(loop);
+    const frame = (t: number) => {
       const dt = Math.min(0.1, (t - this.lastT) / 1000);
       this.lastT = t;
       if (doc.hidden || this.contextLost || !this.hooks.frontmost()) {
@@ -352,7 +349,17 @@ export class World {
       if (firstFrame) {
         firstFrame = false;
         this.hooks.onReady?.();
+        // Let the visible room paint before warming the hidden tape and lighting variants.
+        win.setTimeout(() => {
+          if (!this.disposed && !this.contextLost && !this.compiled) this.precompile();
+        }, 250);
       }
+    };
+    const loop = (t:number) => {
+      if (this.disposed) return;
+      try { frame(t); }
+      catch (error) { this.hooks.onError?.(error); return; }
+      this.raf = win.requestAnimationFrame(loop);
     };
     this.raf = win.requestAnimationFrame(loop);
     doc.addEventListener("visibilitychange", this.pauseSignal);
@@ -386,7 +393,7 @@ export class World {
       this.post = null;
     }
     applySnap(this.scene, s.ps2);
-    if (prev.ps2 !== s.ps2 || !this.compiled) this.precompile();
+    if (prev.ps2 !== s.ps2 && this.compiled) this.precompile();
     this.renderer.setPixelRatio(s.ps2 ? 1 : s.pixels ? 0.5 : Math.min(1.5, this.doc.defaultView?.devicePixelRatio || 1));
     this.renderer.domElement.style.imageRendering = s.pixels && !s.ps2 ? "pixelated" : "auto";
     this.room.screenMat.uniforms.crt.value = s.crt ? 1 : 0;
@@ -419,9 +426,9 @@ export class World {
         o.visible = true;
       }
     });
+    const prevRt = r.getRenderTarget();
     try {
       // the same target as the frame is drawn into (the PS2 look draws into its own, which changes the shaders)
-      const prevRt = r.getRenderTarget();
       if (this.post) r.setRenderTarget(this.post.rt);
       r.compile(this.scene, this.camera);
       // every picture up to the graphics card now, too (each one used to go up the first time it came into view)
@@ -441,11 +448,12 @@ export class World {
       r.setRenderTarget(this.warmRt);
       r.render(this.scene, this.camera);
       r.shadowMap.needsUpdate = true;
-      r.setRenderTarget(prevRt);
     } catch (e) {
       console.warn("[Rewind] precompile", e);
+    } finally {
+      for (const o of hidden) o.visible = false;
+      r.setRenderTarget(prevRt);
     }
-    for (const o of hidden) o.visible = false;
   }
 
   resize(w: number, h: number) {
@@ -585,7 +593,7 @@ export class World {
       this.startChannel();
       this.channelLabel = `CH ${String(ch.number).padStart(2, "0")}`;
       this.flash(`CH ${String(ch.number).padStart(2, "0")} · ${ch.name}`);
-      this.cableNote = this.cable.available ? `TUNING IN…\n${ch.name}` : `${ch.name}\nR2 OPEN CHANNEL`;
+      this.cableNote = this.cable.available ? `TUNING IN…\n${ch.name}` : `${ch.name}\nMENU: WATCH TV`;
       this.dirty();
   }
 
@@ -1989,6 +1997,7 @@ export class World {
   private play() {
     const t = this.loaded;
     if (!t) return;
+    if (!t.game.installed) return this.hooks.launch(t.game);
     uiSound("launch");
     this.setState("launching");
     this.seq = {
@@ -3906,7 +3915,7 @@ export class World {
   };
 
   private tickCast() {
-    const want = this.settings.cable && this.cable.canReconnect && !this.loaded && !this.web &&
+    const want = this.settings.cable && !this.loaded && !this.web &&
       !this.pageOpen && this.hooks.frontmost() && !this.doc.hidden && !this.contextLost;
     if (!want) {
       if (this.cast.url) this.resetSignal();
@@ -3931,7 +3940,7 @@ export class World {
     if (!this.cable.tuned && this.cableTarget) this.cable.tune(this.cableTarget);
     const url = this.cable.url;
     if (!url) {
-      if (this.cableTarget) this.cableNote = "NO SIGNAL\nR2 OPEN CHANNEL";
+      if (this.cableTarget) this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
       return;
     }
     const mode = this.state === "watch" ? "fullscreen" : "crt";
@@ -3955,14 +3964,14 @@ export class World {
     const elapsed = now - (c.lastFrame || c.started);
     if (!this.cablePaused && waiting && elapsed > 15000) {
       c.ok = false;
-      this.cableNote = "NO SIGNAL\nR2 OPEN CHANNEL";
+      this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
     }
     const stalled = mode === "crt" && c.lastFrame && elapsed > 15000;
     if (!this.cablePaused && (stalled || (waiting && elapsed > 30000)) && now - this.lastRecovery > 45000) {
       this.lastRecovery = now;
       this.resetSignal();
       this.cable.reopen(url);
-      this.cableNote = "NO SIGNAL\nR2 OPEN CHANNEL";
+      this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
       return;
     }
     if (c.busy || (!changedMode && now < c.poll)) return;
@@ -3982,7 +3991,7 @@ export class World {
       } else if (now - c.started > 6500) {
         c.ok = false;
         this.cableStat = null;
-        this.cableNote = "NO SIGNAL\nR2 OPEN CHANNEL";
+        this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
       }
       if (f && f.seq < c.seq) c.seq = 0;
       if (!f?.data || mode !== "crt") return;

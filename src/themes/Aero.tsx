@@ -245,7 +245,7 @@ export function AeroHome() {
     menu.open(
       g
         ? [
-            { label: "Play", action: () => api.launch(g) },
+            { label: g.installed ? "Play" : "Install", action: () => api.launch(g) },
             { label: "Watch Trailer", action: () => api.playTrailer(g) },
             { label: "Game Details", action: () => api.details(g) },
             { label: "Achievements", action: () => openAchievements(g) },
@@ -499,9 +499,9 @@ export function AeroHome() {
                 {heroGame && (
                   <div className="aero-hero-footer">
                     <div className="aero-play-group" data-focus={zone === "hero"}>
-                      <button className="dht-aero-play" aria-label={`Play ${heroGame.name}`} data-focus={zone === "hero" && hsel === 0} data-selected={zone === "hero" && hsel === 0} onClick={() => api.launch(heroGame)}>
+                      <button className="dht-aero-play" aria-label={`${heroGame.installed?"Play":"Install"} ${heroGame.name}`} data-focus={zone === "hero" && hsel === 0} data-selected={zone === "hero" && hsel === 0} onClick={() => api.launch(heroGame)}>
                         <Icon name="play" size={29} color="#092968" />
-                        <b>{localText("play")}</b>
+                        <b>{heroGame.installed?localText("play"):"Install"}</b>
                       </button>
                       <button aria-label="Game options" data-focus={zone === "hero" && hsel === 1} onClick={() => api.nativeMenu(heroGame)}>
                         ▾

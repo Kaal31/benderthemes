@@ -86,13 +86,13 @@ class EngineFallbackTests(unittest.TestCase):
         return request
 
     def test_bad_checksum_never_marks_install_complete(self):
-        with patch.object(engine.shutil,'disk_usage',return_value=SimpleNamespace(free=8*1024**3)), patch.object(engine.urllib.request,'urlopen',side_effect=self.download_fixture('safe.bin','0'*64)):
+        with patch.object(engine.shutil,'disk_usage',return_value=SimpleNamespace(free=8*1024**3)), patch.object(engine,'urlopen',side_effect=self.download_fixture('safe.bin','0'*64)):
             self.engine._install()
         self.assertIn('checksum',self.engine.status()['error'])
         self.assertFalse((self.engine.root/'installed-release.json').exists())
 
     def test_zip_traversal_never_writes_outside_root(self):
-        with patch.object(engine.shutil,'disk_usage',return_value=SimpleNamespace(free=8*1024**3)), patch.object(engine.urllib.request,'urlopen',side_effect=self.download_fixture('../escape.bin')):
+        with patch.object(engine.shutil,'disk_usage',return_value=SimpleNamespace(free=8*1024**3)), patch.object(engine,'urlopen',side_effect=self.download_fixture('../escape.bin')):
             self.engine._install()
         self.assertIn('Invalid pack path',self.engine.status()['error'])
         self.assertFalse((self.engine.root.parent/'escape.bin').exists())

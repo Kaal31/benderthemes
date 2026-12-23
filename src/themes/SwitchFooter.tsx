@@ -8,7 +8,7 @@ import {panelColor,SwitchMaterial} from './SwitchMaterial';
 import {SwitchNativeContext} from './SwitchWidgetTree';
 import {SCENE_DEFAULTS} from './switchSceneDefaults';
 
-type Props={effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];modern:boolean;dark:boolean;enabled:boolean;open:boolean;pressed:boolean;scale:number;height:number;view:string;controller:ReactNode};
+type Props={install?:boolean;effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];modern:boolean;dark:boolean;enabled:boolean;open:boolean;pressed:boolean;scale:number;height:number;view:string;controller:ReactNode};
 type Shared=Pick<Props,'effects'|'animations'|'modern'|'dark'|'enabled'>;
 function labelWidth(label:string,family:string){const context=document.createElement('canvas').getContext('2d');if(context)context.font=`22px ${family}`;return Math.ceil(context?.measureText(label).width??label.length*14);}
 function buttonMetrics(label:string,modern:boolean,patches:Record<string,SwitchEffect>|undefined,family:string){
@@ -33,9 +33,9 @@ function FooterButton({label,symbol,pressed,...shared}:Shared&{label:string;symb
   return {};
  }}/></div>;
 }
-export function SwitchFooter({open,pressed,scale,height,view,controller,...shared}:Props){
+export function SwitchFooter({open,pressed,scale,height,view,install,controller,...shared}:Props){
  const {family}=useSwitchFont();
- const native=useContext(SwitchNativeContext),start=view==='home'?'Start':'Open',width=buttonMetrics(start,shared.modern,native?.nativePanes?.FooterBtn,family).width;
+ const native=useContext(SwitchNativeContext),start=view==='home'?(install?'Install':'Start'):'Open',width=buttonMetrics(start,shared.modern,native?.nativePanes?.FooterBtn,family).width;
  const runtime:Record<string,SwitchEffect>={'FooterAll:L_Btn_01':{Position:{X:-width,Y:0}}};
  const local=(children:ReactNode)=><div style={{position:'absolute',left:'50%',top:'50%',width:0,height:0}}>{children}</div>;
  const footer=<SwitchNativeScene file="FooterAll" {...shared} rootSize={[1280,720]} runtime={runtime} events={[open?'exit':'enter']} render={(node,effect)=>{

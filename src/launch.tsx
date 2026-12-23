@@ -43,6 +43,18 @@ export function finishGameBoot() { const f = clipNext; clipNext = null; f?.(); }
 export function beginLaunch(game: Game, preview?: (g: Game)=>void) {
   if (state && !state.failed) return;
   teardown();
+  // Steam takes over for installation. No launch clip, watchdog or game session.
+  if (game.installed === false && !game.shortcut) {
+    if (state) emit(null);
+    if (preview) return preview(game);
+    const details = () => Navigation.Navigate(`/library/app/${game.appid}`);
+    try {
+      const apps=(globalThis as any).SteamClient?.Apps;
+      if (!apps?.RunGame) { details(); return; }
+      Promise.resolve(apps.RunGame(game.gameid,"",-1,100)).catch(details);
+    } catch { details(); }
+    return;
+  }
   if (bootSound) playBootSound(); else playSound("launch");
   if (bootClip && !game.shortcut) {
     let gone = false;

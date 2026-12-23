@@ -6,7 +6,7 @@ import {bundledThemeFileUrl} from "./engine/registry";
 import {IntroVideoPlayer} from './engine/IntroVideoPlayer';
 import {logInfo} from './diag';
 import {defaultIntroVideo,hasDefaultIntroVideo} from './defaultIntroVideo';
-/** Console clips are local; Old Big Picture's original clip arrives with its verified media pack. */
+/** Prefer the curated clip and retain verified pack media for offline playback. */
 export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:string;leaving:boolean;finish:()=>void;fallback?:ReactNode}){
  const [url,setUrl]=useState<string|null|undefined>(undefined);
  const alternatives=useRef<string[]>([]);
@@ -23,7 +23,7 @@ export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:st
  useEffect(()=>{
   let alive=true;
   let retry:ReturnType<typeof setTimeout>|undefined;
-  let localClips: (string|undefined)[]=[];
+  let localClips: (string|null|undefined)[]=[];
   const select=(urls:(string|null|undefined)[])=>{
    alternatives.current=[...new Set(urls.filter((url):url is string=>!!url))];
    setUrl(alternatives.current.shift()??null);
@@ -33,8 +33,12 @@ export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:st
    logInfo(`Startup video (${theme}): asset lookup timed out`);
    select(localClips);
   }},10000);
-  const source=["old-big-picture","old-beta-big-picture"].includes(theme)?Promise.resolve([bundledThemeFileUrl("old-big-picture","intro.mp4")]):(async()=>{
+  const source=(async()=>{
    const remote=hasDefaultIntroVideo(theme)?defaultIntroVideo(theme,true):Promise.resolve(null);
+   if(theme==="old-big-picture" || theme==="old-beta-big-picture"){
+    localClips=[bundledThemeFileUrl("old-big-picture","intro.mp4")];
+    return [(await remote)?.url,...localClips];
+   }
    let assets=await loadAssets('console-intros');
    if(alive&&!assets[theme]&&!assets[theme+'.webm']&&!assets[theme+'.mp4']){
     await new Promise<void>(resolve=>{retry=setTimeout(resolve,750);});
@@ -45,7 +49,7 @@ export function RecordedConsoleStartup({theme,leaving,finish,fallback}:{theme:st
    if(curated&&!curated.ok)logInfo(`Default intro (${theme}): ${curated.error??'source unavailable'}`);
    return [curated?.url,...localClips];
   })();
-  source.then(urls=>{if(!alive)return;clearTimeout(timeout);if(!urls.some(Boolean))logInfo(`Startup video (${theme}): no recorded clip found`);select(urls);}).catch(e=>{if(alive){clearTimeout(timeout);logInfo(`Startup video (${theme}): asset lookup failed: ${String(e)}`);setUrl(null);}});
+  source.then(urls=>{if(!alive)return;clearTimeout(timeout);if(!urls.some(Boolean))logInfo(`Startup video (${theme}): no recorded clip found`);select(urls);}).catch(e=>{if(alive){clearTimeout(timeout);logInfo(`Startup video (${theme}): asset lookup failed: ${String(e)}`);select(localClips);}});
   return()=>{alive=false;clearTimeout(timeout);clearTimeout(retry);};
  },[theme]);
  useEffect(()=>{

@@ -293,7 +293,7 @@ export function Ps2Home() {
 
   const infoOpts = g
     ? [
-        { label: "Start", run: () => api.launch(g) },
+        { label: g.installed ? "Start" : "Install", run: () => api.launch(g) },
         { label: "Watch Trailer", run: () => api.playTrailer(g) },
         { label: "Game Page", run: () => api.details(g) },
         { label: "Steam Menu", run: () => api.nativeMenu(g) },
@@ -313,7 +313,7 @@ export function Ps2Home() {
       { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
       { label: "Home Screen Settings", action: api.openSettings },
     ];
-    if ((screen === "card" || screen === "info") && g) menu.open([{ label: "Start", action: () => api.launch(g) }, { label: "Game Page", action: () => api.details(g) }, ...extra], g.name);
+    if ((screen === "card" || screen === "info") && g) menu.open([{ label: g.installed ? "Start" : "Install", action: () => api.launch(g) }, { label: "Game Page", action: () => api.details(g) }, ...extra], g.name);
     else menu.open(extra);
   };
 
@@ -358,7 +358,7 @@ export function Ps2Home() {
         if (b === "up" || b === "down") mv(isel, setIsel, infoOpts.length, b === "up" ? -1 : 1);
         else if (b === "a") {
           const o = infoOpts[isel];
-          if (o?.label === "Start" && g) api.activate(g, () => api.launch(g));
+          if ((o?.label === "Start" || o?.label === "Install") && g) api.activate(g, () => api.launch(g));
           else o?.run();
         } else if (b === "b") go("card");
         return true;
@@ -385,7 +385,7 @@ export function Ps2Home() {
   const firstRow = Math.max(0, row - 1);
 
   const hints =
-    screen === "main" ? { a: "Enter" } : screen === "card" ? { a: "Information", b: "Back", x: "Start", y: "Options" } : { a: "Enter", b: "Back" };
+    screen === "main" ? { a: "Enter" } : screen === "card" ? { a: "Information", b: "Back", x: g?.installed===false?"Install":"Start", y: "Options" } : { a: "Enter", b: "Back" };
 
   return (
     <ThemeRoot onInput={onInput} hints={hints}>

@@ -59,7 +59,7 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
       const p = s.rows[s.r]?.presets[s.v];
       if (p && p.id !== currentPresetId()) applyPreset(p);
     };
-    setL1Switcher({
+    const unregister = setL1Switcher({
       available: () => {
         try { return avail.current(); } catch { return false; }
       },
@@ -90,6 +90,8 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
       end(stepped: boolean) {
         clearTimeout(s.hintT);
         if (!stepped) {
+          clearTimeout(s.applyT);
+          s.pending=false;
           s.rows = null;
           setHud(null);
           return;
@@ -103,11 +105,10 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
       },
     });
     return () => {
-      setL1Switcher(null);
+      unregister();
       clearTimeout(s.applyT);
       clearTimeout(s.hintT);
       clearTimeout(s.hideT);
-      apply();
     };
   }, []);
 

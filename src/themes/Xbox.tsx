@@ -435,7 +435,7 @@ export function XboxHome() {
   const gameMenu = (g: Game) =>
     menu.open(
       [
-        { label: "Launch", action: () => api.launch(g) },
+        { label: g.installed?"Launch":"Install", action: () => api.launch(g) },
         { label: "Game Details", action: () => api.details(g) },
         { label: "Watch Trailer", action: () => api.playTrailer(g) },
         { label: "Achievements", action: () => openAchievements(g) },

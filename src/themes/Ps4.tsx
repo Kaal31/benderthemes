@@ -115,7 +115,7 @@ export function Ps4Home() {
 
   const infoBtns: { label: string; run: () => void }[] = g
     ? [
-        { label: "Start", run: () => api.launch(g) },
+        { label: g.installed ? "Start" : "Install", run: () => api.launch(g) },
         { label: "Game Details", run: () => api.details(g) },
         { label: "Options", run: () => api.nativeMenu(g) },
       ]
@@ -146,7 +146,7 @@ export function Ps4Home() {
   ]), [skin, enhancedReadability, s.ps4GameBackgrounds]);
   const options = () => menu.open([
     ...(g ? [
-      { label: "Start", action: () => api.launch(g) },
+      { label: g.installed ? "Start" : "Install", action: () => api.launch(g) },
       { label: "Information", action: () => api.details(g) },
       { label: "Game Options", action: () => api.nativeMenu(g) },
       { label: "Watch Trailer", action: () => api.playTrailer(g) },
@@ -302,7 +302,7 @@ export function Ps4Home() {
             <div className="dht-ps4-text dht-ps4-caption-title" style={{ fontSize: 28, fontWeight: 300, maxWidth: 760, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textShadow: "0 2px 8px rgba(0,0,0,0.6)", background: fx.labels ? skin?.colors.titleDimmer : undefined }}>{!cur.game || showTitle(s, "ps4", true) ? cur.label : ""}</div>
             {g && row !== "info" && (
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ padding: "6px 26px", border: "1px solid rgba(255,255,255,0.8)", borderRadius: 3, fontSize: 18 }}>{localText("start")}</span>
+                <span style={{ padding: "6px 26px", border: "1px solid rgba(255,255,255,0.8)", borderRadius: 3, fontSize: 18 }}>{g.installed?localText("start"):"Install"}</span>
                 <span style={{ fontSize: 15, opacity: 0.7 }}>{fmtPlaytime(g.playtime, g.lastPlayed)}</span>
                 <Badges g={g} size={14} />
               </div>

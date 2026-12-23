@@ -562,7 +562,7 @@ export function N3dsHome() {
   const options = () => {
     const items: MenuItem[] = [];
     if (it?.t === "game") {
-      items.push({ label: "Start", action: () => api.launch(it.game) }, { label: "Information", action: () => api.details(it.game) }, { label: "Game Options", action: () => api.nativeMenu(it.game) });
+      items.push({ label: it.game.installed ? "Start" : "Install", action: () => api.launch(it.game) }, { label: "Information", action: () => api.details(it.game) }, { label: "Game Options", action: () => api.nativeMenu(it.game) });
       if (!inFolder && layout.folders.length) items.push({ label: "Move to folder", sub: () => layout.folders.map((f) => ({ label: f.name || "(no name)", action: () => moveToFolder(curSlot, f.id) })) });
       if (openOwn) items.push({ label: "Move out of the folder", action: () => moveOut(curSlot) });
     } else if (it?.t === "folder") {

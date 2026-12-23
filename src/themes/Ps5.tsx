@@ -103,7 +103,7 @@ export function Ps5Home() {
   const options = () => {
     menu.open([
       ...(g ? [
-        { label: "Play", action: () => api.launch(g) },
+        { label: g.installed ? "Play" : "Install", action: () => api.launch(g) },
         { label: "Game Details", action: () => api.details(g) },
         { label: "Game Options", action: () => api.nativeMenu(g) },
         gameBackgroundPicker.item(g),
@@ -197,7 +197,7 @@ export function Ps5Home() {
   const scrolledDown = zone === "cards";
 
   return (
-    <ThemeRoot onInput={onInput} hints={{ a: g ? "Play" : "Select", y: "Options", menu: "Options" }} style={{ fontFamily: 'var(--dht-font, "SST", "Motiva Sans", "Segoe UI", sans-serif)', fontWeight: 400 }}>
+    <ThemeRoot onInput={onInput} hints={{ a: g ? (g.installed ? "Play" : "Install") : "Select", y: "Options", menu: "Options" }} style={{ fontFamily: 'var(--dht-font, "SST", "Motiva Sans", "Segoe UI", sans-serif)', fontWeight: 400 }}>
       <Stage background="#000">
         {/* background */}
         <div className="dht-ps5-bg" style={{ position: "absolute", inset: 0, background: `var(--dht-ps5-bg, ${wallCss})` }} />
@@ -266,7 +266,7 @@ export function Ps5Home() {
           {/* play row */}
           <div className="dht-ps5-play-panel" data-glass={surface.glass} style={{ position: "absolute", left: x0, top: playY, display: "flex", gap: 16, alignItems: "center", ...surface.glassStyle }}>
             <div onClick={()=>g?api.launch(g):activateTile(cur)} className="dht-ps5-play" data-selected={zone === "play" && psel === 0} style={{ height: 52, padding: "0 58px", borderRadius: 28, background: zone === "play" && psel === 0 ? "var(--dht-ps5-play, #fff)" : "rgba(255,255,255,0.88)", color: "#000", fontSize: 20, fontWeight: 500, display: "flex", alignItems: "center", boxShadow: zone === "play" && psel === 0 ? "0 0 0 4px rgba(255,255,255,0.4)" : "none", transform: zone === "play" && psel === 0 ? "scale(1.05)" : "none", transition: "transform 150ms" }}>
-              {g ? "Play" : "Open"}
+              {g ? (g.installed ? "Play" : "Install") : "Open"}
             </div>
             <div role="button" aria-label="Game options" onClick={options} style={{ cursor: "pointer", width: 52, height: 52, borderRadius: 28, background: zone === "play" && psel === 1 ? "#fff" : "rgba(60,60,60,0.8)", display: "flex", alignItems: "center", justifyContent: "center" }}>
               <Icon name="dots" size={26} color={zone === "play" && psel === 1 ? "#000" : "#fff"} />

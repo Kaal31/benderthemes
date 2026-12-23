@@ -268,7 +268,7 @@ export function IisuHome() {
   const empty = EMPTY[tab];
 
   return (
-    <ThemeRoot onInput={onInput} hints={(panelGame ? { a: "Play", b: "Back", x: "Media", y: "Achievements" } : { a: "Select", b: "Back", y: "Menu", l1: "Tabs", r1: "Tabs" }) as any}>
+    <ThemeRoot onInput={onInput} hints={(panelGame ? { a: panelGame.installed?"Play":"Install", b: "Back", x: "Media", y: "Achievements" } : { a: "Select", b: "Back", y: "Menu", l1: "Tabs", r1: "Tabs" }) as any}>
       <Stage background={pal.page}>
         <div className="dht-iisu" data-scheme={light ? "light" : "dark"} data-tab={tab} data-zone={panelGame ? "game" : zone} data-browse={kind} style={{ position: "absolute", inset: 0, ...vars, fontFamily: IISU_FONT, color: v("text", pal.text) }}>
           {/* background */}
@@ -635,7 +635,7 @@ function Dock({ W, H, tab, focused, dark, ring, pill, pick }: { W: number; H: nu
             <div style={{ transform: on ? "scale(1.12)" : "none", transition: "transform 150ms", borderRadius: 14, boxShadow: on && focused ? `0 0 0 3px ${ring}` : "none" }}>
               <DockIcon t={t} dark={dark} />
             </div>
-            <div style={{ position: "absolute", bottom: 2, width: on ? 44 : 0, height: 4, borderRadius: 2, background: on && focused ? ring : "currentColor", transition: "width 150ms" }} />
+            <div style={{ position: "absolute", bottom: 2, width: on && !focused ? 44 : 0, height: 4, borderRadius: 2, background: "currentColor", transition: "width 150ms" }} />
           </div>
         );
       })}

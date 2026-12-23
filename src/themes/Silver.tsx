@@ -27,6 +27,22 @@ export function SilverHome({dark=false}:{dark?:boolean}={}){
  const [panelLight,setPanelLight]=useState<"home"|"steam"|null>(null);
  const [page,setPage]=useState("Games");
  const [libraryRow,setLibraryRow]=useState(0);
+ const columns=6;
+ const libraryMove=(delta:number)=>{
+  if(blocked)return;
+  const grid=screenRef.current?.querySelector<HTMLElement>(".onyx-library");
+  if(!grid?.children.length)return;
+  const count=grid.children.length, prev=pageCursor.current;
+  const next=prev<0 ? (delta===columns?Math.min(columns,count-1):0)
+    : Math.max(0,Math.min(count-1,prev+delta));
+  const item=grid.children[next] as HTMLElement;
+  grid.querySelector("[data-wheel-focus]")?.removeAttribute("data-wheel-focus");
+  pageCursor.current=next;
+  item.dataset.wheelFocus="true";
+  item.focus({preventScroll:true});
+  item.scrollIntoView({block:"nearest",inline:"nearest"});
+  if(prev!==next)playSound("move");
+ };
  useEffect(()=>{setLibraryRow(0);},[page]);
  useFullMusicPlayer(dark&&page==="Now Playing");
  const screenRef=useRef<HTMLDivElement>(null),pageCursor=useRef(-1);
@@ -44,9 +60,9 @@ export function SilverHome({dark=false}:{dark?:boolean}={}){
  useReportFocus(zone==="games"?game:undefined);
  useEffect(()=>{setSelected(i=>Math.min(i,Math.max(0,games.length-1)));},[games.length]);
  const blocked=api.busy||menu.isOpen;
- const step=(d:number)=>{if(dark&&page==="Now Playing"){if(!blocked)musicPlayer.seek(d*5);return;}if(dark&&page!=="Games"){
+ const step=(d:number)=>{if(dark&&page==="Library")return libraryMove(d);if(dark&&page==="Now Playing"){if(!blocked)musicPlayer.seek(d*5);return;}if(dark&&page!=="Games"){
    if(blocked)return;
-   const selector=page==="Now Playing"?".onyx-albums button":page==="Library"?".onyx-library button":page==="Discover"?".onyx-discover button":".onyx-more button";
+   const selector=page==="Discover"?".onyx-discover button":".onyx-more button";
    const items=Array.from(screenRef.current?.querySelectorAll<HTMLButtonElement>(selector)??[]);
    if(!items.length)return;
    const next=pageCursor.current<0?(d>0?0:items.length-1):(pageCursor.current+d%items.length+items.length)%items.length;
@@ -73,12 +89,15 @@ export function SilverHome({dark=false}:{dark?:boolean}={}){
   if(!state.timer)advance();
  };
 
+ // Keep normal Steam stick navigation in the library. The wheel action set
+ // remaps controller inputs and is only needed on the other pages.
+ const usePad=!blocked && !(dark && page==="Library");
  useEffect(()=>{
-  if(blocked)return;
+  if(!usePad)return;
   let stop=()=>{};
   const start=setTimeout(()=>{stop=subscribeSilverPad(d=>stepRef.current(d), (x,y)=>touchRef.current(x,y));},350);
   return ()=>{clearTimeout(start);stop();};
- },[blocked]);
+ },[usePad]);
  const launch=()=>{if(dark&&page==="Now Playing"){musicPlayer.toggle();return;}if(dark&&page!=="Games"){
   const focused=screenRef.current?.querySelector<HTMLButtonElement>("[data-wheel-focus=true]")??screenRef.current?.querySelector<HTMLButtonElement>(".onyx-library button");
   if(focused)focused.click();else if(page==="Now Playing")musicPlayer.toggle();return;
@@ -98,10 +117,10 @@ export function SilverHome({dark=false}:{dark?:boolean}={}){
   if(menu.handle(p))return true;
   if(p.btn==="menu"){showLeftMenu();return true;}
   if(p.btn==="x"){options();return true;}
-  if(p.btn==="y"){if(game)api.nativeMenu(game);return true;}
+  if(p.btn==="y"){const target=dark&&page==="Library"?api.library.games[Math.max(0,pageCursor.current)]:game;if(target)api.nativeMenu(target);return true;}
   if(p.btn==="b"){if(zone==="nav"){setZone("games");return true;}return false;}
   if(p.btn==="a"){zone==="nav"?openSteam(NAV[nav].action):launch();return true;}
-  if(p.btn==="up"||p.btn==="down"){if(zone!=="nav")return true;else setNav(i=>Math.max(0,Math.min(NAV.length-1,i+(p.btn==="up"?-1:1))));return true;}
+  if(p.btn==="up"||p.btn==="down"){if(dark&&page==="Library"){libraryMove(p.btn==="up"?-columns:columns);return true;}if(zone!=="nav")return true;else setNav(i=>Math.max(0,Math.min(NAV.length-1,i+(p.btn==="up"?-1:1))));return true;}
   if(p.btn==="left"||p.btn==="right"){if(zone==="nav"&&p.btn==="right")setZone("games");else step(p.btn==="left"?-1:1);return true;}
   if(p.btn==="r1"||p.btn==="l1"){
    const direction=p.btn==="r1"?1:-1;
@@ -119,7 +138,7 @@ export function SilverHome({dark=false}:{dark?:boolean}={}){
  // Keep a stable keyed cover on both sides, including one invisible staging slot.
  // Covers crossing the circular boundary are repositioned only while hidden.
  const visible=games.map((_,i)=>{const d=(i-index+games.length)%games.length;return d>games.length/2?d-games.length:d;});
- return <ThemeRoot onInput={input} hints={{a:"Play",b:"Back",x:"Menu",y:"Game options"}}><Stage background="#d2d2d2"><style>{SILVER_CSS}{dark?ONYX_CSS:""}</style>
+ return <ThemeRoot onInput={input} hints={{a:dark&&page!=="Games"?"Select":game?.installed===false?"Install":"Play",b:"Back",x:"Menu",y:"Game options"}}><Stage background="#d2d2d2"><style>{SILVER_CSS}{dark?ONYX_CSS:""}</style>
  <div className="silver-home" data-dark={dark} data-carousel={carousel} data-screen-glass={dark?styleOf(s,"onyx")("screenGlass"):"off"} data-cover-glass={dark?styleOf(s,"onyx")("coverGlass"):"off"} data-page={dark?page:undefined} data-motion={s.animations} style={{transform:`scale(${W/1280},${H/800})`,...Object.fromEntries(Object.entries(art).map(([key,value])=>[`--silver-${key}`,`url("${value}")`])),...(backdrop.custom?{background:"transparent"}:{})} as CSSProperties}>
  {backdrop.background()}
  {dark&&<><div className="onyx-tabs">{ONYX_PAGES.map(name=><button key={name} data-active={page===name} onClick={()=>{playSound("tab");setPage(name);}}>{name}</button>)}</div><div ref={screenRef} className="onyx-screen" data-page={page}>
@@ -131,11 +150,11 @@ export function SilverHome({dark=false}:{dark?:boolean}={}){
 
  {albums?.length===0&&<p className="onyx-music-note">{localText("addMusicDesc")}</p>}{player.error&&<p className="onyx-music-note" role="status">{player.error}</p>}</div>
  </div>}
-{page==="Library"&&<div className="onyx-library" onScroll={e=>setLibraryRow(Math.floor(e.currentTarget.scrollTop/162))}>{api.library.games.map((g,i)=><button key={g.appid} onClick={()=>{
+{page==="Library"&&<div className="onyx-library" onWheel={e=>e.stopPropagation()} onScroll={e=>setLibraryRow(Math.floor(e.currentTarget.scrollTop/162))}>{api.library.games.map((g,i)=><button key={g.appid} onClick={()=>{
   const slot=games.findIndex(item=>item.appid===g.appid);
   if(slot<0)return api.details(g);
   setSelected(slot);setPage("Games");
- }}><div style={{position:"relative",width:84,height:112}}>{Math.abs(Math.floor(i/6)-libraryRow)<=3&&<GameArt flat g={g} kind="portrait" style={{width:84,height:112,objectFit:"cover"}}/>}</div><span>{g.name}</span></button>)}</div>}
+ }}><div style={{position:"relative",width:84,height:112}}>{Math.abs(Math.floor(i/columns)-libraryRow)<=3&&<GameArt flat g={g} kind="portrait" style={{width:84,height:112,objectFit:"cover"}}/>}</div><span>{g.name}</span></button>)}</div>}
 {page==="Discover"&&<div className="onyx-discover"><h2>{localText("discoverNextFavorite")}</h2><div>{games.slice(0,3).map(g=><button key={g.appid} onClick={()=>api.details(g)}><GameArt flat g={g} kind="hero" style={{width:"100%",height:140,objectFit:"cover"}}/><span>{g.name}</span></button>)}</div><button onClick={()=>openSteam("store")}>{localText("browseSteamStoreArrow")}</button></div>}
 {page==="More"&&<div className="onyx-more"><h2>{localText("makeItYours")}</h2>{[{name:"Customize theme",run:api.openSettings},{name:"Downloads",run:()=>openSteam("downloads")},{name:"Friends",run:()=>openSteam("friends")},{name:"Steam Home",run:api.showSteamHome}].map(item=><button key={item.name} onClick={item.run}>{item.name}<span>›</span></button>)}</div>}
 </div></>}<header className="silver-top"><div/><div><button aria-label={localText("searchLibrary")} onClick={()=>openSteam("search")}>{dark?<Icon name="search" size={19}/>:<ReferenceIcon name="search" size={23}/>}</button>{dark?<Icon name={status.online?"wifi":"network"} size={20}/>:<ReferenceIcon name={status.online?"wifi":"network"} size={23}/>}{dark&&battery&&<><BatteryGlyph level={battery.level} charging={battery.charging} color={dark?"#c6c8ce":"#333"} w={dark?24:28}/><span>{Math.round(battery.level*100)}%</span></>}<time>{fmtTime(clock,s.clock24)}</time><button className="silver-avatar" aria-label="Profile" onClick={()=>openSteam("friends")}>{status.avatar?<img src={status.avatar} alt=""/>:dark?<Icon name="user" size={18}/>:<ReferenceIcon name="user" size={24}/>}</button></div></header>
@@ -143,10 +162,10 @@ export function SilverHome({dark=false}:{dark?:boolean}={}){
  {!dark&&<div className="silver-panel-dock" aria-hidden="true"/>}<nav className="silver-nav" aria-label="Steam menu"><button className="silver-home-button" data-lit={panelLight==="home"} onPointerDown={()=>setPanelLight("home")} onClick={()=>{setPanelLight("home");api.showSteamHome();}}><ReferenceIcon name="home" size={25}/>{localText("homeTab")}</button>{NAV.map((n,i)=><button key={n.label} data-focus={zone==="nav"&&nav===i} onClick={()=>{openSteam(n.action);}}><i><ReferenceIcon name={n.icon} size={25}/></i>{n.label}</button>)}<button className="silver-steam" data-lit={panelLight==="steam"} onPointerDown={()=>setPanelLight("steam")} onClick={showLeftMenu}><ReferenceIcon name="steam" size={25}/>STEAM</button></nav>
 
  {styleOf(s,"silver")("coverSurface")==="floor"&&<div className="silver-cover-floor" aria-hidden="true"/>}<section className="silver-carousel" aria-label="Game carousel">{visible.map(offset=>{const g=games[(index+offset+games.length)%games.length];return <button key={g.appid} className="silver-cover" data-selected={offset===0} aria-label={`Select ${g.name}`} aria-pressed={offset===0} style={{left:490+(iconFlow?(offset===0?0:Math.sign(offset)*(175+(Math.abs(offset)-1)*83)):offset*128),transition:Math.abs(offset)>(dark?5:4)?"none":undefined,pointerEvents:Math.abs(offset)>=(dark?5:4)?"none":undefined,opacity:dark?(Math.abs(offset)>=5?0:Math.abs(offset)===4?.12:Math.abs(offset)===3?.58:1):(Math.abs(offset)>=4?0:1),transform:`translateX(-50%) perspective(900px) rotateY(${offset===0?0:-Math.sign(offset)*(iconFlow?62:12+Math.abs(offset)*3)}deg) rotateZ(${offset===0?0:-Math.sign(offset)*(iconFlow?0:.7)}deg) scale(${offset===0?1:Math.max(.55,1-Math.abs(offset)*(iconFlow?.04:.09))})`,zIndex:10-Math.abs(offset)}} onClick={()=>{if(offset===0)launch();else step(offset);}}><GameArt flat g={g} kind="portrait" style={{width:"100%",height:"100%",objectFit:"cover"}}/><span className="silver-cover-reflection" aria-hidden="true" style={{width:128/(offset===0?1:Math.max(.55,1-Math.abs(offset)*(iconFlow?.04:.09)))}}><GameArt flat g={g} kind="portrait" style={{width:squareFlow?216:offset===0?189:178,height:squareFlow?216:offset===0?240:241,maxWidth:"none",objectFit:"cover"}}/></span></button>;})}{!game&&<div className="silver-empty"><h2>{api.library.games.length?"No games on this shelf":"Your library awaits"}</h2><button onClick={()=>dark?setPage("Library"):openSteam("library")}>Open Library</button></div>}</section>
- <section className="silver-now silver-panel">{game?<><GameArt flat g={game} kind="portrait" style={{width:84,height:137,borderRadius:12,objectFit:"cover"}}/><div><small>Ready to Play</small><h2>{game.name}</h2><p>{fmtLastPlayed(game.lastPlayed)}</p><div className="silver-actions"><button aria-label="Play Game" onClick={launch}>▶ &nbsp; Play Game</button><button aria-label="Game options" onClick={()=>api.nativeMenu(game)}>•••</button></div></div></>:<p>Select a game from your Steam library</p>}</section>
+ <section className="silver-now silver-panel">{game?<><GameArt flat g={game} kind="portrait" style={{width:84,height:137,borderRadius:12,objectFit:"cover"}}/><div><small>{game.installed?"Ready to Play":"Not installed"}</small><h2>{game.name}</h2><p>{fmtLastPlayed(game.lastPlayed)}</p><div className="silver-actions"><button aria-label={game.installed?"Play Game":"Install Game"} onClick={launch}>{game.installed?"▶ Play Game":"↓ Install Game"}</button><button aria-label="Game options" onClick={()=>api.nativeMenu(game)}>•••</button></div></div></>:<p>Select a game from your Steam library</p>}</section>
  <section className="silver-recent silver-panel"><p>Recently Played <span>›</span></p><div>{games.slice(0,5).map((g,i)=><button key={g.appid} aria-label={`Select ${g.name}`} onClick={()=>{setSelected(i);setZone("games");}}><GameArt flat g={g} kind="portrait" style={{width:"100%",height:"100%",objectFit:"cover"}}/></button>)}</div></section>
  <div className="silver-wheel" data-pressed={pressed??""} role="group" aria-label="Stationary touch wheel. Circle to browse; tap a zone to press." onPointerDown={e=>{if(blocked)return;e.preventDefault();drag.current=e.pointerId;moved.current=false;origin.current={x:e.clientX,y:e.clientY};const r=e.currentTarget.getBoundingClientRect();tapZone.current=zoneAt((e.clientX-r.left)/r.width*2-1,(e.clientY-r.top)/r.height*2-1);setPressed(tapZone.current);gesture.current={angle:null,remainder:0};e.currentTarget.setPointerCapture(e.pointerId);point(e);}} onPointerMove={e=>{if(drag.current===e.pointerId&&!blocked){if(Math.hypot(e.clientX-origin.current.x,e.clientY-origin.current.y)>8){moved.current=true;setPressed(null);}point(e);}}} onPointerUp={e=>{if(drag.current!==e.pointerId)return;const tap=!moved.current,z=tapZone.current;reset();if(tap)activateZone(z);}} onPointerCancel={reset} onLostPointerCapture={reset} onWheel={e=>{if(blocked)return;e.stopPropagation();scrollCovers(e.deltaY,e.deltaMode);}}>
- <div className="silver-wheel-grain"/><button className="silver-wheel-menu" aria-label={dark?"Next page":"Open Steam menu"} onClick={e=>{if(e.detail===0)activateZone("menu");}}>MENU</button><button className="silver-wheel-prev" aria-label={dark?(page==="Now Playing"?"Previous track":"Previous item"):"Skip three games backward"} onClick={e=>{if(e.detail===0)activateZone("prev");}}>◀◀</button><button className="silver-wheel-next" aria-label={dark?(page==="Now Playing"?"Next track":"Next item"):"Skip three games forward"} onClick={e=>{if(e.detail===0)activateZone("next");}}>▶▶</button><button className="silver-wheel-play" aria-label={dark&&page==="Now Playing"?"Play or pause music":"Activate selected item"} onClick={e=>{if(e.detail===0)activateZone("play");}}>▶</button><button className="silver-wheel-center" aria-label={game?`Play ${game.name}`:"No game selected"} disabled={!game} onClick={e=>{if(e.detail===0)activateZone("play");}}/></div>
+ <div className="silver-wheel-grain"/><button className="silver-wheel-menu" aria-label={dark?"Next page":"Open Steam menu"} onClick={e=>{if(e.detail===0)activateZone("menu");}}>MENU</button><button className="silver-wheel-prev" aria-label={dark?(page==="Now Playing"?"Previous track":"Previous item"):"Skip three games backward"} onClick={e=>{if(e.detail===0)activateZone("prev");}}>◀◀</button><button className="silver-wheel-next" aria-label={dark?(page==="Now Playing"?"Next track":"Next item"):"Skip three games forward"} onClick={e=>{if(e.detail===0)activateZone("next");}}>▶▶</button><button className="silver-wheel-play" aria-label={dark&&page==="Now Playing"?"Play or pause music":"Activate selected item"} onClick={e=>{if(e.detail===0)activateZone("play");}}>▶</button><button className="silver-wheel-center" aria-label={game?`${game.installed?"Play":"Install"} ${game.name}`:"No game selected"} disabled={!game} onClick={e=>{if(e.detail===0)activateZone("play");}}/></div>
 
  <div className="silver-wheel-caption">{dark&&page==="Games"&&game&&<><strong>{game.name}</strong></>}<span>{games.length?`${index+1} / ${games.length}`:"0 / 0"}</span></div>
  <section className="silver-journey silver-panel">{game&&<button onClick={()=>api.details(game)}><GameArt flat g={game} kind="hero" style={{width:"100%",height:"100%",objectFit:"cover"}}/><div><h3>Continue Your Journey</h3><p>{game.name}</p></div></button>}</section>

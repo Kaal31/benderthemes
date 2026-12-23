@@ -71,7 +71,7 @@ export function ReadingDestinationView({destination,settings,lib,onClose,onLaunc
     if(settings.theme==="reading")rows.push(...videoFiles.map(video=>({label:video.name,sub:`Video · ${video.folder}`,icon:"video" as IconName,run:()=>openReadingVideo(video)})));
     subtitle="Music, videos and moments worth keeping";
   } else if(page.place==="game"&&game) {
-    rows=[{label:game.installed?"Play":"Install / Play",icon:"play",run:()=>onLaunch(game)},{label:"Achievements",icon:"trophy",run:()=>go({place:"achievements",game})},{label:"Screenshots",icon:"photo",run:onMedia},{label:"Watch Trailer",icon:"video",run:()=>onTrailer(game)},{label:"Browse Store",icon:"store",run:()=>openSteam("store")}];
+    rows=[{label:game.installed?"Play":"Install",icon:"play",run:()=>onLaunch(game)},{label:"Achievements",icon:"trophy",run:()=>go({place:"achievements",game})},{label:"Screenshots",icon:"photo",run:onMedia},{label:"Watch Trailer",icon:"video",run:()=>onTrailer(game)},{label:"Browse Store",icon:"store",run:()=>openSteam("store")}];
     const visibility=gameVisibilityAction(game);
     if(visibility)rows.push({label:localizeLabel(visibility.label),icon:"library",run:()=>{visibility.run();back();}});
     subtitle=fmtPlaytime(game.playtime);

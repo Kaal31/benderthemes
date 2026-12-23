@@ -196,7 +196,7 @@ function composeWide(g: Game, art: HTMLImageElement | null, logo: HTMLImageEleme
     x.shadowBlur = 0;
   }
   // PLAY pill
-  const label = launching ? "LAUNCHING" : "PLAY";
+  const label = launching ? "LAUNCHING" : g.installed?"PLAY":"INSTALL";
   x.font = `700 38px ${FONT}`;
   const tw = x.measureText(label).width;
   const pw = tw + 128;
@@ -931,7 +931,9 @@ class Engine {
       const c = this.cards.get(g.appid);
       if (c) {
         c.index = i;
+        const changed = c.game.installed !== g.installed;
         c.game = g;
+        if (changed) this.paintWide(c,c.launchingDrawn);
         c.dead = false;
         c.parked = false;
       } else this.addCard(g, i);
@@ -1017,7 +1019,7 @@ class Engine {
     if (!card.wideImgs) return;
     const canvas=composeWide(card.game, card.wideImgs[0], card.wideImgs[1], launching, false, card.wideNoLogo);
     const t = new THREE.CanvasTexture(canvas);
-    card.playWidth=canvas.getContext("2d")!.measureText(launching?"LAUNCHING":"PLAY").width+128;
+    card.playWidth=canvas.getContext("2d")!.measureText(launching?"LAUNCHING":card.game.installed?"PLAY":"INSTALL").width+128;
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 4;
     card.wideMat.map?.dispose();
@@ -1217,6 +1219,7 @@ class Engine {
       0,0,1,DEPTH/2+BEVEL+.006,0,0,0,1);
     this.playViewport.set(DESIGN_W/2,0,0,DESIGN_W/2,0,-this.props.height/2,0,this.props.height/2,0,0,1,0,0,0,0,1);
     this.playMatrix.copy(this.playViewport).multiply(this.camera.projectionMatrix).multiply(this.camera.matrixWorldInverse).multiply(c.group.matrixWorld).multiply(this.playLocal);
+    button.setAttribute("aria-label",c.game.installed?"Play":"Install");
     button.style.width=c.playWidth+"px";button.style.height="84px";button.style.transform=`matrix3d(${this.playMatrix.elements.join(",")})`;
     button.dataset.selected=String(!!this.props.playSelected);button.disabled=this.props.launching;
   }

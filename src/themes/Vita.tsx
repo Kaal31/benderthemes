@@ -319,7 +319,7 @@ function LiveArea({ game, focus, closing, art, peel = 0, onTap }: { game: Game; 
         <div className="dht-livearea-gate" data-selected={focus === "start"} onClick={() => onTap?.("start")} style={{ width: 560, height: 262, borderRadius: 16, overflow: "hidden", position: "relative", ...ring(focus === "start") }}>
           <GameArt g={game} kind="landscape" style={{ width: "100%", height: "100%" }} />
           <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 64, background: "linear-gradient(180deg, rgba(0,0,0,0), rgba(0,0,0,0.75))", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <span style={{ color: "#fff", fontSize: 30, fontWeight: 700, letterSpacing: 1, textShadow: "0 2px 6px #000" }}>{localText("start")}</span>
+            <span style={{ color: "#fff", fontSize: 30, fontWeight: 700, letterSpacing: 1, textShadow: "0 2px 6px #000" }}>{game.installed?localText("start"):"Install"}</span>
           </div>
         </div>
       </div>
@@ -585,7 +585,7 @@ export function VitaHome() {
     if (it?.kind === "game") {
       const g = it.game;
       items.push({ label: "Open LiveArea", action: () => openLive(g) });
-      items.push({ label: "Start", action: () => startGame(g) });
+      items.push({ label: g.installed?"Start":"Install", action: () => startGame(g) });
       if (!g.shortcut) items.push({ label: "Watch Trailer", action: () => api.playTrailer(g) });
       items.push({
         label: "Add to Folder",
@@ -624,6 +624,7 @@ export function VitaHome() {
     }, 420);
   };
   const startGame = (g: Game) => {
+    if (!g.installed) return api.launch(g);
     setLaunching(true);
     setTimeout(() => setLaunching(false), 700);
     api.launch(g);
@@ -1005,7 +1006,7 @@ export function VitaHome() {
   };
   const swipeTarget = drag && Math.abs(drag) > 60 ? clamp(page + (drag < 0 ? 1 : -1), 0, pages - 1) : null;
 
-  const hints = live ? { a: "Select", b: "Close" } : moving ? { a: "Done" } : { a: "Open", x: "Start", y: "Options", menu: "Options" };
+  const hints = live ? { a: "Select", b: "Close" } : moving ? { a: "Done" } : { a: "Open", x: curItem?.kind==="game"&&!curItem.game.installed?"Install":"Start", y: "Options", menu: "Options" };
 
   return (
     <ThemeRoot onInput={onInput} hints={hints}>

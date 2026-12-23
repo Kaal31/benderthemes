@@ -90,11 +90,11 @@ export function Ps1Home() {
       { label: "Home Screen Settings", action: api.openSettings },
       { label: "Home", action: api.showSteamHome },
     ];
-    menu.open(g ? [{ label: "Play", action: () => api.launch(g) }, { label: "Game Details", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
+    menu.open(g ? [{ label: g.installed ? "Play" : "Install", action: () => api.launch(g) }, { label: "Game Details", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
   };
 
   const cardButtons = [
-    { label: t.play, run: () => g && api.launch(g) },
+    { label: g?.installed===false?"INSTALL":t.play, run: () => g && api.launch(g) },
     { label: t.details, run: () => g && api.details(g) },
     { label: t.options, run: () => (g ? api.nativeMenu(g) : options()) },
     { label: t.exit, run: () => (setScreen("main"), playSound("back")) },
@@ -195,7 +195,7 @@ export function Ps1Home() {
   };
 
   const [c0, c1, c2] = PS1_BACKS[st<string>("background")] ?? PS1_BACKS.blue;
-  const hints = screen === "card" ? { a: g ? "Play" : "Select", b: "Back", y: "Options", l1: "Cards", r1: "Cards" } : screen === "main" ? { a: "Select", y: "Options" } : { a: "Play track", b: "Back", y: "Options" };
+  const hints = screen === "card" ? { a: g ? (g.installed ? "Play" : "Install") : "Select", b: "Back", y: "Options", l1: "Cards", r1: "Cards" } : screen === "main" ? { a: "Select", y: "Options" } : { a: "Play track", b: "Back", y: "Options" };
 
   return (
     <ThemeRoot onInput={onInput} hints={hints as any}>

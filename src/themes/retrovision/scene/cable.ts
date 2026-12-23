@@ -31,7 +31,7 @@ export class Cable {
     try {
       const inst: any = (Router as any)?.WindowStore?.GamepadUIMainWindowInstance;
       const made = inst?.CreateBrowserView?.("retrovision-cable");
-      const bv = made?.m_browserView ?? made?.browserView ?? made;
+      const bv = made?.m_browserView ?? made?.browserView ?? made?.GetBrowser?.() ?? made;
       if (bv && typeof bv.SetBounds === "function") {
         this.holder = made;
         this.view = bv;
@@ -72,11 +72,6 @@ export class Cable {
 
   refreshPlacement() {
     this.last = "";
-  }
-
-  get canReconnect() {
-    return this.available || !!(Router as any)?.WindowStore?.GamepadUIMainWindowInstance?.CreateBrowserView ||
-      (typeof SteamClient !== "undefined" && !!SteamClient?.BrowserView?.Create);
   }
 
   reopen(url: string) {

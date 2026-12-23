@@ -96,7 +96,7 @@ function DefaultDestinationView({destination,settings:homeSettings,lib,onClose,o
     rows=(category?.games??all.games).filter(g=>g.name.toLowerCase().includes(query.toLowerCase())).map(g=>({label:g.name,sub:fmtPlaytime(g.playtime, g.lastPlayed)+(g.installed?" · Installed":" · Not installed"),game:g,run:()=>go({place:"game",game:g})}));
     subtitle=`${category?category.name+" · ":""}${rows.length} games`;
   } else if(page.place==="game"&&game) {
-    rows=[{label:game.installed?"Play":"Install / Play",icon:"play",run:()=>onLaunch(game)},{label:"Achievements",icon:"trophy",run:()=>go({place:"achievements",game})},{label:"Screenshots",icon:"photo",run:onMedia},{label:"Watch Trailer",icon:"video",run:()=>onTrailer(game)},{label:"Browse Store",icon:"store",run:()=>openSteam("store")}];
+    rows=[{label:game.installed?"Play":"Install",icon:"play",run:()=>onLaunch(game)},{label:"Achievements",icon:"trophy",run:()=>go({place:"achievements",game})},{label:"Screenshots",icon:"photo",run:onMedia},{label:"Watch Trailer",icon:"video",run:()=>onTrailer(game)},{label:"Browse Store",icon:"store",run:()=>openSteam("store")}];
     const visibility=gameVisibilityAction(game);
     if(visibility)rows.push({label:localizeLabel(visibility.label),icon:"library",run:()=>{visibility.run();back();}});
     subtitle=fmtPlaytime(game.playtime, game.lastPlayed);

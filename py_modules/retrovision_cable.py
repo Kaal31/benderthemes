@@ -8,7 +8,8 @@ import re
 import struct
 import time
 from urllib.parse import parse_qs, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import Request
+from theme_network import urlopen
 
 HOST = "127.0.0.1"
 PORT = 8080

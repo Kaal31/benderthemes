@@ -82,6 +82,7 @@ export function DialHome() {
   };
   const launch = (g: Game) => {
     if (pending.current || launching) return;
+    if (!g.installed) return api.activate(g, () => api.launch(g));
     setBrowsed(true);
     setLaunching(true);
     if (!browsed) playSound("open");
@@ -105,7 +106,7 @@ export function DialHome() {
       { label: "Home", action: api.showSteamHome },
     ];
     menu.open(cur ? [
-      { label: "Play", action: () => launch(cur) },
+      { label: cur.installed?"Play":"Install", action: () => launch(cur) },
       { label: "Game Details", action: () => api.details(cur) },
       { label: "Watch Trailer", action: () => api.playTrailer(cur) },
       { label: "Achievements", action: () => openAchievements(cur) },
@@ -142,7 +143,7 @@ export function DialHome() {
   // Keep every game unique for small libraries. Larger libraries wrap on both sides.
   const leftCount = Math.min(2, Math.max(0, games.length - 5));
   const offsets = Array.from({ length: Math.min(8, games.length) }, (_, i) => i - leftCount);
-  return <ThemeRoot onInput={onInput} hints={{ a: "Play", y: "Options", menu: "Options" }}>
+  return <ThemeRoot onInput={onInput} hints={{ a: cur?.installed===false?"Install":"Play", y: "Options", menu: "Options" }}>
     <Stage background="#020403">
       <style>{DIAL_CSS}</style>
       <div className="alien-dial" data-slow-morph={slowMorph} data-skin={s.dial.look} style={{"--alien-skin-hue":`${skinHue}deg`} as CSSProperties} data-motion={s.animations} data-launching={launching} data-animation={motion} data-active={active} data-reflections={s.dial.reflections} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}>
@@ -154,7 +155,7 @@ export function DialHome() {
         </header>
         <div className="alien-floor-light" style={{left:cx-radius,top:cy+radius-15,width:radius*2}}/>
         {s.dial.reflections && <div className="alien-dial-reflection" aria-hidden="true" style={{left:cx-radius,top:cy+radius+3,width:radius*2,height:radius*2}}><DialMechanism key={s.dial.look} turn={s.animations && motions.includes("rotate") ? turn : 0} active={active} rhombus={rhombus} slowMorph={slowMorph} cycle={turn} skinArt={skinArt} skinHue={skinHue} id="reflection"/></div>}
-        <button className="alien-mechanism dht-dial-dial" aria-label={cur ? `Play ${cur.name}` : "Alien Dial"} disabled={!cur || launching} onClick={() => cur && launch(cur)} style={{left:cx-radius,top:cy-radius,width:radius*2,height:radius*2}}><div ref={hardware} className="alien-classic-motion"><DialMechanism key={s.dial.look} turn={s.animations && motions.includes("rotate") ? turn : 0} active={active} rhombus={rhombus} slowMorph={slowMorph} cycle={turn} skinArt={skinArt} skinHue={skinHue} id="main"/></div></button>
+        <button className="alien-mechanism dht-dial-dial" aria-label={cur ? `${cur.installed?"Play":"Install"} ${cur.name}` : "Alien Dial"} disabled={!cur || launching} onClick={() => cur && launch(cur)} style={{left:cx-radius,top:cy-radius,width:radius*2,height:radius*2}}><div ref={hardware} className="alien-classic-motion"><DialMechanism key={s.dial.look} turn={s.animations && motions.includes("rotate") ? turn : 0} active={active} rhombus={rhombus} slowMorph={slowMorph} cycle={turn} skinArt={skinArt} skinHue={skinHue} id="main"/></div></button>
         {cur && active && s.dial.floatingCover && <div className="alien-projection" key={cur.appid} aria-label={`Holographic projection of ${cur.name}`} style={{left:cx-radius*.63,top:cy-radius*.945,width:radius*1.26,height:radius*1.89}}>
           {s.dial.projectionLight && <DialProjectionLight/>}
           <div className="alien-hologram-float">
@@ -175,7 +176,7 @@ export function DialHome() {
         })}</div>
         {!cur && <section className="alien-empty" style={{left:cx+radius+30,top:cy-35}}><h2>Your library awaits</h2><p>No games in this library view.</p><button onClick={api.openSettings}>Library settings</button></section>}
         <footer className="alien-footer">
-          {cur && <div className="alien-game-info"><div><i/>{showTitle(s,"dial",true) && <span>{cur.name}</span>}</div><button disabled={launching} onClick={() => launch(cur)}><b>A</b>{launching ? "Launching…" : "Play"}</button></div>}
+          {cur && <div className="alien-game-info"><div><i/>{showTitle(s,"dial",true) && <span>{cur.name}</span>}</div><button disabled={launching} onClick={() => launch(cur)}><b>A</b>{launching ? "Launching…" : cur.installed?"Play":"Install"}</button></div>}
           <div className="alien-hints"><button onClick={options}><b>≡</b>Options</button><button disabled={!cur || launching} onClick={() => cur && launch(cur)}><b>A</b>Select</button></div>
         </footer>
       </div>

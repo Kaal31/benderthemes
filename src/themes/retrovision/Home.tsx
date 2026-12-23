@@ -38,7 +38,9 @@ export function RetrovisionHome() {
 
   useEffect(() => {
     const host = stage.current;
-    if (!host) return;
+    if (!host || failed) return;
+    let timeout: ReturnType<typeof setInterval>;
+    const fail=(error:unknown)=>{console.warn("Retrovision renderer failed",error);setFailed(true);};
     const saved = readCassetteSettings(current.current.settings.frameData.retrovision);
     updateSettings({ ...saved, sounds: current.current.settings.sounds });
     let world: World;
@@ -61,7 +63,8 @@ export function RetrovisionHome() {
         },
         frontmost: () => roomActive.current && !current.current.busy,
         onState: setMode,
-        onReady: () => setReady(true),
+        onReady: () => {clearInterval(timeout);setReady(true);},
+        onError: fail,
         onFocus: game => setTitle(game?.name ?? ""),
         button: button => {
           if (button === "eject") world.ejectTape();
@@ -74,6 +77,12 @@ export function RetrovisionHome() {
       setFailed(true);
       return;
     }
+    // Only count foreground time. Steam hides this document behind games and overlays.
+    let activeSeconds=0;
+    timeout=setInterval(()=>{
+      if (!roomActive.current || host.ownerDocument.hidden || current.current.busy) return;
+      if (++activeSeconds>=30) fail("No first frame in 30 seconds");
+    },1000);
     room.current = world;
     const stopControls = registerRoomControls(action => world.press(action === "lamp" ? "l2" : "r2"));
     const stopSaving = onSettings(settings => {
@@ -95,13 +104,14 @@ export function RetrovisionHome() {
     const volume = typeof SteamClient === "undefined" ? undefined : SteamClient.System?.Audio;
     const stopVolume = listenForOutputVolume(volume, value => world.showOutputVolume(value));
     return () => {
+      clearInterval(timeout);
       room.current = null;
       stopControls();
       stopVolume();
       stopSaving();
       try { unsubscribe?.(); } finally { world.dispose(); }
     };
-  }, []);
+  }, [failed]);
 
   useEffect(() => {
     updateSettings({ ...readCassetteSettings(api.settings.frameData.retrovision), sounds: api.settings.sounds });
@@ -119,12 +129,14 @@ export function RetrovisionHome() {
       stop();
       if (room.current === world) world.setCartridgeIntegration(false);
     };
-  }, [cartridgeEnabled]);
+  }, [cartridgeEnabled,failed]);
 
+  const restart=()=>{setReady(false);setFailed(false);};
   const index = Math.min(selected, Math.max(0, games.length - 1));
   const game = games[index];
   return <ThemeRoot style={{position:"absolute",inset:0,background:"#100e24"}} onInput={({btn}) => {
     if (api.busy) return false;
+    if (failed && btn==="x") {restart();return true;}
     // Never send theme-switching triggers to the room's legacy lamp/TV bindings.
     if (btn === "l2" || btn === "r2") return false;
     if (btn === "menu") { api.openSettings(); return true; }
@@ -144,7 +156,7 @@ export function RetrovisionHome() {
     {!ready && !failed && <div role="status" style={{position:"absolute",inset:0,display:"grid",placeItems:"center",background:"#100e24",color:"#ede4ff",font:"600 15px monospace"}}>Starting Retrovision…</div>}
     {failed && <div style={{padding:"5vh 6vw",color:"#f1e8ff",fontFamily:"monospace"}}>
       <h1>Retrovision</h1>
-      <p>3D room unavailable</p>
+      <p>3D room unavailable</p><button type="button" onClick={restart}>X · Retry room</button>
       {game ? <button type="button" onClick={() => api.activate(game, () => api.launch(game))}
         style={{color:"inherit",background:"#29213e",padding:12,border:"1px solid #ab93c9"}}>
         <GameArt g={game} kind="portrait" style={{width:124,height:186}}/>
@@ -153,7 +165,7 @@ export function RetrovisionHome() {
     </div>}
     {(api.settings.frameData.retrovision as {hideFooter?:boolean}|undefined)?.hideFooter !== true && <footer data-retrovision-footer="" style={{position:"absolute",left:0,right:0,bottom:0,display:"flex",justifyContent:"space-between",padding:"12px 22px",background:"#090618d9",color:"#ede4ff",font:"600 13px monospace",pointerEvents:"none"}}>
       <span>{title || "RETROVISION"}</span>
-      <span>{failed ? "← → Browse · A Play · Y Details" : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject · L1 R1 Angle" : "↑ ↓ Choose · A Select · B Eject · L1 R1 Angle" : "↓ Browse tapes · A Select · L1 R1 Angle · ≡ Room settings"}</span>
+      <span>{failed ? (game ? `← → Browse · A ${game.installed?"Play":"Install"} · X Retry · Y Details` : "X Retry") : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject · L1 R1 Angle" : "↑ ↓ Choose · A Select · B Eject · L1 R1 Angle" : "↓ Browse tapes · A Select · L1 R1 Angle · ≡ Room settings"}</span>
     </footer>}
   </ThemeRoot>;
 }

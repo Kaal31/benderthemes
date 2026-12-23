@@ -59,7 +59,7 @@ export function BladesPages({initial,assets,animate,handle,onExitStart,onClose}:
   setting('Active Downloads','Manage game downloads and updates in Steam.',()=>openSteam('downloads')),
  ];
  else if(current.id==='game'&&current.game){const g=current.game;rows=[
-  setting('Play',`Start ${g.name}.`,()=>api.launch(g)),setting('Game Details','Open the game details in Steam.',()=>api.details(g)),
+  setting(g.installed?'Play':'Install',`${g.installed?'Start':'Install'} ${g.name}.`,()=>api.launch(g)),setting('Game Details','Open the game details in Steam.',()=>api.details(g)),
   setting('Achievements','View achievement progress for this game.',()=>openAchievements(g)),setting('Screenshots','View screenshots captured for this game.',()=>api.openMedia(g.appid)),
   setting('Watch Trailer','Play the store trailer.',()=>api.playTrailer(g)),setting('Game Options','Open Steam game options.',()=>api.nativeMenu(g)),
  ];}

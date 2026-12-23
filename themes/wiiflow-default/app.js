@@ -58,7 +58,7 @@
   }
   function choose(i){if(!games.length)return;if(window.WiiFlowImport?.slottingBusy)return;gameOpen=false;document.body.classList.remove('game-open','controls');selected=(i+games.length)%games.length;zone=0;clearControlFocus();document.activeElement?.blur();persistSelection();hub.sound('move');render();}
   function select(){if(!current())return;if(saveTimer)persist();if(gameOpen)return launch();gameOpen=true;document.body.classList.add('game-open');zone=1;control=0;document.body.classList.remove('controls');hub.sound('select');render();focusControl();}
-  function launch(){if(current()){hub.sound('launch');hub.launch(current().appid);}}
+  function launch(){if(current()){if(current().installed)hub.sound('launch');hub.launch(current().appid);}}
   function details(){if(current())hub.send({type:'details',appid:current().appid});}
   function filter(){const appid=current()?.appid;games=all.filter(g=>(!installed||g.installed)&&(!platform||(platform.source==='collection'&&platform.appids.includes(Number(g.appid)))||String(g.pluginMagic||g.platformId||g.platform||'').toLowerCase()===platform.target||platform.source==='all'));selected=Math.max(0,games.findIndex(g=>g.appid===appid));render();}
   $('previous').onclick=()=>{gridRow=0;choose(selected-browseStep());};$('next').onclick=()=>{gridRow=0;choose(selected+browseStep());};$('play').onclick=launch;$('details').onclick=details;
