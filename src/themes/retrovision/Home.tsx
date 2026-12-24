@@ -2,6 +2,7 @@ import { Navigation } from "@decky/ui";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { GameArt, useHome } from "../../common";
 import { ThemeRoot } from "../../input";
+import { logInfo, reportError } from "../../diag";
 import { loadLibrary, openSteam } from "../../library";
 import { ThemeActivity } from "../../performance";
 import { useLoadedPluginNames } from "../../pluginPresence";
@@ -31,7 +32,8 @@ export function RetrovisionHome() {
   const stage = useRef<HTMLDivElement>(null);
   const room = useRef<World | null>(null);
   const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState("");
+  const attempt = useRef(0);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState("cable");
   const [selected, setSelected] = useState(0);
@@ -40,11 +42,21 @@ export function RetrovisionHome() {
     const host = stage.current;
     if (!host || failed) return;
     let timeout: ReturnType<typeof setInterval>;
-    const fail=(error:unknown)=>{console.warn("Retrovision renderer failed",error);setFailed(true);};
-    const saved = readCassetteSettings(current.current.settings.frameData.retrovision);
-    updateSettings({ ...saved, sounds: current.current.settings.sounds });
+    const id=++attempt.current, started=performance.now();
+    let stageName="room initialization", reported=false;
+    const elapsed=()=>Math.round(performance.now()-started);
+    const fail=(error:unknown)=>{
+      if(reported)return;
+      reported=true;
+      const {clientWidth:w,clientHeight:h}=host;
+      const message=error instanceof Error?error.message:String(error);
+      reportError(`[retrovision] attempt=${id} stage=${stageName} elapsed=${elapsed()}ms viewport=${w}x${h} active=${roomActive.current} hidden=${host.ownerDocument.hidden}`,error);
+      setFailed(`${stageName} · ${message.slice(0,160)}`);
+    };
     let world: World;
     try {
+      const saved = readCassetteSettings(current.current.settings.frameData.retrovision);
+      updateSettings({ ...saved, sounds: current.current.settings.sounds });
       world = new World(host.ownerDocument, host, {
         games: () => currentTapes.current,
         launch: game => {
@@ -63,7 +75,13 @@ export function RetrovisionHome() {
         },
         frontmost: () => roomActive.current && !current.current.busy,
         onState: setMode,
-        onReady: () => {clearInterval(timeout);setReady(true);},
+        onStage: stage => {stageName=stage;},
+        onContext: status => logInfo(`[retrovision] attempt=${id} WebGL context ${status} at ${stageName}`),
+        onReady: () => {
+          clearInterval(timeout);
+          logInfo(`[retrovision] attempt=${id} first frame in ${elapsed()}ms`);
+          setReady(true);
+        },
         onError: fail,
         onFocus: game => setTitle(game?.name ?? ""),
         button: button => {
@@ -72,9 +90,8 @@ export function RetrovisionHome() {
         },
       });
     } catch (error) {
-      console.warn("Retrovision room could not start", error);
+      fail(error);
       host.replaceChildren();
-      setFailed(true);
       return;
     }
     // Only count foreground time. Steam hides this document behind games and overlays.
@@ -131,7 +148,7 @@ export function RetrovisionHome() {
     };
   }, [cartridgeEnabled,failed]);
 
-  const restart=()=>{setReady(false);setFailed(false);};
+  const restart=()=>{setReady(false);setFailed("");};
   const index = Math.min(selected, Math.max(0, games.length - 1));
   const game = games[index];
   return <ThemeRoot style={{position:"absolute",inset:0,background:"#100e24"}} onInput={({btn}) => {
@@ -156,7 +173,9 @@ export function RetrovisionHome() {
     {!ready && !failed && <div role="status" style={{position:"absolute",inset:0,display:"grid",placeItems:"center",background:"#100e24",color:"#ede4ff",font:"600 15px monospace"}}>Starting Retrovision…</div>}
     {failed && <div style={{padding:"5vh 6vw",color:"#f1e8ff",fontFamily:"monospace"}}>
       <h1>Retrovision</h1>
-      <p>3D room unavailable</p><button type="button" onClick={restart}>X · Retry room</button>
+      <p>3D room unavailable</p>
+      <p role="alert" style={{maxWidth:"60ch",overflowWrap:"anywhere"}}>{failed}</p>
+      <button type="button" onClick={restart}>X · Retry room</button>
       {game ? <button type="button" onClick={() => api.activate(game, () => api.launch(game))}
         style={{color:"inherit",background:"#29213e",padding:12,border:"1px solid #ab93c9"}}>
         <GameArt g={game} kind="portrait" style={{width:124,height:186}}/>

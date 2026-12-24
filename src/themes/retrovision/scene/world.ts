@@ -59,6 +59,8 @@ export interface Hooks {
   onState: (s: State) => void;
   onReady?: () => void;
   onError?: (error:unknown) => void;
+  onStage?: (stage:string) => void;
+  onContext?: (status:string) => void;
   /** who's online (names, with what they're playing), for the FRIENDS tape's page */
   friends?: () => string[];
   /** the writing things went up in front of you, or back on the nightstand */
@@ -250,7 +252,13 @@ export class World {
 
   constructor(private doc: Document, private host: HTMLElement, private hooks: Hooks) {
     const win = doc.defaultView!;
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    hooks.onStage?.("WebGL initialization");
+    const canvas=doc.createElement("canvas");
+    canvas.addEventListener("webglcontextcreationerror",event=>{
+      hooks.onContext?.("creation failed: "+((event as WebGLContextEvent).statusMessage||"no driver detail"));
+    });
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    hooks.onStage?.("room geometry");
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.setClearColor(0x05040c);
     // one shadow map, for the moonlight through the window; drawn once since nothing it reaches moves
@@ -305,6 +313,7 @@ export class World {
       const m = mergeStatic(this.room.group, held.objs, held.mats);
       this.mergedNote = `${m.before} → ${m.after}`;
     }
+    hooks.onStage?.("TV browser creation");
     this.cable = new Cable(win, getSettings().cable);
     this.cableNote = this.cable.available ? "TUNING IN…" : "24/7 FORGOTTEN VIDEO\nFROM THE INTERNET ARCHIVE\nMENU: WATCH TV";
     try {
@@ -314,12 +323,15 @@ export class World {
       /* 12-hour */
     }
     this.h24 = steamH24(this.h24);
+    hooks.onStage?.("room settings");
     this.applySettings(getSettings());
     this.offSettings = onSettings((s) => this.applySettings(s));
     this.camPos.copy(ANGLES[0].v.pos).add(V(0, 0.25, 0.9));
     this.camAt.copy(ANGLES[0].v.at);
     this.room.screenMat.uniforms.power.value = 0;
+    hooks.onStage?.("tape library");
     this.buildTapes(true);
+    hooks.onStage?.("TV and room services");
     this.tuneCable();
     this.watchDl();
     this.buildPortrait();
@@ -335,6 +347,7 @@ export class World {
         this.acc = 0;
         // Fullscreen cable keeps its raw B/View escape controls even while the
         // room is covered. Capture still gets its normal pause/cleanup check.
+        hooks.onStage?.("background input and TV");
         this.pollPad(dt);
         this.tickCast();
         return;
@@ -344,7 +357,9 @@ export class World {
       if (this.acc < step) return;
       const d = Math.min(0.1, this.acc);
       this.acc = 0;
+      hooks.onStage?.(firstFrame?"first room update":"room update");
       this.tick(d);
+      hooks.onStage?.(firstFrame?"first frame render":"frame render");
       this.render();
       if (firstFrame) {
         firstFrame = false;
@@ -361,6 +376,7 @@ export class World {
       catch (error) { this.hooks.onError?.(error); return; }
       this.raf = win.requestAnimationFrame(loop);
     };
+    hooks.onStage?.("waiting for first frame");
     this.raf = win.requestAnimationFrame(loop);
     doc.addEventListener("visibilitychange", this.pauseSignal);
     cv.addEventListener("webglcontextlost", this.onContextLost);
@@ -3707,8 +3723,10 @@ export class World {
       const n = new Date();
       drawVcr(this.room, `${String(this.h24 ? n.getHours() : n.getHours() % 12 || 12).padStart(2, " ")}:${String(n.getMinutes()).padStart(2, "0")}`, false);
     }
+    this.hooks.onStage?.("TV capture");
     this.tickCast();
     this.placeCable();
+    this.hooks.onStage?.("TV display");
     this.placePage();
     this.screenDirty -= dt;
     if (this.screenDirty <= 0) {
@@ -3899,12 +3917,14 @@ export class World {
 
   private onContextLost = (event: Event) => {
     event.preventDefault();
+    this.hooks.onContext?.("lost");
     this.contextLost = true;
     this.resetSignal();
     this.cable.off();
   };
 
   private onContextRestored = () => {
+    this.hooks.onContext?.("restored");
     this.contextLost = false;
     this.screenTex.needsUpdate = true;
     this.renderer.shadowMap.needsUpdate = true;
