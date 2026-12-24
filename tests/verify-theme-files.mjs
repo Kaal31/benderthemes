@@ -20,8 +20,9 @@ try {
     await page.locator('[data-dht-root]').waitFor();
     await page.getByRole('button', { name: 'Hub', exact: true }).click();
     await page.locator('.dht-market').waitFor();
-    await key(page, 'e'); await key(page, 'e', 600); // R1 twice: Discover -> Your themes -> Theme files
-    assert.equal(await page.locator('.dht-market').getAttribute('data-hub-tab'), 'files');
+    await page.getByRole('tab',{name:'PSP',exact:true}).click();
+    await page.locator('.dht-files-sources').getByRole('button',{name:'PSPunk',exact:true}).click();
+    assert.equal(await page.locator('.dht-market').getAttribute('data-hub-tab'), 'discover');
     await page.locator('.dht-files-card').first().waitFor();
     assert.match(await page.locator('.dht-files-kinds [data-active=true]').textContent(), /PSP/);
     assert.match(await page.locator('.dht-files-attribution').textContent(), /PSPunk/);
@@ -43,6 +44,8 @@ try {
     const dl = await page.evaluate(() => window.__themeSourceDownloads);
     assert.equal(dl.length, 1); assert.equal(dl[0].kind, 'psp'); assert.equal(dl[0].source, 'pspunk');
     await page.locator('.dht-files-message[data-ok=true]').waitFor();
+    assert.match(await page.locator('.dht-files-dl').first().textContent(),/Saved/);
+    assert.equal(await page.locator('.dht-files-dl').first().isDisabled(),true);
     assert.match(await page.locator('.dht-files-message').textContent(), /skins\/psp\//);
     // X on the console row switches the source; R2 the console
     await key(page, 'Escape'); await key(page, 'ArrowUp'); await key(page, 'ArrowUp');
@@ -58,9 +61,13 @@ try {
     assert.ok(await page.locator('.dht-files-dl').count() >= 1, 'archive.org items list their files');
     await page.locator('.dht-market').screenshot({ path: `out/hub-layout/files-${size.tag}-archive.png` });
     await key(page, 'Escape'); await key(page, 'ArrowUp'); await key(page, 'ArrowUp');
-    for (const [kind, label] of [['p3t', 'PS3'], ['vita', 'PS Vita'], ['switch', 'Switch'], ['wiiu', 'Wii U'], ['3ds', '3DS'], ['wii', 'Wii']]) {
+    for (const [kind, label] of [['p3t', 'PS3'], ['vita', 'PS Vita'], ['splashes', 'Startup screens'], ['switch', 'Switch'], ['wiiu', 'Wii U'], ['3ds', '3DS'], ['wii', 'Wii']]) {
       await key(page, 'c', 900);
       assert.equal((await page.locator('.dht-files-kinds [data-active=true]').textContent()).trim(), label);
+      if (kind === 'splashes') {
+        await page.locator('.dht-files-card').first().waitFor();
+        assert.match(await page.locator('.dht-files-attribution').textContent(), /Themezer/);
+      }
       if (size.tag === 'deck' && ['p3t', 'switch', 'wiiu', '3ds', 'wii'].includes(kind)) await page.locator('.dht-market').screenshot({ path: `out/hub-layout/files-${size.tag}-${kind}.png` });
     }
     // the search box narrows the list
@@ -68,6 +75,77 @@ try {
     assert.equal(await page.locator('.dht-files-search input').inputValue(), 'a');
     await key(page, 'Escape'); await key(page, 'Escape', 300);
     assert.equal(await page.locator('.dht-market').count(), 0, 'B from the grid/console row closes the Hub');
+
+    if (size.tag === 'deck' && !real) {
+      await page.evaluate(() => {
+        window.__themeSources = {'wii:wiithemer':{items:[{id:'matrix.mym',name:'Matrix',file:{name:'matrix.mym',size:0}}],pages:1,total:1}};
+        window.__themeSourceDownloadError = 'WiiThemer could not serve this MYM patch (HTTP 502).';
+      });
+      await page.getByRole('button',{name:'Hub',exact:true}).click();
+      await page.getByRole('tab',{name:'Wii',exact:true}).click();
+      await page.locator('.dht-files-sources').getByRole('button',{name:'WiiThemer',exact:true}).click();
+      await page.locator('.dht-files-card').filter({hasText:'Matrix'}).click();
+      const download = page.locator('.dht-files-dl').first();
+      await download.click();
+      await page.locator('.dht-files-confirm').waitFor();
+      await download.click();
+      const result = page.locator('.dht-files-message');
+      await result.filter({hasText:'HTTP 502'}).waitFor();
+      assert(await result.evaluate(e=>e.getBoundingClientRect().bottom<=e.closest('aside').getBoundingClientRect().bottom),'Download error is visible in theme details');
+      await page.evaluate(()=>window.__themeSourceDownloadError='');
+      await download.click();
+      await page.locator('.dht-files-confirm').waitFor();
+      await download.click();
+      await result.filter({hasText:'matrix.mym'}).waitFor();
+      await page.getByRole('button',{name:'Use theme',exact:true}).click();
+      await page.waitForFunction(()=>window.__getThemeSettings().wiiSkin==='matrix.mym');
+    }
+    await page.close();
+  }
+  if (!real) {
+    const page = await browser.newPage({ viewport: { width: 1304, height: 870 } });
+    page.on('pageerror', e => errors.push(String(e)));
+    await page.addInitScript(() => {
+      const item = (id, name) => ({id, name, author:'', image:'', page:'https://wallhaven.cc/w/'+id,
+        tag:'1920 × 1080', file:{name:'wallhaven-'+id+'.jpg', size:1234}});
+      window.__themeSourceBrowse = (kind, source, query, page) => ({
+        kind, page, pages:query?1:2, total:query?1:2, source:{name:'Wallhaven'},
+        items:query||page===2?[item('forest','Forest wallpaper')]:[item('land01','Landscape wallpaper')],
+      });
+    });
+    await page.goto(`${url}?theme=psp`);
+    await page.getByRole('button',{name:'Hub',exact:true}).click();
+    await page.getByRole('tab',{name:'Static backgrounds',exact:true}).click();
+    await page.getByRole('button',{name:/Show more/}).click();
+    await page.getByRole('button',{name:/Forest wallpaper/}).waitFor();
+    const search = page.getByRole('searchbox',{name:'Search wallpapers'});
+    await search.fill('forest');
+    await search.press('Enter');
+    await page.getByRole('button',{name:/Landscape wallpaper/}).waitFor({state:'detached'});
+    await page.getByRole('button',{name:/Forest wallpaper/}).click();
+    assert.equal(await page.getByRole('button',{name:'Use on Steam Home'}).count(),0);
+    await page.getByRole('button',{name:/↓ Download/}).click();
+    await page.getByRole('button',{name:/Confirm download/}).click();
+    await page.getByRole('button',{name:'Use as theme wallpaper'}).click();
+    await page.waitForFunction(()=>window.__getThemeSettings().wallpapers.psp==='wallhaven-forest.jpg');
+    await page.getByRole('button',{name:'Remove from the current theme'}).waitFor();
+    await page.getByRole('button',{name:'Use on Steam Home'}).click();
+    await page.waitForFunction(()=>window.__getThemeSettings().steamHomeWallpaper==='wallhaven-forest.jpg');
+    await page.getByRole('tab',{name:/Your themes/}).click();
+    await page.getByRole('tab',{name:'Static backgrounds',exact:true}).click();
+    await page.getByRole('button',{name:/wallhaven-forest.jpg/}).click();
+    await key(page,'ArrowDown');
+    assert.equal(await page.getByRole('button',{name:'Restore Steam default'}).getAttribute('data-active'),'true');
+    await key(page,'Enter');
+    await page.waitForFunction(()=>window.__getThemeSettings().steamHomeWallpaper==='');
+    assert.equal(await page.evaluate(()=>window.__getThemeSettings().wallpapers.psp),'wallhaven-forest.jpg');
+    await page.getByRole('button',{name:'Use on Steam Home'}).click();
+    await page.getByRole('button',{name:'Remove from the current theme'}).click();
+    await page.getByRole('button',{name:'Use as theme wallpaper'}).waitFor();
+    const settings = await page.evaluate(()=>window.__getThemeSettings());
+    assert.equal(settings.wallpapers.psp,undefined);
+    assert.equal(settings.mix.psp?.wallpaper,undefined);
+    assert.equal(settings.steamHomeWallpaper,'wallhaven-forest.jpg');
     await page.close();
   }
   assert.deepEqual(errors, []);

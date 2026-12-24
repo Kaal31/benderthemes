@@ -4,7 +4,8 @@
 import { callable } from "@decky/api";
 import { useEffect, useState } from "react";
 import { setSettingsBackend } from "./diag";
-import { migrateUserPreset, StoredPreset } from "./lookState";
+import { COMPANIES, type Company } from "./engine/manifest";
+import { migrateUserPreset, StoredPreset, lookIdOf, fileOf } from "./lookState";
 
 export type X360Style = "blades" | "nxe" | "kinect" | "metro";
 export const X360_STYLES: { id: X360Style; name: string }[] = [
@@ -19,7 +20,7 @@ export const VITA_LOOKS: { id: VitaLook; name: string }[] = [
   { id: "sakura", name: "Sakura" },
 ];
 
-export type ThemeId = "frame" | "wii" | "wiiu" | "switch" | "n3ds" | "vita" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "x360" | "aero" | "aero2" | "xbox" | "dial" | "castle" | "republic" | "minecraft" | "pain" | "nazarick" | "ps1" | "iisu";
+export type ThemeId = "paper-home" | "retrovision" | "feisar-home" | "reading" | "ios6" | "gameamp" | "santa-express" | "old-big-picture" | "old-beta-big-picture" | "native" | "onyx" | "silver" | "frame" | "wii" | "wiiu" | "switch" | "n3ds" | "vita" | "ps2" | "ps3" | "psp" | "ps4" | "ps5" | "x360" | "aero" | "aero2" | "xbox" | "dial" | "castle" | "republic" | "minecraft" | "pain" | "nazarick" | "ps1" | "iisu";
 export type StyleValue = string | number | boolean;
 export type SortMode = "recent" | "alpha" | "playtime";
 export type AAction = "theme" | "launch" | "details";
@@ -37,6 +38,18 @@ export const showTitle = (s: { titles: Partial<Record<ThemeId, TitleMode>> }, th
 };
 
 export const THEMES: { id: ThemeId; name: string; blurb: string }[] = [
+  {id:"ios6",name:"iOS 6 Classic",blurb:"Native iPad SpringBoard, reflective dock and Notification Center"},
+  {id:"gameamp",name:"GameAmp",blurb:"Chrome media-player dashboard with stacked windows and reactive meters"},
+  {id:"santa-express",name:"Santa Express",blurb:"Native Christmas dashboard with chrome controls, snowfall and music"},
+  {id:"old-beta-big-picture",name:"Old Beta Big Picture",blurb:"Early Steam Big Picture with a transforming cover sheet and games carousel"},
+  {id:"old-big-picture",name:"Old Big Picture",blurb:"Classic Steam blue dashboard, carousel and native library pages"},
+
+  {id:"retrovision",name:"Retrovision",blurb:"A late-night 3D bedroom with a CRT and your Steam games on VHS"},
+  {id:"paper-home",name:"Paper Home",blurb:"Papercraft dashboard with hanging covers, hand-cut pages and paper sounds"},
+  {id:"feisar-home",name:"Feisar Home",blurb:"Anti-gravity hangar with glass game cards and a reflective floor"},
+  {id:"reading",name:"Reading Room",blurb:"A sunset room, pinned paper panels and an ordered day/night wallpaper cycle"},
+  {id:"onyx",name:"Onyx Wheel",blurb:"Black textured body, cover flow and circular touch navigation"},
+  {id:"silver",name:"Silver Wheel",blurb:"Brushed aluminum, reflected covers and circular wheel navigation"},
   {id:"wii",name:"Wii",blurb:"Channel grid, curved system bar and channel launch banners"},
   {id:"wiiu",name:"Wii U",blurb:"Rounded software tiles and colorful system shortcuts"},
   {id:"switch",name:"Switch",blurb:"Square game tiles with a bright focus frame; .nxtheme themes"},
@@ -49,16 +62,17 @@ export const THEMES: { id: ThemeId; name: string; blurb: string }[] = [
   { id: "ps5", name: "PS5", blurb: "Games / Media home with hero art" },
   { id: "xbox", name: "Xbox", blurb: "Original dashboard with the green orb" },
   { id: "x360", name: "Xbox 360", blurb: "Blades, NXE, Kinect or Metro dashboard" },
-  { id: "aero", name: "Aero (bonus)", blurb: "Glossy sky-blue dashboard with glass panels" },
-  { id: "aero2", name: "Aero v.2 (bonus)", blurb: "Sculpted glossy panels and integrated landscape sections" },
-  { id: "dial", name: "Alien Dial (bonus)", blurb: "Sculpted metal hourglass dial with a reflected game carousel" },
-  {id:"castle",name:"Floating Castle (bonus)",blurb:"Skyborne glass interface over a live cloudscape"},
-  {id:"republic",name:"Galactic Republic (bonus)",blurb:"Gold-trimmed command desk over a live cityscape"},
-  {id:"nazarick",name:"Nazarick (bonus)",blurb:"Gothic gold and violet, with a guardian for every destination"},
-  {id:"pain",name:"Six Paths (bonus)",blurb:"Purple moonlight, orbital featured game and cinematic library"},
-  {id:"minecraft",name:"Block Worlds (bonus)",blurb:"Voxel sunset, block panels and a customizable 3D player"},
+  { id: "aero", name: "Aero", blurb: "Glossy sky-blue dashboard with glass panels" },
+  { id: "aero2", name: "Aero v.2", blurb: "Sculpted glossy panels and integrated landscape sections" },
+  { id: "dial", name: "Alien Dial", blurb: "Sculpted metal hourglass dial with a reflected game carousel" },
+  {id:"castle",name:"Floating Castle",blurb:"Skyborne glass interface over a live cloudscape"},
+  {id:"republic",name:"Galactic Republic",blurb:"Gold-trimmed command desk over a live cityscape"},
+  {id:"nazarick",name:"Nazarick",blurb:"Gothic gold and violet, with a guardian for every destination"},
+  {id:"pain",name:"Six Paths",blurb:"Purple moonlight, orbital featured game and cinematic library"},
+  {id:"minecraft",name:"Block Worlds",blurb:"Voxel sunset, block panels and a customizable 3D player"},
   {id:"ps1",name:"PS1",blurb:"BIOS menu, memory cards of pixel save icons and the CD Player"},
-  {id:"iisu",name:"iiSU style (bonus)",blurb:"Glass icon grid over game art, pill bars and a colourful dock"},
+  {id:"iisu",name:"iiSU style",blurb:"Glass icon grid over game art, pill bars and a colourful dock"},
+  {id:"native",name:"Community native layout",blurb:"A trusted community React layout running inside ThemeHub"},
   {id:"frame",name:"Community interface",blurb:"A community theme's own interface, running sealed off from Steam"},
 ];
 
@@ -163,8 +177,8 @@ export const storeSectionOn = (s: Pick<Settings, "storeSections">, theme: ThemeI
  *  Everything else (clock, volume, library sorting, Ⓐ…) is the user's own. */
 export const LOOK_KEYS = [
   "theme", "activeTheme", "pages", "mix", "iconPicks", "themeOptions", "styles", "vita", "xmb", "x360", "dial", "wallpapers", "wallpaperDim", "packs", "musicPacks", "music",
-  "coverStyles", "titles", "iconSizes", "videoBackgrounds", "ps4GameBackgrounds", "castleWeather", "castleWindows",
-  "minecraftFollowFocus", "minecraftWaitForSwipe", "minecraftSlim", "themeFx", "wiiuView", "wiiuTheme", "xboxSkin", "wiiSkin", "switchTheme", "wiiuPlazaPositions", "wiiuPlazaTips", "n3dsSkin", "n3dsCursor", "n3dsTop", "n3dsLayout", "hubStyle", "storeSections",
+  "gameArtworkModes", "coverStyles", "titles", "iconSizes", "protondbThemes", "videoBackgrounds", "ps4GameBackgrounds", "ps4Skin", "castleWeather", "castleWindows",
+  "minecraftFollowFocus", "minecraftWaitForSwipe", "minecraftSlim", "themeFx", "wiiuView", "wiiuTheme", "xboxSkin", "wiiSkin", "wiiSkinMember", "wiiSkinBase", "switchTheme", "wiiuPlazaPositions", "wiiuPlazaTips", "n3dsSkin", "n3dsCursor", "n3dsTop", "n3dsLayout", "hubStyle", "storeSections",
 ] as const;
 export type LookKey = (typeof LOOK_KEYS)[number];
 /** A stored preset (v2): "my:<n>" for the user's own, or a built-in / theme-file preset's id once its state was kept. */
@@ -180,7 +194,7 @@ export function cleanLook(v: any): Partial<Pick<Settings, LookKey>> {
   for (const k of LOOK_KEYS) {
     const x = v[k];
     // keys that have no default value (theme files, the Plaza switches) still have a type
-    const d: any = (DEFAULTS as any)[k] ?? (["wiiuTheme", "switchTheme", "wiiSkin", "xboxSkin", "n3dsSkin"].includes(k) ? "" : k === "wiiuPlazaTips" ? true : k === "wiiuPlazaPositions" ? {} : undefined);
+    const d: any = (DEFAULTS as any)[k] ?? (["wiiuTheme", "switchTheme", "wiiSkin", "wiiSkinMember", "wiiSkinBase", "xboxSkin", "n3dsSkin", "ps4Skin"].includes(k) ? "" : k === "wiiuPlazaTips" ? true : k === "wiiuPlazaPositions" ? {} : undefined);
     if (x === undefined || x === null) continue;
     const plain = typeof x === "object" && !Array.isArray(x);
     if (typeof d === "object" && d !== null ? !plain : d !== undefined ? typeof x !== typeof d : !(plain || ["string", "number", "boolean"].includes(typeof x))) continue;
@@ -199,12 +213,29 @@ const cleanPages = (v: any): Settings["pages"] =>
  * Standard options: every theme has them, with a value of its own (Theme options →
  * Standard options). A theme without its own value uses the one for all themes.
  */
-export const STANDARD_KEYS = ["clockShown", "clock24", "clockSeconds", "dateFormat", "bgBrightness", "animations", "bgQuality", "tint", "gameArt", "downloadStatus", "sounds", "sfxVolume", "musicVolume", "aAction", "sort"] as const;
+export const STANDARD_KEYS = ["clockShown", "clock24", "clockSeconds", "dateFormat", "bgBrightness", "animations", "bgQuality", "tint", "gameArt", "downloadStatus", "sounds", "sfxVolume", "musicVolume", "backgroundMusic", "musicShuffle", "musicRepeat", "musicCrossfade", "aAction", "sort"] as const;
 export type StandardKey = (typeof STANDARD_KEYS)[number];
 export type DateFormat = "MDY" | "DMY" | "YMD";
 export type StandardOptions = Pick<Settings, StandardKey>;
 
+export interface ThemeScreensaver {
+  mode: "steam" | "custom" | "disabled";
+  media: string[];
+  labels?: Record<string,string>;
+  duration: number;
+  shuffle: boolean;
+  fit: "contain" | "cover";
+  transition: "fade" | "none";
+}
 export interface Settings {
+  personalMii?: {faceShape?:number;beardStyle?:number;moustacheStyle?:number;glassesStyle?:number;earrings?:number;faceStyle?:"drawn"|"detailed";portrait?:string;logoMedia?:"image"|"animated"|"video";decal?:{part:string;point:[number,number,number];normal:[number,number,number];opacity:number;rotation:number;rotationX?:number;rotationY?:number;size:number};accent?:string;logo?:string;logoGame?:string;hat?:number;hatColor?:string;pants?:string;outfit?:number;brows?:number;eyeColor?:string;lipColor?:string;eyeSpacing?:number;eyeY?:number;mouthY?:number;beard?:boolean;moustache?:boolean;name:string;skin:string;hair:string;shirt:string;hairStyle:number;eyes:number;mouth:number;glasses:boolean;female:boolean;height:number;build:number};
+
+  readingWindowPositions?:Record<string,{x:number;y:number}>;
+  screensaversDisabled?: boolean;
+  themeScreensavers?: Record<string, ThemeScreensaver>;
+  screensaverSteamBackup?: Record<string, string | number>;
+
+  profilePictures?: Record<string,string>;
   /** The theme (engine manifest id) in use; "" = chosen the old way (layout + skin file). */
   activeTheme: string;
   /** A look's slots (presets v2): per look id, what fills each slot. A theme id (that theme's own file), "none", or an
@@ -221,15 +252,21 @@ export interface Settings {
   userPresets: UserPreset[];
   /** The preset in use (any preset id); "" = the one the look and theme file on screen give. */
   userPreset: string;
+  /** Last applied skin/preset per console, restored by vertical theme switching. */
+  consolePresets?: Record<string,string>;
+  hiddenGames: number[];
   hiddenThemes?: ThemeId[];
+  hiddenThemeIds?: string[];
   dismissedFirmware?: string;
+  achievementPopups?: boolean;
   firmwareNotifications?: boolean;
-  presetCompany?: "Sony" | "Microsoft" | "Nintendo" | "Bonus" | "Community" | "My presets";
+  presetCompany?: Company;
   minecraftSkin?: string;
   minecraftFollowFocus?: boolean;
   minecraftWaitForSwipe?: boolean;
   minecraftSlim?: boolean;
   backgroundMusic: boolean;
+  themeDeckFocusMusic: boolean;
   ps4GameBackgrounds: boolean;
   castleWeather: boolean;
   castleWindows: "replace" | "layered";
@@ -237,8 +274,15 @@ export interface Settings {
   tvMode: boolean; // safe margins and larger couch-distance text
   enabled: boolean; // replace Steam's home with the themed home
   theme: ThemeId;
-  source: string; // "installed" | "all" | "col:<collection id>"
+  gameArtworkModes?: Record<string,"auto"|"square"|"logos"|"covers"|"icons">;
+  returnToThemeAfterGame?: boolean;
+  randomThemeOnStartup?: boolean;
+  randomThemeAfterGame?: boolean;
+  randomThemePool?: string[];
+  source: string; // installed | all | steam | non-steam | uninstalled | col:<id> | collections
   themeCollections?: Partial<Record<ThemeId, { source: string; ids?: string[] }>>;
+  /** Library includes uninstalled games by default. "home" explicitly follows the shelf filter. */
+  libraryCollections?: Partial<Record<ThemeId, { source: string; ids?: string[] }>>;
   iconSizes?: Partial<Record<ThemeId, number>>;
   themeFx: Record<string, ThemeFx>; // per imported theme file: "vita:<skin>", "psp:<file>", "p3t:<file>"
   sort: SortMode;
@@ -259,6 +303,8 @@ export interface Settings {
   downloadStatus: boolean; // the corner status while something downloads
   /** Standard options with a value for one theme only. */
   themeOptions: Partial<Record<ThemeId, Partial<StandardOptions>>>;
+  /** Shared controls can be customized independently for each installed look/dashboard. */
+  themeSharedSettings: Record<string, { enabled: boolean; values: Partial<StandardOptions> }>;
   /** Each theme's own options (src/engine/themeStyles.ts), by theme and option key. */
   styles: Partial<Record<string, Record<string, StyleValue>>>;
   profileName: string; // "" = ask Steam
@@ -273,22 +319,29 @@ export interface Settings {
   musicRepeat: "off" | "all" | "one";
   musicCrossfade: number; // seconds, 0 = off, 1–12
   wallpapers: Partial<Record<ThemeId, string>>; // file name in the wallpapers folder
+  steamHomeWallpaper: string;
+  steamHomeWallpaperEnabled: boolean;
+  gameBackgrounds?: Partial<Record<ThemeId,Record<string,string>>>;
   wallpaperDim: number; // 0–80 %
   maxGames: number; // cap for very large libraries
   animations: boolean; // background animations (waves, particles, towers)
+  guidedSync: "off" | "preset" | "appearance";
+  pluginIntegrations?: Record<string, boolean>;
   badges: { protondb: boolean; deck: boolean }; // compatibility badges on game details
+  protondbThemes: Record<string, boolean | undefined>; // per-look Options menu; requires detected ProtonDB plugin
   coverStyles: Partial<Record<ThemeId,"flat"|"case3d">>;
   titles: Partial<Record<ThemeId, TitleMode>>; // game name text under icons
   trailers: { preview: boolean; sound: boolean; video: boolean }; // PSP/PS3 icon videos, trailer sound, store trailers in the Video category
   vita: {
+    folderPositions?: Record<string, Record<string, {x:number; y:number}>>;
     folders: VitaFolder[];
     order: string[]; // item keys in the user's arrangement
     collectionFolders: boolean; // Steam collections appear as folders
     systemBubbles: boolean; // Library / Store / Friends / … bubbles
-    art: ArtPref;
+    art: ArtPref | "icon";
     skin: string; // custom Vita theme (folder/zip name) or ""
     look: VitaLook; // built-in colour look ("" = default); no CSS Loader needed
-    bubbleStyle: "lens" | "glass" | "gloss" | "classic" | "flat";
+    bubbleStyle: "lens" | "rounded" | "glass" | "gloss" | "classic" | "flat";
     stockIcons: "image" | "live";
     artEdge: "blend" | "fade" | "off"; // how cover art meets the bubble rim // system bubbles as finished images (console-like) or live glass + glyph
     motion: boolean; // 3D drifting bubbles
@@ -314,28 +367,42 @@ export interface Settings {
   wiiuPlazaTips?: boolean;
   wiiuView?: "grid" | "plaza";
   wiiuTheme?: string; // Wii U custom theme (.utheme file name in skins/wiiu) or ""
+  wiiSkinBase?: string;
+  wiiSkinMember?: string;
   wiiSkin?: string; // Wii System Menu theme: a .mym / .csm name under skins/wii ("" = none)
   n3dsSkin?: string; // Nintendo 3DS theme: a .zip / folder / body_LZ.bin name under skins/3ds ("" = the built-in stock look)
-  n3dsTop?: "show" | "hide"; // 3DS look: "hide" shows only the bottom screen, as large as possible ("show" when unset)
+  n3dsTop?: "show" | "hide" | "split"; // 3DS look: "hide" shows only the bottom screen, as large as possible ("show" when unset)
   n3dsCursor?: "3ds" | "simple"; // 3DS look: the bobbing corner cursor, or a plain focus frame ("3ds" when unset)
   n3dsArrows?: "show" | "hide"; // 3DS look: the half-ring page arrows at the screen edges ("show" when unset; L1 / R1 and swipes still page)
   n3dsHandle?: "show" | "hide"; // 3DS look: the grey scroll bar along the bottom of the icon grid ("show" when unset)
   n3dsLayout?: N3dsLayout; // 3DS home: zoom level and where each icon / folder / badge sits (kept in presets, like the console's saved layouts)
+  ps4Skin?: string;
   xboxSkin?: string; // original Xbox skin: a folder or .zip name under skins/xbox ("" = none)
   switchTheme?: string; // Switch theme: a .nxtheme path under skins/switch ("file" or "folder/file") or ""
-  x360: { style: X360Style; guideSide?: "left" | "right"; skin?: string; gamerpic?: string }; // skin / gamerpic: STFS package names in skins/x360 ("" = none); which Xbox 360 dashboard era
+  pspFallbackIconStyle?: "classic"|"flat"|"outline"|"legacy";
+  originalConsoleArtwork?: boolean; // installed GitFlic UI pack; original/procedural UI is the fallback
+  x360: { style: X360Style; nxeGameArtwork?: "wide" | "capsule"; importedLayout?: boolean; auroraAvatar?: boolean; auroraCoverFrame?: "xbox360" | "steam"; auroraGameView?: "cases" | "discs"; auroraDiscIndicator?: "theme" | "flat" | "3d"; weather?: boolean; coverflow?: string; caseTexture?: string; cabinetWallpaper?: string; guideSide?: "left" | "right"; skin?: string; gamerpic?: string; showThemeHubLogo?: boolean }; // skin / gamerpic: STFS package names in skins/x360 ("" = none); which Xbox 360 dashboard era
   dial: DialSettings;
   hubStyle: string; // Hub look: "auto" (the theme home it was opened on), "neutral", "preview" (the theme focused in Discover) or a console theme id (always that look when installed)
   themedStore: boolean; // Store entries open the store styled like the current theme
   /** Extra sections of the themed store, per home theme: Themes (packs + theme files) and Plugins (Spotlight). Hidden unless turned on. */
   storeSections: Partial<Record<ThemeId, StoreSections>>;
+  keyboardSpacing?: number; // Key inset in px, 0–5; default 1 (global, persisted).
+  quickAccessSkin?: boolean; // Style all Quick Access tabs for the active theme; default on.
+  advancedSettings?: boolean;
   keyboardSkin?: boolean; // Steam's on-screen keyboard skinned like the active look (src/keyboardSkins.ts); off unless set to true (global)
   // PSP theme files whose boot intro / game-start clip is used, "" = none. One of each at a time;
   // it stays in use while other themes are active.
   bootIntro: string;
+  startupSplash: string;
   gameBoot: string;
   /** False only on a fresh install until the first-run flow (Onboarding.tsx) is finished or skipped. */
   onboardingDone: boolean;
+  hubStartupAnimation?: boolean; // opt in to repeat ThemeHub branding after first install
+  hubStartupSeen?: boolean;
+  themeStartupIntros?: Record<string,boolean>; // false disables automatic intros for this theme
+  skinIntroVideos?: Record<string,string>; // specific look + imported skin → local intro library file
+  explicitThemeDownloads?: boolean;
   version: number;
 }
 
@@ -395,6 +462,7 @@ export const FOOTER_MODES: { id: FooterMode; name: string }[] = [
 ];
 
 export const DEFAULTS: Settings = {
+  pspFallbackIconStyle: "classic",
   activeTheme: "",
   mix: {},
   frameData: {},
@@ -403,13 +471,20 @@ export const DEFAULTS: Settings = {
   userPresets: [],
   userPreset: "",
   backgroundMusic: true,
+  themeDeckFocusMusic: true,
   ps4GameBackgrounds: true,
   castleWeather: false,
   castleWindows: "replace",
   videoBackgrounds: {},
   tvMode: false,
   enabled: true,
-  theme: "vita",
+  returnToThemeAfterGame: true,
+  randomThemeOnStartup: false,
+  randomThemeAfterGame: false,
+  randomThemePool: [],
+  hiddenGames: [],
+  gameArtworkModes: {},
+  theme: "psp",
   source: "installed",
   sort: "recent",
   aAction: "theme",
@@ -425,11 +500,12 @@ export const DEFAULTS: Settings = {
   gameArt: false,
   downloadStatus: true,
   themeOptions: {},
+  themeSharedSettings: {},
   styles: {},
   profileName: "",
   sounds: true,
   packs: {},
-  music: {ps3:false,psp:false,x360:false},
+  music: {ps3:false,psp:false,x360:true},
   musicPacks: {},
   musicVolume: 40,
   musicShuffle: false,
@@ -437,10 +513,15 @@ export const DEFAULTS: Settings = {
   musicCrossfade: 0,
   sfxVolume: 80,
   wallpapers: {},
+  steamHomeWallpaper: "",
+  steamHomeWallpaperEnabled: true,
   wallpaperDim: 25,
   maxGames: 400,
   animations: true,
+  guidedSync: "appearance",
+  pluginIntegrations: {},
   badges: { protondb: false, deck: false },
+  protondbThemes: {},
   coverStyles: {},
   titles: {},
   trailers: { preview: true, sound: false, video: false },
@@ -452,8 +533,10 @@ export const DEFAULTS: Settings = {
   storeSections: {},
   hubStyle: "auto",
   bootIntro: "",
+  startupSplash: "",
   gameBoot: "",
   onboardingDone: true,
+  explicitThemeDownloads: true,
   themeFx: {},
   version: 2, // 2: presets v2 (stored presets are {id, name, base, theme, diff})
 };
@@ -475,17 +558,33 @@ export function onSettingsChange(l: () => void): () => void {
 export const cleanSettings = (saved: any): Settings => merge(saved);
 function merge(saved: any): Settings {
   const s: any = { ...DEFAULTS, ...(saved && typeof saved === "object" ? saved : {}) };
+  if (!["off", "preset", "appearance"].includes(s.guidedSync)) s.guidedSync = "appearance";
+  s.pluginIntegrations = Object.fromEntries(Object.entries(s.pluginIntegrations && typeof s.pluginIntegrations === "object" ? s.pluginIntegrations : {}).filter(([key,value])=>/^[a-z0-9-]{1,64}$/.test(key)&&typeof value==="boolean").slice(0,100));
+  if (s.theme === "frame" && s.activeTheme === "ios6") s.theme = "ios6";
+  if(s.theme === "frame" && s.activeTheme === "santa-express") s.theme = "santa-express";
+  if(s.theme === "frame" && s.activeTheme === "old-big-picture") s.theme = "old-big-picture";
+  s.protondbThemes = Object.fromEntries(Object.entries(s.protondbThemes && typeof s.protondbThemes === "object" ? s.protondbThemes : {}).filter(([key,value])=>key.length>0&&key.length<=64&&typeof value==="boolean").slice(0,500));
+  if (s.theme === "frame" && s.activeTheme === "gameamp") s.theme = "gameamp";
+  s.returnToThemeAfterGame = saved?.returnToThemeAfterGame !== false;
+  s.randomThemeOnStartup = saved?.randomThemeOnStartup === true;
+  s.randomThemeAfterGame = saved?.randomThemeAfterGame === true;
+  s.randomThemePool = Array.isArray(saved?.randomThemePool) ? [...new Set(saved.randomThemePool.filter((id:unknown)=>typeof id==='string'&&id.length<=160))].slice(0,300) : [];
+  s.gameArtworkModes = Object.fromEntries(Object.entries(saved?.gameArtworkModes&&typeof saved.gameArtworkModes==='object'?saved.gameArtworkModes:{}).filter(([key,mode])=>key.length>0&&key.length<=160&&['auto','square','logos','covers','icons'].includes(String(mode))).slice(0,500));
+  s.themeDeckFocusMusic = s.themeDeckFocusMusic !== false;
+  s.profilePictures=Object.fromEntries(Object.entries(s.profilePictures&&typeof s.profilePictures==="object"?s.profilePictures:{}).filter(([k,v])=>k.length<128&&typeof v==="string"&&v.length<500000&&/^data:image\/png;base64,/.test(v)));
   if (typeof s.minecraftSkin !== "string" || s.minecraftSkin.length > 60000 || !s.minecraftSkin.startsWith("data:image/png;base64,")) s.minecraftSkin = "";
   s.wiiuPlazaPositions=Object.fromEntries(Object.entries(s.wiiuPlazaPositions??{}).filter(([k,v]:[string,any])=>/^\d+$/.test(k)&&Number.isFinite(v?.x)&&Number.isFinite(v?.z)).slice(0,1000).map(([k,v]:[string,any])=>[k,{x:Math.max(-17,Math.min(17,v.x)),z:Math.max(-14,Math.min(13,v.z))}]));
   if (s.wiiuView!=="plaza") s.wiiuView="grid";
   s.minecraftSlim = s.minecraftSlim === true;
   s.minecraftWaitForSwipe = s.minecraftWaitForSwipe === true;
-  if (!["Sony","Microsoft","Nintendo","Bonus","Community"].includes(s.presetCompany)) delete s.presetCompany; // "My presets" (before v2): saved presets are listed with their look now
+  if (saved?.presetCompany === "Bonus") s.presetCompany = "Authored themes";
+  if (s.presetCompany && !COMPANIES.includes(s.presetCompany)) delete s.presetCompany; // "My presets" (before v2): saved presets are listed with their look now
   if (typeof s.activeTheme !== "string" || s.activeTheme.length > 64) s.activeTheme = "";
   s.mix = Object.fromEntries(Object.entries(s.mix && typeof s.mix === "object" ? s.mix : {}).filter(([k, v]) => k.length <= 64 && v && typeof v === "object").slice(0, 500)
     .map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([slot, from]) => slot.length <= 32 && typeof from === "string" && from.length <= 320))]));
   s.frameData = Object.fromEntries(Object.entries(s.frameData && typeof s.frameData === "object" ? s.frameData : {}).filter(([k, v]) => k.length <= 64 && JSON.stringify(v ?? null).length <= 65536).slice(0, 100));
   s.pages = cleanPages(s.pages);
+  s.quickAccessSkin = s.quickAccessSkin !== false;
   s.clockShown = s.clockShown !== false;
   s.clockSeconds = s.clockSeconds === true;
   if (!["MDY", "DMY", "YMD"].includes(s.dateFormat)) s.dateFormat = "MDY";
@@ -495,7 +594,12 @@ function merge(saved: any): Settings {
   s.gameArt = s.gameArt === true;
   s.downloadStatus = s.downloadStatus !== false;
   s.themeOptions = Object.fromEntries(Object.entries(s.themeOptions && typeof s.themeOptions === "object" ? s.themeOptions : {}).filter(([k, v]) => k.length <= 16 && v && typeof v === "object")
-    .map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([key, val]) => (STANDARD_KEYS as readonly string[]).includes(key) && ["boolean", "number", "string"].includes(typeof val)))]));
+    .map(([k, v]: [string, any]) => [k, cleanSharedOptions(v)]));
+  s.advancedSettings = s.advancedSettings === true;
+  s.themeSharedSettings = Object.fromEntries(Object.entries(s.themeSharedSettings && typeof s.themeSharedSettings === "object" ? s.themeSharedSettings : {}).filter(([key, entry]: [string, any]) => key.length <= 512 && entry && typeof entry === "object").slice(0, 256).map(([key, entry]: [string, any]) => [key, {
+    enabled: entry.enabled === true,
+    values: cleanSharedOptions(entry.values),
+  }]));
   s.styles = Object.fromEntries(Object.entries(s.styles && typeof s.styles === "object" ? s.styles : {}).filter(([k, v]) => k.length <= 16 && v && typeof v === "object").slice(0, 40)
     .map(([k, v]: [string, any]) => [k, Object.fromEntries(Object.entries(v).filter(([key, val]) => key.length <= 32 && (["boolean", "number"].includes(typeof val) || (typeof val === "string" && val.length <= 80))).slice(0, 60))]));
   s.iconPicks = Object.fromEntries(Object.entries(s.iconPicks && typeof s.iconPicks === "object" ? s.iconPicks : {}).filter(([k, v]) => k.length <= 16 && v && typeof v === "object").slice(0, 40)
@@ -542,13 +646,32 @@ function merge(saved: any): Settings {
   if (typeof s.xmb.psp !== "string") s.xmb.psp = "";
   if (typeof s.xmb.p3t !== "string") s.xmb.p3t = "";
   if (typeof s.vita.skin !== "string") s.vita.skin = "";
+  if (typeof s.startupSplash !== "string" || s.startupSplash.length > 300) s.startupSplash = "";
   if (typeof s.bootIntro !== "string" || s.bootIntro.length > 300) s.bootIntro = "";
+  if (typeof s.steamHomeWallpaper !== "string" || s.steamHomeWallpaper.length > 300) s.steamHomeWallpaper = "";
+  s.steamHomeWallpaperEnabled = saved?.steamHomeWallpaperEnabled !== false;
   s.onboardingDone = saved?.onboardingDone !== false;
+  s.hubStartupAnimation = saved?.hubStartupAnimation === true;
+  s.hubStartupSeen = typeof saved?.hubStartupSeen === "boolean" ? saved.hubStartupSeen : saved?.onboardingDone !== false;
+  s.themeStartupIntros = Object.fromEntries(Object.entries(saved?.themeStartupIntros??{}).filter(([k,v])=>k.length<128&&typeof v==="boolean"));
+  s.skinIntroVideos = Object.fromEntries(Object.entries(saved?.skinIntroVideos??{}).filter(([k,v])=>k.length<1024&&typeof v==="string"&&/^[a-f0-9]{24}\.(webm|mp4|m4v)$/.test(v)));
+  s.consolePresets=Object.fromEntries(Object.entries(saved?.consolePresets??{}).filter(([k,v])=>k.length<160&&typeof v==='string'&&v.length<1024));
+  s.hiddenGames=Array.isArray(saved?.hiddenGames)?[...new Set<number>(saved.hiddenGames.filter((id:unknown):id is number=>typeof id==="number"&&Number.isSafeInteger(id)&&id>0))]:[];
+  s.hiddenThemeIds=Array.isArray(saved?.hiddenThemeIds)?saved.hiddenThemeIds.filter((id:unknown):id is string=>typeof id==='string'&&id.length<160):[];
   if (typeof s.gameBoot !== "string" || s.gameBoot.length > 300) s.gameBoot = "";
   s.xmb.pspAccurate = s.xmb.pspAccurate === true;
   // the old on/off switch: on stays the console's size; off (also the old default) becomes Auto, so theme files line up with their art
   if (!["auto", "console", "compact"].includes(s.xmb.pspSize as string)) s.xmb.pspSize = s.xmb.pspAccurate ? "console" : "auto";
   s.coverStyles = Object.fromEntries(Object.entries(saved?.coverStyles ?? {}).filter(([theme,value]) => THEMES.some(t=>t.id===theme) && ["flat","case3d"].includes(String(value))));
+  s.screensaversDisabled = saved?.screensaversDisabled === true;
+  s.themeScreensavers = Object.fromEntries(Object.entries(saved?.themeScreensavers ?? {}).filter(([key,v]) => key.length<=160 && v && typeof v==="object").map(([key,v]:[string,any])=>[key,{
+    mode: ["steam","custom","disabled"].includes(v.mode)?v.mode:"steam",
+    media: Array.isArray(v.media)?[...new Set(v.media.filter((x:any)=>typeof x==="string"&&/^[a-f0-9]{64}\.(gif|mp4|webm|png|jpe?g|webp)$/.test(x)))].slice(0,100):[],
+    labels: v.labels && typeof v.labels==="object" ? Object.fromEntries(Object.entries(v.labels).filter(([k,x])=>/^[a-f0-9]{64}\.(gif|mp4|webm|png|jpe?g|webp)$/.test(k)&&typeof x==="string").map(([k,x])=>[k,String(x).slice(0,160)])) : {},
+    duration: Number.isFinite(v.duration)?Math.max(3,Math.min(300,Math.round(v.duration))):15,
+    shuffle:v.shuffle===true, fit:v.fit==="cover"?"cover":"contain",transition:v.transition==="none"?"none":"fade",
+  }]));
+  s.screensaverSteamBackup = Object.fromEntries(Object.entries(saved?.screensaverSteamBackup??{}).filter(([k,v])=>k==="screensaver_current_id"?typeof v==="string":["system_idle_screensaver_ac_sec","system_idle_screensaver_battery_sec"].includes(k)&&typeof v==="number"&&Number.isFinite(v)&&v>=0));
   s.backgroundMusic = saved?.backgroundMusic !== false;
   s.musicShuffle = saved?.musicShuffle === true;
   s.musicRepeat = saved?.musicRepeat === "all" || saved?.musicRepeat === "one" ? saved.musicRepeat : "off";
@@ -563,15 +686,17 @@ function merge(saved: any): Settings {
   s.musicPacks = { ...(saved?.musicPacks ?? {}) };
   s.x360 = { ...DEFAULTS.x360, ...(saved?.x360 ?? {}) };
   if (s.x360.guideSide !== "left" && s.x360.guideSide !== "right") s.x360.guideSide = "right";
+  if (s.x360.nxeGameArtwork !== "wide" && s.x360.nxeGameArtwork !== "capsule") delete s.x360.nxeGameArtwork;
   if (!X360_STYLES.some((x) => x.id === s.x360.style)) s.x360.style = "metro";
   for (const k of ["switchTheme", "wiiuTheme"] as const) if (typeof s[k] !== "string") delete s[k];
   if (typeof s.x360.skin !== "string") delete s.x360.skin;
   if (typeof s.x360.gamerpic !== "string") delete s.x360.gamerpic;
   s.wiiSkin = typeof saved?.wiiSkin === "string" ? saved.wiiSkin : "";
+  s.ps4Skin = typeof saved?.ps4Skin === "string" ? saved.ps4Skin : "";
   s.xboxSkin = typeof saved?.xboxSkin === "string" ? saved.xboxSkin : "";
   s.n3dsSkin = typeof saved?.n3dsSkin === "string" ? saved.n3dsSkin : "";
   s.n3dsCursor = saved?.n3dsCursor === "simple" ? "simple" : "3ds";
-  s.n3dsTop = saved?.n3dsTop === "hide" ? "hide" : "show";
+  s.n3dsTop = saved?.n3dsTop === "hide" || saved?.n3dsTop === "split" ? saved.n3dsTop : "show";
   s.n3dsArrows = saved?.n3dsArrows === "hide" ? "hide" : "show";
   s.n3dsHandle = saved?.n3dsHandle === "hide" ? "hide" : "show";
   s.n3dsLayout = cleanN3dsLayout(saved?.n3dsLayout);
@@ -639,6 +764,25 @@ export async function initSettings() {
   emit();
 }
 
+/** Only recognized, valid shared values may overlay the renderer's settings. */
+function cleanSharedOptions(value: any): Partial<StandardOptions> {
+  const out: Record<string,unknown> = {};
+  for(const key of STANDARD_KEYS) {
+    const v=value?.[key];
+    if(typeof v!==typeof DEFAULTS[key])continue;
+    if(typeof v==="number"&&(!Number.isFinite(v)||v<0||v>(key==="musicCrossfade"?12:100)))continue;
+    if(key==="bgBrightness"&&v<30)continue;
+    if(key==="dateFormat"&&!["MDY","DMY","YMD"].includes(v))continue;
+    if(key==="sort"&&!["recent","alpha","playtime"].includes(v))continue;
+    if(key==="aAction"&&!["theme","launch","details"].includes(v))continue;
+    if(key==="bgQuality"&&!["full","half"].includes(v))continue;
+    if(key==="musicRepeat"&&!["off","all","one"].includes(v))continue;
+    if(key==="tint"&&!(v===""||v==="month"||/^#[0-9a-f]{6}$/i.test(v)))continue;
+    out[key]=v;
+  }
+  return out as Partial<StandardOptions>;
+}
+
 /** For the browser preview: start from given settings without a backend. */
 export function seedSettings(s: Partial<Settings>) {
   current = merge(s);
@@ -649,14 +793,44 @@ export function seedSettings(s: Partial<Settings>) {
 /** The settings as themes see them: the theme on screen's own standard options over the shared ones. */
 let view: Settings = DEFAULTS;
 let viewOf: Settings | null = null;
+let viewKey = "";
 export function withThemeOptions(s: Settings, theme: ThemeId = s.theme): Settings {
-  const own = s.themeOptions?.[theme];
+  const entry = s.themeSharedSettings?.[sharedSettingsKey(s, theme)];
+  const own = entry ? (entry.enabled ? entry.values : undefined) : s.themeOptions?.[theme];
   return own && Object.keys(own).length ? { ...s, ...own } : s;
 }
+export function sharedSettingsKey(s: Settings = current, theme: ThemeId = s.theme):string {
+  const state=theme===s.theme?s:{...s,theme},look=lookIdOf(state),file=fileOf(state,theme);
+  return file&&file!=="-"?look+"|"+file:look;
+}
+export function themeCustomizationEnabled(s: Settings = current, theme: ThemeId = s.theme): boolean {
+  const entry = s.themeSharedSettings?.[sharedSettingsKey(s, theme)];
+  // Preserve existing customizations when upgrading; new themes use shared defaults.
+  return entry ? entry.enabled : !!Object.keys(s.themeOptions?.[theme] ?? {}).length;
+}
+export function setThemeCustomization(enabled: boolean) {
+  updateSettings(s => {
+    const key = sharedSettingsKey(s), previous = s.themeSharedSettings[key];
+    const effective = withThemeOptions(s);
+    const values = previous?.values ?? Object.fromEntries(STANDARD_KEYS.map(k => [k, effective[k]])) as Partial<StandardOptions>;
+    return { themeSharedSettings: { ...s.themeSharedSettings, [key]: { enabled, values } } };
+  });
+}
+/** A shared control edits global values until this look explicitly enables customization. */
+export function setSharedOption<K extends StandardKey>(theme: ThemeId, key: K, value: Settings[K]) {
+  if (!themeCustomizationEnabled(current, theme)) { updateSettings({ [key]: value } as Partial<Settings>); return; }
+  updateSettings(s => {
+    const id = sharedSettingsKey(s, theme), previous = s.themeSharedSettings[id];
+    const values = previous?.values ?? Object.fromEntries(STANDARD_KEYS.map(k => [k, withThemeOptions(s, theme)[k]])) as Partial<StandardOptions>;
+    return { themeSharedSettings: { ...s.themeSharedSettings, [id]: { enabled: true, values: { ...values, [key]: value } } } };
+  });
+}
 export const getSettings = () => {
-  if (viewOf !== current) {
+  const key=sharedSettingsKey(current);
+  if (viewOf !== current || viewKey !== key) {
     view = withThemeOptions(current);
     viewOf = current;
+    viewKey = key;
   }
   return view;
 };
@@ -682,6 +856,7 @@ export const setLookChangeHook = (h: LookChangeHook | null) => { lookChangeHook 
 export function updateSettings(patch: Partial<Settings> | ((s: Settings) => Partial<Settings>)) {
   let p = typeof patch === "function" ? patch(current) : patch;
   if (lookChangeHook && loaded) p = lookChangeHook(current, p);
+  if(p.wiiSkin!==undefined&&p.wiiSkin!==current.wiiSkin&&p.wiiSkinMember===undefined)p={...p,wiiSkinMember:""};
   current = { ...current, ...p };
   emit();
   if (storeUnread) {
@@ -705,17 +880,33 @@ export function resetThemeSettings(theme: ThemeId) {
     const drop = <T,>(rec: Partial<Record<ThemeId, T>> | undefined) => {
       const r = { ...(rec || {}) };
       delete r[theme];
+      if((theme==="frame"||theme==="native")&&p.activeTheme) delete r[p.activeTheme as ThemeId];
       return r;
     };
     const out: Partial<Settings> = {
-      iconSizes: drop(p.iconSizes), titles: drop(p.titles), coverStyles: drop(p.coverStyles), packs: drop(p.packs),
+      themeSharedSettings: Object.fromEntries(Object.entries(p.themeSharedSettings).filter(([key])=>key!==sharedSettingsKey(p,theme))),
+      iconSizes: drop(p.iconSizes), protondbThemes: Object.fromEntries(Object.entries(p.protondbThemes).filter(([key])=>key!==theme&&!key.startsWith(`${theme}:`)&&!(p.theme===theme&&key===p.activeTheme))), titles: drop(p.titles), coverStyles: drop(p.coverStyles), packs: drop(p.packs),
       music: drop(p.music), musicPacks: drop(p.musicPacks), wallpapers: drop(p.wallpapers), videoBackgrounds: drop(p.videoBackgrounds),
-      storeSections: drop(p.storeSections),
+      gameArtworkModes: Object.fromEntries(Object.entries(p.gameArtworkModes??{}).filter(([key])=>key!==theme&&!((theme==="frame"||theme==="native")&&key===p.activeTheme))), storeSections: drop(p.storeSections), themeCollections: drop(p.themeCollections), libraryCollections: drop(p.libraryCollections),
     };
+    // Reset the selected look's controls without changing its identity or downloaded resources.
+    const look=lookIdOf(p),startupKey=p.activeTheme||theme;
+    out.themeStartupIntros=Object.fromEntries(Object.entries(p.themeStartupIntros??{}).filter(([key])=>key!==startupKey));
+    const saver=p.themeScreensavers?.[startupKey];
+    if(saver)out.themeScreensavers={...p.themeScreensavers,[startupKey]:{
+      mode:"steam",media:saver.media,labels:saver.labels,duration:15,shuffle:false,fit:"contain",transition:"fade",
+    }};
+    const introKey=JSON.stringify([look,fileOf(p,theme)]);
+    out.skinIntroVideos=Object.fromEntries(Object.entries(p.skinIntroVideos??{}).filter(([key])=>key!==introKey));
+    if(theme==="feisar-home"||theme==="retrovision"||theme==="paper-home") {
+      const frameData={...p.frameData},saved=frameData[theme] as {shipFolder?:string}|undefined;
+      if(theme==="feisar-home"&&saved?.shipFolder)frameData[theme]={shipFolder:saved.shipFolder};else delete frameData[theme];
+      out.frameData=frameData;
+    }
     const fx = { ...p.themeFx };
     const keys: string[] = [];
     if (theme === "vita") {
-      out.vita = { ...DEFAULTS.vita, folders: p.vita.folders, order: p.vita.order, skin: p.vita.skin };
+      out.vita = { ...DEFAULTS.vita, look:p.vita.look, folders: p.vita.folders, order: p.vita.order, skin: p.vita.skin };
       keys.push(`vita:${p.vita.skin}`);
     }
     if (theme === "psp" || theme === "ps3") {
@@ -730,11 +921,11 @@ export function resetThemeSettings(theme: ThemeId) {
     if (theme === "n3ds") { out.n3dsCursor = "3ds"; out.n3dsTop = "show"; out.n3dsArrows = "show"; out.n3dsHandle = "show"; if (p.n3dsSkin) keys.push(`n3ds:${p.n3dsSkin}`); }
     if (theme === "x360") {
       // like the other consoles: the theme package and gamer picture in use stay, their switches go back to defaults
-      out.x360 = { ...DEFAULTS.x360, ...(p.x360?.skin ? { skin: p.x360.skin } : {}), ...(p.x360?.gamerpic ? { gamerpic: p.x360.gamerpic } : {}) };
+      out.x360 = { ...DEFAULTS.x360, style:p.x360.style, ...(p.x360?.skin ? { skin: p.x360.skin } : {}), ...(p.x360?.gamerpic ? { gamerpic: p.x360.gamerpic } : {}) };
       if (p.x360?.skin) keys.push(`x360:${p.x360.skin}`);
     }
     if (theme === "dial") out.dial = { ...DEFAULTS.dial };
-    if (theme === "ps4") out.ps4GameBackgrounds = DEFAULTS.ps4GameBackgrounds;
+    if (theme === "ps4") { out.ps4GameBackgrounds = DEFAULTS.ps4GameBackgrounds; if (p.ps4Skin) keys.push(`ps4:${p.ps4Skin}`); }
     if (theme === "switch" && p.switchTheme) keys.push(`nx:${p.switchTheme}`);
     if (theme === "castle") Object.assign(out, { castleWeather: DEFAULTS.castleWeather, castleWindows: DEFAULTS.castleWindows });
     if (theme === "minecraft") Object.assign(out, { minecraftFollowFocus: true, minecraftWaitForSwipe: false, minecraftSlim: false });
@@ -767,7 +958,7 @@ export function resetThemeSettings(theme: ThemeId) {
 /** Every setting back to defaults (the current theme stays selected; deleted themes stay deleted). */
 export function resetAllSettings() {
   // the user's own presets stay; the kept states of built-in looks and theme files go back to their defaults
-  updateSettings((p) => ({ ...DEFAULTS, theme: p.theme, activeTheme: p.activeTheme, frameData: p.frameData, userPresets: p.userPresets.filter((u) => u.id.startsWith("my:")), enabled: p.enabled, hiddenThemes: p.hiddenThemes, iconSizes: {}, themeCollections: {}, minecraftSkin: "" }));
+  updateSettings((p) => ({ ...DEFAULTS, theme: p.theme, activeTheme: p.activeTheme, frameData: p.frameData, userPresets: p.userPresets.filter((u) => u.id.startsWith("my:")), enabled: p.enabled, hiddenThemes: p.hiddenThemes, hiddenGames: p.hiddenGames, iconSizes: {}, themeCollections: {}, libraryCollections: {}, minecraftSkin: "" }));
 }
 
 /** The PSP theme file in use ("" = none: the drawn wave). */

@@ -1,10 +1,13 @@
+import { t } from "./i18n";
 // Wii U Menu custom themes (.utheme), read on the Deck by the backend (py_modules/wiiu_themes.py).
 // A .utheme only holds patches, so the user's own Wii U menu files are needed once; both are
 // picked up from Downloads / SD cards with a one-time prompt.
-import { callable } from "@decky/api";
+import { callable,toaster,openFilePicker } from "@decky/api";
 import { useEffect, useRef, useState } from "react";
 import { pushModalInput } from "./input";
 import { updateSettings, useSettings } from "./settings";
+import {useSkinPack} from "./skins";
+import {themeFx} from "./settings";
 import { onResourcesChanged } from "./marketplaceState";
 
 export interface WiiuSkin {
@@ -12,12 +15,21 @@ export interface WiiuSkin {
   author: string;
   id: string;
   art: Record<string, string>; // slot (tile-glass, empty-slot, downloads, icon-browser …) → data URL
+  cursorColor?: string; // authored CursorBaseAlpha material color
+  colors?: {page?:string;pageActive?:string;titleShadow?:string};
+  launcherStyle?: {rim?:string;hiddenRim?:boolean;glassOpacity?:number;gradientOpacity?:number;empty?:string;shadow?:string};
   version?: string;
   region?: string;
   preview?: string; // the theme's own launcher screenshot (needs no menu files)
   previewPlaza?: string;
   previewCollage?: string;
   splash?: string; // the theme's boot splash picture, when it has one
+  soundPack?: string;
+  musicPack?: string;
+  audioErrors?: string[];
+  audioUnsupported?: string[];
+  animationErrors?: string[];
+  audioInventory?: {name:string;mapping:string|null}[];
   changed: string[];
   errors?: string[]; // parts that could not be read (the rest still shows)
   ignored?: string[]; // patches we do not use (sound, text)
@@ -30,6 +42,19 @@ export interface WiiuFound { path: string; kind: "theme" | "stock"; name: string
 export const listWiiuThemes = callable<[], { themes: string[]; stock: Record<string, { crc: string; version: string }>; dir: string }>("list_wiiu_themes");
 const getWiiu = callable<[name: string], WiiuSkin | null>("get_wiiu_skin");
 const scanWiiu = callable<[], WiiuFound[]>("wiiu_scan");
+const importWiiu=callable<[path:string],{success:boolean;error?:string;theme?:string}>("wiiu_import_file");
+export async function importWiiuFiles(){
+ try{
+  const file=await openFilePicker(0 as any,"/home/deck/Downloads",true,true,undefined,["utheme","zip","pack"]);
+  if(!file?.realpath)return;
+  const result=await importWiiu(file.realpath);
+  if(!result.success){toaster.toast({title:"Wii U import needs attention",body:result.error??"Import failed"});return;}
+  changed();if(result.theme)updateSettings({wiiuTheme:result.theme});
+  await (await import("./presets")).refreshPresets();
+  (await import("./themeSettingsMenu")).refreshThemeLists();
+  toaster.toast({title:"Wii U files imported",body:result.theme??"Your menu files are ready. The selected theme will be reloaded."});
+ }catch(error){toaster.toast({title:"Wii U import failed",body:String(error)});}
+}
 const decideWiiu = callable<[path: string, accept: boolean], { success: boolean; error?: string; theme?: string }>("wiiu_decide");
 
 const cache = new Map<string, WiiuSkin | null>();
@@ -40,7 +65,8 @@ onResourcesChanged(changed);
 
 /** The selected .utheme for the Wii U home (null when none, or while it loads). */
 export function useWiiuSkin(): WiiuSkin | null {
-  const name = useSettings().wiiuTheme ?? "";
+  const settings=useSettings();
+  const name = settings.wiiuTheme ?? "";
   const [skin, setSkin] = useState<WiiuSkin | null>(name ? cache.get(name) ?? null : null);
   const [rev, setRev] = useState(0);
   useEffect(() => { const fn = () => setRev((r) => r + 1); listeners.add(fn); return () => { listeners.delete(fn); }; }, []);
@@ -49,9 +75,14 @@ export function useWiiuSkin(): WiiuSkin | null {
     if (cache.has(name)) return setSkin(cache.get(name)!);
     let alive = true;
     const gen = generation;
-    getWiiu(name).then((r) => { if (gen === generation) cache.set(name, r ?? null); if (alive) setSkin(r ?? null); }).catch(() => alive && setSkin(null));
+    setSkin(null);
+    getWiiu(name).then((r) => { if (gen === generation) cache.set(name, r ?? null); if (alive && gen === generation) setSkin(r ?? null); }).catch(() => alive && setSkin(null));
     return () => { alive = false; };
   }, [name, rev]);
+  const fx=themeFx(settings,wiiuFxKey(name));
+  const active=settings.theme==="wiiu"?skin:null;
+  useSkinPack("wiiu",fx.sounds?active:null);
+  useSkinPack("wiiu",active?.musicPack?{soundPack:active.musicPack}:null,"music");
   return skin;
 }
 
@@ -72,6 +103,8 @@ export function wiiuProblem(skin: WiiuSkin | null): string {
   if (skin.needsStock) return "This theme needs your Wii U menu files. Put a Wii U menu dump (zip or folder) in Downloads.";
   if (skin.stockMismatch?.length) return `This theme was made for different Wii U menu files${skin.stockVersion ? ` than yours (${skin.stockVersion})` : ""}.`;
   if (skin.errors?.length && !Object.keys(skin.art).length) return "Parts of this theme could not be read.";
+  if(skin.audioErrors?.length)return "Theme audio: "+skin.audioErrors[0];
+  if(skin.animationErrors?.length)return "Theme animation: "+skin.animationErrors[0]+". The still background remains available.";
   return "";
 }
 
@@ -82,9 +115,14 @@ export function WiiuImportPrompt({ paused = false }: { paused?: boolean }) {
   const [selection, setSelection] = useState(0), [busy, setBusy] = useState(false), [message, setMessage] = useState("");
   const active = s.theme === "wiiu";
   useEffect(() => {
-    if (!active) return; // each time the Wii U home opens; files already seen are not read again
-    scanWiiu().then((r) => setQueue(r ?? [])).catch(() => {});
+    if (!active) return;
+    let alive=true,running=false;
+    const scan=async()=>{if(running)return;running=true;try{const found=await scanWiiu();if(alive)setQueue(previous=>{const paths=new Set(previous.map(f=>f.path));return [...previous,...(found??[]).filter(f=>!paths.has(f.path))];});}catch{}finally{running=false;}};
+    void scan();const timer=setInterval(scan,3000);
+    return()=>{alive=false;clearInterval(timer);};
   }, [active]);
+  const skin=useWiiuSkin();
+  const problem=wiiuProblem(skin);
   const item = queue[0];
   const visible = active && !paused && !!item;
   const next = () => { setQueue((q) => q.slice(1)); setSelection(0); setMessage(""); };
@@ -97,6 +135,8 @@ export function WiiuImportPrompt({ paused = false }: { paused?: boolean }) {
       if (!r.success) { setMessage(r.error || "That file could not be used."); return; }
       if (accept) {
         changed();
+        void import("./presets").then(m=>m.refreshPresets());
+        void import("./themeSettingsMenu").then(m=>m.refreshThemeLists());
         if (item.kind === "stock") setQueue((q) => [q[0], ...q.slice(1).filter((f) => f.kind !== "stock")]); // other copies of the same dump
         if (r.theme && !s.wiiuTheme) updateSettings({ wiiuTheme: r.theme });
         setMessage(item.kind === "stock" ? "Wii U menu files saved. Custom themes can now be shown." : `"${item.name || r.theme}" was added to your Wii U themes.`);
@@ -116,7 +156,7 @@ export function WiiuImportPrompt({ paused = false }: { paused?: boolean }) {
       return true;
     });
   }, [visible]);
-  if (!visible) return null;
+  if (!visible) return active&&!paused&&s.wiiuTheme&&problem?<aside role="status" data-wiiu-import-problem="" style={{position:"absolute",left:24,right:24,bottom:80,zIndex:110,background:"#122936ee",color:"white",padding:"18px 24px",borderRadius:14,fontFamily:"system-ui",fontSize:16}}><strong>{skin?.name||s.wiiuTheme}</strong><p style={{margin:"8px 0 0"}}>{problem} The default look stays visible until this is resolved.</p><button onClick={()=>void importWiiuFiles()} style={{marginTop:12,padding:"8px 16px",font:"inherit"}}>Import Wii U menu files</button></aside>:null;
   const file = item.path.split("/").pop();
   const title = item.kind === "stock" ? "Wii U menu files found" : `Wii U theme found: ${item.name || file}`;
   const body = item.kind === "stock"
@@ -130,7 +170,7 @@ export function WiiuImportPrompt({ paused = false }: { paused?: boolean }) {
       <div className="wi-actions">{message
         ? <button data-selected onClick={next}>OK</button>
         : <><button data-selected={selection === 0} disabled={busy} onMouseEnter={() => setSelection(0)} onClick={() => void answer(true)}>{busy ? "Working…" : item.kind === "stock" ? "Use them" : "Add theme"}</button>
-          <button data-selected={selection === 1} disabled={busy} onMouseEnter={() => setSelection(1)} onClick={() => void answer(false)}>Dismiss</button></>}</div>
+          <button data-selected={selection === 1} disabled={busy} onMouseEnter={() => setSelection(1)} onClick={() => void answer(false)}>{t("dismiss")}</button></>}</div>
     </div>
   </div>;
 }

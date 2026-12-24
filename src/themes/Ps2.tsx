@@ -1,13 +1,18 @@
+import {useThemeBackdrop} from './ThemeBackdrop';
 // PS2 main menu: towers of light in a dark space, the Browser /
 // System Configuration menu, memory-card devices, and a grid of slowly
 // turning save-data style icons for the games.
-import { CSSProperties, useMemo, useState } from "react";
+import { CSSProperties, useEffect, useMemo, useRef, useState } from "react";
+import {playThemeIntro} from "../themeIntro";
+import {useAssets} from "../assets";
+import {Ps2FirstStart} from "./Ps2FirstStart";
+import { Ps2StockScene } from "./Ps2StockScene";
 import { AnimCanvas } from "../canvas";
 import { GameArt, MenuItem, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
 import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { fmtLastPlayed, fmtPlaytime, Game, openSteam } from "../library";
-import { showTitle, THEMES, updateSettings } from "../settings";
-import { currentPresetId, getPresets } from "../presets";
+import { showTitle, THEMES } from "../settings";
+import {Ps2SystemConfig,Ps2ConfigHandler} from "./Ps2SystemConfig";
 import { Badges } from "../badges";
 import { fmtDate, fmtTime, playSound, useClock } from "../steam";
 import { styleOf } from "../engine/themeStyles";
@@ -243,31 +248,38 @@ const PS2_CSS = `
 // ───────────── main ─────────────
 export function Ps2Home() {
   const api = useHome();
+ const backdrop=useThemeBackdrop();
   const s = api.settings;
   const { W, H } = useStage();
   const now = useClock(15000);
+  const firmware=useAssets("ps2-stock-menu");
   const menu = useMenu();
   const st = styleOf(s, "ps2");
   const lang = st<string>("language");
-  const L = (t: string) => (lang === "ja" && JA[t]) || t;
+  const mainLanguages:Record<string,string[]>={ru:['Браузер','Конфигурация системы'],en:['Browser','System Configuration'],fr:['Navigateur','Configuration du Système'],es:['Navegador','Configuración del Sistema'],de:['Browser','Systemkonfiguration'],it:['Browser','Configurazione del Sistema'],nl:['Browser','Systeemconfiguratie'],pt:['Navegador','Configuração do Sistema'],ja:['ブラウザ','システム設定']};
+  const L = (t:string) => t==='Browser'?(mainLanguages[lang]?.[0]??t):t==='System Configuration'?(mainLanguages[lang]?.[1]??t):(lang==='ja'&&JA[t])||t;
   const iconMotion = st<string>("iconMotion");
 
   const [screen, setScreen] = useRemembered<Screen>("ps2-screen", "main");
   const [msel, setMsel] = useRemembered("ps2-main", 0);
   const [dsel, setDsel] = useRemembered("ps2-dev", 0);
   const [gsel, setGsel] = useRemembered("ps2-game", 0);
+  const [webglFailed,setWebglFailed]=useState(false);
+  const [firstStart,setFirstStart]=useState(()=>s.styles.ps2?.languageSelect!==false&&!s.styles.ps2?.firstStartDone);
+  useEffect(()=>{if(s.styles.ps2?.languageSelect===false)setFirstStart(false);else if(!s.styles.ps2?.firstStartDone)setFirstStart(true);},[s.styles.ps2?.languageSelect,s.styles.ps2?.firstStartDone]);
   const [isel, setIsel] = useState(0);
-  const [csel, setCsel] = useState(0);
+  const configInput=useRef<Ps2ConfigHandler|null>(null);
+  const [configCategory,setConfigCategory]=useState(0);
 
   const devices = useMemo(
     () => [
-      { label: "Memory Card (PS2) /1", sub: "Your games", color: "#2a2f3a", games: api.lib.games, kind: "card" as const },
-      { label: "Memory Card (PS2) /2", sub: "All games", color: "#5a6170", games: api.lib.all.slice(0, s.maxGames), kind: "card" as const },
+      { label: "Memory Card (PS2) /1", sub: "Your games", color: "#2a2f3a", games: api.library.games, kind: "card" as const },
+      { label: "Memory Card (PS2) /2", sub: "All games", color: "#5a6170", games: api.library.games, kind: "card" as const },
       { label: "Steam Library", sub: "Open the library", color: "", games: [] as Game[], kind: "disc" as const },
       { label: "Online Store", sub: "Steam Store", color: "", games: [] as Game[], kind: "disc" as const },
       { label: "Downloads", sub: "Steam download queue", color: "", games: [] as Game[], kind: "disc" as const },
     ],
-    [api.lib, s.maxGames],
+    [api.lib, api.library],
   );
   const dev = devices[clamp(dsel, 0, devices.length - 1)];
   const games = dev.games;
@@ -281,39 +293,33 @@ export function Ps2Home() {
 
   const infoOpts = g
     ? [
-        { label: "Start", run: () => api.launch(g) },
+        { label: g.installed ? "Start" : "Install", run: () => api.launch(g) },
         { label: "Watch Trailer", run: () => api.playTrailer(g) },
         { label: "Game Page", run: () => api.details(g) },
         { label: "Steam Menu", run: () => api.nativeMenu(g) },
         { label: "Back", run: () => go("card") },
       ]
     : [];
-  const configOpts: { label: string; value?: string; run: () => void }[] = [
-    { label: "Preset", value: getPresets().find((p) => p.id === currentPresetId(s))?.label, run: () => menu.open(themeMenu(s.theme, api.switchTheme, THEMES), "Presets", { page: true }) },
-    { label: "Clock", value: s.clock24 ? "24-hour" : "12-hour", run: () => updateSettings({ clock24: !s.clock24 }) },
-    { label: "Sound Effects", value: s.sounds ? "On" : "Off", run: () => updateSettings({ sounds: !s.sounds }) },
-    { label: "Home Screen Settings", run: api.openSettings },
-    { label: "System Settings", run: () => openSteam("settings") },
-    { label: "Steam Home", run: api.showSteamHome },
-    { label: "Exit", run: () => go("main") },
-  ];
-
   const go = (sc: Screen) => {
+    if(sc==="config")setConfigCategory(0);
     setScreen(sc);
     playSound(sc === "main" ? "back" : "open");
   };
 
   const options = () => {
     const extra: MenuItem[] = [
+      { label: "Replay first-start language selector", action:()=>setFirstStart(true) },
+      { label: "Replay procedural PS2 startup", action:()=>playThemeIntro("ps2") },
       { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
       { label: "Home Screen Settings", action: api.openSettings },
     ];
-    if ((screen === "card" || screen === "info") && g) menu.open([{ label: "Start", action: () => api.launch(g) }, { label: "Game Page", action: () => api.details(g) }, ...extra], g.name);
+    if ((screen === "card" || screen === "info") && g) menu.open([{ label: g.installed ? "Start" : "Install", action: () => api.launch(g) }, { label: "Game Page", action: () => api.details(g) }, ...extra], g.name);
     else menu.open(extra);
   };
 
   const onInput = (p: Press): boolean => {
     if (menu.handle(p)) return true;
+    if(screen==="config"&&configInput.current)return configInput.current(p);
     const b = p.btn;
     if (b === "y") return options(), true;
     if (b === "menu") {
@@ -352,15 +358,11 @@ export function Ps2Home() {
         if (b === "up" || b === "down") mv(isel, setIsel, infoOpts.length, b === "up" ? -1 : 1);
         else if (b === "a") {
           const o = infoOpts[isel];
-          if (o?.label === "Start" && g) api.activate(g, () => api.launch(g));
+          if ((o?.label === "Start" || o?.label === "Install") && g) api.activate(g, () => api.launch(g));
           else o?.run();
         } else if (b === "b") go("card");
         return true;
-      case "config":
-        if (b === "up" || b === "down") mv(csel, setCsel, configOpts.length, b === "up" ? -1 : 1);
-        else if (b === "a") (playSound("select"), configOpts[csel].run());
-        else if (b === "b") go("main");
-        return true;
+      case "config": return true;
     }
     return false;
   };
@@ -368,14 +370,12 @@ export function Ps2Home() {
   const towerKind = st<string>("towers");
   const towerSpeed = { still: 0, slow: 0.05, fast: 0.15 }[st<string>("towerMotion")] ?? 0.05;
   const fog = st<string>("fog");
-  const saves = api.lib.games.length;
+  const saves = api.library.games.length;
   const towerDraw = useMemo(
     () => makeTowerDraw(screen === "main" ? 1 : 0.55, { towers: towerSet(towerKind, saves), speed: towerSpeed, fog }),
     [screen, towerKind, saves, towerSpeed, fog],
   );
-  const backdrop = st<string>("mainBackdrop");
-  const towerOpacity = backdrop === "towers" ? 1 : backdrop === "both" ? 0.5 : 0.12;
-  const text = (on: boolean, size = 24): CSSProperties => ({ color: on ? (screen === "main"?"#55caff":"#f4f4dd") : (screen === "main"?"#919295":screen === "card"||screen === "browser"?"#dedede":BLUE), fontSize: size, fontFamily: FONT, textShadow: "0 1px 2px #000,1px 0 1px #0008", transition: "all 150ms" });
+  const text = (on: boolean, size = 24): CSSProperties => ({ color: on ? (screen === "main"?"#55caff":"#f4f4dd") : (screen === "main"?"#919295":screen === "card"||screen === "browser"?"#dedede":BLUE), fontSize: size, fontFamily: firmware["font-ascii"]?"PS2UserFirmware, Arial, sans-serif":FONT, textShadow: "0 1px 2px #000,1px 0 1px #0008", transition: "all 150ms" });
 
   // card grid geometry
   const ICON = portrait ? 104 : 118;
@@ -385,26 +385,27 @@ export function Ps2Home() {
   const firstRow = Math.max(0, row - 1);
 
   const hints =
-    screen === "main" ? { a: "Enter" } : screen === "card" ? { a: "Information", b: "Back", x: "Start", y: "Options" } : { a: "Enter", b: "Back" };
+    screen === "main" ? { a: "Enter" } : screen === "card" ? { a: "Information", b: "Back", x: g?.installed===false?"Install":"Start", y: "Options" } : { a: "Enter", b: "Back" };
 
   return (
     <ThemeRoot onInput={onInput} hints={hints}>
       <Stage background="#000">
-        <style>{PS2_CSS}</style>
-        {screen==="main"?<><div style={{position:"absolute",inset:0,opacity:towerOpacity}}><AnimCanvas width={W} height={H} animate={s.animations} fps={20} draw={towerDraw} deps={[screen,towerDraw]}/></div>{backdrop!=="towers"&&<AnimCanvas width={W} height={H} animate={s.animations} fps={30} draw={drawMenuOrbs}/>}</>:screen==="browser"||screen==="card"||screen==="info"?<div className="dht-ps2-browser-field" style={{position:"absolute",inset:0,background:browserField(st<string>("browserColor"),now.getHours()),transition:"background 2s"}}/>:<AnimCanvas width={W} height={H} animate={s.animations} fps={30} draw={towerDraw} deps={[screen,towerDraw]}/>}
+        <style>{PS2_CSS}{firmware["font-ascii"]?`@font-face{font-family:PS2UserFirmware;src:url("${firmware["font-ascii"]}") format("truetype");font-display:swap;}`:""}</style>
+        {backdrop.background()}
+        {screen==="main"?webglFailed?<AnimCanvas width={W} height={H} animate={s.animations} fps={30} draw={drawMenuOrbs}/>:<Ps2StockScene transparent={backdrop.custom} mode="menu" animate={s.animations} saves={saves} onUnavailable={()=>setWebglFailed(true)}/>:screen==="browser"||screen==="card"||screen==="info"?<div className="dht-ps2-browser-field" style={{position:"absolute",inset:0,background:backdrop.custom?"transparent":browserField(st<string>("browserColor"),now.getHours()),transition:"background 2s"}}/>:webglFailed?<AnimCanvas width={W} height={H} animate={s.animations} fps={20} draw={backdrop.custom?drawMenuOrbs:towerDraw}/>:<Ps2StockScene transparent={backdrop.custom} mode="clock" animate={s.animations} saves={saves} selection={configCategory} onUnavailable={()=>setWebglFailed(true)}/>}
         {st<boolean>("scanlines")&&<div className="dht-ps2-scan"/>}
 
         {/* clock */}
-        <div style={{ position: "absolute", right: 46, top: 30, ...text(false, 20), opacity: 0.85 }}>
+        {screen!=="main"&&screen!=="config"&&<div style={{ position: "absolute", right: 46, top: 30, ...text(false, 20), opacity: 0.85 }}>
           {fmtDate(now, true)} {fmtTime(now, s.clock24)}
-        </div>
+        </div>}
 
         {screen === "main" && (
-          <div style={{ position: "absolute", left: W * 0.54, top: H * 0.44, display: "flex", flexDirection: "column", gap: 14, animation: "dhtIn2 500ms" }}>
+          <div style={{ position: "absolute", left: W * 0.42, right:W*.045, top: H * 0.44, display: "flex", flexDirection: "column", alignItems:"center", gap: 8, animation: "dhtIn2 500ms" }}>
             {["Browser", "System Configuration"].map((label, i) => (
-              <div key={label} className="dht-ps2-item" data-selected={msel === i} style={{ display: "flex", alignItems: "center", gap: 26 }}>
+              <div key={label} className="dht-ps2-item" role="button" tabIndex={0} onClick={()=>{setMsel(i);go(i===0?"browser":"config")}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();e.stopPropagation();setMsel(i);go(i===0?"browser":"config")}}} data-selected={msel === i} style={{ display: "flex", alignItems: "center", gap: 26, cursor:"pointer" }}>
                 
-                <span style={text(msel === i, 28)}>{L(label)}</span>
+                <span style={text(msel === i, W*.041)}>{L(label)}</span>
               </div>
             ))}
           </div>
@@ -474,21 +475,9 @@ export function Ps2Home() {
           </div>
         )}
 
-        {screen === "config" && (
-          <div style={{ position: "absolute", inset: 0, animation: "dhtIn2 300ms" }}>
-            <div style={{ position: "absolute", left: 60, top: 36, ...text(true, 26) }}>{L("System Configuration")}</div>
-            <div style={{ position: "absolute", left: W * 0.2, top: H * 0.2, width: W * 0.6, display: "flex", flexDirection: "column", gap: 4 }}>
-              {configOpts.map((o, i) => (
-                <div key={o.label} className="dht-ps2-item" data-selected={i === csel} style={{ display: "flex", justifyContent: "space-between", padding: "12px 24px", background: i === csel ? "linear-gradient(90deg, rgba(80,110,255,0.35), rgba(80,110,255,0))" : "none", borderLeft: i === csel ? "3px solid #9fb4ff" : "3px solid transparent" }}>
-                  <span style={text(i === csel, 24)}>{o.label}</span>
-                  {o.value && <span style={text(i === csel, 22)}>{o.value}</span>}
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
+        {screen === "config" && <Ps2SystemConfig W={W} H={H} input={configInput} onBack={()=>go("main")} onSelection={setConfigCategory}/>}
         <MenuView menu={menu} variant="ps2" />
+        {firstStart&&<Ps2FirstStart onDone={()=>setFirstStart(false)}/>}
       </Stage>
     </ThemeRoot>
   );

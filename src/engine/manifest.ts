@@ -9,13 +9,13 @@ export const THEME_SCHEMA = 1;
 /** Layouts are the engine's own interfaces. "frame" runs a community interface in a sealed iframe. */
 export type LayoutId = ThemeId;
 
-export type Company = "Sony" | "Microsoft" | "Nintendo" | "Bonus" | "Community";
-export const COMPANIES: Company[] = ["Sony", "Microsoft", "Nintendo", "Bonus", "Community"];
+export type Company = "Sony" | "Microsoft" | "Nintendo" | "Authored themes" | "Community";
+export const COMPANIES: Company[] = ["Sony", "Microsoft", "Nintendo", "Authored themes", "Community"];
 
 /** Everything a theme can supply, and so everything that can be swapped between themes. */
 export type SlotKind = "wallpaper" | "sounds" | "music" | "bootVideo" | "launchVideo" | "accent" | "font" | "icons";
-export const SLOTS: { id: SlotKind; name: string; kind: "image" | "pack" | "video" | "color" | "font" | "icons" }[] = [
-  { id: "wallpaper", name: "Wallpaper", kind: "image" },
+export const SLOTS: { id: SlotKind; name: string; kind: "media" | "image" | "pack" | "video" | "color" | "font" | "icons" }[] = [
+  { id: "wallpaper", name: "Background (image / GIF / video)", kind: "media" },
   { id: "sounds", name: "Navigation sounds", kind: "pack" },
   { id: "music", name: "Music", kind: "pack" },
   { id: "bootVideo", name: "Boot intro video", kind: "video" },
@@ -61,11 +61,15 @@ export interface ThemeManifest {
   slots?: Partial<Record<SlotKind, string>>;
   /** Only for layout "frame": the interface's HTML file inside the theme folder. */
   frame?: { entry: string };
+  native?: { api: 1; entry: string; sha256: string };
 }
 
 /** A manifest as the engine uses it: where it came from. */
 export interface ThemeEntry extends ThemeManifest {
   source: "builtin" | "bundled" | "user";
+  revision?: string;
+  /** Maintained importer family, supplied by the backend after checking provenance. */
+  importedBase?: "wiiflow-default";
 }
 
 const ID = /^[a-z0-9][a-z0-9:-]{0,63}$/;
@@ -86,7 +90,11 @@ export function validateManifest(raw: unknown, layouts: readonly string[]): { ok
   const theme: ThemeManifest = { schema: THEME_SCHEMA, id: m.id, name: m.name.trim(), layout: m.layout };
   if (typeof m.author === "string") theme.author = m.author.slice(0, 64);
   if (typeof m.description === "string") theme.description = m.description.slice(0, 280);
-  if (COMPANIES.includes(m.company)) theme.company = m.company;
+  if (m.company === "Bonus") {
+    theme.company = "Authored themes";
+    theme.name = theme.name.replace(/\s+\(bonus\)$/i, '') || theme.name;
+  }
+  else if (COMPANIES.includes(m.company)) theme.company = m.company;
   const lo = m.layoutOptions;
   if (lo && typeof lo === "object") {
     const opts: LayoutOptions = {};
@@ -106,6 +114,10 @@ export function validateManifest(raw: unknown, layouts: readonly string[]): { ok
   if (m.layout === "frame") {
     if (typeof m.frame?.entry !== "string" || !PATH.test(m.frame.entry) || !/\.html?$/i.test(m.frame.entry)) return { ok: false, reason: "frame theme without an .html entry" };
     theme.frame = { entry: m.frame.entry };
+  }
+  if (m.layout === "native") {
+    if (m.nativeInstalled !== true || m.native?.api !== 1 || typeof m.native.entry !== "string" || !PATH.test(m.native.entry) || !/\.js$/i.test(m.native.entry) || !/^[a-f0-9]{64}$/.test(m.nativeSha256)) return { ok: false, reason: "native theme requires a verified entry from the repository installer" };
+    theme.native = { api: 1, entry: m.native.entry, sha256: m.nativeSha256 };
   }
   return { ok: true, theme };
 }

@@ -1,6 +1,6 @@
 """Hub > Theme files: theme files for the theme-file importers, listed from public online sources at runtime.
 
-Nothing from these sites is copied into the plugin or the repository: lists are fetched when the user opens the
+GBAtemp has a dated metadata-only index fallback; its images remain on their original hosts. Other sources: lists are fetched when the user opens the
 tab (kept in memory for LIST_TTL), every entry carries its source page and the creator's name, and a file is only
 downloaded after the user confirmed it in the Hub. Downloads land in <data>/skins/<kind>/ where the importers read
 them (main.py list_skins / get_*_skin).
@@ -22,12 +22,21 @@ Every download URL is rebuilt here from validated ids (the frontend never passes
 to the source's own hosts, sizes are capped per kind, and the file is checked (magic bytes / the importer's own
 `peek`) before it is moved into place.
 """
+from theme_source_catalog import SOURCES, KINDS, NOT_BUILT, kinds, SWITCH_THEMEZER_TARGETS
+
 import io
+import hashlib
+import html
+try:
+    import unicodedata
+except ImportError:  # Optional in Decky's trimmed Python runtime.
+    unicodedata = None
 import json
 import os
 import re
 import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -42,56 +51,55 @@ PAGE_SIZE = 24
 MAX_JSON = 8 * 1024 * 1024
 UA = "DeckHomeThemes/theme-files (+https://github.com/Kaal31)"
 
-SOURCES = {
-    "themezer": {"name": "Themezer", "url": "https://themezer.net",
-                 "credit": "Themes and previews from Themezer (themezer.net) by their creators."},
-    "pspunk": {"name": "PSPunk", "url": "https://www.pspunk.com/psp-themes/",
-               "credit": "Themes and screenshots from PSPunk (pspunk.com), collected from their creators."},
-    "ps3pro": {"name": "PS3-Pro Themes (GitHub)", "url": "https://github.com/PS3-Pro/Themes",
-               "credit": "Themes from the PS3-Pro/Themes repository on GitHub (the PS3 4K Pro theme downloader's collection), made by their creators; credits go to them and @DeViL303."},
-    "shenron0": {"name": "Shenron0 PSP-Themes (GitHub)", "url": "https://github.com/Shenron0/PSP-Themes",
-                 "credit": "PSP and CFW themes from the Shenron0/PSP-Themes repository on GitHub, made by their creators."},
-    "archive": {"name": "Internet Archive", "url": "https://archive.org",
-                "credit": "Uploads on the Internet Archive (archive.org) by its users. Not checked by Deck Home Themes."},
-}
 # kind -> label, folder under <data>/skins, accepted extensions, size cap, sources (first = default)
-KINDS = {
-    "psp": {"label": "PSP", "dir": "psp", "exts": (".ptf", ".ctf"), "max": 24 << 20, "sources": ("pspunk", "shenron0", "archive")},
-    "p3t": {"label": "PS3", "dir": "p3t", "exts": (".p3t",), "max": 160 << 20, "sources": ("themezer", "ps3pro", "archive")},
-    "vita": {"label": "PS Vita", "dir": "vita", "exts": (".zip",), "max": 96 << 20, "sources": ("archive",)},
-    "switch": {"label": "Switch", "dir": "switch", "exts": (".nxtheme",), "max": 24 << 20, "sources": ("themezer",)},
-    "wiiu": {"label": "Wii U", "dir": "wiiu", "exts": (".utheme",), "max": 64 << 20, "sources": ("themezer",)},
-    "3ds": {"label": "3DS", "dir": "3ds", "exts": (".zip",), "max": 24 << 20, "sources": ("themezer",)},
-    "wii": {"label": "Wii", "dir": "wii", "exts": (".mym", ".csm"), "max": 32 << 20, "sources": ("archive",)},
-    "xbox": {"label": "Xbox", "dir": "xbox", "exts": (".zip",), "max": 160 << 20, "sources": ("archive",)},
-}
-NOT_BUILT = [
-    {"name": "ThemePlaza", "url": "https://themeplaza.art", "kinds": ["3ds"], "why": "Cloudflare browser check, no public API (its 3DS themes are mostly on Themezer too)."},
-    {"name": "Xbox 360 themes", "url": "https://archive.org", "kinds": ["x360"], "why": "Only archives of Xbox Live Marketplace packages; not listed."},
-    {"name": "VitaShell themes (Acemad/VitaShell-Themes)", "url": "https://github.com/Acemad/VitaShell-Themes", "kinds": ["vita"],
-     "why": "Skins of the VitaShell file manager (colors.txt and PNG folders), not LiveArea / home themes (theme.xml) like the Vita importer reads."},
-]
 
 # --- Themezer --------------------------------------------------------------------------------------------------
 THEMEZER_API = "https://api.themezer.net/graphql"
-THEMEZER_NS = {"p3t": ("ps3", "ps3"), "switch": ("switch", "switch"), "wiiu": ("wiiu", "wiiu"), "3ds": ("threeDs", "3ds")}
+THEMEZER_NS = {"splashes": ("switch", "switch"), "p3t": ("ps3", "ps3"), "switch": ("switch", "switch"), "wiiu": ("wiiu", "wiiu"), "3ds": ("threeDs", "3ds")}
 _THEMEZER_FIELDS = {
     "p3t": "preview{thumbUrl sdUrl}",
     "switch": "screenshotPreview{thumbUrl sdUrl}",
+    "splashes": "preview{thumbUrl sdUrl}",
     "wiiu": "launcherScreenshot{thumbUrl sdUrl}",
     "3ds": "collagePreview{thumbUrl sdUrl}",
 }
 _HEX = re.compile(r"[0-9A-Fa-f]{1,12}")
+_WALLHAVEN_ID = re.compile(r"[a-z0-9]{6}")
+_WALLHAVEN_API = "https://wallhaven.cc/api/v1"
 
 
-def _themezer_query(kind, query, page):
+def _wallhaven_dimensions(width, height):
+    return width >= 1280 and height >= 720 and 1.55 * height <= width <= 1.85 * height
+
+
+def _wallhaven_item(row):
+    if not isinstance(row, dict) or row.get("purity") != "sfw":
+        return None
+    ident = str(row.get("id") or "")
+    ext = {"image/jpeg": ".jpg", "image/png": ".png"}.get(row.get("file_type"))
+    width, height = _int(row.get("dimension_x")), _int(row.get("dimension_y"))
+    size = _int(row.get("file_size"))
+    if (not _WALLHAVEN_ID.fullmatch(ident) or not ext or not _wallhaven_dimensions(width, height)
+            or not 0 < size <= KINDS["static-backgrounds"]["max"]):
+        return None
+    # Build known paths from the validated ID, including thumbnails.
+    name = f"wallhaven-{ident}{ext}"
+    thumb = f"https://th.wallhaven.cc/small/{ident[:2]}/{ident}.jpg"
+    preview = f"https://th.wallhaven.cc/lg/{ident[:2]}/{ident}.jpg"
+    return {"id": ident, "name": f"Wallpaper {ident}", "author": "", "image": thumb,
+            "preview": preview, "page": f"https://wallhaven.cc/w/{ident}",
+            "tag": f"{width} × {height}", "file": {"name": name, "size": size}}
+
+
+def _themezer_query(kind, query, page, source="themezer"):
     ns, _ = THEMEZER_NS[kind]
     args = f'paginationArgs:{{page:{int(page)},limit:{PAGE_SIZE}}},sort:{"Relevance" if query else "Downloads"},order:Desc,isNSFW:false'
     if query:
         args += ",query:" + json.dumps(query[:80])
     if kind == "switch":
-        args += ",target:ResidentMenu"
-    body = f"themes({args}){{pageInfo{{itemCount pageCount}} nodes{{name hexId pageUrl downloadCount updatedAt creator{{username}} {_THEMEZER_FIELDS[kind]}}}}}"
+        args += ",target:" + SWITCH_THEMEZER_TARGETS[source][0]
+    endpoint = "splashes" if kind == "splashes" else "themes"
+    body = f"{endpoint}({args}){{pageInfo{{itemCount pageCount}} nodes{{name hexId pageUrl downloadCount updatedAt creator{{username}} {_THEMEZER_FIELDS[kind]}}}}}"
     return "{" + ("threeDs{theme{" + body + "}}" if kind == "3ds" else f"{ns}{{{body}}}") + "}"
 
 
@@ -99,7 +107,7 @@ def _themezer_items(kind, data):
     ns, _ = THEMEZER_NS[kind]
     node = (data or {}).get("data") or {}
     node = (node.get("threeDs") or {}).get("theme") if kind == "3ds" else node.get(ns)
-    themes = (node or {}).get("themes") or {}
+    themes = (node or {}).get("splashes" if kind == "splashes" else "themes") or {}
     pic_key = _THEMEZER_FIELDS[kind].split("{", 1)[0]
     out = []
     for n in themes.get("nodes") or []:
@@ -112,6 +120,53 @@ def _themezer_items(kind, data):
                     "downloads": _int(n.get("downloadCount")), "file": {"name": "", "size": 0}})
     info = themes.get("pageInfo") or {}
     return out, _int(info.get("itemCount")), _int(info.get("pageCount"))
+
+
+# --- PSVita Custom Themes --------------------------------------------------------------------------------------
+_PSVT_ID = re.compile(r"[0-9a-f]{40}")
+
+
+def _psvt_items(html):
+    items = []
+    for card in re.split(r'<div class="card h-100', html)[1:]:
+        name = re.search(r'class="card-header[^>]*title="([^"]+)"', card)
+        page = re.search(r'href="theme.php\?id=(\d+)"', card)
+        ident = re.search(r'psvt.ovh/themes/([0-9a-f]{40})\.png', card)
+        author = re.search(r'Created by</span>\s*<a[^>]*>(.*?)</a>', card, re.S)
+        if not (name and page and ident):
+            continue
+        key = ident[1]
+        items.append({"id": key, "name": _unescape(name[1]), "author": _unescape(author[1]) if author else "",
+                      "image": "https://psvt.ovh/themes/" + key + ".png", "page": "https://psvt.ovh/theme.php?id=" + page[1],
+                      "file": {"name": _unescape(name[1]) + ".zip", "size": 0}})
+    pages = re.search(r'title="Press Enter to go"[^>]*max="(\d+)"', html)
+    total = re.search(r'Currently there are\s*<strong>([\d,]+)</strong>', html)
+    return {"items": items, "pages": int(pages[1]) if pages else 1, "total": int(total[1].replace(",", "")) if total else len(items)}
+
+
+# --- SuperPSX public catalog (external downloads, not importer-ready PKGs) ----------------------------------------
+SUPERPSX_CATALOG = "https://www.superpsx.com/ps4_themes.json"
+
+
+def _superpsx_items(data):
+    out, seen = [], set()
+    for row in data if isinstance(data, list) else []:
+        if not isinstance(row, dict):
+            continue
+        name = _text(row.get("Theme_Name"), 120)
+        if not name or name in seen:
+            continue
+        seen.add(name)
+        links = []
+        for key, host in (("VikingFile_Link", "vikingfile.com"), ("OneFile_Link", "1fichier.com")):
+            url = _https(row.get(key))
+            if url and urllib.parse.urlsplit(url).hostname == host:
+                links.append(url)
+        out.append({"id": name, "name": name, "author": "", "image": _https(row.get("Preview_Link")),
+                    "page": SOURCES["superpsx"]["url"], "tag": "PS4 PKG · external download",
+                    "externalOnly": True, "externalLinks": links, "files": [],
+                    "description": "PKG packages cannot be applied directly. The PS4 importer accepts extracted theme folders or ZIP/RAR archives containing theme.xml."})
+    return out
 
 
 # --- PSPunk ----------------------------------------------------------------------------------------------------
@@ -140,6 +195,7 @@ def _pspunk_parse(html):
 # --- GitHub collections ----------------------------------------------------------------------------------------
 # source id -> repository, branch, the one folder the files live in ("" = the root), kind and picture folder.
 GITHUB = {
+    "auroracollection": {"owner": "StonedModder", "repo": "Aurora-Coverflow-Layouts", "branch": "main", "dir": "", "dirs": ("Aurora/Media/Layouts/", "Aurora/Skins/"), "kind": "x360", "preview": "", "preview_ext": ""},
     "ps3pro": {"owner": "PS3-Pro", "repo": "Themes", "branch": "main", "dir": "files/", "kind": "p3t", "preview": "icons/", "preview_ext": ".png"},
     "shenron0": {"owner": "Shenron0", "repo": "PSP-Themes", "branch": "master", "dir": "", "kind": "psp", "preview": "", "preview_ext": ""},
 }
@@ -151,8 +207,12 @@ def _gh_file_ok(source, path):
     g = GITHUB[source]
     if not isinstance(path, str) or not path.startswith(g["dir"]):
         return False
-    name = path[len(g["dir"]):]
-    return bool(_GH_PATH.fullmatch(name)) and not name.startswith(".") and ".." not in name and name.lower().endswith(KINDS[g["kind"]]["exts"])
+    root = next((root for root in g.get("dirs", (g["dir"],)) if path.startswith(root)), None)
+    if root is None:
+        return False
+    name = path[len(root):]
+    allowed = bool(re.fullmatch(r"[^/\\\x00-\x1f]{1,160}", name)) if source == "auroracollection" else bool(_GH_PATH.fullmatch(name))
+    return allowed and not name.startswith(".") and ".." not in name and name.lower().endswith(KINDS[g["kind"]]["exts"])
 
 
 def _gh_tree_url(source):
@@ -178,13 +238,13 @@ def _gh_items(source, data):
         size = _int(t.get("size"))
         if not _gh_file_ok(source, path) or size > cap:
             continue
-        name = path[len(g["dir"]):]
+        name = os.path.basename(path) if g.get("dirs") else path[len(g["dir"]):]
         stem = os.path.splitext(name)[0]
         pic = f"{g['preview']}{stem}{g['preview_ext']}" if g["preview"] else ""
         image = _gh_raw_url(source, pic) if pic and pic in have and _gh_file_pic_ok(pic) else ""
         ext = os.path.splitext(name)[1].lower()
         out.append({"id": path, "name": _text(stem.replace("_", " "), 120) or stem, "author": "", "image": image, "page": page,
-                    "tag": "CTF (custom firmware)" if ext == ".ctf" else "PTF" if ext == ".ptf" else "",
+                    "tag": ("Aurora coverflow layout" if ext == ".cfljson" else "Aurora skin") if source == "auroracollection" else "CTF (custom firmware)" if ext == ".ctf" else "PTF" if ext == ".ptf" else "",
                     "file": {"name": name, "size": size}})
     out.sort(key=lambda i: i["name"].lower())
     return out
@@ -285,7 +345,19 @@ def _https(url, host=None):
 
 def _allowed_host(source, host):
     host = (host or "").lower()
-    if source == "themezer":
+    if source == "wallhaven":
+        return host in ("wallhaven.cc", "w.wallhaven.cc")
+    if source == "ps3themes":
+        return host in ("www.ps3-themes.com", "ps3-themes.com", "download.ps3-themes.com")
+    if source == "psvt":
+        return host == "psvt.ovh"
+    if source == "superpsx":
+        return host in ("superpsx.com", "www.superpsx.com")
+    if source == "wiithemer":
+        return host in ("wiithemer.org", "www.wiithemer.org")
+    if source == "gbatemp":
+        return host == "gbatemp.net"
+    if source in SWITCH_THEMEZER_TARGETS:
         return host == "api.themezer.net" or host.endswith(".r2.cloudflarestorage.com")
     if source == "pspunk":
         return host in ("pspunk.com", "www.pspunk.com")
@@ -303,7 +375,7 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         u = urllib.parse.urlsplit(newurl)
-        if u.scheme != "https" or not _allowed_host(self.source, u.hostname):
+        if not _source_url_ok(self.source, newurl):
             raise ValueError(f"redirect to an unexpected host ({u.hostname})")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
@@ -320,11 +392,15 @@ def _opener(source):
 
 def _fetch(source, url, data=None, limit=MAX_JSON):
     """GET (or POST JSON) -> bytes, refusing more than `limit` bytes and redirects off the source's hosts."""
-    headers = {"User-Agent": UA, "Accept": "application/json, text/html;q=0.8, */*;q=0.5"}
+    headers = {"User-Agent": "DeckHomeThemes/theme-files" if source == "gbatemp" else UA, "Accept": "application/json, text/html;q=0.8, */*;q=0.5"}
+    if source == "superpsx":
+        headers.update({"User-Agent": "Mozilla/5.0", "Referer": SOURCES[source]["url"]})
+    if source == "gbatemp":
+        headers.pop("Accept", None)
     if data is not None:
         headers["Content-Type"] = "application/json"
     req = urllib.request.Request(url, data=data, headers=headers)
-    with _opener(source).open(req, timeout=TIMEOUT) as r:
+    with _opener(source).open(req, timeout=8 if source == "gbatemp" else TIMEOUT) as r:
         body = r.read(limit + 1)
     if len(body) > limit:
         raise ValueError("response too large")
@@ -333,6 +409,46 @@ def _fetch(source, url, data=None, limit=MAX_JSON):
 
 def _fetch_json(source, url, data=None):
     return json.loads(_fetch(source, url, data).decode("utf-8", "replace"))
+
+
+def _source_url_ok(source, url):
+    u = urllib.parse.urlsplit(url)
+    return _allowed_host(source, u.hostname) and (u.scheme == "https" or source == "ps3themes" and u.scheme == "http")
+
+
+def _ps3themes_items(posts):
+    out = []
+    for post in posts if isinstance(posts, list) else []:
+        content = (post.get("content") or {}).get("rendered", "")
+        links = re.findall(r'href=["\']([^"\']+)', content, re.I)
+        downloads = [urllib.parse.unquote(u) for u in links if _source_url_ok("ps3themes", u) and urllib.parse.urlsplit(u).path.lower().endswith(".p3t") and urllib.parse.urlsplit(u).hostname == "download.ps3-themes.com"]
+        author = re.search(r'Theme by\s+([^<\r\n]+)', content, re.I)
+        images = [u for u in re.findall(r'<img[^>]+src=["\']([^"\']+)', content, re.I) if _source_url_ok("ps3themes", u)]
+        for url in downloads:
+            ident = urllib.parse.urlsplit(url).path.lstrip("/")
+            try: download_url("p3t", "ps3themes", ident)
+            except ValueError: continue
+            out.append({"id": ident, "name": _text(html.unescape((post.get("title") or {}).get("rendered", "")), 120), "author": _text(html.unescape(author.group(1)), 60) if author else "", "image": images[0] if images else "", "images": images, "page": post.get("link", "") if _source_url_ok("ps3themes", post.get("link", "")) else SOURCES["ps3themes"]["url"], "file": {"name": ident.rsplit("/", 1)[-1], "size": 0}})
+    return out
+
+
+def group_items(items, kind):
+    groups = {}
+    for item in items:
+        normalize = lambda value: " ".join((unicodedata.normalize("NFKC", value or "") if unicodedata else (value or "")).casefold().split())
+        author = normalize(item.get("author"))
+        files = item.get("files")
+        names = [f.get("name", "") for f in files] if files else [(item.get("file") or {}).get("name", "") or item["id"]]
+        formats = tuple(sorted({os.path.splitext(n)[1].lower() for n in names if os.path.splitext(n)[1]}))
+        if not formats and len(KINDS[kind]["exts"]) == 1: formats = KINDS[kind]["exts"]
+        # Collections and uncredited uploads cannot be confidently matched by title.
+        key = (normalize(item["name"]), author, formats) if author not in ("", "unknown", "anonymous") and not files and formats else (item["sourceId"], item["id"])
+        if key not in groups:
+            group_id = hashlib.sha256(repr((kind, key)).encode()).hexdigest()[:24]
+            groups[key] = {**item, "id": group_id, "alternatives": []}
+        variants = groups[key]["alternatives"]
+        if not any(v["sourceId"] == item["sourceId"] and v["id"] == item["id"] for v in variants): variants.append(item)
+    return list(groups.values())
 
 
 # --- listing ---------------------------------------------------------------------------------------------------
@@ -353,14 +469,11 @@ def _cached(key, fn, now, refresh=False):
     return value
 
 
-def kinds():
-    """What the Hub needs to draw the tab: kinds with their sources, the sources, and what is not built."""
-    return {"kinds": [{"id": k, "label": v["label"], "dir": "skins/" + v["dir"], "exts": list(v["exts"]), "sources": list(v["sources"])} for k, v in KINDS.items()],
-            "sources": {k: dict(v) for k, v in SOURCES.items()}, "notBuilt": NOT_BUILT}
 
 
 def browse(kind, source, query="", page=1, refresh=False, fetch_json=None, fetch_text=None, now=time.time):
     """One page of entries: {items, page, pages, total, source, error?}. Never raises."""
+    live_gbatemp = refresh or fetch_text is not None
     fetch_json = fetch_json or _fetch_json
     fetch_text = fetch_text or (lambda s, u: _fetch(s, u).decode("utf-8", "replace"))
     query = _text(query, 80)
@@ -369,17 +482,90 @@ def browse(kind, source, query="", page=1, refresh=False, fetch_json=None, fetch
     except Exception:
         page = 1
     base = {"kind": kind, "page": page, "pages": 1, "total": 0, "items": [], "source": dict(SOURCES.get(source) or {}, id=source)}
+    if source == "all" and kind in KINDS:
+        from concurrent.futures import ThreadPoolExecutor
+        sources = KINDS[kind]["sources"]
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda src: browse(kind, src, query, page, refresh, fetch_json, fetch_text, now), sources))
+        rows = [{**item, "sourceId": src} for src, result in zip(sources, results) for item in result["items"]]
+        failures = [SOURCES[src]["name"] for src, result in zip(sources, results) if result.get("error")]
+        return {**base, "items": group_items(rows, kind), "total": sum(r["total"] for r in results), "pages": max(r["pages"] for r in results), "warning": ("Unavailable sources: " + ", ".join(failures)) if failures else ""}
     if kind not in KINDS or source not in KINDS[kind]["sources"]:
         return {**base, "error": "This source has no themes of that kind."}
     try:
-        if source == "themezer":
+        if source == "wallhaven":
             def load():
-                data = fetch_json("themezer", THEMEZER_API, json.dumps({"query": _themezer_query(kind, query, page)}).encode())
+                args = {"q": query, "page": page, "purity": "100", "atleast": "1280x720",
+                        "ratios": "16x9,16x10", "sorting": "relevance" if query else "toplist"}
+                response = fetch_json(source, _WALLHAVEN_API + "/search?" + urllib.parse.urlencode(args))
+                items = [item for row in response["data"] if (item := _wallhaven_item(row))]
+                meta = response["meta"]
+                return {"items": items, "pages": min(400, max(1, _int(meta.get("last_page")))),
+                        "total": _int(meta.get("total"))}
+            res = _cached((source, query, page), load, now, refresh)
+        elif source == "ps3themes":
+            url = "http://www.ps3-themes.com/wp-json/wp/v2/posts?" + urllib.parse.urlencode({"per_page": PAGE_SIZE + 1, "offset": (page - 1) * PAGE_SIZE, "search": query})
+            posts = _cached((source, query, page), lambda: fetch_json(source, url), now, refresh)
+            more = len(posts) > PAGE_SIZE
+            res = {"items": _ps3themes_items(posts[:PAGE_SIZE]), "pages": page + int(more), "total": (page - 1) * PAGE_SIZE + len(posts)}
+        elif source == "gbatemp":
+            def load():
+                from pathlib import Path
+                snapshot = json.loads(Path(__file__).with_name("gbatemp_wiiflow_index.json").read_text(encoding="utf-8"))
+                if not live_gbatemp:
+                    return snapshot["items"], []
+                from gbatemp_themes import THREADS, parse
+                items, failures = [], []
+                for thread in THREADS:
+                    try:
+                        items.extend(parse(fetch_text("gbatemp", thread), thread))
+                    except Exception:
+                        failures.append(thread)
+                if not items:
+                    from pathlib import Path
+                    snapshot = json.loads(Path(__file__).with_name("gbatemp_wiiflow_index.json").read_text(encoding="utf-8"))
+                    return snapshot["items"], failures
+                from pathlib import Path
+                saved = json.loads(Path(__file__).with_name("gbatemp_wiiflow_index.json").read_text(encoding="utf-8"))
+                fallbacks = {i["id"]: i.get("fallbackImage") for i in saved["items"]}
+                for item in items:
+                    if fallbacks.get(item["id"]): item["fallbackImage"] = fallbacks[item["id"]]
+                # A partial live response must never discard saved sources/themes.
+                combined={item['id']:item for item in saved['items']}
+                combined.update({item['id']:item for item in items})
+                return list(combined.values()), failures
+            every, failures = _cached(("gbatemp", live_gbatemp), load, now, refresh)
+            words = query.lower().split()
+            hits = [i for i in every if all(w in (i["name"]+" "+i["description"]+" "+i["author"]).lower() for w in words)]
+            res = {"items": hits[(page-1)*PAGE_SIZE:page*PAGE_SIZE], "total": len(hits), "pages": max(1, -(-len(hits)//PAGE_SIZE)), "skipped": len(failures), "warning": "Showing the saved public GBAtemp index from 2026-10-23. Refresh tries live pages; older links may have expired." if not live_gbatemp else "Some GBAtemp pages are unavailable. Showing available entries or the saved index from 2026-10-23; older links may have expired." if failures else ""}
+        elif source == "psvt":
+            url = "https://psvt.ovh/index.php?" + urllib.parse.urlencode({"p": page, "s": query})
+            res = _cached((source, query, page), lambda: _psvt_items(fetch_text(source, url)), now, refresh)
+        elif source == "superpsx":
+            every = _cached((source,), lambda: _superpsx_items(fetch_json(source, SUPERPSX_CATALOG + "?t=" + str(int(now() // LIST_TTL)))), now, refresh)
+            words = query.lower().split()
+            hits = [item for item in every if all(word in item["name"].lower() for word in words)]
+            res = {"items": hits[(page-1)*PAGE_SIZE:page*PAGE_SIZE], "total": len(hits), "pages": max(1, -(-len(hits)//PAGE_SIZE))}
+        elif source == "wiithemer":
+            from wiithemer_catalog import parse, ROOT
+            def load():return parse(fetch_text('wiithemer',ROOT+'index.js'))
+            warning=''
+            try:every=_cached(('wiithemer',),load,now,refresh)
+            except Exception:
+                from pathlib import Path
+                snapshot=json.loads(Path(__file__).with_name('wiithemer_index.json').read_text(encoding='utf-8'))
+                every=snapshot['items'];warning='WiiThemer is unavailable. Showing saved catalog metadata from '+snapshot['updated']+'. Preview and download links still require the source site.'
+            words=query.lower().split()
+            hits=[item for item in every if all(word in (item['name']+' '+item['id']).lower() for word in words)]
+            res={'items':hits[(page-1)*PAGE_SIZE:page*PAGE_SIZE],'total':len(hits),'pages':max(1,-(-len(hits)//PAGE_SIZE)),'warning':warning}
+        elif source in SWITCH_THEMEZER_TARGETS:
+            def load():
+                data = fetch_json("themezer", THEMEZER_API, json.dumps({"query": _themezer_query(kind, query, page, source)}).encode())
                 if isinstance(data, dict) and data.get("errors") and not data.get("data"):
                     raise ValueError(_text(str((data["errors"][0] or {}).get("message")), 120))
                 items, total, pages = _themezer_items(kind, data)
                 return {"items": items, "total": total, "pages": max(1, pages)}
-            res = _cached(("themezer", kind, query, page), load, now, refresh)
+            res = _cached((source, kind, query, page), load, now, refresh)
         elif source == "pspunk":
             def load():
                 rows = []
@@ -454,10 +640,31 @@ def download_url(kind, source, ident, file=""):
     """The one URL a (kind, source, id, file) may download, or raise ValueError."""
     if kind not in KINDS or source not in KINDS[kind]["sources"]:
         raise ValueError("unknown kind or source")
-    if source == "themezer":
+    if source == "wallhaven":
+        if not _WALLHAVEN_ID.fullmatch(ident) or file not in (f"wallhaven-{ident}.jpg", f"wallhaven-{ident}.png"):
+            raise ValueError("Invalid Wallhaven wallpaper")
+        return f"https://w.wallhaven.cc/full/{ident[:2]}/{file}"
+    if source == "ps3themes":
+        if not re.fullmatch(r"downloads[0-9]*/[^/\\\x00-\x1f?#]+\.p3t", str(ident or ""), re.I) or ".." in ident:
+            raise ValueError("Invalid PS3-Themes file")
+        return "http://download.ps3-themes.com/" + urllib.parse.quote(ident)
+    if source == "psvt":
+        if not _PSVT_ID.fullmatch(str(ident or "")):
+            raise ValueError("Invalid PSVita theme id")
+        return "https://psvt.ovh/download.php?id=" + ident
+    if source == "superpsx":
+        raise ValueError("SuperPSX provides external PKG download pages, not direct importer-ready themes")
+    if source == "gbatemp":
+        raise ValueError("Open the original author download page; WiiFlow archives require separate import.")
+    if source == "wiithemer":
+        from wiithemer_catalog import valid_file, ROOT
+        if not valid_file(ident) or re.search(r'stage[ _-]*\d+',ident,re.I):raise ValueError('Select a complete single-stage MYM from WiiThemer.')
+        return ROOT+'resources/mym/'+urllib.parse.quote(ident)
+    if source in SWITCH_THEMEZER_TARGETS:
         if not _HEX.fullmatch(str(ident or "")):
             raise ValueError("bad Themezer id")
-        return f"https://api.themezer.net/{THEMEZER_NS[kind][1]}/themes/{ident.upper()}/download"
+        section = "splashes" if kind == "splashes" else "themes"
+        return f"https://api.themezer.net/{THEMEZER_NS[kind][1]}/{section}/{ident.upper()}/download"
     if source == "pspunk":
         if not _PSPUNK_ID.fullmatch(str(ident or "")) or not ident.lower().endswith(KINDS[kind]["exts"]):
             raise ValueError("bad PSPunk file")
@@ -499,10 +706,19 @@ def check_file(kind, path):
     except OSError:
         return False
     zipped = head[:4] == b"PK\x03\x04"
+    if kind == "static-backgrounds":
+        from x360_themes import _jpeg_size, _png_size
+        with open(path, "rb") as image:
+            payload = image.read()
+        dimensions = _png_size(payload) if path.endswith(".png") else _jpeg_size(payload)
+        return bool(dimensions and _wallhaven_dimensions(*dimensions))
     if kind == "psp":
         return head[:4] == b"\x00PTF"
     if kind == "p3t":
         return head[:4] == b"P3TF"
+    if kind == "splashes":
+        from startup_splashes import valid_bmp
+        return valid_bmp(path)
     if kind == "switch":
         return head[:4] in (b"Yaz0", b"SARC") or (zipped and _zip_has(path, lambda n: n == "info.json"))
     if kind == "wiiu":
@@ -515,6 +731,9 @@ def check_file(kind, path):
     if kind == "wii":
         import wii_themes
         return bool(wii_themes.peek(path))
+    if kind == "x360":
+        import x360_themes
+        return bool(x360_themes.peek(path))
     if kind == "xbox":
         import xbox_skins
         return bool(xbox_skins.peek(path))
@@ -531,12 +750,65 @@ def _zip_has(path, test):
         return False
 
 
+def saved_downloads(skins_dir, kind):
+    """Only report recorded downloads whose saved files still exist."""
+    if kind not in KINDS: return {}
+    try:
+        with open(os.path.join(skins_dir, ".theme-source-downloads.json"), encoding="utf-8") as handle:
+            rows = json.load(handle)
+        if not isinstance(rows, dict): return {}
+    except (OSError, ValueError):
+        return {}
+    root = os.path.realpath(skins_dir)
+    saved = {}
+    for key, value in rows.items():
+        if not isinstance(key, str) or not key.startswith(kind + ":") or not isinstance(value, str): continue
+        path = os.path.realpath(os.path.join(root, value))
+        try:
+            if os.path.commonpath([root, path]) == root and os.path.isfile(path): saved[key] = os.path.basename(path)
+        except ValueError:
+            continue
+    return saved
+
+
+def _remember_download(skins_dir, kind, source, ident, file, name):
+    import tempfile
+    target = os.path.join(skins_dir, ".theme-source-downloads.json")
+    try:
+        with open(target, encoding="utf-8") as handle: rows = json.load(handle)
+        if not isinstance(rows, dict): rows = {}
+    except (OSError, ValueError): rows = {}
+    rows[f"{kind}:{source}:{ident}:{file if source == 'archive' else ''}"] = os.path.join(KINDS[kind]["dir"], name)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=skins_dir, prefix=".theme-source-", delete=False) as handle:
+            temporary = handle.name
+            json.dump(rows, handle)
+        os.replace(temporary, target)
+    except OSError:
+        # The file is already installed; optional UI metadata must not turn it into a failed download.
+        pass
+    finally:
+        if temporary and os.path.exists(temporary):
+            try: os.remove(temporary)
+            except OSError: pass
+
+
 def download(skins_dir, kind, source, ident, file="", name="", opener=None):
     """Download one confirmed theme file into <skins_dir>/<kind dir>/. -> {success, name?, already?, error?}."""
     try:
+        if kind == "static-backgrounds" and source == "wallhaven":
+            if not _WALLHAVEN_ID.fullmatch(ident):
+                raise ValueError("Invalid Wallhaven wallpaper")
+            item = _wallhaven_item(_fetch_json(source, f"{_WALLHAVEN_API}/w/{ident}").get("data"))
+            if not item or item["id"] != ident:
+                raise ValueError("This wallpaper does not meet the landscape and resolution requirements.")
+            file = item["file"]["name"]
         url = download_url(kind, source, ident, file)
     except ValueError as e:
         return {"success": False, "error": str(e)}
+    except (OSError, urllib.error.URLError):
+        return {"success": False, "error": "Wallhaven could not verify this wallpaper. Try again later."}
     if not _dl_lock.acquire(blocking=False):
         return {"success": False, "error": "Another theme file is downloading."}
     spec = KINDS[kind]
@@ -548,19 +820,22 @@ def download(skins_dir, kind, source, ident, file="", name="", opener=None):
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         with (opener or _opener(source)).open(req, timeout=TIMEOUT) as r:
             final = r.geturl()
-            if not final.startswith("https://") or not _allowed_host(source, urllib.parse.urlsplit(final).hostname):
+            if not _source_url_ok(source, final):
                 raise ValueError("unexpected download host")
             total = _int(r.headers.get("Content-Length"))
             if total > spec["max"]:
                 raise ValueError(f"the file is too large ({total >> 20} MB)")
-            given = _disposition_name(final, r.headers) or (file if source == "archive" else os.path.basename(ident) if source in ("pspunk", *GITHUB) else "")
+            given = _disposition_name(final, r.headers) or (file if source == "archive" else os.path.basename(ident) if source in ("ps3themes", "wiithemer", "pspunk", *GITHUB) else "")
+            if source == "wallhaven":
+                given = file
             ext = os.path.splitext(given)[1].lower()
             if ext not in spec["exts"]:
                 ext = spec["exts"][0]
-            if source == "themezer":  # "<name> (Themezer <id>)": Themezer's own names repeat the title and target
-                given = f"{_text(re.sub(r'[/\\]+', ' ', name or ''), 80) or 'Theme'} (Themezer {ident.upper()}){ext}"
+            if source in SWITCH_THEMEZER_TARGETS:  # "<name> (Themezer <id>)": Themezer's own names repeat the title and target
+                theme_name = _text(re.sub(r'[/\\]+', ' ', name or ''), 80) or 'Theme'
+                given = f"{theme_name} (Themezer {ident.upper()}){ext}"
             out_name = safe_file_name(given or name, ext, "Theme")
-            tmp = os.path.join(folder, f".download-{os.getpid()}-{int(time.time() * 1000)}.part")
+            tmp = os.path.join(folder, f".download-{os.getpid()}-{int(time.time() * 1000)}.part{ext}")
             done = 0
             with open(tmp, "wb") as f:
                 while True:
@@ -575,13 +850,24 @@ def download(skins_dir, kind, source, ident, file="", name="", opener=None):
         if total and done != total:
             raise ValueError("the download was cut off")
         if not check_file(kind, tmp):
+            if kind == "static-backgrounds":
+                raise ValueError("The downloaded file is not an eligible landscape JPEG or PNG wallpaper.")
             raise ValueError(f"this is not a {spec['label']} theme file the Hub can read")
-        target = os.path.join(folder, out_name)
-        if os.path.exists(target):
-            if os.path.isfile(target) and os.path.getsize(target) == done:
+        def digest(path):
+            h = hashlib.sha256()
+            with open(path, "rb") as existing:
+                for chunk in iter(lambda: existing.read(262144), b""): h.update(chunk)
+            return h.digest()
+        downloaded_hash = digest(tmp)
+        for entry in list(os.scandir(folder)):
+            if entry.path == tmp or entry.is_symlink() or not entry.is_file() or os.path.splitext(entry.name)[1].lower() not in spec["exts"]: continue
+            if entry.stat().st_size == done and digest(entry.path) == downloaded_hash:
                 os.remove(tmp)
                 tmp = None
-                return {"success": True, "name": out_name, "already": True}
+                _remember_download(skins_dir, kind, source, ident, file, entry.name)
+                return {"success": True, "name": entry.name, "already": True}
+        target = os.path.join(folder, out_name)
+        if os.path.exists(target):
             stem, ext2 = os.path.splitext(out_name)
             n = 2
             while os.path.exists(os.path.join(folder, f"{stem} ({n}){ext2}")):
@@ -590,7 +876,15 @@ def download(skins_dir, kind, source, ident, file="", name="", opener=None):
             target = os.path.join(folder, out_name)
         os.replace(tmp, target)
         tmp = None
+        _remember_download(skins_dir, kind, source, ident, file, out_name)
         return {"success": True, "name": out_name}
+    except urllib.error.HTTPError as e:
+        if source == "wiithemer":
+            reason = "no longer serves this MYM patch" if e.code in (404, 410) else "could not serve this MYM patch"
+            return {"success": False, "error": f"WiiThemer {reason} (HTTP {e.code})."}
+        return {"success": False, "error": f"Download failed (HTTP {e.code})."}
+    except (urllib.error.URLError, TimeoutError):
+        return {"success": False, "error": f"Could not connect to {SOURCES[source]['name']} to download this theme. Try again."}
     except Exception as e:
         return {"success": False, "error": f"Download failed: {e}" if isinstance(e, ValueError) else f"Download failed ({type(e).__name__})."}
     finally:

@@ -1,3 +1,7 @@
+import {slotUrl} from '../engine/registry';
+import {useThemeBackdrop} from './ThemeBackdrop';
+import {startupIntroEnabled} from "../startupPreferences";
+import {selectedIntroFile} from '../introIdentity';
 // PS1 home: the console's own start-up screens (redrawn without any console
 // logo), the BIOS main menu with its two bevelled buttons, the Memory Card
 // manager (two cards of 15 blocks, the games as tiny pixel save icons, the
@@ -28,6 +32,7 @@ type Track = { name: string; run: () => void };
 
 export function Ps1Home() {
   const api = useHome();
+ const backdrop=useThemeBackdrop();
   const s = api.settings;
   const { W, H } = useStage();
   const st = styleOf(s, "ps1");
@@ -35,11 +40,11 @@ export function Ps1Home() {
   const now = useClock(15000);
   const t = WORDS[st<string>("language") === "ja" ? "ja" : "en"];
   const animate = s.animations !== false;
-  const [screen, setScreen] = useState<Screen>(() => (!booted && st<string>("boot") === "show" ? "boot" : st<string>("startScreen") === "card" ? "card" : "main"));
+  const [screen, setScreen] = useState<Screen>(() => (!booted && startupIntroEnabled(s) && !selectedIntroFile(s) && !slotUrl("bootVideo",s) && !s.startupSplash && st<string>("boot") === "show" ? "boot" : st<string>("startScreen") === "card" ? "card" : "main"));
   const [mainSel, setMainSel] = useRemembered("ps1-main", 0);
 
   // ───── memory cards ─────
-  const games = api.lib.games;
+  const games = api.library.games;
   const perScreen = st<number>("cards") === 1 ? 1 : 2;
   const cardCount = Math.max(1, Math.ceil(games.length / BLOCKS));
   const pages = Math.max(1, Math.ceil(cardCount / perScreen));
@@ -85,11 +90,11 @@ export function Ps1Home() {
       { label: "Home Screen Settings", action: api.openSettings },
       { label: "Home", action: api.showSteamHome },
     ];
-    menu.open(g ? [{ label: "Play", action: () => api.launch(g) }, { label: "Game Details", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
+    menu.open(g ? [{ label: g.installed ? "Play" : "Install", action: () => api.launch(g) }, { label: "Game Details", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
   };
 
   const cardButtons = [
-    { label: t.play, run: () => g && api.launch(g) },
+    { label: g?.installed===false?"INSTALL":t.play, run: () => g && api.launch(g) },
     { label: t.details, run: () => g && api.details(g) },
     { label: t.options, run: () => (g ? api.nativeMenu(g) : options()) },
     { label: t.exit, run: () => (setScreen("main"), playSound("back")) },
@@ -190,12 +195,13 @@ export function Ps1Home() {
   };
 
   const [c0, c1, c2] = PS1_BACKS[st<string>("background")] ?? PS1_BACKS.blue;
-  const hints = screen === "card" ? { a: g ? "Play" : "Select", b: "Back", y: "Options", l1: "Cards", r1: "Cards" } : screen === "main" ? { a: "Select", y: "Options" } : { a: "Play track", b: "Back", y: "Options" };
+  const hints = screen === "card" ? { a: g ? (g.installed ? "Play" : "Install") : "Select", b: "Back", y: "Options", l1: "Cards", r1: "Cards" } : screen === "main" ? { a: "Select", y: "Options" } : { a: "Play track", b: "Back", y: "Options" };
 
   return (
     <ThemeRoot onInput={onInput} hints={hints as any}>
       <Stage background="#000">
         <div className="dht-ps1-bg" style={{ position: "absolute", inset: 0, background: `var(--dht-ps1-bg, linear-gradient(180deg, ${c0} 0%, ${c1} 55%, ${c2} 100%))` }} />
+        {backdrop.background()}
         <div style={{ position: "absolute", inset: 0, opacity: 0.18, background: "repeating-linear-gradient(135deg, #fff0 0 22px, #ffffff10 22px 24px)" }} />
         {st<string>("backgroundMotion") === "drift" && (
           <div style={{ position: "absolute", left: -W * 0.2, top: -H * 0.3, width: W * 0.9, height: H * 0.9, borderRadius: "50%", background: "radial-gradient(circle, #9fc0ff33 0%, #9fc0ff00 65%)", animation: animate ? "dhtPs1Drift 18s ease-in-out infinite alternate" : "none" }} />

@@ -1,3 +1,14 @@
+import { t as localText } from "../i18n";
+import {useGameBackgroundPicker,useGameBackground,GameBackgroundLayer} from "../gameBackgrounds";
+import {pspFallbackIcon} from "./pspFallbackIcons";
+import {PS3_ICONS} from "./xmbOriginalIcons";
+import {useAssets} from "../assets";
+import {backgroundMediaKind} from "../backgroundMedia";
+import { styleOf } from "../engine/themeStyles";
+import {BackgroundMedia} from "../WallpaperMedia";
+import { GameHero } from "../common";
+import {customProfilePicture} from "../profilePicture";
+import { frameLoop, useThemeActive } from "../performance";
 import { openDestination } from "../destinations";
 // XrossMediaBar for the PS3 and PSP themes: a horizontal category bar
 // crossing a vertical item list, over a month-coloured gradient and wave.
@@ -19,10 +30,10 @@ import { useCssVar } from "../cssvars";
 const cssFraction = (v: string) => { const n = parseFloat(v); return Number.isFinite(n) ? clamp(n > 1 ? n / 100 : n, 0, 1) : 0; };
 import { fmtDuration, fmtSize, LocalVideo, LocalVideoView, TrailerVideo, useScreenshots, useVideos } from "../media";
 import { applyPreset, currentPresetId, presetGroups } from "../presets";
-import { PS3_ICONS } from "./xmbOriginalIcons";
 import { downloadLine, pauseDownload, removeDownload, resumeDownload, useDownloads } from "../downloads";
 import { fmtClock, MusicAlbum, musicPlaybackItems, musicPlayer, useMusic, usePlayer } from "../musicPlayer";
-import { HudArt, Ps3Notice, XmbBar, XmbBusy, XmbInfoBar, XmbMusicScreen } from "./XmbHud";
+import { HudArt, Ps3Notifications, XmbBar, XmbBusy, XmbInfoBar, XmbMusicScreen } from "./XmbHud";
+import {Ps3Pointers} from './Ps3Pointers';
 
 // PSP shadow pictures are grey and opaque: brightness is how dark the shadow gets. Turn that into a
 // black picture with matching transparency (done once per picture).
@@ -70,11 +81,17 @@ const glowSize = (pct: number) => 0.7 + 0.3 * (pct / 100);
 type Variant = "ps3" | "psp";
 
 function StockXmbIcon({name,size,variant,skinFallback=false}:{name:string;size:number;variant:Variant;skinFallback?:boolean}) {
+  const fallbackStyle=useSettings().pspFallbackIconStyle??"classic";
+  const original=useAssets(variant==="psp"?"xmb-psp-native":"xmb-ps3-native");
+  const alias:Record<string,string>={settings:"gear",globe:"network",psn:"network",trophies:"trophy",games:"game",images:"photo",mail:"chat"};
+  const native=variant==="psp"&&(name==="globe"||name==="network")?original.browser??original[name]:original[name]??original[alias[name]];
   const style:CSSProperties={width:size,height:size,display:"block",objectFit:"contain",filter:!["psn","store"].includes(name)?"brightness(0) invert(1) drop-shadow(0 2px 1px #0003)":variant==="psp"||skinFallback?"grayscale(1) drop-shadow(0 2px 1px #0007)":undefined};
+  if(native)return <img className="dht-xmb-icon" data-icon-source="gitflic-native" data-native-role={name} src={native} style={{...style,filter:"drop-shadow(0 2px 1px #0003)"}}/>;
+  if(variant==="psp"&&fallbackStyle!=="legacy")return <img className="dht-xmb-icon" data-icon-source="independent-fallback" data-fallback-style={fallbackStyle} src={pspFallbackIcon(name,fallbackStyle)} style={{...style,filter:"drop-shadow(0 2px 1px #0004)"}}/>;
   if(variant==="psp" && name==="music") return <svg viewBox="0 0 64 64" style={style} aria-hidden="true"><defs><linearGradient id="pspNote" x2="0" y2="1"><stop stopColor="#fff"/><stop offset="1" stopColor="#bfc0c1"/></linearGradient></defs><path d="M28 5 L52 10 V45 C52 57 32 62 32 51 C32 45 40 41 47 42 V17 L33 13 V48 C33 60 12 65 12 54 C12 47 21 43 28 45 Z" fill="url(#pspNote)" stroke="#efefef" strokeWidth="1"/></svg>;
-  if(variant==="psp" && (name==="globe"||name==="network")) return <svg viewBox="0 0 64 64" style={style} aria-hidden="true"><g fill="#eee">{Array.from({length:12},(_,i)=><circle key={i} cx={32+26*Math.cos(i*Math.PI/6)} cy={32+26*Math.sin(i*Math.PI/6)} r="1.7"/>)}</g><text x="32" y="38" textAnchor="middle" fontFamily="Arial,sans-serif" fontSize="16" fontWeight="bold" textLength="42" lengthAdjust="spacingAndGlyphs" fill="#eee">WWW</text></svg>;
-  const src=PS3_ICONS[name];
-  return src?<img className="dht-xmb-icon" data-icon-source="esseti" src={src} style={style}/>:<Icon name={name as IconName} size={size} color="#fff"/>;
+  if(variant==="psp" && (name==="globe"||name==="network")) return <svg data-icon-source="authored-fallback" viewBox="0 0 64 64" style={style} aria-hidden="true"><g fill="none" stroke="#eee" strokeWidth="3"><circle cx="32" cy="32" r="25"/><ellipse cx="32" cy="32" rx="11" ry="25"/><path d="M7 32h50M12 18h40M12 46h40"/></g></svg>;
+  const recreated=PS3_ICONS[name];
+  return recreated?<img className="dht-xmb-icon" data-icon-source="recreated-fallback" src={recreated} style={style}/>:<Icon name={name as IconName} size={size} color="#fff"/>;
 }
 
 /** Some themes draw their categories as words, not pictures: a wide strip (e.g. 512 × 32) with the
@@ -251,6 +268,9 @@ function nightFactor(d: Date) {
 }
 
 function XmbBackground({ variant, color, animate, now, skin, fx, month = now.getMonth() }: { variant: Variant; color: RGB; animate: boolean; now: Date; skin: P3tSkin | null; fx: ThemeFx; month?: number }) {
+  const surface = styleOf(useSettings(), "ps3");
+  const themeBackground = surface<boolean>("themeBackground");
+  const themeEffects = surface<boolean>("themeEffects");
   const { W, H } = useStage();
   const userWall = useWallpaper(variant);
   const slides = !userWall ? skin?.slides ?? [] : [];
@@ -264,7 +284,7 @@ function XmbBackground({ variant, color, animate, now, skin, fx, month = now.get
   const cssPspFps = Math.round(clamp(parseFloat(useCssVar("--dht-psp-scene-fps")) || 30, 5, 60));
   const cssPspLevel = parseFloat(useCssVar("--dht-psp-wave-level"));
   const cssWave = useCssVar("--dht-xmb-wave").toLowerCase() !== "off";
-  const rafScene = useRafScene(variant === "ps3" ? p3tName : "", variant === "ps3" && !userWall && fx.sceneAnim && cssPs3Scene !== "off" ? skin?.rafScene : undefined);
+  const rafScene = useRafScene(variant === "ps3" ? p3tName : "", variant === "ps3" && fx.background && ((themeBackground && !userWall) || themeEffects) && fx.sceneAnim && cssPs3Scene !== "off" ? skin?.rafScene : undefined);
   const light = variant === "ps3" ? nightFactor(now) : 1;
   const top = darken(color, variant === "ps3" ? 0.75 - 0.35 * light : 0.62);
   const mid = darken(color, variant === "ps3" ? 0.5 - 0.35 * light : 0.25);
@@ -274,12 +294,17 @@ function XmbBackground({ variant, color, animate, now, skin, fx, month = now.get
       ? `radial-gradient(ellipse at 30% 35%, ${rgb(lighten(mid, 0.12))} 0%, transparent 60%), linear-gradient(180deg, ${rgb(top)} 0%, ${rgb(mid)} 55%, ${rgb(bot)} 100%)`
       : `radial-gradient(ellipse at 48% 30%, rgba(255,255,255,0.14), transparent 62%), linear-gradient(180deg, ${rgb(top)} 0%, ${rgb(top)} 22%, ${rgb(mix(top, bot, 0.5))} 68%, ${rgb(bot)} 100%)`;
   const slideshow = slides.length ? (
-    <XmbSlides urls={slides} animate={animate} fx={fx} staticSlides={!!skin?.staticSlides} fallback={wall ? <img src={wall} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : (cssWave ? <AnimCanvas className="dht-xmb-wave" width={W} height={H} animate={animate} fps={30} draw={variant === "ps3" ? drawPs3Wave : drawPspWave} /> : null)} />
+    <XmbSlides urls={slides} animate={animate} fx={fx} staticSlides={!!skin?.staticSlides} fallback={wall ? <BackgroundMedia src={wall} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : (cssWave ? <AnimCanvas className="dht-xmb-wave" width={W} height={H} animate={animate} fps={30} draw={variant === "ps3" ? drawPs3Wave : drawPspWave} /> : null)} />
   ) : null;
   return (
     <div style={{ position: "absolute", inset: 0 }}>
       <div className="dht-xmb-bg" style={{ position: "absolute", inset: 0, background: `var(--dht-xmb-bg, ${bg})` }} />
-      {skin?.scene && fx.background && cssPspScene !== "off" ? (
+      {variant === "ps3" && skin ? (
+        <>
+          {userWall ? <BackgroundMedia src={userWall} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : !themeBackground && cssWave ? <AnimCanvas className="dht-xmb-wave" width={W} height={H} animate={animate} fps={30} draw={drawPs3Wave} /> : null}
+          {rafScene ? <RafBackground key={rafScene} url={rafScene} animate={animate} layers={themeEffects ? (themeBackground && !userWall ? "all" : "effects") : "background"} fallback={themeBackground && !userWall ? slideshow : null} fps={cssPs3Fps} dim={cssPs3Dim} /> : themeBackground && !userWall ? slideshow || (wall ? <BackgroundMedia src={wall} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null) : null}
+        </>
+      ) : skin?.scene && (!userWall||backgroundMediaKind(userWall)==="image") && fx.background && cssPspScene !== "off" ? (
         <PspThemeBg fps={cssPspFps} scene={skin.scene} background={skin.backgrounds[0] ?? null} wallpaper={userWall ?? ((skin as P3tSkin & { wallpaper?: boolean }).wallpaper ? skin.backgrounds[0] ?? null : null)} animate={animate && fx.sceneAnim} wave={fx.wave && cssWave} level={Number.isFinite(cssPspLevel) ? clamp(cssPspLevel, 0, 100) : fx.waveLevel} tint={skin.stock ? PSP_FIRMWARE_MONTHS[month] : null} waveTint={skin.stock ? PSP_FIRMWARE_WAVE[month] : null} />
       ) : slides.length ? (
         rafScene && fx.background ? (
@@ -288,7 +313,7 @@ function XmbBackground({ variant, color, animate, now, skin, fx, month = now.get
         ) : slideshow
       ) : wall ? (
         <>
-          <img src={wall} data-dht-from-skin={userWall ? undefined : ""} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+          <BackgroundMedia src={wall} data-dht-from-skin={userWall ? undefined : ""} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           {/* your own wallpaper is dimmed for legibility; a theme's background is shown as the console shows it */}
           {userWall && <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.3)" }} />}
         </>
@@ -302,6 +327,9 @@ function XmbBackground({ variant, color, animate, now, skin, fx, month = now.get
 /** A .ctf's own background: its layout (pictures + animation scripts) and its 3D wave model. */
 function PspThemeBg({ fps = 30, scene, background, wallpaper, animate, wave, level, tint, waveTint }: { fps?: number; scene: PspSceneData; background: string | null; wallpaper: string | null; animate: boolean; wave: boolean; level: number; tint?: number[] | null; waveTint?: number[] | null }) {
   const { W, H } = useStage();
+  const active = useThemeActive(), activeRef = useRef(active); activeRef.current = active;
+  const redraw = useRef<(() => void) | null>(null);
+  useEffect(() => { redraw.current?.(); }, [active]);
   const sceneRef = useRef<HTMLCanvasElement>(null);
   const waveRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -309,7 +337,7 @@ function PspThemeBg({ fps = 30, scene, background, wallpaper, animate, wave, lev
     const sc = sceneRef.current ? createPspScene(sceneRef.current, scene, { background, wallpaper, pages, tint }) : null;
     // every 3D model object of the layout gets its own wave, following the object as its scripts
     // move, fade and turn it; a model started by the firmware itself sits where the stock wave sits
-    const waves: { draw: (t: number) => void }[] = [];
+    const waves: { draw: (t: number) => void; dispose: () => void; image: HTMLImageElement }[] = [];
     if (wave && waveRef.current) {
       const models = sceneModels(scene, pages);
       // on the wallpaper page the console draws no wave of its own (real shots of themes with a wallpaper: Midnight Black, Organ,
@@ -321,28 +349,21 @@ function PspThemeBg({ fps = 30, scene, background, wallpaper, animate, wave, lev
         const wv = createPspWave(waveRef.current, { ...data, obj: native ? null : n }, { yOffset: native ? PSP_NATIVE_Y : 0, intensity: level / 100, tint: waveTint ?? undefined });
         if (!wv) continue;
         const first = !waves.length;
-        waves.push({ draw: (t) => wv.draw(t, native || !n ? undefined : sc?.objs[n.n], first) });
+        waves.push({ draw: (t) => wv.draw(t, native || !n ? undefined : sc?.objs[n.n], first), dispose: wv.dispose, image: wv.image });
       }
     }
     const wv = waves.length ? { draw: (t: number) => waves.forEach((x) => x.draw(t)) } : null;
-    let raf = 0, last = -1;
     const t0 = performance.now();
-    const tick = (now: number) => {
-      raf = requestAnimationFrame(tick);
-      if (now - last < 1000 / fps - 2) return; // ~30 fps, like the PSP
-      last = now;
-      const t = now - t0;
-      sc?.frame(t);
-      wv?.draw(t);
-    };
-    if (animate) raf = requestAnimationFrame(tick);
-    else {
-      // still picture: let the scripts settle for a moment, then hold
-      let n = 0;
-      const still = () => { const t = n * 100; sc?.frame(t); wv?.draw(4000); if (++n < 30) raf = requestAnimationFrame(still); };
-      raf = requestAnimationFrame(still);
-    }
-    return () => cancelAnimationFrame(raf);
+    let settled = false;
+    const loop = frameLoop(sceneRef.current!, (now, moving) => {
+      if (!moving && !settled) { for (let n = 0; n < 30; n++) sc?.frame(n * 100); settled = true; }
+      sc?.frame(moving ? now - t0 : 2900);
+      wv?.draw(moving ? now - t0 : 4000);
+    }, () => animate, () => activeRef.current, fps);
+    redraw.current = loop.invalidate;
+    const images = [...(sc?.loaded ?? []), ...waves.map(w => w.image)];
+    images.forEach(img => img.addEventListener("load", loop.invalidate));
+    return () => { redraw.current = null; loop.dispose(); images.forEach(img => img.removeEventListener("load", loop.invalidate)); waves.forEach(w => w.dispose()); };
   }, [scene, background, wallpaper, animate, wave, level, fps, tint?.join(","), waveTint?.join(",")]);
   const box: CSSProperties = { position: "absolute", inset: 0, width: "100%", height: "100%" };
   return (
@@ -711,8 +732,8 @@ export function XmbHome({ variant }: { variant: Variant }) {
   const menu = useMenu();
   const p3tSkin = useP3t();
   const shots = useScreenshots();
-  // Icons when no .p3t skin supplies one: a PS3 icon set if the build has one
-  // (xmb-ps3), else the RetroArch "monochrome" set (CC BY 4.0), else drawn.
+  // Verified external stock icons take priority when no imported skin supplies one.
+  // Existing vector recreations and drawn glyphs remain the fallback.
   const vids = useVideos();
   const downloads = useDownloads();
   const music = useMusic();
@@ -736,7 +757,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
   );
   const vis = (k: XmbVisual) => (k === "focus" ? rawSkin?.visuals?.[k] : skin?.visuals?.[k]);
   const skinIcon=(key:string)=>{
-    const aliases:Record<string,string[]>={icon_setting_item:["icon_system_setting"],icon_psn:["icon_psnetwork","icon_accountmanage"],icon_store:variant==="ps3"?["icon_psstore","icon_network"]:["icon_psstore"],icon_photo_album_default:["icon_photo"]};
+    const aliases:Record<string,string[]>={icon_setting_item:["icon_system_setting"],icon_psn:["icon_psnetwork","icon_accountmanage"],icon_store:variant==="ps3"?["icon_psstore","icon_network"]:["icon_psstore"],icon_photo_album_default:["icon_photo"],icon_music_album_default:["icon_music"],icon_music_default:["icon_music"],icon_video_default:["icon_video"],icon_photo_default:["icon_photo"],icon_poweroff:["icon_setting_item"],icon_chatroom:["icon_chat"]};
     return skin?.icons[key] ?? aliases[key]?.map(k=>skin?.icons[k]).find(Boolean);
   };
 
@@ -831,7 +852,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
           sub: `${list.length} screenshot${list.length === 1 ? "" : "s"}`,
           icon: "photo",
           p3t: "icon_photo_album_default",
-          children: () => list.map((sh, i) => ({ key: sh.url, label: sh.created ? new Date(sh.created * 1000).toLocaleString() : `Screenshot ${i + 1}`, sub: name, image: sh.url, icon: "photo" as IconName, action: () => api.openMedia(appid, i) })),
+          children: () => list.map((sh, i) => ({ key: sh.url, label: sh.created ? new Date(sh.created * 1000).toLocaleString() : `Screenshot ${i + 1}`, sub: name, image: sh.url, icon: "photo" as IconName, p3t: "icon_photo_default", action: () => api.openMedia(appid, i) })),
         });
       }
     }
@@ -858,7 +879,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
           label: v.kind === "file" ? v.name : g?.name ?? (v.appid ? `App ${v.appid}` : "Steam"),
           sub: [kind, date, fmtDuration(v.duration) || fmtSize(v.size)].filter(Boolean).join(" · "),
           icon: "video",
-          p3t: "icon_video",
+          p3t: variant === "ps3" ? "icon_video_default" : "icon_video",
           image: v.thumb || g?.art.landscape[0],
           video: v,
           action: () => api.playVideo(v),
@@ -883,7 +904,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
     const musicItems: XItem[] = [];
     if (player.album) {
       const t = player.album.tracks[player.index];
-      musicItems.push({ key: "m-now", label: t?.title ?? "Now Playing", icon: "music", p3t: "icon_music", visual: "musicTrack", sub: `Now playing · ${player.album.name}`, track: { album: player.album.id, index: player.index }, action: () => (variant === "psp" ? musicPlayer.show(true) : musicPlayer.toggle()) });
+      musicItems.push({ key: "m-now", label: t?.title ?? "Now Playing", icon: "music", p3t: variant === "ps3" ? "icon_music_default" : "icon_music", visual: "musicTrack", sub: `Now playing · ${player.album.name}`, track: { album: player.album.id, index: player.index }, action: () => (variant === "psp" ? musicPlayer.show(true) : musicPlayer.toggle()) });
     }
     if (music === null) musicItems.push({ key: "m-load", label: "Looking for music…", icon: "music", p3t: "icon_music", visual: "loading" });
     else {
@@ -892,11 +913,11 @@ export function XmbHome({ variant }: { variant: Variant }) {
           key: `al${al.id}`,
           label: al.name,
           icon: "folder",
-          p3t: "icon_music",
+          p3t: variant === "ps3" ? "icon_music_album_default" : "icon_music",
           visual: al.cover ? undefined : "musicAlbum",
           image: al.cover || undefined,
           sub: [`${al.tracks.length} track${al.tracks.length === 1 ? "" : "s"}`, al.artist, al.source === "steam" ? "Steam soundtrack" : "Music folder"].filter(Boolean).join(" · "),
-          children: () => al.tracks.map((t, i) => ({ key: `tr${t.id}`, label: t.title, icon: "music" as IconName, p3t: "icon_music", visual: "musicTrack" as XmbVisual, sub: [al.name, t.disc].filter(Boolean).join(" · "), track: { album: al.id, index: i }, action: () => playAlbum(al, i) })),
+          children: () => al.tracks.map((t, i) => ({ key: `tr${t.id}`, label: t.title, icon: "music" as IconName, p3t: variant === "ps3" ? "icon_music_default" : "icon_music", visual: "musicTrack" as XmbVisual, sub: [al.name, t.disc].filter(Boolean).join(" · "), track: { album: al.id, index: i }, action: () => playAlbum(al, i) })),
         });
       if (!music.length) musicItems.push({ key: "m-none", label: "No music", icon: "music", p3t: "icon_music", visual: "unknown", sub: "Steam soundtracks and music in Music or on an SD card show up here" });
     }
@@ -931,12 +952,12 @@ export function XmbHome({ variant }: { variant: Variant }) {
       p3t: "icon_user",
       items: [
         { key: "me", p3t: "icon_user", label: api.user, icon: "user", sub: "Signed in", action: () => openSteam("friends") },
-        { key: "off", p3t: "icon_setting_item", label: "Turn Off System", icon: "power", action: () => openSteam("power") },
+        { key: "off", p3t: "icon_poweroff", label: "Turn Off System", icon: "power", action: () => openSteam("power") },
         { key: "steamhome", p3t: "icon_user", label: "Home", icon: "home", sub: "Show Steam's own home", action: api.showSteamHome },
       ],
       start: 0,
     };
-    const friends: XCat = { key: "friends", label: "Friends", icon: "friends", p3t: "icon_friend", items: [{ key: "chat", p3t: "icon_chat", label: "Friends & Chat", icon: "friends", action: () => openSteam("friends") }] };
+    const friends: XCat = { key: "friends", label: "Friends", icon: "friends", p3t: "icon_friend", items: [{ key: "chat", p3t: "icon_chatroom", label: "Friends & Chat", icon: "friends", action: () => openSteam("friends") }] };
     return [users, settingsCat, photo, music_, video, tv, game, network, psn, friends];
   }, [api.lib, s.theme, s.clock24, s.sounds, colorIdx, s.xmb.collectionFolders, api.user, shots, vids, s.trailers.video, s.trailers.sound, s.trailers.preview, skin, music, player.album?.id, player.index]);
 
@@ -951,6 +972,10 @@ export function XmbHome({ variant }: { variant: Variant }) {
   const selRaw = inFolder ? stack[stack.length - 1].sel : sels[cat.key] ?? cat.start ?? 0;
   const sel = clamp(selRaw, 0, Math.max(0, items.length - 1));
   const cur = items[sel];
+  const gameBackgroundPicker=useGameBackgroundPicker(s,variant);
+  const assignedBackground=useGameBackground(s,variant,cur?.game);
+  const [failedBackground,setFailedBackground]=useState("");
+  const customBackground=assignedBackground && failedBackground!==assignedBackground.url ? assignedBackground : null;
   useReportFocus(cur?.game);
 
   // Rest on a game for a moment → its trailer plays inside the icon and its art becomes the backdrop.
@@ -959,7 +984,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
   useEffect(() => {
     setPreviewKey("");
     setBackdrop(null);
-    if (!s.trailers.preview || !cur || api.busy) return;
+    if (!s.trailers.preview || !cur || api.busy || customBackground || gameBackgroundPicker.isOpen) return;
     const g = cur.game ?? (cur.video?.appid ? api.lib.byId.get(cur.video.appid) : undefined);
     if (!cur.game && !cur.video) return;
     const backdropDelay = variant === "psp" ? 2500 : 900;
@@ -970,7 +995,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [variant, cur?.key, s.trailers.preview, api.busy]);
+  }, [variant, cur?.key, s.trailers.preview, api.busy,customBackground?.url,gameBackgroundPicker.isOpen]);
 
   // PSP: the info bar drops down when a download starts or finishes
   const [infoMsg, setInfoMsg] = useState("");
@@ -1033,11 +1058,12 @@ export function XmbHome({ variant }: { variant: Variant }) {
     }
     if (cur?.game) {
       const g = cur.game;
-      menu.open([{ label: "Start", action: () => api.launch(g) }, { label: "Watch Trailer", action: () => api.playTrailer(g) }, { label: "Information", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra], g.name);
+      menu.open([{ label: g.installed ? "Start" : "Install", action: () => api.launch(g) }, { label: "Watch Trailer", action: () => api.playTrailer(g) }, gameBackgroundPicker.item(g), { label: "Information", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra], g.name);
     } else menu.open(extra);
   };
 
   const onInput = (p: Press): boolean => {
+    if(gameBackgroundPicker.handle(p))return true;
     if (menu.handle(p)) return true;
     const n = items.length;
     switch (p.btn) {
@@ -1090,7 +1116,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
         options();
         return true;
       case "menu":
-        if (cur?.game) api.nativeMenu(cur.game);
+        if (cur?.game) options();
         return true;
     }
     return false;
@@ -1181,6 +1207,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
     const sh = shadowPic;
     if (!sh || !(it.game || it.video || it.image)) return icon;
     const [iw, ih] = cell(it, selected);
+    if(it.key==="me"&&customProfilePicture())return <img src={customProfilePicture()} alt="Custom profile picture" style={{width:iw,height:ih,objectFit:"cover",borderRadius:8}}/>;
     return (
       <div className="dht-xmb-shadowed" style={{ position: "relative", width: iw, height: ih, flexShrink: 0 }}>
         <img src={sh} alt="" style={{ position: "absolute", left: -iw * 0.225, top: -ih * 0.225 + ih * 0.04, width: iw * 1.45, height: ih * 1.45, pointerEvents: "none" }} />
@@ -1190,6 +1217,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
   };
   const renderIcon = (it: XItem, selected: boolean) => {
     const [iw, ih] = cell(it, selected);
+    if(it.key==="me"&&customProfilePicture())return <img src={customProfilePicture()} alt="Custom profile picture" style={{width:iw,height:ih,objectFit:"cover",borderRadius:8}}/>;
     if (it.game)
       return (
         <div className="dht-xmb-game-icon" data-preview={selected && previewKey === it.key} style={{ width: iw, height: ih, boxShadow: selected ? "0 6px 20px rgba(0,0,0,0.45)" : "0 3px 10px rgba(0,0,0,0.35)", overflow: "hidden", transition: "width 160ms, height 160ms", position: "relative" }}>
@@ -1237,16 +1265,18 @@ export function XmbHome({ variant }: { variant: Variant }) {
   return (
     <ThemeRoot onInput={onInput} hints={{ a: "Select", y: "Options", menu: "Options" }}>
       <Stage>
+        {variant==='ps3'&&<Ps3Pointers pointers={fx.icons?rawSkin?.pointers:undefined}/>}
         <div style={{ position: "absolute", inset: 0, filter: fx.bgLevel !== 100 ? `brightness(${fx.bgLevel / 100})` : undefined }}>
           <XmbBackground variant={variant} color={color} animate={s.animations} now={now} skin={skin} fx={fx} month={month} />
         </div>
         {/* the selected game's own backdrop fades in after a moment, like PIC1 on the console */}
         {backdrop && (
           <div className="dht-xmb-game-backdrop" key={backdrop.appid} style={{ position: "absolute", inset: 0, animation: "dhtPic1 900ms ease-out both" }}>
-            <GameArt g={backdrop} kind="hero" style={{ width: W, height: H }} />
+            <GameHero g={backdrop} theme={variant} />
             <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(0,0,0,0.55), rgba(0,0,0,0.25) 60%, rgba(0,0,0,0.15))" }} />
           </div>
         )}
+        <GameBackgroundLayer media={customBackground} paused={api.busy||gameBackgroundPicker.isOpen} onFailure={()=>setFailedBackground(assignedBackground?.url??"")}/>
         <style>{"@keyframes dhtPic1 { from { opacity: 0 } to { opacity: 1 } } @keyframes dhtFocusIn { from { opacity: 0; transform: translate(-50%,-50%) scale(.7) } to { opacity: calc(.6 * var(--dht-glow, 1)); transform: translate(-50%,-50%) scale(1) } } @keyframes dhtFocusPulse { 0%,100% { opacity: calc(.45 * var(--dht-glow, 1)); transform: translate(-50%,-50%) scale(.97) } 50% { opacity: calc(.7 * var(--dht-glow, 1)); transform: translate(-50%,-50%) scale(1.03) } } .dht-xmb-focus { animation: dhtFocusIn 280ms cubic-bezier(.2,.8,.2,1) both, dhtFocusPulse 2.6s ease-in-out 280ms infinite; } @keyframes dhtFocusInCat { from { opacity: 0; transform: translate(-50%,-50%) scale(.7) } to { opacity: calc(1 * var(--dht-glow, 1)); transform: translate(-50%,-50%) scale(1) } } @keyframes dhtFocusPulseCat { 0%,100% { opacity: calc(.78 * var(--dht-glow, 1)); transform: translate(-50%,-50%) scale(.97) } 50% { opacity: calc(1 * var(--dht-glow, 1)); transform: translate(-50%,-50%) scale(1.04) } } .dht-xmb-focus { filter: brightness(max(1, var(--dht-glow, 1))); } .dht-xmb-focus--cat { animation: dhtFocusInCat 280ms cubic-bezier(.2,.8,.2,1) both, dhtFocusPulseCat 2.6s ease-in-out 280ms infinite; } .dht-xmb-focus.dht-xmb-nopulse { animation: dhtFocusIn 280ms cubic-bezier(.2,.8,.2,1) both; } .dht-xmb-focus--cat.dht-xmb-nopulse { animation: dhtFocusInCat 280ms cubic-bezier(.2,.8,.2,1) both; }"}</style>
         {fx.labels && skin?.text && <style>{themeTextCss(skin.text)}</style>}
         <style>{".dht-xmb-shadowed > div > div{box-shadow:none!important}"}</style>
@@ -1325,6 +1355,7 @@ export function XmbHome({ variant }: { variant: Variant }) {
           const i = lo + k;
           const selected = i === sel;
           const [iw, ih] = cell(it, selected);
+    if(it.key==="me"&&customProfilePicture())return <img src={customProfilePicture()} alt="Custom profile picture" style={{width:iw,height:ih,objectFit:"cover",borderRadius:8}}/>;
           const y = yOf(i);
           if (y < -120 || y > H + 60) return null;
           // a turned bar (Persona 3): the rows below the selected one run down the left edge, under the bar's blue band and out past its
@@ -1405,15 +1436,16 @@ export function XmbHome({ variant }: { variant: Variant }) {
         })}
         </div>
         {items.length === 0 && (
-          <div style={{ position: "absolute", left: itemX - 40, top: catY + L.selGapBelow - 14, color: "#fff", opacity: 0.7, fontSize: L.font }}>There are no items.</div>
+          <div style={{ position: "absolute", left: itemX - 40, top: catY + L.selGapBelow - 14, color: "#fff", opacity: 0.7, fontSize: L.font }}>{localText("noItems")}</div>
         )}
         </div>
 
         {variant === "psp" && <XmbInfoBar W={W} H={H} message={infoMsg} art={art} text={fx.labels ? rawSkin?.text?.info : undefined} />}
-        {variant === "ps3" && <Ps3Notice W={W} message={infoMsg} art={skin?.visuals?.notice} />}
+        {variant === "ps3" && <Ps3Notifications W={W} message={infoMsg} art={skin?.visuals?.notice} />}
         {downloads.running && <XmbBusy W={W} H={H} art={art} />}
         {variant === "psp" && <XmbMusicScreen W={W} H={H} art={art} />}
         <MenuView menu={menu} variant={variant === "psp" ? "psp" : "xmb"} art={variant === "psp" && fx.visuals ? { panel: rawSkin?.visuals?.optionMenu, focus: rawSkin?.visuals?.menuFocus } : undefined} />
+        {gameBackgroundPicker.view}
       </Stage>
     </ThemeRoot>
   );

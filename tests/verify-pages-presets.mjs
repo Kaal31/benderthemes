@@ -17,32 +17,32 @@ try {
 
   // ── the store follows the home until a page theme is picked ──
   await p.evaluate(() => window.__openPlace("store"));
-  await p.locator(".dht-store").waitFor();
-  assert.equal(await p.locator(".dht-store").getAttribute("data-dht-store-skin"), "ps4");
+  await p.locator(".dht-store").last().waitFor();
+  assert.equal(await p.locator(".dht-store").last().getAttribute("data-dht-store-skin"), "ps4");
   await closePage();
 
   await p.evaluate(() => window.__updateTheme({ pages: { store: "x360:blades", browser: "vita", library: "wii" } }));
   await p.evaluate(() => window.__openPlace("store"));
-  await p.locator(".dht-store").waitFor();
-  assert.equal(await p.locator(".dht-store").getAttribute("data-dht-store-skin"), "x360", "the store is drawn by the Xbox 360 theme");
-  assert.match(await p.locator(".dht-store").textContent(), /Marketplace/);
+  await p.locator(".dht-store").last().waitFor();
+  assert.equal(await p.locator(".dht-store").last().getAttribute("data-dht-store-skin"), "x360", "the store is drawn by the Xbox 360 theme");
+  assert.match(await p.locator(".dht-store").last().textContent(), /Marketplace/);
   await p.waitForTimeout(1500);
-  await p.locator(".dht-store").screenshot({ path: "work/pages-store-x360.png" });
+  await p.locator(".dht-store").last().screenshot({ path: "work/pages-store-x360.png" });
   await closePage();
   assert.equal(await p.locator("[data-dht-root]").getAttribute("data-dht-preset"), "ps4", "the home stays PS4");
 
   // ── destinations: each tab takes its own page's theme ──
   await p.evaluate(() => window.__openPlace("browser"));
-  await p.locator(".dht-destination").waitFor();
-  assert.equal(await p.locator(".dht-destination").getAttribute("data-theme"), "vita", "the browser is drawn by the Vita theme");
+  await p.locator(".dht-destination").last().waitFor();
+  assert.equal(await p.locator(".dht-destination").last().getAttribute("data-theme"), "vita", "the browser is drawn by the Vita theme");
   await p.waitForTimeout(1500);
-  await p.locator(".dht-destination").screenshot({ path: "work/pages-browser-vita.png" });
+  await p.locator(".dht-destination").last().screenshot({ path: "work/pages-browser-vita.png" });
   await p.locator('.dht-page-tabs button', { hasText: /library/i }).first().click();
   await p.waitForTimeout(500);
-  assert.equal(await p.locator(".dht-destination").getAttribute("data-theme"), "wii", "the library tab switches to the Wii theme");
+  assert.equal(await p.locator(".dht-destination").last().getAttribute("data-theme"), "wii", "the library tab switches to the Wii theme");
   await p.locator('.dht-page-tabs button', { hasText: /friends/i }).first().click();
   await p.waitForTimeout(500);
-  assert.equal(await p.locator(".dht-destination").getAttribute("data-theme"), "ps4", "pages without a choice follow the home");
+  assert.equal(await p.locator(".dht-destination").last().getAttribute("data-theme"), "ps4", "pages without a choice follow the home");
   await closePage();
 
   // ── save the look as a preset, switch away, and bring it back ──

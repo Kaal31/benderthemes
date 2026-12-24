@@ -11,6 +11,7 @@
 // and the "this theme" scope all work on this one object. Holding L1 with the D-pad / left stick shows the switcher
 // (up/down = console, left/right = the console's presets, looks in order: consoleRows below, themeSwitcher.tsx).
 import { useEffect, useState } from "react";
+import {dashboardInstalled,XBOX_DASHBOARDS} from './xboxDashboardPacks';
 import { callable } from "@decky/api";
 import { cleanSettings, getRawSettings, getSettings, MAX_STORED_PRESETS, MAX_USER_PRESETS, setLookChangeHook, Settings, ThemeId, updateSettings, UserPreset } from "./settings";
 import { listSkins } from "./skins";
@@ -44,24 +45,27 @@ export interface Preset {
 }
 
 let x360names: Record<string, string> = {}; // real 360 package files are called F8E5B41D…: their titles
-let skins = { p3t: [] as string[], vita: [] as string[], psp: [] as string[], xbox: [] as string[], wii: [] as string[], n3ds: [] as string[], x360: [] as string[], wiiu: [] as string[], switch: [] as SwitchListEntry[] };
+let skins = { ps4: [] as string[], p3t: [] as string[], vita: [] as string[], psp: [] as string[], xbox: [] as string[], wii: [] as string[], n3ds: [] as string[], x360: [] as string[], wiiu: [] as string[], switch: [] as SwitchListEntry[] };
 const listeners = new Set<() => void>();
 onThemesChanged(() => listeners.forEach((l) => l()));
 
 // Downloaded theme packs (theme_inventory) plus the themes that ship inside the plugin. The switchers (L1 hold, L2 / R2)
 // and the Quick Access Look list only offer looks whose console is here: never a deleted or not yet downloaded theme. null = not read yet.
 const remoteInventory = callable<[], Record<string, string>>("theme_inventory");
-/** The themes whose look ships inside the plugin (Wii U and iiSU also have an optional pack of extras in the Hub). */
-export const BUILT_IN_THEMES = ["wii", "wiiu", "switch", "n3ds", "ps1", "iisu"] as const;
-const BUILT_IN: Record<string, string> = Object.fromEntries(BUILT_IN_THEMES.map((id) => [id, "built-in"]));
+/** Layouts that can supply an in-plugin Hub card when no catalog pack exists. */
+export const BUILT_IN_THEMES = ["paper-home", "retrovision", "feisar-home", "reading", "ios6", "gameamp", "old-beta-big-picture"] as const;
 let downloaded: Record<string, string> | null = null;
 export async function refreshInventory(): Promise<Record<string, string>> {
-  downloaded = { ...((await remoteInventory()) ?? {}), ...BUILT_IN };
+  const remote = await remoteInventory();
+  // These layouts draw their own surfaces and run without a downloaded pack.
+  // Other built-in renderers can still require their console/media pack.
+  downloaded = { reading: "built-in", retrovision: "built-in", ...(remote ?? {}) };
   return downloaded;
 }
 /** A console (layout) whose pack is downloaded or built in; true until the inventory has been read. */
-export const isDownloaded = (layout: string) => !downloaded || !!downloaded[layout];
-const switchable = (list: Preset[]) => list.filter((p) => isDownloaded(p.theme));
+export const isDownloaded = (layout: string) => layout==='x360'?XBOX_DASHBOARDS.some(style=>dashboardInstalled(downloaded,style)):!!downloaded?.[layout];
+export const presetAvailable = (p: Preset) => p.theme==='x360'?dashboardInstalled(downloaded,allThemes().find(t=>t.id===p.look)?.layoutOptions?.x360Style??'metro'):(p.theme === "old-big-picture" || p.theme === "old-beta-big-picture") ? true : (p.theme === "native" || p.theme === "frame") ? (allThemes().find(t=>t.id===p.dataTheme)?.source==="user" || isDownloaded(p.dataTheme??"")) : isDownloaded(p.theme);
+const switchable = (list: Preset[]) => list.filter(presetAvailable);
 /** The presets the switchers step through: getPresets() without the consoles that are not downloaded. */
 export const switchPresets = (s: Settings = getSettings()) => switchable(getPresets(s));
 
@@ -69,7 +73,7 @@ export async function refreshPresets() {
   try {
     const r = await listSkins();
     x360names = r?.x360names ?? {};
-    skins = { ...skins, p3t: r?.p3t ?? [], vita: r?.vita ?? [], psp: r?.psp ?? [], xbox: r?.xbox ?? [], wii: r?.wii ?? [], n3ds: r?.n3ds ?? [], x360: r?.x360 ?? [] };
+    skins = { ...skins, ps4: r?.ps4 ?? [], p3t: r?.p3t ?? [], vita: r?.vita ?? [], psp: r?.psp ?? [], xbox: r?.xbox ?? [], wii: r?.wii ?? [], n3ds: r?.n3ds ?? [], x360: r?.x360 ?? [] };
   } catch {
     /* keep what we had */
   }
@@ -104,7 +108,7 @@ function lookFiles(look: string, layout: ThemeId): [string, string][] {
   const c = CONSOLE[layout] ?? layout;
   if (layout === "switch") return skins.switch.map((f) => [f.id, `${c} · ${f.name || pretty(tail(f.id))}`]);
   if (layout === "x360") return skins.x360.map((f) => [f, `${c} · ${x360names[f] || pretty(f)}`]);
-  const list = layout === "ps3" ? skins.p3t : layout === "psp" ? skins.psp : layout === "vita" ? skins.vita : layout === "wii" ? skins.wii : layout === "wiiu" ? skins.wiiu : layout === "n3ds" ? skins.n3ds : layout === "xbox" ? skins.xbox : [];
+  const list = layout === "ps4" ? skins.ps4 : layout === "ps3" ? skins.p3t : layout === "psp" ? skins.psp : layout === "vita" ? skins.vita : layout === "wii" ? skins.wii : layout === "wiiu" ? skins.wiiu : layout === "n3ds" ? skins.n3ds : layout === "xbox" ? skins.xbox : [];
   return list.map((f) => [f, `${c} · ${pretty(f)}`]);
 }
 export const filePresetId = (layout: ThemeId, file: string) => `${FILE_KINDS[layout]?.prefix ?? layout}:${file}`;
@@ -113,6 +117,7 @@ export function getPresets(s: Settings = getSettings()): Preset[] {
   const out: Preset[] = [];
   const stored = new Map(s.userPresets.map((u) => [u.id, u]));
   for (const t of allThemes(s)) {
+    if(s.hiddenThemeIds?.includes(t.id))continue;
     const company = t.company ?? "Community";
     const base = { look: t.id, theme: t.layout, company, dataTheme: t.id };
     const def = stored.get(t.id);
@@ -161,6 +166,7 @@ export function presetDiff(p: Preset, s: Settings = getRawSettings()): Record<st
   const stored = s.userPresets.find((u) => u.id === p.look);
   const d = JSON.parse(JSON.stringify(stored ? stored.diff : live("")));
   delete d.themeFx;
+  if (p.theme === "ps4") d.ps4GameBackgrounds = false;
   if (k) {
     setPath(d, k.path, p.file);
     const own = getPath(live(p.file), ["themeFx", k.fx(p.file)]);
@@ -207,7 +213,11 @@ export function applyPreset(p: Preset) {
       const out: any = {};
       for (const k of Object.keys(patch)) out[k] = (clean as any)[k];
       if (out.vita) out.vita = { ...out.vita, folders: cur.vita.folders, order: cur.vita.order }; // the Vita's folders are the user's library
-      return { ...out, userPresets, userPreset: target.id, enabled: true };
+      const rows=consoleRows(getPresets({...cur,userPresets}));
+      const before=rows.find(row=>row.presets.some(p=>p.id===currentPresetId(cur)));
+      const after=rows.find(row=>row.presets.some(p=>p.id===target.id));
+      const consolePresets={...cur.consolePresets,...(before?{[before.key]:currentPresetId(cur)}:{}),...(after?{[after.key]:target.id}:{})};
+      return { ...out, userPresets, userPreset: target.id, consolePresets, enabled: true };
     });
   } finally {
     applying = false;
@@ -251,16 +261,23 @@ export interface ConsoleRow {
   company: PresetGroup;
   presets: Preset[];
 }
-/** Console order of the switcher's up/down axis; bonus looks follow in their built-in order, installed themes last. */
+/** Console order of the switcher's up/down axis; authored themes follow in their built-in order, installed themes last. */
 const CONSOLE_ORDER = ["wii", "wiiu", "switch", "n3ds", "ps1", "ps2", "ps3", "psp", "ps4", "ps5", "vita", "xbox", "x360"];
-const CONSOLE_NAMES: Record<string, string> = { wii: "Wii", wiiu: "Wii U", switch: "Switch", n3ds: "3DS", ps1: "PS1", ps2: "PS2", ps3: "PS3", psp: "PSP", ps4: "PS4", ps5: "PS5", vita: "PS Vita", xbox: "Xbox", x360: "Xbox 360" };
+const CONSOLE_NAMES: Record<string, string> = { wiiflow: "WiiFlow", wii: "Wii", wiiu: "Wii U", switch: "Switch", n3ds: "3DS", ps1: "PS1", ps2: "PS2", ps3: "PS3", psp: "PSP", ps4: "PS4", ps5: "PS5", vita: "PS Vita", xbox: "Xbox", x360: "Xbox 360" };
 
 /** The presets grouped by console (hidden looks are already left out of getPresets). A console's row is the presets of
  *  each of its looks in turn (presets v2: one list, `lookPresets`): a look's default, its theme files, its saved
- *  presets; then the next look of that console (Xbox 360 Blades → NXE → Kinect → Metro, PS Vita Default → Sakura). */
+ *  presets; then the next look of that console (Original Xbox → Xbox 360 Blades → NXE → Kinect → Metro, PS Vita Default → Sakura). */
 export function consoleRows(list: Preset[] = switchPresets()): ConsoleRow[] {
-  const installed = new Set(allThemes().filter((t) => t.source !== "builtin").map((t) => t.id)); // data themes: a console of their own
-  const keyOf = (p: Preset) => (p.dataTheme && installed.has(p.dataTheme) ? `theme:${p.dataTheme}` : p.theme);
+  const themes = new Map(allThemes().map(t=>[t.id,t]));
+  const keyOf = (p: Preset) => {
+    const theme=themes.get(p.dataTheme);
+    if(theme?.importedBase==='wiiflow-default'||p.dataTheme==='wiiflow-default')return 'wiiflow';
+    // Native console skins belong to that console, even when delivered as data themes.
+    if(p.theme === "xbox" || p.theme === "x360")return "xbox";
+    if(CONSOLE_ORDER.includes(p.theme))return p.theme;
+    return theme&&theme.source!=='builtin'?`theme:${p.dataTheme}`:p.theme;
+  };
   const rows = new Map<string, ConsoleRow>();
   for (const p of list) {
     const key = keyOf(p);
@@ -277,11 +294,14 @@ export function consoleRows(list: Preset[] = switchPresets()): ConsoleRow[] {
     if (i >= 0) return i;
     return r.key.startsWith("theme:") ? 2000 : 1000;
   };
+  for(const row of rows.values())if(row.key==="wiiflow")row.presets.sort((a,b)=>Number(b.dataTheme==="wiiflow-default")-Number(a.dataTheme==="wiiflow-default"));
   return [...rows.values()].map((r, i) => ({ r, i })).sort((a, b) => rank(a.r) - rank(b.r) || a.i - b.i).map((x) => x.r);
 }
 
 /** What the switcher's variant row calls a preset inside its console: "Default", "Blades (2005)", "ZenGarden.p3t", a saved preset's name. */
 export function variantLabel(row: ConsoleRow, p: Preset): string {
+  if(p.origin==="default"&&allThemes().some(t=>t.id===p.dataTheme&&t.source==="user"))return p.label;
+  if(row.key === "xbox" && p.theme === "xbox" && p.origin === "default")return "Original Xbox";
   if (p.origin === "saved") return `★ ${p.label}`;
   if (p.origin === "file" && p.user?.name) return p.user.name; // a renamed theme-file preset
   if (p.file && p.theme !== "switch" && p.theme !== "xbox" && p.theme !== "x360") return tail(p.file);

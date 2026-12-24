@@ -1,3 +1,8 @@
+import {t} from "./i18n";
+import {switchPageVars,switchStandardPalette,switchStandardDark} from "./themes/switchStandardSkin";
+import { SANTA_PAGE_STYLES } from "./themes/santaPageStyles";
+
+import { READING_PAGES_CSS } from "./themes/readingPagesStyles";
 import {NazarickNavigation,NazarickPage,nextNazarickPage} from "./themes/NazarickNavigation";
 import {NazarickBackdrop} from "./themes/NazarickBackdrop";
 import {castleWindowAppearance,useCastleWindow} from "./themes/castleWindow";
@@ -9,11 +14,12 @@ import {castleWindowAppearance,useCastleWindow} from "./themes/castleWindow";
 import { Navigation } from "@decky/ui";
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { opensKeyboardOnTap, showSteamKeyboard } from "./steamKeyboard";
-import { Press, setModalInput, Stage, useStage } from "./input";
+import { Press, setModalInput, Stage, StageHost, useStage } from "./input";
 import { Game, Library, openSteam } from "./library";
-import { fmtPrice, loadStoreDetails, loadStoreLists, searchStore, STORE_TABS, StoreDetails, StoreItem, StoreTab } from "./store";
+import { fmtPrice, loadStoreDetails, loadStoreLists, searchStore, storePreferenceKey, STORE_TABS, StoreDetails, StoreItem, StoreTab } from "./store";
 import { TrailerVideo } from "./media";
 import { playSound } from "./steam";
+import {activeTheme} from "./engine/registry";
 import { Settings } from "./settings";
 import { useAssets } from "./assets";
 import { PS1_STORE } from "./themes/ps1Styles";
@@ -24,10 +30,24 @@ import { getSettings, storeSectionOn } from "./settings";
 
 /** The store's tabs: Steam's lists, then the optional Themes / Plugins sections the home theme turned on, then Search. */
 function storeTabs(s: Settings): { id: StoreTab; label: string }[] {
-  const home = getSettings().theme || s.theme; // the toggles belong to the theme the store was opened from
-  const extra = ([["themes", "Themes"], ["plugins", "Plugins"]] as const).filter(([k]) => storeSectionOn(getSettings(), home, k)).map(([id, label]) => ({ id, label }));
-  const i = STORE_TABS.findIndex((t) => t.id === "search");
-  return [...STORE_TABS.slice(0, i), ...extra, ...STORE_TABS.slice(i)];
+  const tabLabel = (id: StoreTab, fallback: string): string => {
+    switch (id) {
+      case "featured": return t("storeFeatured");
+      case "specials": return t("storeSpecials");
+      case "top": return t("storeTopSellers");
+      case "new": return t("storeNewReleases");
+      case "soon": return t("storeComingSoon");
+      case "themes": return t("themes");
+      case "plugins": return t("plugins");
+      case "search": return t("search");
+      default: return fallback;
+    }
+  };
+  const home = getSettings().theme || s.theme;
+  const extra = ([["themes", t("themes")], ["plugins", t("plugins")]] as const).filter(([k]) => storeSectionOn(getSettings(), home, k)).map(([id, label]) => ({ id: id as StoreTab, label }));
+  const base = STORE_TABS.map((tab) => ({ id: tab.id, label: tabLabel(tab.id, tab.label) }));
+  const i = base.findIndex((t) => t.id === "search");
+  return [...base.slice(0, i), ...extra, ...base.slice(i)];
 }
 const isSection = (t: StoreTab): t is "themes" | "plugins" => t === "themes" || t === "plugins";
 
@@ -54,11 +74,27 @@ interface Skin {
 const ring = (c: string, glow = "") => (on: boolean): CSSProperties => (on ? { boxShadow: `0 0 0 3px ${c}${glow ? `, ${glow}` : ""}`, transform: "scale(1.04)" } : {});
 export function storeSkin(s: Settings): Skin {
   const t = s.theme;
+  if(t==="frame"||t==="santa-express"){
+   const id=t==="santa-express"?t:activeTheme(s)?.id;
+   const profiles:Record<string,{bg:string;panel:string;text:string;sub:string;accent:string;radius:number;font?:string}>={
+    "old-beta-big-picture":{bg:"radial-gradient(ellipse at top,#164761,#07182c)",panel:"#123b54",text:"#d8edf4",sub:"#84b6ce",accent:"#248eae",radius:2},
+    "old-big-picture":{bg:"radial-gradient(ellipse at top,#164761,#07182c)",panel:"#123b54",text:"#d8edf4",sub:"#84b6ce",accent:"#248eae",radius:2},
+    "blue-glass":{bg:"linear-gradient(135deg,#315774,#6f9bb6 52%,#345e7c)",panel:"linear-gradient(#89b5ce,#345973)",text:"#f0f7fc",sub:"#d4e6f0",accent:"#3d8fc8",radius:10},
+    "ios6":{bg:"repeating-linear-gradient(90deg,#d6dce4 0 3px,#d2d9e2 3px 5px)",panel:"linear-gradient(#fff,#e9edf3)",text:"#233a53",sub:"#526b86",accent:"#367ebc",radius:9},
+    "gameamp":{bg:"linear-gradient(110deg,#e6ebef,#9da7b4 26%,#eef2f6 49%,#b4bdc8)",panel:"linear-gradient(#f2f5fa,#aab7c8)",text:"#172d4b",sub:"#3c536d",accent:"#0059b5",radius:16,font:"'Courier New',monospace"},
+    "santa-express":{bg:"radial-gradient(ellipse at top,#a83724,#490b09 80%)",panel:"linear-gradient(#a62b1c,#570d08)",text:"#fff0da",sub:"#edbc9a",accent:"#cb442e",radius:22},
+    "gamecube":{bg:"radial-gradient(ellipse at center,#34374e,#121522)",panel:"#282d43",text:"#fff",sub:"#b1b6d0",accent:"#8a67ba",radius:2},
+    "wiiflow-default":{bg:"radial-gradient(ellipse at top,#434648,#171919)",panel:"#30383a",text:"#fff",sub:"#c4cccf",accent:"#66848e",radius:4}
+   };
+   const profile=id?profiles[id]:undefined;
+   if(profile)return{title:"Store",sale:"#b0d560",layout:"grid",accentText:"#fff",ring:ring(profile.accent),...profile};
+  }
   const ps = { title: "PlayStation Store", sale: "#f5c518" };
   switch (t) {
+    case "reading": return {title:"The Game Bookshop",sale:"#91a276",layout:"grid",bg:"transparent",panel:"#f0dfc1",text:"#3f3428",sub:"#786247",accent:"#4b5940",accentText:"#fff0d4",radius:7,font:'"Segoe Print","Comic Sans MS",cursive',ring:on=>on?{boxShadow:"0 0 0 3px #f4dfb9,0 0 0 5px #8f714b,0 8px 16px #38201644",transform:"translateY(-3px)"}:{boxShadow:"0 3px 8px #38201633"}};
     case "wii": case "wiiu": return {title:t==="wii"?"Shopping Channel":"Nintendo-style Shop",sale:"#1f93ba",layout:"grid",bg:"radial-gradient(ellipse at top,#fff,#e6eef3)",font:"Arial,sans-serif",panel:"linear-gradient(#fff,#edf3f7)",text:"#536c7b",sub:"#708895",accent:"#d9f4ff",accentText:"#256a89",radius:t==="wii"?24:18,ring:on=>on?{boxShadow:"0 0 0 3px #37bce9,0 4px 12px #70b9d644"}: {boxShadow:"0 2px 5px #879dab22"}};
     // Switch: the eShop's near-white pages, its orange sidebar colour on the open section, the system's teal focus frame
-    case "switch": return {title:"Nintendo eShop",sale:"#ff8a8a",layout:"grid",bg:"var(--dht-switch-store-bg,#f4f4f4)",font:'"Nintendo Switch UI","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',panel:"#fff",text:"#2d2d2d",sub:"#6c6c6c",accent:"#fa7e00",accentText:"#fff",radius:4,ring:on=>on?{boxShadow:"0 0 0 2px #fff,0 0 0 6px var(--dht-switch-accent,#00c3e3),0 6px 16px #0003"}:{boxShadow:"0 1px 3px #0002"}};
+    case "switch": {const p=switchStandardPalette(s);return {title:"Nintendo eShop",sale:"#ff8a8a",layout:"grid",bg:`var(--dht-switch-store-bg,${switchStandardDark(s)?p.bg:"#f4f4f4"})`,font:'"Nintendo Switch UI","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif',panel:p.panel,text:p.ink,sub:p.sub,accent:"#fa7e00",accentText:"#fff",radius:4,ring:on=>on?{boxShadow:"0 0 0 2px #fff,0 0 0 6px var(--dht-switch-accent,#00c3e3),0 6px 16px #0003"}:{boxShadow:"0 1px 3px #0002"}};}
     // 3DS: the eShop's pale cream pages, white cards on a soft edge, the thick orange cursor, pink sale tags
     case "n3ds": return {title:"Nintendo eShop",sale:"#f37ea1",layout:"grid",bg:"var(--dht-n3ds-store-bg,linear-gradient(#f8f6dc,#efecc6))",font:'"Nunito","Varela Round","Hiragino Maru Gothic ProN","Segoe UI",system-ui,sans-serif',panel:"#fff",text:"#4b4b4b",sub:"#8a8670",accent:"#f39800",accentText:"#fff",radius:14,ring:on=>on?{boxShadow:"0 0 0 4px #fff,0 0 0 9px #f39800,0 6px 14px #0003"}:{boxShadow:"0 3px 0 #d8d4ad"}};
     case "minecraft": return { compact: true, title: "Marketplace", sale: "#70b33e", layout: "grid", bg: "repeating-conic-gradient(#ffffff02 0% 25%,#00000003 0% 50%) 0 0 / 29px 29px, #292b2e", font: "BlockWorlds, monospace", panel: "linear-gradient(110deg,#303236,#242629)", text: "#eee", sub: "#bdbdc2", accent: "#326f18", accentText: "#fff", radius: 0, ring: on => on ? { boxShadow: "0 0 0 3px #171717,0 0 0 6px #82bf50", transform: "translateY(-2px)" } : { boxShadow: "inset 2px 2px #55565a,inset -2px -2px #191b1e" } };
@@ -123,11 +159,11 @@ type Zone = "tabs" | "items" | "detail" | "trailer";
 
 export function StoreView({ settings, lib, onClose, onLaunch }: { settings: Settings; lib: Library; onClose: () => void; onLaunch: (g: Game) => void }) {
   const skin = storeSkin(settings);
-  const castleWindow=useCastleWindow(settings,onClose);
+  const castleWindow=useCastleWindow(settings,onClose,"store");
   const close=castleWindow.close;
   const icons = useAssets("xmb-ps3");
   const [lists, setLists] = useState<Record<string, StoreItem[]> | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string|null>(null);
   const [tab, setTab] = useState<StoreTab>("featured");
   const [results, setResults] = useState<StoreItem[]>([]);
   const [query, setQuery] = useState("");
@@ -142,10 +178,18 @@ export function StoreView({ settings, lib, onClose, onLaunch }: { settings: Sett
   const [dsel, setDsel] = useState(0);
   const [shot, setShot] = useState(0);
 
+  const latestQuery=useRef(query);latestQuery.current=query;
   useEffect(() => {
-    loadStoreLists()
-      .then(setLists)
-      .catch(() => setFailed(true));
+    let gone=false,lastKey="",revision=0;
+    const sync=()=>{
+      const key=storePreferenceKey();if(key===lastKey)return;lastKey=key;
+      const current=++revision;
+      setLists(null);setResults([]);setDetail(null);setPeek(null);setFailed(null);setSel(0);setZone("items");
+      loadStoreLists().then(value=>{if(!gone&&current===revision)setLists(value);}).catch(error=>{if(!gone&&current===revision)setFailed(error instanceof Error?error.message:"The Store could not be loaded.");});
+      if(latestQuery.current)searchStore(latestQuery.current).then(value=>{if(!gone&&current===revision)setResults(value);}).catch(()=>{});
+    };
+    sync();const timer=setInterval(sync,1000);
+    return()=>{gone=true;clearInterval(timer);};
   }, []);
   const items: StoreItem[] = tab === "search" ? results : lists?.[tab] ?? [];
   const cur = items[Math.min(sel, Math.max(0, items.length - 1))];
@@ -165,9 +209,9 @@ export function StoreView({ settings, lib, onClose, onLaunch }: { settings: Sett
 
   const actions: { label: string; run: () => void }[] = detail
     ? [
-        ...(owned ? [{ label: "Play", run: () => close(()=>onLaunch(owned)) }] : []),
-        { label: "Checkout / sign in with Steam", run: () => close(()=>openStorePage(detail.id)) },
-        ...(detail.hasTrailer ? [{ label: "Watch Trailer", run: () => setZone("trailer") }] : []),
+        ...(owned ? [{ label: t("play"), run: () => close(()=>onLaunch(owned)) }] : []),
+        { label: t("storeCheckoutAction"), run: () => close(()=>openStorePage(detail.id)) },
+        ...(detail.hasTrailer ? [{ label: t("watchTrailer"), run: () => setZone("trailer") }] : []),
       ]
     : [];
 
@@ -184,7 +228,8 @@ export function StoreView({ settings, lib, onClose, onLaunch }: { settings: Sett
     setTab("search");
     setSel(0);
     setZone("items");
-    setResults(await searchStore(q).catch(() => []));
+    setResults([]);setFailed(null);
+    try {setResults(await searchStore(q));}catch(error){setFailed(error instanceof Error?error.message:"Store search is unavailable.");}
   };
   const switchTab = (d: number) => {
     const i = tabs.findIndex((t) => t.id === tab);
@@ -260,11 +305,11 @@ export function StoreView({ settings, lib, onClose, onLaunch }: { settings: Sett
   }, []);
 
   return (
-    <div ref={castleWindow.ref} className="dht-store" data-dht-store-skin={settings.theme} data-scheme={iisuSchemeAttr(settings)} style={{ position: "absolute", inset: 0, zIndex: 85, background: "#000",...iisuPageVars(settings),...(settings.theme==="castle"?castleWindowAppearance(settings):{}) }}>
+    <div ref={castleWindow.ref} className="dht-store" data-dht-store-skin={settings.theme} data-theme-id={activeTheme(settings)?.id} data-scheme={iisuSchemeAttr(settings)} style={{ position: "absolute", inset: 0, zIndex: 85, background: "#000",...iisuPageVars(settings),...switchPageVars(settings),...(settings.theme==="castle"?castleWindowAppearance(settings):{}) }}><style>{SANTA_PAGE_STYLES}</style>
       <style>{NINTENDO_STORE_CSS + "\n" + IISU_STORE_CSS}</style>
-      {searchOpen && <div className="dht-store-search" style={{position:"absolute",inset:settings.theme==="nazarick"?"10% 0 0":0,zIndex:5,background:skin.bg,color:skin.text,display:"grid",placeItems:"center"}}><form onSubmit={e=>{e.preventDefault();submitSearch();}} style={{width:"65%"}}><h1>{tab === "plugins" ? "Search plugins" : tab === "themes" ? "Search themes" : "Search Store"}</h1><input ref={searchBox} autoFocus {...opensKeyboardOnTap} aria-label={tab === "plugins" ? "Search plugins" : tab === "themes" ? "Search themes" : "Search Store"} value={searchDraft} onChange={e=>setSearchDraft(e.target.value)} onKeyDown={e=>{e.stopPropagation();if(e.key==="Escape")setSearchOpen(false);}} style={{width:"100%",boxSizing:"border-box",fontSize:28,padding:18,color:skin.text,background:skin.panel,border:`2px solid ${skin.sub}`,borderRadius:skin.radius}}/><button type="submit" style={{fontSize:22,padding:"14px 30px",marginTop:24,background:skin.accent,color:skin.accentText}}>Search</button><button type="button" onClick={()=>setSearchOpen(false)} style={{fontSize:22,padding:"14px 30px",marginLeft:18}}>Back</button><p style={{marginTop:22,fontSize:16,color:skin.sub}}>Ⓐ Keyboard · Ⓨ Search · Ⓑ Back</p></form></div>}
-      <Stage background="transparent">
-        {settings.theme==="nazarick"&&<><NazarickBackdrop page="store" motion={settings.animations}/><NazarickNavigation page="store" settings={settings} onNavigate={navigateNazarick}/></>}
+      {searchOpen && <div className="dht-store-search" style={{position:"absolute",inset:settings.theme==="nazarick"?"10% 0 0":0,zIndex:5,background:skin.bg,color:skin.text,display:"grid",placeItems:"center"}}><form onSubmit={e=>{e.preventDefault();submitSearch();}} style={{width:"65%"}}><h1>{tab === "plugins" ? t("searchPlugins") : tab === "themes" ? t("searchThemes") : t("searchStore")}</h1><input ref={searchBox} autoFocus {...opensKeyboardOnTap} aria-label={tab === "plugins" ? t("searchPlugins") : tab === "themes" ? t("searchThemes") : t("searchStore")} value={searchDraft} onChange={e=>setSearchDraft(e.target.value)} onKeyDown={e=>{e.stopPropagation();if(e.key==="Escape")setSearchOpen(false);}} style={{width:"100%",boxSizing:"border-box",fontSize:28,padding:18,color:skin.text,background:skin.panel,border:`2px solid ${skin.sub}`,borderRadius:skin.radius}}/><button type="submit" style={{fontSize:22,padding:"14px 30px",marginTop:24,background:skin.accent,color:skin.accentText}}>{t("search")}</button><button type="button" onClick={()=>setSearchOpen(false)} style={{fontSize:22,padding:"14px 30px",marginLeft:18}}>{t("back")}</button><p style={{marginTop:22,fontSize:16,color:skin.sub}}>{t("storeSearchPrompt")}</p></form></div>}
+      <StageHost><Stage background="transparent">{settings.theme==="reading"&&<style>{READING_PAGES_CSS}</style>}
+        {settings.theme==="nazarick"&&<><NazarickBackdrop page="store" motion={settings.animations} settings={settings}/><NazarickNavigation page="store" settings={settings} onNavigate={navigateNazarick}/></>}
         <StoreBody
           skin={skin}
           icon={skin.icon ? icons[skin.icon] : undefined}
@@ -288,7 +333,7 @@ export function StoreView({ settings, lib, onClose, onLaunch }: { settings: Sett
           onAction={(i) => (setDsel(i), actions[i]?.run())}
           onBack={() => (zone === "detail" ? (setZone("items"), setDetail(null)) : zone === "trailer" ? setZone("detail") : close())}
         />
-      </Stage>
+      </Stage></StageHost>
     </div>
   );
 }
@@ -301,7 +346,7 @@ function StoreBody(p: {
   items: StoreItem[];
   sel: number;
   loading: boolean;
-  failed: boolean;
+  failed: string|null;
   query: string;
   peek: StoreDetails | null;
   detail: StoreDetails | null;
@@ -330,14 +375,14 @@ function StoreBody(p: {
           {skin.title}
         </span>
       </div>
-      <div className="dht-store-prompt" style={{ position: "absolute", right: 56, top: 36, fontSize: 15, color: skin.tabText ?? skin.sub }}>{T(skin.categoryNavigation?"L1 / R1 categories · Y search":"L1 / R1 sections · Y search · B close")}</div>
+      <div className="dht-store-prompt" style={{ position: "absolute", right: 56, top: 36, fontSize: 15, color: skin.tabText ?? skin.sub }}>{T(skin.categoryNavigation?t("storePromptCategories"):t("storePromptSections"))}</div>
       <div style={{ position: "absolute", left: 56, top: 82, right:56, display: "flex", flexWrap:"wrap", gap: 10 }}>
-        {p.tabs.map((t) => {
-          const on = t.id === p.tab;
+        {p.tabs.map((tabItem) => {
+          const on = tabItem.id === p.tab;
           const focus = on && p.zone === "tabs";
           return (
-            <div key={t.id} className="dht-store-tab" data-selected={on} onClick={() => p.onTab(t.id)} style={{ padding: "7px 16px", borderRadius: Math.min(skin.radius, 20) || 0, fontSize: skin.compact ? 24 : 16, fontWeight: on ? 700 : 500, letterSpacing: skin.upper ? 1.5 : 0, background: on ? skin.accent : "transparent", color: on ? skin.accentText : skin.tabText ?? skin.sub, boxShadow: focus ? `0 0 0 2px ${skin.text}` : "none", cursor: "pointer" }}>
-              {T(t.id === "search" && p.query ? `Search: ${p.query}` : t.label)}
+            <div key={tabItem.id} className="dht-store-tab" data-selected={on} onClick={() => p.onTab(tabItem.id)} style={{ padding: "7px 16px", borderRadius: Math.min(skin.radius, 20) || 0, fontSize: skin.compact ? 24 : 16, fontWeight: on ? 700 : 500, letterSpacing: skin.upper ? 1.5 : 0, background: on ? skin.accent : "transparent", color: on ? skin.accentText : skin.tabText ?? skin.sub, boxShadow: focus ? `0 0 0 2px ${skin.text}` : "none", cursor: "pointer" }}>
+              {T(tabItem.id === "search" && p.query ? `${t("search")}: ${p.query}` : tabItem.label)}
             </div>
           );
         })}
@@ -376,13 +421,13 @@ function StoreBody(p: {
                 <b>{d.priceText}</b>
               </span>
             )}
-            {owned && <span style={{ padding: "2px 10px", borderRadius: 4, background: skin.accent, color: skin.accentText, fontSize: 13, fontWeight: 700 }}>{T("In Library")}</span>}
+            {owned && <span style={{ padding: "2px 10px", borderRadius: 4, background: skin.accent, color: skin.accentText, fontSize: 13, fontWeight: 700 }}>{T(t("inLibrary"))}</span>}
           </div>
-          <div style={{ marginTop: 14, fontSize: 16, lineHeight: 1.5, color: skin.text, opacity: 0.9, maxHeight: 190, overflow: "hidden" }}>{d.short || "Loading…"}</div>
+          <div style={{ marginTop: 14, fontSize: 16, lineHeight: 1.5, color: skin.text, opacity: 0.9, maxHeight: 190, overflow: "hidden" }}>{d.short || t("loadingDots")}</div>
           <div style={{ marginTop: 14, fontSize: 14, color: skin.sub, lineHeight: 1.6 }}>
             {d.genres.length > 0 && <div>{d.genres.join(" · ")}</div>}
-            {d.release && <div>Release: {d.release}</div>}
-            {d.developers.length > 0 && <div>Developer: {d.developers.join(", ")}</div>}
+            {d.release && <div>{t("release")}: {d.release}</div>}
+            {d.developers.length > 0 && <div>{t("developer")}: {d.developers.join(", ")}</div>}
             {d.metacritic && <div>Metacritic: {d.metacritic}</div>}
           </div>
         </div>
@@ -393,7 +438,7 @@ function StoreBody(p: {
             </div>
           ))}
         </div>
-        <div className="dht-store-prompt" style={{ position: "absolute", left: 56, bottom: 30, fontSize: 14, color: skin.sub }}>{T(p.zone === "trailer" ? "B back" : "A select · ◀ ▶ buttons · L1 / R1 screenshots · B back")}</div>
+        <div className="dht-store-prompt" style={{ position: "absolute", left: 56, bottom: 30, fontSize: 14, color: skin.sub }}>{T(p.zone === "trailer" ? t("storeTrailerPrompt") : t("storeDetailPrompt"))}</div>
       </div>
     );
   }
@@ -402,7 +447,7 @@ function StoreBody(p: {
   if (p.section) return <div className={`${skin.layout === "grid" ? "dht-store-grid" : "dht-store-list"} dht-store-sections`} style={base}>{header}{p.section}</div>;
 
   // ── lists ──
-  const empty = p.loading ? "Loading the store…" : p.failed ? "The store can't be reached right now (check the internet connection)." : p.tab === "search" ? (p.query ? "Nothing found." : "Press Y to search.") : "Nothing here right now.";
+  const empty = p.loading ? t("storeLoading") : p.failed ? p.failed : p.tab === "search" ? (p.query ? t("nothingFound") : t("storePressYToSearch")) : t("nothingHereRightNow");
   if (skin.layout === "grid") {
     const COLS = skin.compact ? 2 : 4;
     const tw = Math.floor((W - 112 - (COLS - 1) * 20) / COLS);
@@ -423,7 +468,7 @@ function StoreBody(p: {
               <div style={{ width: tw, height: th, borderRadius: skin.radius, overflow: "hidden", background: skin.panel, position: "relative" }}>
                 <img src={it.header} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
                 {!!it.discount && <span style={{ position: "absolute", left: 8, top: 8, padding: "2px 8px", borderRadius: 4, background: skin.sale, color: "#000", fontWeight: 800, fontSize: 14 }}>-{it.discount}%</span>}
-                {p.lib.byId.has(it.id) && <span style={{ position: "absolute", right: 8, top: 8, padding: "2px 8px", borderRadius: 4, background: "rgba(0,0,0,0.65)", color: "#fff", fontSize: 12 }}>In Library</span>}
+                {p.lib.byId.has(it.id) && <span style={{ position: "absolute", right: 8, top: 8, padding: "2px 8px", borderRadius: 4, background: "rgba(0,0,0,0.65)", color: "#fff", fontSize: 12 }}>{t("inLibrary")}</span>}
               </div>
               <div style={{ marginTop: 8, fontSize: 16, fontWeight: 600, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{T(it.name)}</div>
               <div style={{ marginTop: 2, color: skin.sub }}>
@@ -474,3 +519,4 @@ function StoreBody(p: {
     </div>
   );
 }
+

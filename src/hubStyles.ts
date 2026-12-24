@@ -4,12 +4,12 @@
 // Users and CSS Loader themes can override any variable on `.dht-market` / `.dht-onboarding`
 // (see CSS-THEMING.md), e.g. `.dht-market { --dht-hub-accent: hotpink !important }`.
 import type { CSSProperties } from "react";
-import { getSettings } from "./settings";
+import { getSettings, THEMES } from "./settings";
 import type { ThemeId } from "./settings";
 import { darken, hex, lighten, PS3_MONTHS, PSP_MONTHS, rgb } from "./color";
 import { BUILTIN_THEMES } from "./engine/builtin";
 
-export type HubDeco = "none" | "xmb" | "orb" | "blades" | "nxe" | "glass" | "bubbles" | "wii" | "blocks" | "ps2" | "grid" | "stars" | "voxel" | "dither" | "stripes" | "kinect" | "meadow" | "sky";
+export type HubDeco = "none" | "xmb" | "orb" | "blades" | "nxe" | "glass" | "bubbles" | "wii" | "blocks" | "ps2" | "grid" | "stars" | "voxel" | "dither" | "stripes" | "kinect" | "meadow" | "sky" | "feisar" | "broadcast";
 
 export interface HubStyle {
   /** Light backgrounds need dark text: set when the page background is bright. */
@@ -55,7 +55,14 @@ const X360: Record<string, HubStyle> = {
   kinect: mk({ light: true, bg: "radial-gradient(ellipse at 60% 26%,#fff 0%,#eef0ec 45%,#d3d8cf 100%)", panel: "#fff", panelHi: "#fff", line: "#ccd2c8", text: "#2c3a28", sub: "#6b7667", cardText: "#2c3a28", cardSub: "#6b7667", accent: "#5dc21e", accentText: "#fff", tab: "#5dc21e", tabText: "#fff", radius: 5, pill: 5, font: '"Segoe UI","Motiva Sans",sans-serif', ring: "0 0 0 4px #5dc21e,0 10px 24px #0003", shadow: "0 2px 8px #0002", track: "-.5px", deco: "kinect", glow: "#5dc21e", tagline: "Wave, point, pick a theme." }),
 };
 
-export const HUB_STYLES: Record<ThemeId, HubStyle> = {
+export const HUB_STYLES: Record<string, HubStyle> = {
+
+  "feisar-home": mk({ light: true, bg: "linear-gradient(112deg,#e0e3ec,#eef0f5 67%,#d9dde9)", panel: "linear-gradient(115deg,#fbfcff,#dbe0eb)", panelHi: "linear-gradient(115deg,#fff,#e8ebf3)", line: "#9a9fb5", text: "#2a2c48", sub: "#4a506b", cardText: "#2a2c48", cardSub: "#4a506b", accent: "#ad152e", accentText: "#fff", tab: "#ad152e", tabText: "#fff", radius: 0, pill: 0, font: 'Montserrat,"Segoe UI",Arial,sans-serif', ring: "0 0 0 3px #ad152e", shadow: "0 2px 0 #9a9fb566", track: ".5px", upper: true, deco: "feisar", glow: "#ad152e", tagline: "F E I S A R / Interface exchange" }),
+  retrovision: mk({ bg: "linear-gradient(145deg,#200057,#21285a 65%,#000a30)", panel: "#171c48", panelHi: "linear-gradient(#5a55c8,#2a26c8 60%,#0202c8)", line: "#8ffdfa55", text: "#e6e8ff", sub: "#b9c8ff", cardText: "#e6e8ff", cardSub: "#b9c8ff", accent: "#ffff00", accentText: "#17133b", tab: "#ffff00", tabText: "#17133b", radius: 0, pill: 0, font: 'Consolas,"Courier New",monospace', ring: "0 0 0 2px #ffff00", shadow: "inset 0 0 0 1px #8ffdfa44", track: "0", upper: true, deco: "broadcast", glow: "#8ffdfa", tagline: "ON AIR / Theme guide" }),
+
+  reading:mk({light:true,bg:"linear-gradient(120deg,#efdcb9,#dfc39a)",panel:"#f3e3c6",panelHi:"#f9edda",text:"#443725",sub:"#806b4f",cardText:"#443725",cardSub:"#806b4f",accent:"#65734d",accentText:"#fff0d3",radius:7,pill:9,tagline:"A quiet room. Your next adventure."}),
+  onyx: mk({bg:"repeating-linear-gradient(135deg,#ffffff03 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 20%,#27292c,#08090b)",panel:"linear-gradient(#24262a,#111215)",panelHi:"#34373c",accent:"#eeeeef",accentText:"#111",ring:"0 0 0 2px #ddd",radius:18,pill:30,tagline:"Cover flow, dark texture and a circular wheel."}),
+  silver: mk({light:true,bg:"linear-gradient(120deg,#eee,#aaa,#fafafa)",panel:"#e5e5e5",panelHi:"#fff",text:"#252525",sub:"#666",cardText:"#252525",cardSub:"#666",accent:"#444",accentText:"#fff",line:"#bbb",tab:"#ddd",tabText:"#222",radius:22,pill:30,ring:"0 0 0 3px #555",tagline:"Turn the wheel. Find your next game."}),
   wii: mk({ light: true, bg: "radial-gradient(ellipse at 50% 0%,#fff 0%,#eef4f8 55%,#d6e4ee 100%)", panel: "linear-gradient(#fff,#eef4f8)", panelHi: "#fff", line: "#c9d8e2", text: "#4d6877", sub: "#778f9d", cardText: "#4d6877", cardSub: "#778f9d", accent: "#37bce9", accentText: "#fff", tab: "#dff3fb", tabText: "#1f8db5", radius: 24, pill: 22, font: '"Trebuchet MS","Segoe UI",Arial,sans-serif', ring: "0 0 0 4px #37bce9,0 6px 16px #5aa9c855", shadow: "0 2px 6px #8aa6b655", track: "-.6px", deco: "wii", glow: "#37bce9", tagline: "Pick a channel and make it yours." }),
   wiiu: mk({ light: true, bg: "radial-gradient(ellipse at 30% 0%,#fff 0%,#e9f0f5 50%,#cddbe5 100%)", panel: "linear-gradient(#ffffffee,#eef3f7ee)", panelHi: "#fff", line: "#cfdce5", text: "#54707f", sub: "#7d95a2", cardText: "#54707f", cardSub: "#7d95a2", accent: "#28c3ec", accentText: "#fff", tab: "#d9f4fc", tabText: "#1f94b5", radius: 20, pill: 20, font: '"Trebuchet MS","Segoe UI",Arial,sans-serif', ring: "0 0 0 4px #28c3ec,0 8px 20px #28c3ec44", shadow: "0 3px 10px #7b96a844", track: "-.6px", deco: "glass", glow: "#28c3ec", tagline: "Tap a tile and make it yours." }),
   switch: mk({ light: true, bg: "linear-gradient(180deg,#efefef,#e0e0e2)", panel: "#fff", panelHi: "#fff", line: "#d2d2d4", text: "#2d2d30", sub: "#6e6e74", cardText: "#2d2d30", cardSub: "#6e6e74", accent: "#00c3e3", accentText: "#00323b", tab: "#fff", tabText: "#00a3bf", radius: 4, pill: 22, font: '"Nunito","Trebuchet MS","Segoe UI",Arial,sans-serif', ring: "0 0 0 4px #00c3e3,0 0 0 7px #fff,0 0 18px 6px #00c3e377", shadow: "0 2px 6px #0002", track: "-.6px", deco: "none", glow: "#00c3e3", tagline: "Pick a theme and play." }),
@@ -78,11 +85,20 @@ export const HUB_STYLES: Record<ThemeId, HubStyle> = {
   minecraft: mk({ bg: "repeating-conic-gradient(#ffffff03 0% 25%,#00000010 0% 50%) 0 0/32px 32px,#292b2e", panel: "linear-gradient(110deg,#303236,#242629)", panelHi: "linear-gradient(110deg,#3c4046,#2d3034)", line: "#171717", text: "#eee", sub: "#bdbdc2", cardText: "#eee", cardSub: "#bdbdc2", accent: "#5f9a3a", accentText: "#fff", tab: "#326f18", tabText: "#fff", radius: 0, pill: 0, font: 'BlockWorlds,"Courier New",monospace', ring: "0 0 0 3px #171717,0 0 0 6px #82bf50", shadow: "inset 2px 2px #55565a,inset -2px -2px #191b1e", track: "0", deco: "voxel", glow: "#82bf50", tagline: "Craft your home. Pick a world." }),
   ps1: mk({ bg: "linear-gradient(180deg,#14161c,#07080b)", panel: "#1b1e27", panelHi: "#2a2f40", line: "#4b5170", text: "#d9dbe8", sub: "#8c91ac", cardText: "#e4e6f2", cardSub: "#9399b3", accent: "#cfd2e6", accentText: "#111320", tab: "#2f3550", tabText: "#fff", radius: 0, pill: 0, font: '"Courier New",ui-monospace,monospace', ring: "0 0 0 3px #fff,0 0 0 5px #555a7a", shadow: "none", track: "0", upper: true, deco: "dither", glow: "#9aa0c8", tagline: "Insert disc. Pick a theme." }),
   iisu: mk({ bg: "linear-gradient(160deg,#141828,#0a0c14)", panel: "rgba(255,255,255,.07)", panelHi: "rgba(255,255,255,.16)", line: "#ffffff22", text: "#f4f4fa", sub: "#a9aec4", cardText: "#f4f4fa", cardSub: "#aab0c6", accent: "#ff7ab8", accentText: "#2a0a1a", tab: "rgba(255,122,184,.2)", tabText: "#ffb2d6", radius: 22, pill: 22, font: '"Segoe UI","Motiva Sans",system-ui,sans-serif', ring: "0 0 0 3px #ff7ab8,0 0 24px #ff7ab888", shadow: "0 6px 18px #0006", track: "-.8px", deco: "glass", glow: "#ff7ab8", tagline: "Glass icons, pills and colour." }),
-  frame: DARK,
+  "blue-glass": mk({"bg": "linear-gradient(140deg,#32586b,#142c3b)", "panel": "#233f51", "panelHi": "#233f51", "accent": "#91d5f6", "accentText": "#10202a", "ring": "0 0 0 3px #91d5f6", "tab": "#233f51", "tabText": "#91d5f6", "deco": "glass", "glow": "#91d5f6", "tagline": "Blue Glass \u00b7 Make it yours."}),
+  "gameamp": mk({"bg": "linear-gradient(160deg,#282b2d,#101213)", "panel": "#242a28", "panelHi": "#242a28", "accent": "#7efa71", "accentText": "#10202a", "ring": "0 0 0 3px #7efa71", "tab": "#242a28", "tabText": "#7efa71", "deco": "grid", "glow": "#7efa71", "tagline": "GameAmp \u00b7 Make it yours."}),
+  "gamecube": mk({"bg": "radial-gradient(ellipse at 50% 25%,#30304c,#08080e)", "panel": "#1d1d32", "panelHi": "#1d1d32", "accent": "#c4b6ff", "accentText": "#10202a", "ring": "0 0 0 3px #c4b6ff", "tab": "#1d1d32", "tabText": "#c4b6ff", "deco": "glass", "glow": "#c4b6ff", "tagline": "GameCube \u00b7 Make it yours."}),
+  "ios6": mk({"bg": "linear-gradient(180deg,#657b91,#263d56)", "panel": "#3b536b", "panelHi": "#3b536b", "accent": "#7cb9ef", "accentText": "#10202a", "ring": "0 0 0 3px #7cb9ef", "tab": "#3b536b", "tabText": "#7cb9ef", "deco": "stripes", "glow": "#7cb9ef", "tagline": "iOS 6 Classic \u00b7 Make it yours."}),
+  "old-beta-big-picture": mk({bg:"radial-gradient(ellipse at 40% 15%,#20556b 0%,#102f49 45%,#071b33 100%)",panel:"linear-gradient(180deg,#204d68,#123751)",panelHi:"linear-gradient(180deg,#367f9b,#21627f)",line:"#5493ad55",text:"#c4e1ed",sub:"#80adc2",cardText:"#bfe4f1",cardSub:"#7eafc4",accent:"#9cddea",accentText:"#15384b",ring:"0 0 0 2px #b9f0fa,0 0 20px #55ccee66",tab:"#1c4963",tabText:"#80c8de",radius:2,pill:1,font:'"Segoe UI",Arial,sans-serif',shadow:"0 5px 18px #00152555",deco:"none",glow:"#45c8ee",tagline:"Old Big Picture · Make it yours."}),
+  "old-big-picture": mk({bg:"radial-gradient(ellipse at 40% 15%,#20556b 0%,#102f49 45%,#071b33 100%)",panel:"linear-gradient(180deg,#204d68,#123751)",panelHi:"linear-gradient(180deg,#367f9b,#21627f)",line:"#5493ad55",text:"#c4e1ed",sub:"#80adc2",cardText:"#bfe4f1",cardSub:"#7eafc4",accent:"#9cddea",accentText:"#15384b",ring:"0 0 0 2px #b9f0fa,0 0 20px #55ccee66",tab:"#1c4963",tabText:"#80c8de",radius:2,pill:1,font:'"Segoe UI",Arial,sans-serif',shadow:"0 5px 18px #00152555",deco:"none",glow:"#45c8ee",tagline:"Old Big Picture · Make it yours."}),
+  "santa-express": mk({"bg": "radial-gradient(ellipse at 50% 0%,#8c2225,#260a0c)", "panel": "#5a171b", "panelHi": "#5a171b", "accent": "#f4cc83", "accentText": "#10202a", "ring": "0 0 0 3px #f4cc83", "tab": "#5a171b", "tabText": "#f4cc83", "deco": "stars", "glow": "#f4cc83", "tagline": "Santa Express \u00b7 Make it yours."}),
+  "wiiflow-default": mk({"bg": "linear-gradient(180deg,#3c4348,#0c1116)", "panel": "#26343d", "panelHi": "#26343d", "accent": "#70d6f0", "accentText": "#10202a", "ring": "0 0 0 3px #70d6f0", "tab": "#26343d", "tabText": "#70d6f0", "deco": "glass", "glow": "#70d6f0", "tagline": "WiiFlow Default \u00b7 Make it yours."}),
+  native: DARK,
+  frame: mk({bg:"linear-gradient(145deg,#122126,#071217)",panel:"#142b31",panelHi:"#20404a",accent:"#6ee7d4",accentText:"#072621",ring:"0 0 0 2px #6ee7d4",deco:"grid",glow:"#6ee7d4",tagline:"Community interfaces. Make them yours."}),
 };
 
 /** The style of a theme; an unknown id gets the default. `x360Style` picks the Xbox 360 dashboard era. */
-/** Console themes (Sony, Microsoft, Nintendo looks) get the themed Hub and the generic intro; bonus looks, community
+/** Console themes (Sony, Microsoft, Nintendo looks) get the themed Hub and the generic intro; authored themes, community
  *  interfaces and anything else keep the neutral Hub and no reveal. */
 const CONSOLE_COMPANIES = ["Sony", "Microsoft", "Nintendo"];
 export function isConsoleTheme(theme: string | undefined): boolean {
@@ -90,13 +106,17 @@ export function isConsoleTheme(theme: string | undefined): boolean {
   return !!t && CONSOLE_COMPANIES.includes(t.company as string);
 }
 
-/** Console theme ids a Hub style can be fixed to. */
-export const consoleThemeIds = (): string[] => [...new Set(BUILTIN_THEMES.filter((b) => CONSOLE_COMPANIES.includes(b.company as string)).map((b) => b.layout as string))];
+export const BUNDLED_HUB_NAMES: Record<string,string> = {"blue-glass": "Blue Glass", "gameamp": "GameAmp", "gamecube": "GameCube", "ios6": "iOS 6 Classic", "old-big-picture": "Old Big Picture", "santa-express": "Santa Express", "wiiflow-default": "WiiFlow Default"};
+export const hubThemeName=(id:string)=>BUNDLED_HUB_NAMES[id]??THEMES.find(t=>t.id===id)?.name??id;
+
+/** Every registered built-in palette is available as a fixed Hub style. */
+export const consoleThemeIds = (): string[] => Object.keys(HUB_STYLES);
+const hasHubStyle = (theme: string | undefined): boolean => !!theme && Object.prototype.hasOwnProperty.call(HUB_STYLES, theme);
 
 /**
  * Which theme look the Hub wears, decided when it opens. `setting` = settings.hubStyle ("auto" | "neutral" | "preview" | theme id),
  * `from` = the theme home it was opened on (undefined from Quick Access, links, the Steam overlay...), `inv` = the installed packs.
- * Neutral (theme null) unless the resolved theme is a console theme. A fixed choice must also be installed; Auto wears the
+ * Neutral (theme null) unless the resolved theme has a registered palette. A fixed choice must also be installed; Auto wears the
  * home it was opened on even before its pack is downloaded (the look is CSS only), so switching to a theme that still needs
  * its download (L1 switcher, L2 / R2) opens the Hub in that theme's style. Preview wears the theme `focused` in Discover
  * (installed or not) and is Auto elsewhere. `source` goes to `data-hub-source`.
@@ -105,23 +125,23 @@ export function resolveHubTheme(setting: string | undefined, from: string | unde
   let s = setting || "auto";
   if (s === "neutral") return { theme: null, source: "none" };
   if (s === "preview") {
-    if (focused && isConsoleTheme(focused)) return { theme: focused, source: "preview" };
+    if (focused && hasHubStyle(focused)) return { theme: focused, source: "preview" };
     s = "auto";
   }
   const fixed = s !== "auto";
   const t = fixed ? s : from;
-  const ok = !!t && isConsoleTheme(t) && (!fixed || (!!inv && !!inv[t]));
+  const ok = !!t && hasHubStyle(t) && (t === "santa-express" || !!inv?.[t]);
   return { theme: ok ? (t as string) : null, source: ok ? (fixed ? "setting" : "auto") : "none" };
 }
 
 export function hubStyle(theme: string | undefined, x360Style?: string): HubStyle {
-  if (!isConsoleTheme(theme)) return DARK;
+  if (!hasHubStyle(theme)) return DARK;
   if (theme === "x360") return X360[x360Style ?? "metro"] ?? X360.metro;
   return (HUB_STYLES as Record<string, HubStyle | undefined>)[theme ?? ""] ?? DARK;
 }
 
 /** Ids used in `data-hub-theme` (the Xbox 360 era is part of it: "x360-blades"). */
-export const hubThemeKey = (theme: string | undefined, x360Style?: string) => !isConsoleTheme(theme) ? "default" : (theme === "x360" ? `x360-${X360[x360Style ?? "metro"] ? x360Style ?? "metro" : "metro"}` : theme || "default");
+export const hubThemeKey = (theme: string | undefined, x360Style?: string) => !hasHubStyle(theme) ? "default" : (theme === "x360" ? `x360-${X360[x360Style ?? "metro"] ? x360Style ?? "metro" : "metro"}` : theme || "default");
 
 /** Every `--dht-hub-*` variable of a style. */
 export function hubVars(st: HubStyle): CSSProperties {
@@ -159,6 +179,33 @@ export const HUB_VARS_CSS = (() => {
 export const HUB_DECO_CSS = `
 .dht-hub-deco{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .dht-hub-deco::before,.dht-hub-deco::after{content:"";position:absolute;pointer-events:none}
+.dht-hub-deco[data-deco=feisar]::before{inset:0;background:repeating-linear-gradient(135deg,#8990a515 0 16px,transparent 16px 32px);mask:linear-gradient(90deg,#000,transparent 35%,transparent 80%,#000)}
+.dht-hub-deco[data-deco=feisar]::after{top:0;left:0;right:0;height:7px;background:linear-gradient(115deg,#ad152e 0 22%,#fff 22% 23%,#ad152e 23% 28%,transparent 28%)}
+.dht-market[data-hub-theme="feisar-home"] .dht-hub-header{border-bottom:1px solid #9a9fb5}
+.dht-market[data-hub-theme="feisar-home"] :is(.market-card,.dht-hub-detail){border:1px solid #a6aebf;box-shadow:inset 0 1px #ffffffbb}
+.dht-market[data-hub-theme="feisar-home"] .market-card[data-selected=true]{box-shadow:inset 0 -3px #ad152e,0 2px 6px #30365022;outline:none}
+.dht-market[data-hub-theme="feisar-home"] .market-card:focus-visible{outline:2px solid #ad152e;outline-offset:2px}
+.dht-market[data-hub-theme="feisar-home"] :is(.market-primary,.market-style,.market-close,.market-refresh){border:1px solid #9a9fb5;box-shadow:inset 0 1px #ffffff88,0 1px #fff8}
+.dht-market[data-hub-theme="feisar-home"] :is(.market-primary,.market-style,.market-close,.market-refresh):focus-visible{outline:0;box-shadow:inset 0 0 0 3px #ad152e}
+.dht-market[data-hub-theme="feisar-home"] .market-primary:focus-visible{box-shadow:inset 0 0 0 3px #fff}
+.dht-market[data-hub-theme="feisar-home"] .market-card-title{border-top:1px solid #9a9fb577}
+.dht-market[data-hub-theme="feisar-home"] .market-toolbar>div{border-radius:0;background:#cbd0dd66;border-bottom:1px solid #9a9fb5;padding:3px}
+.dht-market[data-hub-theme="feisar-home"] .market-toolbar button:focus-visible{outline:0;box-shadow:inset 0 0 0 2px #ad152e}
+.dht-market[data-hub-theme="feisar-home"] .market-toolbar button[data-active=true]:focus-visible{box-shadow:inset 0 0 0 2px #fff}
+.dht-market[data-hub-theme="feisar-home"] kbd{border-radius:2px;min-width:22px;background:#d7dce7;color:#303650;border:1px solid #a6aebf;box-shadow:inset 0 1px #ffffffaa}
+.dht-market[data-hub-theme="feisar-home"] .market-primary kbd{background:#fff;color:#ad152e;box-shadow:none}
+.dht-market[data-hub-theme="feisar-home"] :is(.market-eyebrow,.market-card-title strong){letter-spacing:.08em}
+.dht-market[data-hub-theme="feisar-home"] .dht-hub-detail-actions{background:#d4d9e566}
+.dht-hub-deco[data-deco=broadcast]::before{inset:0;background:repeating-linear-gradient(0deg,#000a3038 0 1px,transparent 1px 3px);opacity:.65}
+.dht-hub-deco[data-deco=broadcast]::after{left:0;right:0;top:0;height:5px;background:linear-gradient(90deg,#fff 0 14%,#ffff00 14% 28%,#00ffff 28% 42%,#00ff00 42% 56%,#ff00ff 56% 70%,#ff0000 70% 84%,#0000ff 84%)}
+.dht-market[data-hub-theme="retrovision"] .dht-hub-header{border-bottom:2px solid #ffff00}
+.dht-market[data-hub-theme="retrovision"] h1{color:#ffff00;text-shadow:2px 2px #000a30;letter-spacing:1px}
+.dht-market[data-hub-theme="retrovision"] :is(.market-card,.dht-hub-detail){border:1px solid #8ffdfa66}
+.dht-market[data-hub-theme="retrovision"] .market-card[data-selected=true]{border-color:#ffff00;--dht-hub-card-text:#ffff00;--dht-hub-card-sub:#e6e8ff}
+.dht-market[data-hub-theme="retrovision"] :is(.market-style,.market-close,.market-refresh){border:1px solid #8ffdfa55;box-shadow:none}
+.dht-market[data-hub-theme="retrovision"] .market-toolbar>div{border:1px solid #8ffdfa66}
+.dht-market[data-hub-theme="retrovision"] .market-card-title{border-top:1px solid #8ffdfa44}
+.dht-market[data-hub-theme="retrovision"] kbd{border-radius:0}
 .dht-hub-deco[data-deco=xmb]::before{left:-10%;right:-10%;top:34%;height:46%;opacity:.55;filter:blur(1px);background:linear-gradient(100deg,transparent 0%,color-mix(in srgb,var(--dht-hub-glow) 38%,transparent) 30%,transparent 55%),linear-gradient(80deg,transparent 20%,#ffffff22 50%,transparent 80%);-webkit-mask:radial-gradient(ellipse 60% 50% at 50% 50%,#000 30%,transparent 72%);mask:radial-gradient(ellipse 60% 50% at 50% 50%,#000 30%,transparent 72%);transform:skewY(-9deg);animation:dht-hub-wave 14s ease-in-out infinite alternate}
 .dht-hub-deco[data-deco=xmb]::after{left:-10%;right:-10%;top:48%;height:30%;opacity:.4;background:linear-gradient(95deg,transparent 10%,#ffffff30 45%,transparent 85%);-webkit-mask:radial-gradient(ellipse 55% 50% at 50% 50%,#000 25%,transparent 70%);mask:radial-gradient(ellipse 55% 50% at 50% 50%,#000 25%,transparent 70%);transform:skewY(7deg);animation:dht-hub-wave 19s ease-in-out infinite alternate-reverse}
 .dht-hub-deco[data-deco=orb]::before{width:760px;height:760px;left:-220px;bottom:-330px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#d9ff8c 0%,#7bd32f 22%,#2a7a0c 52%,#0b3004 76%,transparent 78%);opacity:.5;box-shadow:0 0 120px 30px #7bd32f44;animation:dht-hub-pulse 6s ease-in-out infinite}
@@ -174,6 +221,10 @@ export const HUB_DECO_CSS = `
 .dht-hub-deco[data-deco=meadow]::after{inset:0;background:radial-gradient(ellipse 160px 46px at 30% 5%,#fffc 0,transparent 70%),radial-gradient(ellipse 220px 54px at 74% 12%,#fffb 0,transparent 70%),radial-gradient(ellipse 140px 40px at 52% 34%,#ffffff88 0,transparent 70%),radial-gradient(circle at 82% 18%,#c8ff5055 0,transparent 16%)}
 .dht-hub-deco[data-deco=sky]::before{inset:0;background:radial-gradient(ellipse 280px 70px at 14% 18%,#fff 0,transparent 70%),radial-gradient(ellipse 340px 80px at 78% 10%,#fffe 0,transparent 70%),radial-gradient(ellipse 300px 70px at 58% 86%,#fffd 0,transparent 70%),radial-gradient(ellipse 240px 60px at 6% 78%,#fffc 0,transparent 70%)}
 .dht-hub-deco[data-deco=sky]::after{left:0;right:0;bottom:0;height:34%;background:linear-gradient(0deg,#ffffffcc,transparent)}
+.dht-market[data-hub-theme="santa-express"]{--dht-hub-bg:radial-gradient(ellipse at 20% 0%,#ae3d2855,transparent 65%),linear-gradient(#6d1a12,#250605);--dht-hub-panel:linear-gradient(#8c2b1d,#45100b);--dht-hub-panel-hi:linear-gradient(#b2482d,#752012);--dht-hub-accent:#f2d3a1;--dht-hub-accent-text:#471109;--dht-hub-ring:0 0 0 2px #ffe1ad,0 0 16px #ff613044}
+.dht-market[data-hub-theme="santa-express"] .market-panel,.dht-market[data-hub-theme="santa-express"] .market-toolbar{border:3px ridge #cdb295;border-radius:22px;box-shadow:inset 0 1px #ffe3b555,0 6px 18px #1c000055}
+.dht-market[data-hub-theme="santa-express"] h1{font-family:Georgia,serif;color:#ffe9c6;text-shadow:0 2px 3px #260000}
+.dht-market[data-hub-theme="santa-express"] button{border-radius:16px;box-shadow:inset 0 1px #ffe8c333}
 .dht-market[data-hub-theme^=aero] .market-close{background:#0a3a9a66;border:1px solid #ffffff77}
 .dht-market[data-hub-theme^=aero] h1,.dht-market[data-hub-theme^=aero] .market-toolbar button{text-shadow:0 1px 2px #00205088}
 .dht-hub-deco[data-deco=bubbles]::before{inset:0;background:radial-gradient(circle at 14% 82%,#ffffff40 0 26px,transparent 28px),radial-gradient(circle at 30% 64%,#ffffff2c 0 44px,transparent 46px),radial-gradient(circle at 62% 90%,#ffffff33 0 36px,transparent 38px),radial-gradient(circle at 84% 70%,#ffffff2a 0 60px,transparent 62px),radial-gradient(circle at 92% 24%,#ffffff22 0 30px,transparent 32px),radial-gradient(circle at 8% 30%,#ffffff22 0 22px,transparent 24px);animation:dht-hub-rise 18s linear infinite}

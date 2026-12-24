@@ -13,14 +13,15 @@ try {
   mkdirSync('out/theme-previews/pages',{recursive:true});
   for (const theme of themes) {
     await page.evaluate(theme=>window.__updateTheme({theme,animations:false}),theme);
+    await page.locator(`[data-dht-root][data-dht-theme="${theme}"]`).waitFor();
     await page.evaluate(()=>window.__openPlace('settings'));
     await page.locator('.dht-destination[data-place=settings]').waitFor();
-    await page.locator('.dht-destination-row').filter({hasText:/^Collections$/}).click();
+    await page.locator('.dht-destination-row').filter({hasText:/^Home games$/}).click();
     await page.locator('.dht-menu-item').filter({hasText:/^Favorites \(/}).click();
     assert.equal(await page.evaluate(theme=>window.__getThemeSettings().themeCollections[theme].source,theme),'col:favorite');
     const ids=await page.evaluate(()=>window.__getThemeLibrary().games.map(g=>g.appid));
     assert.ok(ids.length>0);
-    await page.locator('.dht-destination-row').filter({hasText:/^Collections$/}).click();
+    await page.locator('.dht-destination-row').filter({hasText:/^Home games$/}).click();
     await page.getByText('Choose multiple collections',{exact:true}).click();
     await page.locator('.dht-menu-item').filter({hasText:/^RPGs/}).click();
     await page.getByText('Done',{exact:true}).click();
@@ -34,7 +35,11 @@ try {
     assert.equal(await page.locator('.dht-safe-area').evaluate(el=>getComputedStyle(el).getPropertyValue('--dht-icon-scale').trim()),'0.75');
     await page.evaluate(()=>window.__openPlace('library'));
     await page.locator('.dht-destination[data-place=library]').waitFor();
-    assert.equal(await page.locator('.dht-destination-row').count(),combined.length);
+    if(theme==='nazarick'){
+      // Nazarick's dedicated Library defaults to All games, not the home-screen collection filter.
+      await page.locator('.naz-library-collections [aria-current=true]').waitFor();
+      assert.ok(await page.locator('.dht-destination-row').count()>=combined.length,'All games must include the selected home collection');
+    }else assert.equal(await page.locator('.dht-destination-row').count(),combined.length);
     await page.locator('[data-dht-root]').screenshot({path:`out/theme-previews/pages/${theme}-library.png`});
     await page.keyboard.press('Escape');
     console.log(`PASS ${theme}: collections, combined games, icon setting, themed library`);

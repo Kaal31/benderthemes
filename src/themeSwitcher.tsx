@@ -1,21 +1,22 @@
-// Hold L1 + direction on the home: a quick theme switcher.
-//   L1 + up/down     the previous / next console (its own default look): Wii, Wii U, Switch, 3DS, PS1 … Xbox 360,
-//                    then the bonus looks, then installed themes.
-//   L1 + left/right  that console's looks: its default, its other built-in looks (Xbox 360 eras, Vita Sakura),
+// Hold L2 / R2 + direction on the home: a quick theme switcher.
+//   L2 / R2 + up/down     the previous / next console (its last selected skin): Wii, Wii U, Switch, 3DS, PS1 … Xbox,
+//                    then the authored themes, then installed themes.
+//   L2 / R2 + left/right  that console's looks: its default, its other built-in looks (Original Xbox and Xbox 360 eras, Vita Sakura),
 //                    its theme files (.p3t, .ptf, .nxtheme, .utheme, …) and the user's saved presets based on it.
 // The HUD names the place ("PS3 · ZenGarden.p3t (3/12)"). Stepping only moves the HUD's cursor; the preset is applied
-// once stepping pauses (APPLY_MS) or when L1 is released, so running through twenty looks does not load twenty homes.
-// The button handling (L1 held, L1's own action kept for a plain press) is in input.tsx.
+// once stepping pauses (APPLY_MS) or when L2 / R2 is released, so running through twenty looks does not load twenty homes.
+// The button handling (L2 / R2 held, L2 / R2's own action kept for a plain press) is in input.tsx.
 import { useEffect, useRef, useState } from "react";
 import { setL1Switcher, SwitchAxis } from "./input";
 import { applyPreset, ConsoleRow, consoleRows, currentPresetId, switcherPosition, variantLabel } from "./presets";
 import { playSound } from "./steam";
+import {getSettings} from './settings';
 
 /** Stepping pauses this long before the look under the cursor is loaded. */
 export const APPLY_MS = 350;
-/** Holding L1 this long without a direction shows the HUD as a hint. */
+/** Holding L2 / R2 this long without a direction shows the HUD as a hint. */
 const HINT_MS = 450;
-/** The HUD stays this long after L1 is released. */
+/** The HUD stays this long after L2 / R2 is released. */
 const LINGER_MS = 1100;
 
 interface HudState {
@@ -24,7 +25,7 @@ interface HudState {
   v: number;
   /** The look under the cursor is the one on screen. */
   applied: boolean;
-  /** L1 still down. */
+  /** L2 / R2 still down. */
   held: boolean;
 }
 
@@ -35,7 +36,7 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
   const avail = useRef(available);
   avail.current = available;
   const [hud, setHud] = useState<HudState | null>(null);
-  const st = useRef({ rows: null as ConsoleRow[] | null, r: 0, v: 0, applyT: 0 as any, hintT: 0 as any, hideT: 0 as any, pending: false });
+  const st = useRef({ rows: null as ConsoleRow[] | null, r: 0, v: 0, picks:{} as Record<string,string>, applyT: 0 as any, hintT: 0 as any, hideT: 0 as any, pending: false });
 
   useEffect(() => {
     const s = st.current;
@@ -45,6 +46,10 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
       const pos = switcherPosition(rows, currentPresetId()) ?? [0, 0];
       s.rows = rows;
       [s.r, s.v] = pos;
+      s.picks={...getSettings().consolePresets};
+      // Keep the remembered 360 look when upgrading to the combined Xbox row.
+      s.picks.xbox ??= s.picks.x360;
+      if(rows[s.r]?.presets[s.v])s.picks[rows[s.r].key]=rows[s.r].presets[s.v].id;
       s.pending = false;
     };
     const apply = () => {
@@ -54,7 +59,7 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
       const p = s.rows[s.r]?.presets[s.v];
       if (p && p.id !== currentPresetId()) applyPreset(p);
     };
-    setL1Switcher({
+    const unregister = setL1Switcher({
       available: () => {
         try { return avail.current(); } catch { return false; }
       },
@@ -71,8 +76,9 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
         const rows = s.rows!;
         if (!rows.length) return;
         if (axis === "console") {
+          if(rows[s.r]?.presets[s.v])s.picks[rows[s.r].key]=rows[s.r].presets[s.v].id;
           s.r = wrap(s.r + dir, rows.length);
-          s.v = 0; // a console's own default look
+          s.v = Math.max(0,rows[s.r].presets.findIndex(p=>p.id===s.picks[rows[s.r].key]));
         } else s.v = wrap(s.v + dir, rows[s.r].presets.length);
         const target = rows[s.r].presets[s.v];
         s.pending = !!target && target.id !== currentPresetId();
@@ -84,6 +90,8 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
       end(stepped: boolean) {
         clearTimeout(s.hintT);
         if (!stepped) {
+          clearTimeout(s.applyT);
+          s.pending=false;
           s.rows = null;
           setHud(null);
           return;
@@ -97,11 +105,10 @@ export function ThemeSwitcher({ available }: { available: () => boolean }) {
       },
     });
     return () => {
-      setL1Switcher(null);
+      unregister();
       clearTimeout(s.applyT);
       clearTimeout(s.hintT);
       clearTimeout(s.hideT);
-      apply();
     };
   }, []);
 
@@ -119,7 +126,7 @@ function SwitcherHud({ rows, r, v, applied, held }: HudState) {
     <div className="dht-switcher" data-held={held} data-applied={applied} role="status" aria-live="polite" aria-label={`${row.label} · ${name} (${v + 1}/${n})`}>
       <style>{SWITCHER_CSS}</style>
       <div className="dht-switcher-console">
-        <div className="dht-switcher-axis"><b>L1</b> + ▲▼ Console <span>{r + 1}/{rows.length}</span></div>
+        <div className="dht-switcher-axis"><b>L2 / R2</b> + ▲▼ Console <span>{r + 1}/{rows.length}</span></div>
         <div className="dht-switcher-ring">
           {rows.length > 2 && <span className="dht-switcher-near">{near(-1).label}</span>}
           <strong>{row.label}</strong>
@@ -127,7 +134,7 @@ function SwitcherHud({ rows, r, v, applied, held }: HudState) {
         </div>
       </div>
       <div className="dht-switcher-variant">
-        <div className="dht-switcher-axis"><b>L1</b> + ◀▶ {row.label} looks <span>{v + 1}/{n}</span></div>
+        <div className="dht-switcher-axis"><b>L2 / R2</b> + ◀▶ {row.label} looks <span>{v + 1}/{n}</span></div>
         <div className="dht-switcher-name">
           <i aria-hidden="true">{n > 1 ? "◀" : ""}</i>
           <strong>{name}</strong>
@@ -137,7 +144,7 @@ function SwitcherHud({ rows, r, v, applied, held }: HudState) {
           {n <= 24 ? row.presets.map((x, i) => <i key={x.id} data-on={i === v} data-user={x.origin === "saved"} />) : <em style={{ width: `${((v + 1) / n) * 100}%` }} />}
         </div>
       </div>
-      <div className="dht-switcher-foot">{held ? (applied ? "Release L1 to keep" : "Loading when you stop…") : "Kept"} · {row.label} · {name} ({v + 1}/{n})</div>
+      <div className="dht-switcher-foot">{held ? (applied ? "Release L2 / R2 to keep" : "Loading when you stop…") : "Kept"} · {row.label} · {name} ({v + 1}/{n})</div>
     </div>
   );
 }

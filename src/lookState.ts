@@ -44,6 +44,7 @@ export function lookIdOf(s: Settings): string {
 export interface FileKind { path: Path; fx: (file: string) => string; prefix: string; look: (layout: ThemeId) => string }
 const own = (layout: ThemeId) => layout;
 export const FILE_KINDS: Partial<Record<ThemeId, FileKind>> = {
+  ps4: { path: ["ps4Skin"], fx: (file) => file ? `ps4:${file}` : "", prefix: "ps4", look: own },
   ps3: { path: ["xmb", "p3t"], fx: (f) => (f ? `p3t:${f}` : "ps3:"), prefix: "ps3", look: own },
   psp: { path: ["xmb", "psp"], fx: (f) => (f && f !== "-" ? `psp:${f}` : "psp:"), prefix: "psp", look: own },
   vita: { path: ["vita", "skin"], fx: (f) => (f ? `vita:${f}` : ""), prefix: "vita", look: () => "vita" },
@@ -68,7 +69,7 @@ const LAYOUT_OWN: Partial<Record<ThemeId, Path[]>> = {
   psp: [["xmb", "psp"], ["xmb", "pspColor"], ["xmb", "pspSize"], ["xmb", "pspAccurate"], ["xmb", "collectionFolders"]],
   x360: [["x360", "guideSide"], ["x360", "skin"], ["x360", "gamerpic"]],
   dial: [["dial"]],
-  ps4: [["ps4GameBackgrounds"]],
+  ps4: [["ps4GameBackgrounds"], ["ps4Skin"]],
   castle: [["castleWeather"], ["castleWindows"]],
   minecraft: [["minecraftFollowFocus"], ["minecraftWaitForSwipe"], ["minecraftSlim"]],
   wiiu: [["wiiuView"], ["wiiuTheme"], ["wiiuPlazaPositions"], ["wiiuPlazaTips"]],
@@ -78,15 +79,15 @@ const LAYOUT_OWN: Partial<Record<ThemeId, Path[]>> = {
   n3ds: [["n3dsSkin"], ["n3dsCursor"], ["n3dsTop"], ["n3dsArrows"], ["n3dsHandle"], ["n3dsLayout"]],
 };
 /** Records keyed by layout: a preset holds its layout's entry. */
-const PER_LAYOUT = ["iconPicks", "styles", "themeOptions", "wallpapers", "packs", "music", "musicPacks", "iconSizes", "titles", "coverStyles", "videoBackgrounds", "storeSections"];
+const PER_LAYOUT = ["gameArtworkModes","iconPicks", "styles", "themeOptions", "wallpapers", "packs", "music", "musicPacks", "iconSizes", "titles", "coverStyles", "videoBackgrounds", "storeSections"];
 /** Look settings that are not tied to a layout: a preset holds them too, but a preset that was never stored starts
  *  them from the factory defaults (not from whatever another preset left). */
-export const GLOBAL_PATHS: Path[] = [["pages"], ["hubStyle"]];
+export const GLOBAL_PATHS: Path[] = [["pages"]];
 
 /** Every settings path a preset of `look` holds, for the theme file `file`. */
 export function lookPaths(look: string, file: string, hint?: ThemeId): Path[] {
   const layout = layoutOf(look, hint);
-  const out: Path[] = [["mix", look], ...PER_LAYOUT.map((k) => [k, layout]), ...GLOBAL_PATHS, ...(LAYOUT_OWN[layout] ?? [])];
+  const out: Path[] = [["mix", look], ["protondbThemes",look], ...PER_LAYOUT.map((k) => [k, layout]), ...GLOBAL_PATHS, ...(LAYOUT_OWN[layout] ?? [])];
   const fx = FILE_KINDS[layout]?.fx(file);
   if (fx) out.push(["themeFx", fx]);
   return out;

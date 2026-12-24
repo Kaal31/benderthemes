@@ -24,7 +24,7 @@ const page = async (theme) => {
   const p = await b.newPage({ viewport: { width: 1304, height: 880 } });
   p.on('pageerror', (e) => errors.push(theme + ': ' + e.message));
   await p.addInitScript((m) => { window.__testMusic = m; }, music);
-  await p.goto(url + `?theme=${theme}&still=1`);
+  await p.goto(new URL(process.env.HUB_PREVIEW || "preview.html",url).href + `?theme=${theme}&still=1`);
   await p.locator('[data-dht-root]').waitFor();
   await p.waitForTimeout(600);
   return p;
@@ -45,6 +45,7 @@ try {
   await p.waitForFunction(() => !window.__musicPlayer.state().playing, null, { timeout: 8000 });
   s = await st(p);
   assert.equal(s.playing, false, 'the last track ends: stopped (repeat off)');
+  assert.match(await p.locator('.dht-media-status').innerText(), /Repeat Off/);
   // controller: X shuffle, Y repeat, R2 crossfade (preview keys x, t, c)
   await p.keyboard.press('x'); await p.keyboard.press('t'); await p.keyboard.press('c');
   s = await st(p);

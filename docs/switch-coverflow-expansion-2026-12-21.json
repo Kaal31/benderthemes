@@ -1,0 +1,870 @@
+{
+  "candidateCount": 79,
+  "newArrangements": 3,
+  "duplicateArrangements": 76,
+  "aggregateCapturedArrangements": 58,
+  "scope": "Normalized bounds at one captured pose; geometry-screened duplicates are not full interaction passes.",
+  "candidates": [
+    {
+      "id": "104CA",
+      "title": "Lavenza home menu",
+      "page": "https://themezer.net/switch/themes/lavenza-home-menu-104CA",
+      "sha256": "9a1d01afe995a7e0a7fa458f767d9b4cabd2b47e2d9831ce528e8f2c1e721ce4",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1004C",
+      "title": "Legend of Zelda - Wind Waker (homemenu)",
+      "page": "https://themezer.net/switch/themes/legend-of-zelda-wind-waker-homemenu-1004C",
+      "sha256": "2a9aad5685cbd5c424ec51303710d7ed63be9d24f417ece17dd69913a373b81e",
+      "duplicateOf": "263A9",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1119B",
+      "title": "OneShot Reflection",
+      "page": "https://themezer.net/switch/themes/oneshot-reflection-1119B",
+      "sha256": "fcf9e61bc0e3050982b9a9e97211c5c58a58dea9928337b927e53206e1e970df",
+      "duplicateOf": "263A9",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F33F",
+      "title": "doki doki home screen",
+      "page": "https://themezer.net/switch/themes/doki-doki-home-screen-F33F",
+      "sha256": "c88696435d8662abbd62fc1097cea762324ba52f606de05f41faac7930e9a841",
+      "duplicateOf": null,
+      "fullBehaviorPassed": true,
+      "geometryScreenOnly": false,
+      "warnings": []
+    },
+    {
+      "id": "254B4",
+      "title": "kurapika 1",
+      "page": "https://themezer.net/switch/themes/kurapika-1-254B4",
+      "sha256": "cc66b53d6429387b3603e49bd82d169780429a3bc14359b06d5cdffa9104a17e",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "12009",
+      "title": "Red dead Redemption home",
+      "page": "https://themezer.net/switch/themes/red-dead-redemption-home-12009",
+      "sha256": "78b4d4c3652d3ca064ecb68843866172fe705ac588f5948ebff6ecb12fae6056",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "E345",
+      "title": "Naruto_HomeMenu",
+      "page": "https://themezer.net/switch/themes/naruto_homemenu-E345",
+      "sha256": "3a55d0e5855516cc85326808619007dad1fb44597d54413c022b4aaf53247134",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "E87B",
+      "title": "Project Clean - Home",
+      "page": "https://themezer.net/switch/themes/project-clean-home-E87B",
+      "sha256": "0125bfc98fa0f77a25a4095b0570db4cfdfe931266b42160496a1c453284ef21",
+      "duplicateOf": "26444",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F068",
+      "title": "Windows XP home",
+      "page": "https://themezer.net/switch/themes/windows-xp-home-F068",
+      "sha256": "1c6d2d0b4d1a93b1d57f540c6a95bad94a316a91b628b65b9b0b0ed05ce8cfa6",
+      "duplicateOf": "2648F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "26796",
+      "title": "chef",
+      "page": "https://themezer.net/switch/themes/chef-26796",
+      "sha256": "d31e6d2e29c9136d5e7aa3595e1cb6c0e08434be92b9b34a0df4fd99c8d18931",
+      "duplicateOf": "214AF",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "11CF2",
+      "title": "Home Menu",
+      "page": "https://themezer.net/switch/themes/home-menu-11CF2",
+      "sha256": "cb8e208704a7a9af157eb44c8747123b87a1079da842e9ad4116a80056093db2",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "10AA4",
+      "title": "Minimalist Zelda Remastered",
+      "page": "https://themezer.net/switch/themes/minimalist-zelda-remastered-10AA4",
+      "sha256": "087287e6903d0285908ff134d1a953ecb19d4fcf57599b04dce5fde39c152ff7",
+      "duplicateOf": null,
+      "fullBehaviorPassed": true,
+      "geometryScreenOnly": false,
+      "warnings": []
+    },
+    {
+      "id": "1130C",
+      "title": "Nikke2p0_Home1",
+      "page": "https://themezer.net/switch/themes/nikke2p0_home1-1130C",
+      "sha256": "ce0ecf6b167fd5a137f235c223c2bacae5815f6d2ba5804dd4964036faed60c9",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "14ABA",
+      "title": "CynthiaHome",
+      "page": "https://themezer.net/switch/themes/cynthiahome-14ABA",
+      "sha256": "fdff8f9f800e007f5ce8290b01dde23cc3c1d1c070ab0d93b93efe76ca168de2",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "168A3",
+      "title": "teto HomeMenu",
+      "page": "https://themezer.net/switch/themes/teto-homemenu-168A3",
+      "sha256": "573ca6873c0397ee7cc451ff1ac400aff109d1ee17db8b2c41c307e684cce4a5",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "FD22",
+      "title": "Splatoon3 Home Menu Online",
+      "page": "https://themezer.net/switch/themes/splatoon3-home-menu-online-FD22",
+      "sha256": "7beea1133d22015de3959d67bf7d56f01bc7aa75aa78ee9d50c41deb1a01b70b",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "112C6",
+      "title": "Witcher 3 home v1",
+      "page": "https://themezer.net/switch/themes/witcher-3-home-v1-112C6",
+      "sha256": "873ef64143103839a29a9501fa57f358d525de83f9772eaaa8e89d02dac8ea0d",
+      "duplicateOf": "2648F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "112C7",
+      "title": "Witcher 3 home v2",
+      "page": "https://themezer.net/switch/themes/witcher-3-home-v2-112C7",
+      "sha256": "0b309adf0581fba1ea0fc67d678efb7a9b9bec3d2d6e3d5b6ae76460bfd9459a",
+      "duplicateOf": "26238",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "26515",
+      "title": "riolu 1",
+      "page": "https://themezer.net/switch/themes/riolu-1-26515",
+      "sha256": "a59d0dae168e966615791ffd9e96bbb7170acb0e4378c60bd77a070d35c85f0f",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "119FD",
+      "title": "Tears of the Kingdom HOME",
+      "page": "https://themezer.net/switch/themes/tears-of-the-kingdom-home-119FD",
+      "sha256": "fee20c5b2ff36ba8350ddeb1f243224067547ded729a22a31cd9615c6133647f",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "26589",
+      "title": "Fortnite",
+      "page": "https://themezer.net/switch/themes/fortnite-26589",
+      "sha256": "18d68d8e1a314a5163ae9bb50cf5b604c43dea599f0e82c30330ea4bfce2d0d8",
+      "duplicateOf": "2648F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "FC38",
+      "title": "RetroWave-Home",
+      "page": "https://themezer.net/switch/themes/retrowave-home-FC38",
+      "sha256": "bbd72c20355e0e7cb7c8911fd17e9a521e00d45ded4f92db9581c1ba80ca302a",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "134F6",
+      "title": "Frieren Beyond Journey's End - Omega Home",
+      "page": "https://themezer.net/switch/themes/frieren-beyond-journeys-end-omega-home-134F6",
+      "sha256": "088c147d023bd11c98673b2b32b4717ba5265c452776af120f449549662e7d44",
+      "duplicateOf": "214AF",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "15100",
+      "title": "Hello Kitty Primary Colours | Home Menu",
+      "page": "https://themezer.net/switch/themes/hello-kitty-primary-colours-home-menu-15100",
+      "sha256": "639804f67451e08a81b4e460e3c5731808bb07ae9ff6934f604c61ab21087a40",
+      "duplicateOf": "2648F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "104C3",
+      "title": "Twins home menu",
+      "page": "https://themezer.net/switch/themes/twins-home-menu-104C3",
+      "sha256": "a7adc430b8d74dd9def1df378ceed54f67337e6f374f4d286eb9436689fc6f60",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "172BA",
+      "title": "Pok\u00c3\u00a9mon Patterns - Home Menu",
+      "page": "https://themezer.net/switch/themes/pokemon-patterns-home-menu-172BA",
+      "sha256": "d2ebfe888d7d1a6d1b9b637981bff197b67055434afebfc9f24254a95f5d3686",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "169E8",
+      "title": "Frozen",
+      "page": "https://themezer.net/switch/themes/frozen-169E8",
+      "sha256": "8a9d392d0bac14b17b3302101774feb25da2e6072512806e4437cc2707955f29",
+      "duplicateOf": "263A9",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "2622B",
+      "title": "paintings home menu",
+      "page": "https://themezer.net/switch/themes/paintings-home-menu-2622B",
+      "sha256": "9b373695bb477892fa293d68c742f3eac536b76720b51eccaf8ce796ab728fe6",
+      "duplicateOf": "264F3",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "261D1",
+      "title": "Menu inicial",
+      "page": "https://themezer.net/switch/themes/menu-inicial-261D1",
+      "sha256": "21b008157b239c40413d0f9472259904a90367cfa205e62fbfacc62730855365",
+      "duplicateOf": "2648F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "13371",
+      "title": "Cat Home menu",
+      "page": "https://themezer.net/switch/themes/cat-home-menu-13371",
+      "sha256": "8afdfef50051dd7e6cc90309f2a03a6c3c137de361620c59cc2dbb79df487d91",
+      "duplicateOf": "264F3",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F602",
+      "title": "Lavender Town",
+      "page": "https://themezer.net/switch/themes/lavender-town-F602",
+      "sha256": "c010f477986c976e3dadd0d2c58f74dc34ad459352dea25d5a89158804a9d8dc",
+      "duplicateOf": "2648F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "11E1D",
+      "title": "Ghibli Menu",
+      "page": "https://themezer.net/switch/themes/ghibli-menu-11E1D",
+      "sha256": "b157c7ca9636955bbe529f7cc9253a81146613756c6749a4a6fdc84c18844459",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F1A7",
+      "title": "Rosalina Kart 8 Home Screen",
+      "page": "https://themezer.net/switch/themes/rosalina-kart-8-home-screen-F1A7",
+      "sha256": "3eb59688173a82de0418194c3de87b4659555abf9f8236d6f4b98b07f589d39d",
+      "duplicateOf": "20BE7",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "11BBD",
+      "title": "Nintendo Switch 2 Theme - Dark Mode",
+      "page": "https://themezer.net/switch/themes/nintendo-switch-2-theme-dark-mode-11BBD",
+      "sha256": "fd45f9263899bc3c309df12bb80c1b522fd2516a7b550bfd507eb07c5de9e479",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "10EA0",
+      "title": "The Batman",
+      "page": "https://themezer.net/switch/themes/the-batman-10EA0",
+      "sha256": "be8d3f3f3555e76351ae1bba599872e9d14c42cfc0eeaa21deb92d00d86eea9c",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "2664F",
+      "title": "pikachu balao",
+      "page": "https://themezer.net/switch/themes/pikachu-balao-2664F",
+      "sha256": "ba9f0ad4c43d2d8357d7d7b3336ebab25d3c4005e324382354be7596197f8828",
+      "duplicateOf": "262FC",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "2029F",
+      "title": "Waifu gray simple home",
+      "page": "https://themezer.net/switch/themes/waifu-gray-simple-home-2029F",
+      "sha256": "b838e3a7652f9a838de45f0680a36ab083dc6ca3750908a9d5341c84af275df6",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1FF8B",
+      "title": "persona 5 stars apps black theme",
+      "page": "https://themezer.net/switch/themes/persona-5-stars-apps-black-theme-1FF8B",
+      "sha256": "fc3f97bb6597ea0295c193f004a2f2205f69fdeec232103820ee95fd69eb9065",
+      "duplicateOf": "26444",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "11300",
+      "title": "Boo Home v1",
+      "page": "https://themezer.net/switch/themes/boo-home-v1-11300",
+      "sha256": "1cfd4a795898caec43ec37b290ef13a4a2a28a2f3cae730c7994018b8556375b",
+      "duplicateOf": "1F45F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "E57A",
+      "title": "studio ghibli - home",
+      "page": "https://themezer.net/switch/themes/studio-ghibli-home-E57A",
+      "sha256": "da96a7ec29d89e421a84d0a0ac9323aebbd064d9bc2177303b97ab697dad9a02",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "EBC1",
+      "title": "MONSTER HUNTER (GEN) ULTIMATE home",
+      "page": "https://themezer.net/switch/themes/monster-hunter-gen-ultimate-home-EBC1",
+      "sha256": "83e488f94361d4c762c0be0b31c5dd1bc4bd01e98fd17cd58991db92dcd6e44c",
+      "duplicateOf": null,
+      "fullBehaviorPassed": true,
+      "geometryScreenOnly": false,
+      "warnings": []
+    },
+    {
+      "id": "10EA2",
+      "title": "The Batman A",
+      "page": "https://themezer.net/switch/themes/the-batman-a-10EA2",
+      "sha256": "d2a85b25d5ede6a69b197a6d9401157ff94766702540a19cf609b3dd7052ed9d",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "FFDC",
+      "title": "PS5 Home Menu Final",
+      "page": "https://themezer.net/switch/themes/ps5-home-menu-final-FFDC",
+      "sha256": "cc6f4520dcb6b1c16e84677549f140d60b5b428751313ace1f3ab06d2f2cd2ad",
+      "duplicateOf": "FD70",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "106EF",
+      "title": "Cartopeia-OLED Home",
+      "page": "https://themezer.net/switch/themes/cartopeia-oled-home-106EF",
+      "sha256": "c560a703d747c082cbb9e1c9907a5229d1a36c16f06f09ca52ea5038c21319d0",
+      "duplicateOf": "2CCD",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "B116",
+      "title": "black two row compact",
+      "page": "https://themezer.net/switch/themes/black-two-row-compact-B116",
+      "sha256": "10646476a8938c7174457ae5edf5730f4f510a84f1c97b9e5dfe4c61de1c9442",
+      "duplicateOf": "1F45F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F5C1",
+      "title": "Vertical Lava Lamp Blue - HomeLayout",
+      "page": "https://themezer.net/switch/themes/vertical-lava-lamp-blue-homelayout-F5C1",
+      "sha256": "b20edd5d13783fce8f96ce2bbc42e93f1ec932358c3a74949ef80038a333bec1",
+      "duplicateOf": "159DD",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1360A",
+      "title": "MK Switch 2 Edition - Home Menu",
+      "page": "https://themezer.net/switch/themes/mk-switch-2-edition-home-menu-1360A",
+      "sha256": "02a9ae7a9711b90b26762db775a7380351bebe46200836e5cdf8aa74a678a05d",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "EDE3",
+      "title": "BLACK EDITION:  NES: Jumping Mario [SWITCH REMAKE]",
+      "page": "https://themezer.net/switch/themes/black-edition-nes-jumping-mario-switch-remake-EDE3",
+      "sha256": "df5d32704fc272d85b75d99ccf581d2f021df6a2feb1baae753f7b1b8216cbce",
+      "duplicateOf": "264F3",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1F098",
+      "title": "Kotone P5X Home Menu",
+      "page": "https://themezer.net/switch/themes/kotone-p5x-home-menu-1F098",
+      "sha256": "4602c52738dd6934814a842c1ac92f70fdaf61a0c1baf2a5af38699611654f4b",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "13782",
+      "title": "devil may cry home",
+      "page": "https://themezer.net/switch/themes/devil-may-cry-home-13782",
+      "sha256": "b91c2eab3cedb3dfc2c188bcd0152bef972b4b90c4dbf3a9541302545e93b13c",
+      "duplicateOf": "2648F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1EFD1",
+      "title": "nfsu home menu",
+      "page": "https://themezer.net/switch/themes/nfsu-home-menu-1EFD1",
+      "sha256": "b1f60db13ce9a243f507b0b45ba2082bc0c4890c7650c630e6a2cc0a770c7a8e",
+      "duplicateOf": "262FC",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1F012",
+      "title": "Pixel Halloween Home Menu (Dark Mansion)",
+      "page": "https://themezer.net/switch/themes/pixel-halloween-home-menu-dark-mansion-1F012",
+      "sha256": "b3a9d4cef8dbae7b74928e2e38380b7c12e5742bba15c7f883de17cdcf254b84",
+      "duplicateOf": "26384",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "183BE",
+      "title": "Green Floral home",
+      "page": "https://themezer.net/switch/themes/green-floral-home-183BE",
+      "sha256": "0e82f84b641bfae15db6c290ac9555f44902bf095958eda723e0f9f6fb2dd17c",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1F043",
+      "title": "sewerslvt homemenu",
+      "page": "https://themezer.net/switch/themes/sewerslvt-homemenu-1F043",
+      "sha256": "06b4fb9f7e503b63263551970279baf4c5115eece13ec3e030f786573cc48fb2",
+      "duplicateOf": "264F3",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F5EB",
+      "title": "Lava Lamp Dark - Homelayout",
+      "page": "https://themezer.net/switch/themes/lava-lamp-dark-homelayout-F5EB",
+      "sha256": "747ed20c63397ed45d708a319cd8981dec6b326c5e31e8485cc400792fe45d24",
+      "duplicateOf": "946C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "164AE",
+      "title": "Atmosphere 2026 V2 - Home Menu",
+      "page": "https://themezer.net/switch/themes/atmosphere-2026-v2-home-menu-164AE",
+      "sha256": "66240912cc606eac218558a453a2912ccdc3d9f473e2bc39ca6691b71e7df596",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "16FF2",
+      "title": "SW2 Neon Nebula - Home Menu",
+      "page": "https://themezer.net/switch/themes/sw2-neon-nebula-home-menu-16FF2",
+      "sha256": "5de0cd15e1cfb450e9c437085345da8f67b4273a7cad69ef116f1f529f8b2fd5",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "14AD3",
+      "title": "Persona 3 Reload Home Screen",
+      "page": "https://themezer.net/switch/themes/persona-3-reload-home-screen-14AD3",
+      "sha256": "e4373c032119493a4a0ba90890ee577321f5d9bb72697db6b84f86fd937257f8",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "16057",
+      "title": "Nintendo Switch 2 Black Menu",
+      "page": "https://themezer.net/switch/themes/nintendo-switch-2-black-menu-16057",
+      "sha256": "818c7a539c4da99a4859371b8964ee461e82e8059f11a9e9700bae87e1863bc3",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "102EC",
+      "title": "Pokemon Scarlet/Violet",
+      "page": "https://themezer.net/switch/themes/pokemon-scarlet-violet-102EC",
+      "sha256": "d57a7ebf7803d728e3753fbee2441261e04c5876d92aa22d547beb976aaf4240",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "14C8C",
+      "title": "Haniel Home",
+      "page": "https://themezer.net/switch/themes/haniel-home-14C8C",
+      "sha256": "3b363d539367f7ae0e5ad83ad3b05cfec757459fa687677309a5112f96868bb0",
+      "duplicateOf": "26448",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "12251",
+      "title": "MINIMAL HOME MENU V20.x",
+      "page": "https://themezer.net/switch/themes/minimal-home-menu-v20-x-12251",
+      "sha256": "a261709cbd5f6c9d245a0ce5e95076defc26e1f2bd3eb823dff5304ba7d225db",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "10B35",
+      "title": "Home Menu Compact w/ User Icons",
+      "page": "https://themezer.net/switch/themes/home-menu-compact-w-user-icons-10B35",
+      "sha256": "a72419f0dff1f4b992e99db6345fbcae61dc919aea62b0dd25cd544f9554efb0",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "101C0",
+      "title": "Asuka Homescreen",
+      "page": "https://themezer.net/switch/themes/asuka-homescreen-101C0",
+      "sha256": "eb0b8f3f61c11583999bc9ae5e1e7ad28170dc9dca64c157ffa882e879e14d3f",
+      "duplicateOf": "26238",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F229",
+      "title": "Super Mario 64 Remastered | Home Menu",
+      "page": "https://themezer.net/switch/themes/super-mario-64-remastered-home-menu-F229",
+      "sha256": "c16235ffb687725df0ea06cbb1709ac4d1fdcd4e86fdab05d49b6fb37408d5f9",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "E5CF",
+      "title": "Salem Home",
+      "page": "https://themezer.net/switch/themes/salem-home-E5CF",
+      "sha256": "c583ea043ee82be0dea24d94776ee25ded8c8e9047ff7e5d4db71057506b107e",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1266D",
+      "title": "Cinnamoroll_Homescreen",
+      "page": "https://themezer.net/switch/themes/cinnamoroll_homescreen-1266D",
+      "sha256": "131937c5f210c591a3d6392b1486a669fe02370a1649855ff13cbe98b48496d7",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1296B",
+      "title": "Cybersigilism, grey and ff7",
+      "page": "https://themezer.net/switch/themes/cybersigilism-grey-and-ff7-1296B",
+      "sha256": "c2a27cbdb59635ff4482e75282a3f93783155b491e6dfc5931623ee4f41a8d56",
+      "duplicateOf": "263A9",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1232B",
+      "title": "sylveon home menu",
+      "page": "https://themezer.net/switch/themes/sylveon-home-menu-1232B",
+      "sha256": "a3618da919cb76c6b606baac0239345d9c0938745be5da846c06e876cc8a1778",
+      "duplicateOf": "171EA",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F76F",
+      "title": "God of War (Home)",
+      "page": "https://themezer.net/switch/themes/god-of-war-home-F76F",
+      "sha256": "69651c608e852645681814de4b7a4468198b9235be2d67b8c3a6503d34c87531",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "14876",
+      "title": "Miku",
+      "page": "https://themezer.net/switch/themes/miku-14876",
+      "sha256": "b2a67f63621ed2419b666b35f5f34928db49513a3b79b999cb0988dfd811a486",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "11A01",
+      "title": "Nintendo Switch 2",
+      "page": "https://themezer.net/switch/themes/nintendo-switch-2-11A01",
+      "sha256": "b010c72eb03cc12a9652531f57ff0af569486c3343410df525a8c74402213c4b",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "14C62",
+      "title": "Blades inspired home menu",
+      "page": "https://themezer.net/switch/themes/blades-inspired-home-menu-14C62",
+      "sha256": "396127010a6e5588eb0a298276877afa78dd7cd178de593b91c3fb9ba02661fe",
+      "duplicateOf": "1F45F",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "10A41",
+      "title": "HomeKitty",
+      "page": "https://themezer.net/switch/themes/homekitty-10A41",
+      "sha256": "9ea7e5d03db53791d4b24c2c38f918fdb9539024eeb77ee904dfb91096a7cbd3",
+      "duplicateOf": "17F12",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "1324A",
+      "title": "Pokemon Home Menu",
+      "page": "https://themezer.net/switch/themes/pokemon-home-menu-1324A",
+      "sha256": "c670379947daa59d6d850f751c8e35c9c84cbb7367b401eeb276bd78a62b4fb4",
+      "duplicateOf": "2650E",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "E8C0",
+      "title": "Drakengard 3 Home Menu",
+      "page": "https://themezer.net/switch/themes/drakengard-3-home-menu-E8C0",
+      "sha256": "477a286fc0ae4fa8901f6d987c1edf0a83dd214c42944a18123e78a50a8c54ce",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "11CB8",
+      "title": "Sailor Moon Home Menu",
+      "page": "https://themezer.net/switch/themes/sailor-moon-home-menu-11CB8",
+      "sha256": "3f131dfcfea67aa78fbe641e01e04dbd796a707a6a45490d7fcd5e14954d1f8c",
+      "duplicateOf": "264F3",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "F077",
+      "title": "Midnight Pokemon Home-Alt",
+      "page": "https://themezer.net/switch/themes/midnight-pokemon-home-alt-F077",
+      "sha256": "b4103dd4ef5a1386b1574ec69bcf52d1348ef2e26e2dd1dc3029920e939a68ef",
+      "duplicateOf": "2633C",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    },
+    {
+      "id": "11C51",
+      "title": "Switch 2",
+      "page": "https://themezer.net/switch/themes/switch-2-11C51",
+      "sha256": "bca7a9dfc0817f98562bda0f6f6386872c0d4fa88eb707c29355ea11247f7ecf",
+      "duplicateOf": "25B06",
+      "fullBehaviorPassed": false,
+      "geometryScreenOnly": true,
+      "warnings": []
+    }
+  ],
+  "extendedInteractionChecks": {
+    "tested": 7,
+    "passed": 6,
+    "failed": 1,
+    "results": [
+      {
+        "id": "FFF4",
+        "checks": [
+          "42 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion"
+        ],
+        "pass": false,
+        "error": "AssertionError [ERR_ASSERTION]: FFF4 selected artwork stays on screen: rapid right",
+        "errors": []
+      },
+      {
+        "id": "119FF",
+        "checks": [
+          "42 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion",
+          "3 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion"
+        ],
+        "pass": true,
+        "errors": []
+      },
+      {
+        "id": "15114",
+        "checks": [
+          "42 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion",
+          "3 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion"
+        ],
+        "pass": true,
+        "errors": []
+      },
+      {
+        "id": "E2B9",
+        "checks": [
+          "42 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion",
+          "3 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion"
+        ],
+        "pass": true,
+        "errors": []
+      },
+      {
+        "id": "F33F",
+        "checks": [
+          "42 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion",
+          "3 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion"
+        ],
+        "pass": true,
+        "errors": []
+      },
+      {
+        "id": "10AA4",
+        "checks": [
+          "42 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion",
+          "3 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion"
+        ],
+        "pass": true,
+        "errors": []
+      },
+      {
+        "id": "EBC1",
+        "checks": [
+          "42 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion",
+          "3 games: forward/reverse, rapid navigation, idle stability, loaded selected art, reduced motion"
+        ],
+        "pass": true,
+        "errors": []
+      }
+    ],
+    "recordings": "out/switch-coverflow-deck/recordings"
+  }
+}

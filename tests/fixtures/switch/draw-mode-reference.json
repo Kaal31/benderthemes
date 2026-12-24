@@ -1,0 +1,51 @@
+{
+  "firmware": "20.0.0",
+  "executableSha256": "10930a955ce03bec45b5d53f24d0c0110a402246aa3eba45c4aee8a3498b92be",
+  "scope": "Local analysis of the CPU material loader, zero/nonzero setup gate and retained mode register. No executable or keys included.",
+  "shadow": {
+    "gateOffset": "0xbb7e94",
+    "skipCondition": "value == 0",
+    "rawRegisterStoreOffset": "0xbb7eb8",
+    "rawRegisterOffset": "0x90"
+  },
+  "border": {
+    "gateOffset": "0xbb85a8",
+    "skipCondition": "value == 0",
+    "rawRegisterStoreOffset": "0xbb85d0",
+    "rawRegisterOffset": "0xd8"
+  },
+  "values": [
+    {
+      "input": 0,
+      "enabled": false,
+      "rawRegister": 0
+    },
+    {
+      "input": 1,
+      "enabled": true,
+      "rawRegister": 1
+    },
+    {
+      "input": 3,
+      "enabled": true,
+      "rawRegister": 3
+    },
+    {
+      "input": 30,
+      "enabled": true,
+      "rawRegister": 30
+    }
+  ],
+  "note": "The raw mode is preserved separately; this measurement is not a claim that every future firmware shader is identical.",
+  "additionalProfiles": [
+    {
+      "firmware": "23.0.1",
+      "executableSha256": "1bc35cb9ac9533675f5d4a281e1e264218f73969bf4f7da4e56f90f85655e058",
+      "shadowGateOffset": "0xbe7b24",
+      "borderGateOffset": "0xbe8238",
+      "shadowRawStoreOffset": "0xbe7b48",
+      "borderRawStoreOffset": "0xbe8260",
+      "gate": "zero skips setup; nonzero retains and enables the authored register"
+    }
+  ]
+}

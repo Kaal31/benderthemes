@@ -5,6 +5,7 @@
 //  • createPspWave: the 3D XMB wave from the theme's GMO model — a cubic B-spline surface,
 //    posed by its fcurve animation, lit by its reflection (sphere) map and added onto the screen.
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import {logInfo} from '../diag';
 
 export interface SceneNode {
   k: string;
@@ -27,6 +28,7 @@ export interface PspWaveData {
   obj?: any;
 }
 export interface PspSceneData {
+  warnings?: string[];
   pages: Record<string, SceneNode[]>;
   anims: Record<string, SceneStep[]>;
   images: Record<string, string>;
@@ -72,6 +74,7 @@ const EASE: ((t: number) => number)[] = [
 ];
 
 export function createPspScene(canvas: HTMLCanvasElement, scene: PspSceneData, opts: SceneOpts = {}) {
+  if(scene.warnings?.length){canvas.dataset.importIssues=JSON.stringify(scene.warnings);for(const warning of scene.warnings)logInfo(`PSP scene: ${warning}`);}else delete canvas.dataset.importIssues;
   const g = canvas.getContext("2d")!;
   const imgs: Record<string, HTMLImageElement> = {};
   for (const [k, url] of Object.entries(scene.images || {})) {
@@ -261,7 +264,8 @@ export function createPspScene(canvas: HTMLCanvasElement, scene: PspSceneData, o
   const run = (name: string) => start(name, null);
   /** Is a script with this name (or, without a name, any script) still running? */
   const busy = (name?: string) => runs.some((r) => !name || r.name === name);
-  return { frame, objs, model, start: run, busy };
+  const loaded = [...Object.values(imgs), wall, bgImg].filter(Boolean) as HTMLImageElement[];
+  return { frame, objs, model, start: run, busy, loaded };
 }
 
 
@@ -328,7 +332,8 @@ export function createPspWave(canvas: HTMLCanvasElement, w: PspWaveData, opts: W
   const gl0 = canvas.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: true });
   if (!gl0) return null;
   const gl: WebGLRenderingContext = gl0;
-  const sh = (t: number, s: string) => { const o = gl.createShader(t)!; gl.shaderSource(o, s); gl.compileShader(o); return o; };
+  const shaders: WebGLShader[] = [];
+  const sh = (t: number, s: string) => { const o = gl.createShader(t)!; shaders.push(o); gl.shaderSource(o, s); gl.compileShader(o); return o; };
   const pr = gl.createProgram();
   gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS));
   gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS));
@@ -470,5 +475,5 @@ export function createPspWave(canvas: HTMLCanvasElement, w: PspWaveData, opts: W
     gl.bindTexture(gl.TEXTURE_2D, tx);
     gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
   }
-  return { draw, ready: () => texReady };
+  return { draw, image: img, ready: () => texReady, dispose: () => { img.onload = null; gl.deleteBuffer(ib); gl.deleteBuffer(vb); gl.deleteTexture(tx); shaders.forEach(s => gl.deleteShader(s)); gl.deleteProgram(pr); } };
 }

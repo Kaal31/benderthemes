@@ -1,3 +1,6 @@
+import type {XuiSceneSkin as importSceneSkin} from "./themes/x360SceneRuntime";
+import {useResourceRevision} from "./marketplaceState";
+import { BoundedCache } from "./boundedCache";
 // User-supplied console skins, read on the Deck by the backend:
 //  • PS3 .p3t theme files  → XMB background + category icons
 //  • PS Vita custom themes (folder or .zip with theme.xml) → page wallpapers + system bubble icons
@@ -6,7 +9,7 @@
 // Nothing from these files is bundled with the plugin.
 import { callable } from "@decky/api";
 import type { PspSceneData } from "./themes/pspScene";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { getSettings, pspFile, themeFx, useSettings } from "./settings";
 import { onResourcesChanged } from "./marketplaceState";
 
@@ -33,6 +36,7 @@ export interface P3tSkin {
   name: string;
   backgrounds: string[]; // data URLs (first = main background)
   icons: Record<string, string>; // icon_user, icon_setting, icon_game …
+  pointers?: Record<string,{image:string;x:number;y:number}>; // PS3 browser/pointer artwork with authored hotspots
   staticSlides?: boolean; // PS3: the slides are a static picture slideshow (no 3D scene): no pan and zoom unless asked
   slides?: string[]; // PS3 slideshow / animated themes: cached images, decoded in the background
   rafScene?: string; // PS3 dynamic theme: cached scene URL ("" while it is first being built)
@@ -77,14 +81,52 @@ export interface ThemeText {
 const getVita = callable<[name: string], VitaSkin | null>("get_vita_skin");
 const getP3t = callable<[name: string], P3tSkin | null>("get_p3t");
 const getPsp = callable<[name: string], P3tSkin | null>("get_psp_skin");
-export const listSkins = callable<[], { p3t: string[]; vita: string[]; psp?: string[]; x360?: string[]; x360pics?: string[]; x360names?: Record<string, string>; xbox?: string[]; wii?: string[]; n3ds?: string[]; dir: string }>("list_skins");
+export interface Ps4Skin {
+  name: string;
+  background?: string | null;
+  functionBackground?: string | null;
+  icons: Record<string, string>;
+  glows: Record<string, string>;
+  colors: Record<string, string>;
+  preview?: string | null;
+  dynamic: boolean;
+  scene?: import("./themes/Ps4Scene").Ps4SceneData | null;
+  animation?: { image: string; durationMs: number }[];
+  errors: string[];
+  soundPack?: string;
+  musicPack?: string;
+  musicNeedsDecoder?: boolean;
+  musicNeedsCompress?: boolean;
+}
+const getPs4 = callable<[name: string], Ps4Skin | { error: string } | null>("get_ps4_skin");
+const ps4Cache = new Map<string, Ps4Skin | null>();
+onResourcesChanged(() => ps4Cache.clear());
+async function loadPs4(name: string): Promise<Ps4Skin | null> {
+  const skin = await getPs4(name);
+  return skin && "error" in skin ? { name, icons: {}, glows: {}, colors: {}, dynamic: false, errors: [skin.error] } : skin;
+}
+export function usePs4Skin(): Ps4Skin | null {
+  const settings = useSettings();
+  const skin = useSkin(settings.ps4Skin ?? "", ps4Cache, loadPs4);
+  const effects = themeFx(settings, `ps4:${settings.ps4Skin ?? ""}`);
+  useSkinPack("ps4", effects.sounds ? skin : null);
+  useSkinPack("ps4", skin?.musicPack ? { soundPack: skin.musicPack } as P3tSkin : null, "music");
+  return skin;
+}
+export const listSkins = callable<[], { ps4?: string[]; p3t: string[]; vita: string[]; psp?: string[]; x360?: string[]; x360pics?: string[]; x360names?: Record<string, string>; xbox?: string[]; wii?: string[]; n3ds?: string[]; dir: string }>("list_skins");
 
 /** Xbox 360 theme or gamer picture package (STFS) from skins/x360/. */
-export interface X360Skin {
+export interface X360Skin extends importSceneSkin {
+  version?: string;
+  family?: "fsd" | "aurora";
+  coverflow?: import("./themes/AuroraCoverflow").AuroraLayout;
+  warnings?: string[];
+  compatibility?: { mode: "artwork-only" | "scene-subset"; layout: boolean; animation: boolean; scripts: boolean; shaders: boolean };
   kind: "theme" | "gamerpic";
   name: string;
   description?: string;
   publisher?: string;
+  backgroundDigest?: string;
   background?: string | null; // main wallpaper (data URL)
   backgrounds: string[]; // the wallpapers: Wallpaper1..4 in file order (real themes), else the large widescreen pictures
   sections?: { home?: string; games?: string; media?: string; system?: string }; // Wallpaper1..4 = Home, Game Library, Media Library, System Settings
@@ -96,7 +138,7 @@ export interface X360Skin {
   accent?: string | null; // average colour of the wallpaper (worked out here, not in the file)
 }
 const getX360 = callable<[name: string], X360Skin | null>("get_x360_skin");
-const x360Cache = new Map<string, X360Skin | null>();
+const x360Cache = new BoundedCache<string, X360Skin | null>();
 onResourcesChanged(() => x360Cache.clear());
 /** Average colour of the more saturated pixels of a picture, as #rrggbb (null if it can't be read). */
 function pictureAccent(url: string): Promise<string | null> {
@@ -141,7 +183,9 @@ export async function loadX360Skin(name: string): Promise<X360Skin | null> {
 /** The Xbox 360 theme package chosen in Theme options (null while loading / none). */
 export function useX360Skin(): X360Skin | null {
   const s = useSettings();
-  return useSkin(s.x360.skin ?? "", x360Cache, loadX360);
+  const primary=useSkin(s.x360.skin ?? "", x360Cache, loadX360);
+  const layout=useSkin(s.x360.coverflow ?? "", x360Cache, loadX360);
+  return useMemo(()=>layout?.coverflow?{...(primary??layout),coverflow:layout.coverflow}:primary,[primary,layout]);
 }
 /** What the active Xbox 360 theme file gives the dashboards, after the per-file switches
  *  (ThemeFx key `x360:<file>`: "Theme wallpaper" = background, "Theme colour" = labels).
@@ -168,6 +212,7 @@ export function useX360Gamerpic(): string | undefined {
 /** Original Xbox skin (UnleashX or XBMC folder / .zip) from skins/xbox/. */
 export interface XboxSkin {
   kind: "unleashx" | "xbmc";
+  layout?: import("./themes/XboxImportedLayout").XboxLayout | null;
   name: string;
   author?: string;
   version?: string;
@@ -183,7 +228,7 @@ export interface XboxSkin {
   errors: string[];
 }
 const getXbox = callable<[name: string], XboxSkin | null>("get_xbox_skin");
-const xboxCache = new Map<string, XboxSkin | null>();
+const xboxCache = new BoundedCache<string, XboxSkin | null>();
 onResourcesChanged(() => xboxCache.clear());
 const loadXbox = async (name: string): Promise<XboxSkin | null> => (await getXbox(name).catch(() => null)) ?? null;
 /** The original Xbox skin chosen in Theme options (null while loading / none). */
@@ -195,7 +240,7 @@ export function useXboxSkin(): XboxSkin | null {
 }
 /** What the active skin gives the Xbox dashboard after the per-file switches (ThemeFx key `xbox:<file>`:
  *  "Theme wallpaper" = background, "Theme colour" = text and highlight). `css` sets --dht-xbox-skin-* on the home root. */
-export function useXboxLook(): { bg?: string; bgColor?: string; css: string } {
+export function useXboxLook(): { bg?: string; bgColor?: string; css: string; layout?: XboxSkin["layout"] } {
   const s = useSettings();
   const sk = useXboxSkin();
   const fx = themeFx(s, `xbox:${s.xboxSkin ?? ""}`);
@@ -204,11 +249,15 @@ export function useXboxLook(): { bg?: string; bgColor?: string; css: string } {
   const bgColor = fx.background && !bg ? sk.bgColor ?? undefined : undefined;
   const c = fx.labels ? sk.colors : {};
   const vars = [c.text && `--dht-xbox-skin-text:${c.text}`, c.highlight && `--dht-xbox-skin-highlight:${c.highlight}`].filter(Boolean).join(";");
-  return { bg, bgColor, css: vars ? `.dht-root{${vars}}` : "" };
+  return { bg, bgColor, layout:fx.icons?sk.layout:undefined, css: vars ? `.dht-root{${vars}}` : "" };
 }
 
-/** Wii System Menu theme (.mym / .csm) from skins/wii/: the menu wallpaper and the pointer hands. */
+/** Imported Wii System Menu assets, scene data and compatibility diagnostics. */
 export interface WiiSkin {
+  scene?: import("./themes/WiiNativeScene").WiiScene;
+  warnings?:string[];variants?:string[];selectedMember?:string;stages?:string[];
+  compatibility?:{textures:number;layouts:number;animations:number;baseRequired:boolean;partial:boolean;standardTextures?:number;standardLayouts?:number};
+  defaultBaseApplied?:boolean;baseType?:"built-in"|"user";
   kind: "mym" | "csm";
   name: string;
   id: string;
@@ -220,25 +269,29 @@ export interface WiiSkin {
   cursorSize: number;
   errors: string[];
 }
-const getWii = callable<[name: string], WiiSkin | null>("get_wii_skin");
+const getWii = callable<[name: string, member?: string, base?:string], WiiSkin | null>("get_wii_skin");
 const wiiCache = new Map<string, WiiSkin | null>();
 onResourcesChanged(() => wiiCache.clear());
-const loadWii = async (name: string): Promise<WiiSkin | null> => (await getWii(name).catch(() => null)) ?? null;
+const loadWii = async (key: string): Promise<WiiSkin | null> => {const [name,member,base]=JSON.parse(key) as [string,string,string];return (await getWii(name,member,base).catch(()=>null))??null;};
 /** The Wii theme chosen in Theme options (null while loading / none). */
 export function useWiiSkin(): WiiSkin | null {
   const s = useSettings();
-  const sk = useSkin(s.wiiSkin ?? "", wiiCache, loadWii);
+  const sk = useSkin(s.wiiSkin?JSON.stringify([s.wiiSkin,s.wiiSkinMember??"",s.wiiSkinBase??""]):"", wiiCache, loadWii);
   return sk && sk.name !== undefined ? sk : null;
 }
 /** What the Wii theme gives the Wii menu after the per-file switches (ThemeFx key `wii:<file>`: "Theme wallpaper" =
  *  background, "Theme pointer hand" = icons). The home sets --dht-wii-skin-wallpaper from `wallpaper`. */
-export function useWiiLook(): { wallpaper?: string; fit: "cover" | "stretch"; cursor?: string; cursors: { a?: string; b?: string; c?: string } } {
+const getWiiStandard=callable<[original?:boolean],WiiSkin>("get_wii_standard");
+const standardPromises=new Map<boolean,Promise<WiiSkin>>();
+onResourcesChanged(()=>standardPromises.clear());
+function useWiiStandard(enabled:boolean){const original=useSettings().originalConsoleArtwork!==false;const rev=useResourceRevision();const [skin,setSkin]=useState<WiiSkin>();useEffect(()=>{if(!enabled)return;let live=true;let p=standardPromises.get(original);if(!p){p=getWiiStandard(original);standardPromises.set(original,p);}p.then(s=>{if(live)setSkin(s);}).catch(()=>{standardPromises.delete(original);});return()=>{live=false;};},[enabled,original,rev]);return skin;}
+export function useWiiLook(enabled=true): { wallpaper?: string; fit: "cover" | "stretch"; cursor?: string; cursors: { a?: string; b?: string; c?: string };scene?:WiiSkin["scene"];skin?:WiiSkin } {
   const s = useSettings();
-  const sk = useWiiSkin();
+  const imported = useWiiSkin(),standard=useWiiStandard(enabled),sk=imported??standard;
   const fx = themeFx(s, `wii:${s.wiiSkin ?? ""}`);
   if (!sk) return { fit: "cover", cursors: {} };
   const cursors = fx.icons ? sk.cursors : {};
-  return { wallpaper: fx.background ? sk.wallpaper ?? undefined : undefined, fit: sk.wallpaperFit, cursor: cursors.a, cursors };
+  return { wallpaper: fx.background ? sk.wallpaper ?? undefined : undefined, fit: sk.wallpaperFit, cursor: cursors.a, cursors,scene:sk.scene,skin:imported??undefined };
 }
 
 /** Nintendo 3DS HOME Menu theme (body_LZ.bin, alone or in a .zip / folder) from skins/3ds/. */
@@ -247,6 +300,11 @@ export interface N3dsScreen {
   image?: string | null; // 400 × 240 (top) / 320 × 240 (bottom) PNG data URL
   wide?: string | null; // 1024 × 240 picture of a scrolling wallpaper
   scroll?: boolean;
+  wideWidth?: number;
+  frames?: string[];
+  gradient?: number;
+  opacity?: number;
+  patterns?: {image: string; moving: boolean}[];
   frame?: string;
   color?: string | null;
 }
@@ -264,6 +322,12 @@ export interface N3dsSkin {
   folder?: N3dsColors; // dark, main, light, shadow
   file?: N3dsColors;
   text?: N3dsColors; // main, alt
+  arrow_button?: string[] | null;
+  arrow?: string[] | null;
+  open_button?: N3dsColors;
+  close_button?: N3dsColors;
+  toolbar?: string[] | null;
+  folder_bg?: string[] | null;
   bottom_inner?: string[] | null;
   bottom_outer?: string[] | null;
   folder_art?: { closed?: string | null; open?: string | null } | null; // 74 × 64 / 82 × 64
@@ -271,16 +335,22 @@ export interface N3dsSkin {
   preferred_row?: number;
   bgm?: boolean;
   bgm_only?: boolean;
+  soundPack?: string;
+  musicPack?: string;
+  audioErrors?: string[];
   errors: string[];
 }
 const getN3ds = callable<[name: string], N3dsSkin | null>("get_3ds_skin");
-const n3dsCache = new Map<string, N3dsSkin | null>();
+const n3dsCache = new BoundedCache<string, N3dsSkin | null>();
 onResourcesChanged(() => n3dsCache.clear());
 const loadN3ds = async (name: string): Promise<N3dsSkin | null> => (await getN3ds(name).catch(() => null)) ?? null;
 /** The 3DS theme file chosen in Theme options (null while loading / none). */
 export function useN3dsSkin(): N3dsSkin | null {
   const s = useSettings();
   const sk = useSkin(s.n3dsSkin ?? "", n3dsCache, loadN3ds);
+  const fx=themeFx(s,`n3ds:${s.n3dsSkin??""}`);
+  useSkinPack('n3ds',fx.sounds?sk:null);
+  useSkinPack('n3ds',sk?.musicPack?{soundPack:sk.musicPack}:null,'music');
   return sk && sk.name !== undefined ? sk : null;
 }
 export interface N3dsLook {
@@ -293,6 +363,7 @@ export interface N3dsLook {
   file: N3dsColors;
   text: N3dsColors;
   folderArt: { closed?: string | null; open?: string | null } | null;
+  controls: Pick<N3dsSkin, "arrow_button" | "arrow" | "open_button" | "close_button" | "toolbar" | "folder_bg" | "bottom_inner" | "bottom_outer">;
   fileArt: { large?: string | null; small?: string | null } | null;
 }
 /** What the active 3DS theme file gives the HOME look after the per-file switches (ThemeFx key `n3ds:<file>`:
@@ -303,10 +374,11 @@ export function useN3dsLook(): N3dsLook {
   const sk = useN3dsSkin();
   const fx = themeFx(s, `n3ds:${s.n3dsSkin ?? ""}`);
   const on = sk && !sk.bgm_only;
-  const screen = (x: N3dsScreen | undefined) => (on && fx.background && x && (x.mode === "texture" ? !!x.image : x.mode === "solid" && !!x.color) ? x : null);
+  const screen = (x: N3dsScreen | undefined) => (on && fx.background && x && (x.mode === "texture" ? !!x.image : (x.mode === "solid" || x.mode === "pattern") && !!x.color) ? x : null);
   const c = on && fx.labels;
   return {
     skin: sk,
+    controls: c ? sk ?? {} : {},
     top: screen(sk?.top),
     bottom: screen(sk?.bottom),
     scroll: fx.scroll !== false,
@@ -325,9 +397,9 @@ export function setSkinOverride(o: Override) {
   override = o;
 }
 
-const vitaCache = new Map<string, VitaSkin | null>();
-const p3tCache = new Map<string, P3tSkin | null>();
-const pspCache = new Map<string, P3tSkin | null>();
+const vitaCache = new BoundedCache<string, VitaSkin | null>();
+const p3tCache = new BoundedCache<string, P3tSkin | null>();
+const pspCache = new BoundedCache<string, P3tSkin | null>();
 onResourcesChanged(() => { vitaCache.clear(); p3tCache.clear(); pspCache.clear(); });
 
 function useSkin<T>(name: string, cache: Map<string, T | null>, load: (n: string) => Promise<T | null>, ov?: (n: string) => T | null): T | null {
@@ -396,7 +468,7 @@ let compressListener: ((folder: string) => void) | null = null;
 /** steam.ts compresses decoded theme music (WAV → Ogg Opus) when the UI supports it. */
 export const onMusicCompress = (cb: (folder: string) => void) => { compressListener = cb; };
 export const skinSoundPack = (theme: string, kind: "sfx" | "music" = "sfx"): string => skinPacks[kind === "sfx" ? theme : `${theme}:music`] ?? "";
-function useSkinPack(theme: "ps3" | "psp" | "vita", skin: { soundPack?: string } | null, kind: "sfx" | "music" = "sfx") {
+export function useSkinPack(theme: "ps4" | "ps3" | "psp" | "vita" | "n3ds" | "wiiu", skin: { soundPack?: string } | null, kind: "sfx" | "music" = "sfx") {
   const key = kind === "sfx" ? theme : `${theme}:music`;
   const folder = skin?.soundPack ?? "";
   useEffect(() => {
@@ -440,9 +512,10 @@ export const cachedPspSkin = (name: string) => pspCache.get(name);
 
 /** One-off read of any console theme file (presets v2: a preset's slots can take a wallpaper or icons from a theme file
  *  of another console, see src/engine/assets.ts). Cached with the hooks above; null when it can't be read. */
-export async function loadSkinFile(kind: "p3t" | "psp" | "vita" | "x360" | "xbox" | "wii" | "n3ds", name: string): Promise<any> {
+export async function loadSkinFile(kind: "ps4" | "p3t" | "psp" | "vita" | "x360" | "xbox" | "wii" | "n3ds", name: string): Promise<any> {
   if (!name) return null;
   const pick: Record<string, [Map<string, any>, (n: string) => Promise<any>, ((n: string) => any) | undefined]> = {
+    ps4: [ps4Cache, loadPs4, undefined],
     p3t: [p3tCache, getP3t, override.p3t], psp: [pspCache, getPsp, override.psp], vita: [vitaCache, getVita, override.vita],
     x360: [x360Cache, loadX360, undefined], xbox: [xboxCache, loadXbox, undefined], wii: [wiiCache, loadWii, undefined], n3ds: [n3dsCache, loadN3ds, undefined],
   };

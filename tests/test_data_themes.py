@@ -6,6 +6,7 @@ import tempfile
 import types
 import unittest
 import zipfile
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "py_modules"))
@@ -21,6 +22,14 @@ class DataThemes(unittest.TestCase):
         decky = data_themes.decky
         decky.DECKY_PLUGIN_RUNTIME_DIR = self.tmp.name
         decky.logger = types.SimpleNamespace(warning=lambda *a: None, error=lambda *a: None)
+        import theme_store
+        store_paths = patch.dict(vars(theme_store.decky), {
+            "DECKY_PLUGIN_DIR": self.tmp.name,
+            "DECKY_PLUGIN_RUNTIME_DIR": self.tmp.name,
+            "DECKY_PLUGIN_SETTINGS_DIR": str(Path(self.tmp.name) / "settings"),
+        })
+        store_paths.start()
+        self.addCleanup(store_paths.stop)
         data_themes._cache.clear()
         data_themes._zip_errors.clear()
 
@@ -37,12 +46,11 @@ class DataThemes(unittest.TestCase):
             p.write_bytes(b"x")
         return d
 
-    def test_bundled_examples_are_listed(self):
+    def test_shipped_themes_exclude_import_only_test_skins(self):
         ids = {t["id"]: t for t in data_themes.list_themes()}
-        self.assertEqual(ids["midnight-ps4"]["source"], "bundled")
-        self.assertIn("deck_ui_navigation.wav", ids["midnight-ps4"]["packs"]["sounds"]["files"])
-        self.assertIn("menu_music.wav", ids["midnight-ps4"]["packs"]["music"]["files"])
-        # the community-interface test theme is a test fixture now, never shipped
+        self.assertEqual(ids["gamecube"]["source"], "bundled")
+        self.assertEqual(ids["ios6"]["source"], "bundled")
+        self.assertNotIn("midnight-ps4", ids)
         self.assertNotIn("frame-test", ids)
 
     def test_wrapper_keeps_the_interface_in_its_folder(self):
@@ -56,6 +64,18 @@ class DataThemes(unittest.TestCase):
         # a hostile id or entry can't break out of the attribute
         html, _ = data_themes.frame_wrapper("http://h", 'x"><script>', 'a"b.html')
         self.assertNotIn('"><script>', html)
+
+    def test_native_media_without_data_manifest(self):
+        import frame_media
+        target = Path(self.tmp.name) / "native.png"
+        target.write_bytes(b"verified image")
+        spec = {"old-big-picture": {"pack": "old-big-picture", "version": "1.0.1", "files": ["assets/home.png"]}}
+        fake = types.SimpleNamespace(resource=lambda _: str(target))
+        with patch.object(frame_media, "catalog", return_value=spec), patch.dict(sys.modules, {"theme_store": fake}):
+            self.assertEqual(data_themes.resolve("old-big-picture", "assets/home.png"), str(target))
+            self.assertIsNone(data_themes.resolve("old-big-picture", "../secret"))
+            self.assertIsNone(data_themes.resolve("old-big-picture", "unknown.png"))
+            self.assertIsNone(data_themes.resolve("unknown-layout", "assets/home.png"))
 
     def test_user_theme_and_files(self):
         self.theme("mine", {"schema": 1, "id": "mine", "name": "Mine", "layout": "ps4", "slots": {"wallpaper": "art/bg.jpg", "sounds": "sfx"}}, ["art/bg.jpg", "sfx/deck_ui_navigation.wav", "sfx/notes.txt"])
@@ -71,7 +91,12 @@ class DataThemes(unittest.TestCase):
             self.assertIsNone(data_themes.resolve("mine", bad), bad)
         self.assertIsNone(data_themes.resolve("nope", "a.png"))
         if hasattr(os, "symlink"):
-            os.symlink(Path(self.tmp.name) / "secret.txt", self.user / "mine" / "link.png")
+            try:
+                os.symlink(Path(self.tmp.name) / "secret.txt", self.user / "mine" / "link.png")
+            except OSError as error:
+                if getattr(error, "winerror", None) != 1314:
+                    raise
+                self.skipTest("Windows account lacks symlink privileges; traversal checks passed")
             self.assertIsNone(data_themes.resolve("mine", "link.png"))
 
     def test_bad_manifests_are_skipped(self):

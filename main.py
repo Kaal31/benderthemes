@@ -23,6 +23,7 @@ except Exception:  # pragma: no cover
 import io
 import json
 import os
+import pathlib
 import shutil
 import struct
 try:  # Decky ships a trimmed Python; never let one missing module stop the backend
@@ -44,6 +45,7 @@ except Exception:  # pragma: no cover
 import decky
 
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".gif")
+WALLPAPER_VIDEO_EXT = (".mp4", ".webm", ".m4v")
 
 
 def _settings_path() -> str:
@@ -116,6 +118,10 @@ def _steamui_dir() -> str:
 
 def _mime(name: str) -> str:
     n = name.lower()
+    if n.endswith((".mp4", ".m4v")):
+        return "video/mp4"
+    if n.endswith(".webm"):
+        return "video/webm"
     if n.endswith(".png"):
         return "image/png"
     if n.endswith(".webp"):
@@ -235,6 +241,7 @@ def _read_p3t(path: str):
 
     name = os.path.basename(path)
     icons = {}
+    pointers = {}
     backgrounds = []
     bgraw = []  # every picture of a slideshow theme (static pictures, no .raf), as (extension, bytes)
     bgseen = set()
@@ -256,6 +263,10 @@ def _read_p3t(path: str):
                 url = image(a["src"], a.get("size"))
                 if url:
                     icons[a["id"]] = url
+            elif tag == "pointer" and "src" in a and "id" in a:
+                url = image(a["src"], a.get("size"))
+                if url:
+                    pointers[a["id"]] = {"image": url, "x": max(0, min(127, int(a.get("base_x", 0)))), "y": max(0, min(127, int(a.get("base_y", 0))))}
             elif tag == "bgimage" and isinstance(a.get("anim"), tuple) and not raf:
                 _, off, ln = a["anim"]
                 raf.append((file_off + off, ln))
@@ -283,10 +294,10 @@ def _read_p3t(path: str):
         sounds = console_themes.p3t_sounds(d, nodes, lambda ref: blob(ref))
     except Exception as e:
         decky.logger.warning(f"p3t sounds failed: {e}")
-    return {"name": name, "author": author, "look": look, "backgrounds": backgrounds[:1], "icons": icons, "visuals": visuals, "_raf": raf[0] if raf else None, "_bgraw": bgraw if len(bgraw) > 1 and not raf else None, "_sounds": sounds}
+    return {"name": name, "author": author, "look": look, "backgrounds": backgrounds[:1], "icons": icons, "pointers": pointers, "visuals": visuals, "_raf": raf[0] if raf else None, "_bgraw": bgraw if len(bgraw) > 1 and not raf else None, "_sounds": sounds}
 
 
-_P3T_READER = 2  # bump when _read_p3t's output changes: cached reads are made again
+_P3T_READER = 4  # pointer artwork and authored cursor hotspots
 
 
 def _pickle_cached(subfolder: str, key_text: str, make, keep: int = 12, store=None):
@@ -725,26 +736,12 @@ def _argb_to_css(v: str):
 
 
 def _read_vita(path: str):
-    if os.path.isdir(path):
-        base = path
+    from vita_source import open_theme
+    with open_theme(path) as read:
+        return _read_vita_content(path, read)
 
-        def read(rel):
-            p = os.path.normpath(os.path.join(base, rel))
-            if not p.startswith(os.path.normpath(base)) or not os.path.isfile(p):
-                return None
-            with open(p, "rb") as f:
-                return f.read()
-    elif zipfile is not None and zipfile.is_zipfile(path):
-        z = zipfile.ZipFile(path)
-        names = {n.lower(): n for n in z.namelist()}
-        xml_name = next((n for n in z.namelist() if n.lower().endswith("theme.xml")), None)
-        prefix = xml_name[: -len("theme.xml")] if xml_name else ""
 
-        def read(rel):
-            n = names.get((prefix + rel).lower()) or names.get(rel.lower())
-            return z.read(n) if n else None
-    else:
-        return None
+def _read_vita_content(path, read):
     xml_raw = read("theme.xml")
     if not xml_raw:
         return None
@@ -819,6 +816,24 @@ def _wiiu_stock_dir() -> str:
     user = _wiiu_stock_user_dir()
     try:
         import wiiu_themes
+        import console_artwork
+        cached = console_artwork.resource_dir('wiiu-stock-menu')
+        if cached:
+            # Reuse the verified downloaded base for every custom theme. Keep
+            # explicitly imported files (including a separate audio dump).
+            for name in wiiu_themes.STOCK:
+                target = os.path.join(user, name)
+                source = cached / name
+                if not os.path.exists(target) and source.is_file():
+                    os.makedirs(user, exist_ok=True)
+                    import tempfile
+                    fd, temporary = tempfile.mkstemp(dir=user, prefix='.stock-')
+                    os.close(fd)
+                    try:
+                        shutil.copyfile(source, temporary)
+                        os.replace(temporary, target)
+                    finally:
+                        if os.path.exists(temporary): os.remove(temporary)
         if wiiu_themes.stock_status(user):
             return user
     except Exception:
@@ -904,13 +919,20 @@ def _read_switch_cached(name: str):
             break
     if not folder_src:
         return None
-    make = lambda: switch_themes.read_theme(folder_src, name, _data_url, index)
+    resource_folder = _switch_dir()
+    make = lambda: switch_themes.read_theme(folder_src, name, _data_url, index, resource_folder=resource_folder)
     try:
         # the key covers every file of the theme's folder level, so adding a screen refreshes it
         parts = []
         for n in switch_themes._list_files(folder_src):
             st = os.stat(os.path.join(folder_src, *n.split("/")))
             parts.append(f"{n}:{st.st_size}:{st.st_mtime_ns}")
+        for root in sorted(set((folder_src,resource_folder))):
+            for resource in ('common','ResidentMenu','FontStandard','FontExtended','FontExtended2'):
+                resource_path=os.path.join(root,'.resources',resource+'.json')
+                if os.path.isfile(resource_path):
+                    resource_stat=os.stat(resource_path)
+                    parts.append(f"resources:{root}:{resource}:{resource_stat.st_size}:{resource_stat.st_mtime_ns}")
         text = f"{folder_src}|{name}|{switch_themes.READER_VERSION}|{'|'.join(parts)}"
     except Exception:
         return make()
@@ -1192,7 +1214,7 @@ def _list_videos():
 
 
 WEB_EXT = {".html": "text/html; charset=utf-8", ".htm": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".json": "application/json", ".svg": "image/svg+xml",
-           ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf", ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif"}
+           ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf", ".webp": "image/webp", ".png": "image/png", ".gif": "image/gif", ".glb": "model/gltf-binary"}
 AUDIO_EXT = {".wav": "audio/wav", ".mp3": "audio/mpeg", ".ogg": "audio/ogg", ".oga": "audio/ogg", ".flac": "audio/flac", ".m4a": "audio/mp4", ".opus": "audio/ogg"}
 
 
@@ -1305,7 +1327,7 @@ def _music_album(folder: str, name: str, source: str, appid: int = 0, budget=Non
         cid = _vid(best)
         files_out[cid] = best
         cover = _vi.url(f"m/{cid}")
-    return {"id": _vid(folder), "name": name, "source": source, "appid": appid, "cover": cover, "tracks": tracks[:400]}
+    return {"id": _vid(folder), "name": name, "source": source, "appid": appid, "cover": cover, "tracks": tracks}
 
 
 def _list_music():
@@ -1346,7 +1368,7 @@ def _scan_music(found):
         if not os.path.isdir(r) or os.path.realpath(r) in seen:
             continue
         seen.add(os.path.realpath(r))
-        loose = _music_album(r, os.path.basename(r), "local", 0, [400], found, top_only=True) if any(
+        loose = _music_album(r, os.path.basename(r), "local", 0, budget, found, top_only=True) if any(
             os.path.splitext(n)[1].lower() in _MUSIC_EXT for n in os.listdir(r)) else None
         try:
             subs = sorted(n for n in os.listdir(r) if not n.startswith(".") and os.path.isdir(os.path.join(r, n)))
@@ -1372,15 +1394,22 @@ def _read_psp_cached(path: str):
     return _pickle_cached("pspskin", text, lambda: console_themes.read_psp(path))
 
 
-def _read_x360_cached(path: str):
+def _read_x360_cached(path: str, member: str = ""):
     """x360_themes.read_x360, remembered on disk (pictures are decoded)."""
     import x360_themes
+    import x360_sources
+    import x360_audio
+    x360_audio.configure(shutil.which('ffmpeg'),_vgm_path() if _vgm_ready() else None,os.path.join(_cache_root(),'xma-audio'))
+    def read():
+        return x360_sources.read_source(path, member) if member or os.path.isdir(path) or path.lower().endswith(".zip") else x360_themes.read_x360(path)
+    if os.path.isdir(path):
+        return read()  # Nested file changes must not reuse the parent folder timestamp.
     try:
         st = os.stat(path)
-        text = f"{os.path.realpath(path)}|{st.st_size}|{st.st_mtime_ns}|{x360_themes.READER_VERSION}"
+        text = f"{os.path.realpath(path)}|{st.st_size}|{st.st_mtime_ns}|{x360_themes.READER_VERSION}|{member}|{x360_audio.decoder_key()}"
     except Exception:
-        return x360_themes.read_x360(path)
-    return _pickle_cached("x360skin", text, lambda: x360_themes.read_x360(path))
+        return read()
+    return _pickle_cached("x360skin", text, read)
 
 
 def _read_xbox_cached(path: str):
@@ -1394,22 +1423,22 @@ def _read_xbox_cached(path: str):
     return _pickle_cached("xboxskin", text, lambda: xbox_skins.read_xbox_skin(path))
 
 
-def _read_wii_cached(path: str):
+def _read_wii_cached(path: str, member: str = "", base_path: str = ""):
     """wii_themes.read_wii_theme, remembered on disk."""
-    import wii_themes
+    import wii_themes, wii_standard
     try:
         st = os.stat(path)
-        text = f"{os.path.realpath(path)}|{st.st_size}|{st.st_mtime_ns}|{wii_themes.READER_VERSION}"
+        base_st = os.stat(base_path) if base_path else None
+        text = f"{os.path.realpath(path)}|{st.st_size}|{st.st_mtime_ns}|{wii_themes.READER_VERSION}|{wii_standard.VERSION}|{member}|{base_path}|{base_st.st_mtime_ns if base_st else 0}|{base_st.st_size if base_st else 0}"
     except Exception:
-        return wii_themes.read_wii_theme(path)
-    return _pickle_cached("wiiskin", text, lambda: wii_themes.read_wii_theme(path))
+        return wii_themes.read_wii_theme(path, member, base_path)
+    return _pickle_cached("wiiskin", text, lambda: wii_themes.read_wii_theme(path, member, base_path))
 
 def _read_3ds_cached(path: str):
     """n3ds_themes.read_3ds_theme, remembered on disk (the wallpapers are decoded to PNG)."""
     import n3ds_themes
     try:
-        st = os.stat(path)
-        text = f"{os.path.realpath(path)}|{st.st_size}|{st.st_mtime_ns}|{n3ds_themes.READER_VERSION}"
+        text = f"{os.path.realpath(path)}|{n3ds_themes.source_stamp(path)}|{n3ds_themes.READER_VERSION}"
     except Exception:
         return n3ds_themes.read_3ds_theme(path)
     return _pickle_cached("n3dsskin", text, lambda: n3ds_themes.read_3ds_theme(path))
@@ -1464,7 +1493,24 @@ async def _serve(reader, writer):
         seg = path.strip("/").split("/")
         fpath = None
         if len(seg) >= 3 and seg[0] == _vi.token:
-            if seg[1] == "f" and len(seg) == 3:
+            if seg[1] == "avatar":
+                import x360_engine
+                from urllib.parse import unquote
+                engine = x360_engine.instance(_data_dir(), decky.DECKY_PLUGIN_SETTINGS_DIR)
+                tail = unquote('/'.join(seg[2:]))
+                try:
+                    texture = re.fullmatch(r'api/texture/([0-9a-f-]{36})/(face|\d{1,3})/(\d{1,3})\.dds', tail)
+                    prop = re.fullmatch(r'api/prop/([0-9a-f-]{36})\.json', tail)
+                    if texture or prop:
+                        if method not in ('GET', 'HEAD') or not engine.ready(): raise ValueError('Avatar assets unavailable')
+                        body = await asyncio.to_thread(engine.texture, *texture.groups()) if texture else json.dumps(await asyncio.to_thread(engine.prop, prop.group(1))).encode()
+                        await _send(writer, '200 OK', {**base, 'Content-Type': 'application/octet-stream' if texture else 'application/json', 'Content-Length': str(len(body))}, b'' if method == 'HEAD' else body)
+                        return
+                    fpath = str(engine.resource(tail))
+                except (ValueError, KeyError, IndexError, TypeError, OSError):
+                    await _send(writer, '404 Not Found', {**base, 'Content-Length': '0'})
+                    return
+            elif seg[1] == "f" and len(seg) == 3:
                 fpath = _vi.files.get(seg[2])
             elif seg[1] == "r" and len(seg) == 4 and _SEG.match(seg[3]) and seg[2] in _vi.dirs:
                 fpath = os.path.join(_vi.dirs[seg[2]], seg[3])
@@ -1472,6 +1518,13 @@ async def _serve(reader, writer):
                 fpath = _sound_file(seg[2], seg[3])
             elif seg[1] == "m" and len(seg) == 3:
                 fpath = _music_files.get(seg[2])
+            elif seg[1] == "ct" and len(seg) == 5 and seg[2].isdigit():
+                import continue_backgrounds
+                fpath = await asyncio.to_thread(continue_backgrounds.resolve, decky.DECKY_PLUGIN_RUNTIME_DIR, int(seg[2]), seg[3])
+                if fpath and os.path.basename(fpath) != seg[4]: fpath = None
+            elif seg[1] == "td" and len(seg) == 4 and seg[2].isdigit():
+                import themedeck
+                fpath = await asyncio.to_thread(themedeck.resolve, decky.DECKY_PLUGIN_SETTINGS_DIR, int(seg[2]), seg[3])
             elif seg[1] == "k" and len(seg) == 4 and _SEG.match(seg[2]) and _SEG.match(seg[3]):
                 fpath = os.path.join(_cache_root(), seg[2], seg[3])
             elif seg[1] == "w" and len(seg) >= 4:
@@ -1498,7 +1551,13 @@ async def _serve(reader, writer):
         if method not in ("GET", "HEAD") or not fpath or not os.path.isfile(fpath):
             await _send(writer, "404 Not Found", {**base, "Content-Length": "0"})
             return
-        size = os.path.getsize(fpath)
+        stat = await asyncio.to_thread(os.stat, fpath)
+        size = stat.st_size
+        etag = f'"{stat.st_mtime_ns:x}-{size:x}"'
+        base.update({"Cache-Control": "private, no-cache", "ETag": etag})
+        if req_headers.get("if-none-match") == etag:
+            await _send(writer, "304 Not Modified", base)
+            return
         ext = os.path.splitext(fpath)[1].lower()
         ctype = VIDEO_EXT.get(ext) or AUDIO_EXT.get(ext) or WEB_EXT.get(ext) or {".m4s": "video/iso.segment", ".json": "application/json", ".bin": "application/octet-stream"}.get(ext) or _mime(fpath)
         start, end = 0, size - 1
@@ -1521,11 +1580,11 @@ async def _serve(reader, writer):
         await _send(writer, status, hdr)
         if method == "HEAD":
             return
-        with open(fpath, "rb") as f:
-            f.seek(start)
+        with await asyncio.to_thread(open, fpath, "rb") as f:
+            await asyncio.to_thread(f.seek, start)
             left = end - start + 1
             while left > 0:
-                buf = f.read(min(262144, left))
+                buf = await asyncio.to_thread(f.read, min(262144, left))
                 if not buf:
                     break
                 writer.write(buf)
@@ -1554,6 +1613,10 @@ async def _ensure_server():
 
 
 class Plugin:
+    async def wii_game_storage(self):
+        import wii_storage
+        return await asyncio.to_thread(wii_storage.scan_storage, _steam_libraries())
+
     async def theme_inventory(self):
         import theme_store
         return theme_store.local_inventory()
@@ -1561,25 +1624,39 @@ class Plugin:
     async def theme_catalog(self, refresh: bool = False):
         import theme_store
         result = await asyncio.to_thread(theme_store.catalog, bool(refresh))
+        result["themes"] = [pack for pack in result["themes"] if not pack.get("optionalArtwork")]
         gallery = await asyncio.to_thread(theme_store.gallery)
-        # art: every theme in the gallery, also the built-in ones without a pack (Wii, iiSU), keyed by theme id
+        # The shipped artwork is available even if the published gallery cannot be fetched.
+        files = {path.name: path for path in gallery.iterdir()} if gallery else {}
+        files.update(theme_store.bundled_gallery())
         art = {}
-        if gallery and await _ensure_server():
-            for name in sorted(os.listdir(gallery)):
+        if files and await _ensure_server():
+            for name, path in sorted(files.items()):
                 ident, _, ext = name.rpartition(".")
                 if ext in ("gif", "jpg") and theme_store.ID.fullmatch(ident):
                     key = f"hub-{ident}-{ext}"
-                    _vi.files[key] = os.path.join(gallery, name)
+                    _vi.files[key] = str(path)
                     art.setdefault(ident, {})["preview" if ext == "gif" else "poster"] = _vi.url(f"f/{key}")
             for pack in result["themes"]:
-                pack["preview"] = art.get(pack["id"], {}).get("preview")
-                pack["poster"] = art.get(pack["id"], {}).get("poster")
+                artwork = art.get(pack["id"], art.get('x360', {}) if pack.get('dashboard')=='metro' else {})
+                pack["preview"] = artwork.get("preview")
+                pack["poster"] = artwork.get("poster")
         result["art"] = art
         return result
 
     async def theme_install(self, ident: str):
         import theme_store
-        return await asyncio.to_thread(theme_store.install, ident)
+        result = await asyncio.to_thread(theme_store.install, ident)
+        if result.get("success"):
+            pack = next((p for p in theme_store.catalog()["themes"] if p["id"] == ident), {})
+            warnings = []
+            for audio_id in pack.get("audioPacks", []):
+                audio = await self.install_deckthemes_audio(audio_id)
+                if not audio.get("ok"):
+                    warnings.append(audio.get("error", "Audio download failed"))
+            if warnings:
+                result["audioWarning"] = "Some audio could not be downloaded. Steam sounds remain available; retry through Customize: " + "; ".join(warnings)
+        return result
 
     async def theme_remove(self, ident: str):
         import theme_store
@@ -1589,6 +1666,11 @@ class Plugin:
         import theme_store
         return theme_store.progress()
 
+    async def achievement_popup_status(self):
+        import achievement_popups
+        return await asyncio.to_thread(achievement_popups.installed_finally,
+                                       os.path.dirname(decky.DECKY_PLUGIN_DIR))
+
     async def plugin_catalog(self, refresh: bool = False):
         # Plugin Spotlight search: Decky Plugins Explorer data, cached 24 h (py_modules/plugin_catalog.py)
         import plugin_catalog
@@ -1597,12 +1679,28 @@ class Plugin:
 
     # Hub > Theme files: theme files for the importers from online sources (py_modules/theme_sources.py)
     async def theme_sources(self):
-        import theme_sources
-        return theme_sources.kinds()
+        # Static source names must not depend on optional importer modules.
+        from theme_source_catalog import kinds
+        return kinds()
 
     async def theme_sources_browse(self, kind: str, source: str, query: str = "", page: int = 1, refresh: bool = False):
-        import theme_sources
+        try:
+            import theme_sources
+        except Exception as error:
+            decky.logger.error("Importer backend could not load: %s: %s", type(error).__name__, error)
+            from theme_source_catalog import SOURCES
+            return {"kind": str(kind), "page": 1, "pages": 1, "total": 0, "items": [],
+                    "source": {**SOURCES.get(str(source), {}), "id": str(source)},
+                    "error": f"Importer backend could not load ({type(error).__name__}: {error}). Restart ThemeHub after updating; if this persists, send this error with the plugin log."}
         return await asyncio.to_thread(theme_sources.browse, str(kind), str(source), str(query or ""), page, bool(refresh))
+
+    async def wiiflow_scan_downloads(self):
+        import wiiflow_downloads
+        roots = [os.path.join(decky.DECKY_USER_HOME, "Downloads")]
+        try:
+            return await asyncio.to_thread(wiiflow_downloads.scan, roots, os.path.join(_skin_dir(), "wiiflow-downloads.json"))
+        except Exception as error:
+            return {"busy": False, "imported": [], "pending": 0, "errors": [str(error)[:200]]}
 
     async def theme_sources_files(self, kind: str, ident: str):
         import theme_sources
@@ -1611,7 +1709,67 @@ class Plugin:
     async def theme_sources_download(self, kind: str, source: str, ident: str, file: str = "", name: str = ""):
         """Only called after the user confirmed the download in the Hub."""
         import theme_sources
-        return await asyncio.to_thread(theme_sources.download, _skin_dir(), str(kind), str(source), str(ident), str(file or ""), str(name or ""))
+        directory = _data_dir() if kind == "static-backgrounds" else _skin_dir()
+        return await asyncio.to_thread(theme_sources.download, directory, str(kind), str(source), str(ident), str(file or ""), str(name or ""))
+
+    async def theme_sources_saved(self, kind: str):
+        import theme_sources
+        directory = _data_dir() if kind == "static-backgrounds" else _skin_dir()
+        return await asyncio.to_thread(theme_sources.saved_downloads, directory, str(kind))
+
+    async def read_steam_shortcut_cover(self, account: int, appid: int, kind: str):
+        from steam_grid import read_cover
+        result = await asyncio.to_thread(read_cover, decky.DECKY_USER_HOME, account, appid, kind)
+        return _data_url(*result) if result else ""
+
+    async def list_startup_splashes(self):
+        from startup_splashes import valid_bmp
+        def scan():
+            return [name for name, path in _skin_entries("splashes")
+                    if name.lower().endswith(".bmp") and not os.path.islink(path) and valid_bmp(path)]
+        return await asyncio.to_thread(scan)
+
+    async def list_intro_videos(self):
+        import intro_videos
+        return await asyncio.to_thread(intro_videos.entries, os.path.join(_data_dir(), "intro-videos"))
+
+    async def default_intro_video(self, theme: str, download: bool = False):
+        import intro_videos
+        try:
+            item = await asyncio.to_thread(intro_videos.default_video, os.path.join(_data_dir(), "intro-videos"), str(theme), bool(download))
+            if not item:
+                return {"ok": True, "url": None}
+            return {"ok": True, "url": await self.read_intro_video(item['file']), "name": item['name'], "author": item.get('author', ''), "source": item.get('source', '')}
+        except Exception as error:
+            decky.logger.warning("Default intro for %s unavailable: %s", theme, error)
+            return {"ok": False, "url": None, "error": str(error)[:300]}
+
+    async def import_intro_video(self, source: str):
+        import intro_videos
+        try:
+            item = await asyncio.to_thread(intro_videos.import_video, os.path.join(_data_dir(), "intro-videos"), str(source))
+            return {"ok": True, "item": item}
+        except Exception as error:
+            return {"ok": False, "error": str(error)[:300]}
+
+    async def read_intro_video(self, name: str):
+        import intro_videos
+        path = intro_videos.resolve(os.path.join(_data_dir(), "intro-videos"), name)
+        if not await _ensure_server():
+            raise RuntimeError("Intro media server is unavailable")
+        ident = "intro-" + name
+        _vi.files[ident] = str(path)
+        return f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"
+
+    async def read_startup_splash(self, name: str):
+        from startup_splashes import read_png
+        if not name.lower().endswith(".bmp") or name != _safe_name(name):
+            return None
+        path = _skin_path("splashes", name)
+        if os.path.islink(path):
+            return None
+        image = await asyncio.to_thread(read_png, path)
+        return _data_url(image, "image/png") if image else None
 
     async def theme_sources_progress(self):
         import theme_sources
@@ -1620,6 +1778,26 @@ class Plugin:
     async def plugin_update_status(self):
         import theme_updates
         return await asyncio.get_running_loop().run_in_executor(None, theme_updates.status)
+
+    async def spotlight_update_policy(self):
+        """Local detection must never wait for Spotlight's network scan/lock."""
+        import spotlight_updates
+        return {"deckyUpInstalled": await asyncio.to_thread(spotlight_updates.deckyup_installed, os.path.dirname(decky.DECKY_PLUGIN_DIR))}
+
+    async def spotlight_update_status(self, refresh: bool = False):
+        import spotlight_updates
+        return await asyncio.to_thread(spotlight_updates.status, os.path.join(_data_dir(), "spotlight-updates"),
+                                       os.path.dirname(decky.DECKY_PLUGIN_DIR), bool(refresh))
+
+    async def spotlight_remember_source(self, repo: str, name: str, author: str, url: str):
+        import spotlight_updates
+        return await asyncio.to_thread(spotlight_updates.remember, os.path.join(_data_dir(), "spotlight-updates"),
+                                       repo, name, author, url)
+
+    async def spotlight_prepare_update(self, ident: str, version: str, url: str):
+        import spotlight_updates
+        return await asyncio.to_thread(spotlight_updates.prepare, os.path.join(_data_dir(), "spotlight-updates"),
+                                       os.path.dirname(decky.DECKY_PLUGIN_DIR), ident, version, url)
 
     async def plugin_prepare_replacement(self, version: str, url: str):
         import theme_updates
@@ -1631,23 +1809,59 @@ class Plugin:
         return True
 
     # ───── settings ─────
+    async def import_screensaver_media(self, path):
+        import theme_screensavers
+        try:
+            return await asyncio.to_thread(theme_screensavers.import_media, _data_dir(), path)
+        except Exception as e:
+            return {"error": str(e)}
+
+    async def export_screensaver(self, files, options):
+        import theme_screensavers
+        try:
+            ui = _steamui_dir()
+            if not ui:
+                return {"error": "Steam installation could not be found."}
+            if not hasattr(self, "_screensaver_export_lock"):
+                self._screensaver_export_lock = asyncio.Lock()
+            async with self._screensaver_export_lock:
+                return await asyncio.to_thread(theme_screensavers.export, _data_dir(), os.path.dirname(ui), decky.DECKY_PLUGIN_DIR, files, options)
+        except Exception as e:
+            return {"error": str(e)}
+
+    async def read_profile_picture(self, path):
+        try:
+            target = pathlib.Path(str(path)).expanduser().resolve()
+            if target.suffix.lower() not in (".png", ".jpg", ".jpeg", ".webp") or not target.is_file():
+                return {"error": "Choose a PNG, JPEG or WebP image."}
+            if target.stat().st_size > 10 * 1024 * 1024:
+                return {"error": "Choose an image smaller than 10 MB."}
+            raw = await asyncio.to_thread(target.read_bytes)
+            mime = "image/png" if raw.startswith(b"\x89PNG\r\n\x1a\n") else "image/jpeg" if raw.startswith(b"\xff\xd8\xff") else "image/webp" if raw[:4] == b"RIFF" and raw[8:12] == b"WEBP" else None
+            return {"image": _data_url(raw, mime)} if mime else {"error": "This image could not be opened."}
+        except Exception:
+            return {"error": "This image could not be opened."}
+
     async def get_settings(self):
         try:
             with open(_settings_path(), "r", encoding="utf-8") as f:
                 data = json.load(f)
+            if isinstance(data, dict) and not data.get("explicitThemeDownloads"):
+                # Keep an existing user's active code-only look available through
+                # the switch to explicit downloads, without enabling other looks.
+                ident = data.get("activeTheme") or data.get("theme")
+                if data.get("enabled", True) and ident in {"onyx", "silver", "wii", "switch", "n3ds", "ps1", "gameamp"}:
+                    import theme_store
+                    destination = theme_store.root() / ident
+                    if not (destination / "installed.json").is_file():
+                        destination.mkdir(parents=True, exist_ok=True)
+                        (destination / "installed.json").write_text(json.dumps({"id": ident, "version": "1.0.0", "resources": []}))
+                data["explicitThemeDownloads"] = True
+                await self.set_settings(data)
             return data if isinstance(data, dict) else None
         except FileNotFoundError:
-            # First run: if the zip came with a bundled .p3t, preselect it for the PS3 theme.
-            bundled = sorted(n for n in os.listdir(_bundled_dir("p3t")) if n.lower().endswith(".p3t")) if os.path.isdir(_bundled_dir("p3t")) else []
-            first = {}
-            if bundled:
-                first["xmb"] = {"p3t": bundled[0]}
-            vdir = _bundled_dir("vita")
-            vita = sorted(os.listdir(vdir)) if os.path.isdir(vdir) else []
-            if vita:
-                first["vita"] = {"skin": vita[0]}
-            first["onboardingDone"] = False  # fresh install: the first-run flow shows once
-            return first
+            # First-time setup downloads only the theme confirmed by the user.
+            return {"theme": "psp", "activeTheme": "", "onboardingDone": False, "explicitThemeDownloads": True}
         except Exception as e:
             decky.logger.error(f"failed to read settings: {e}")
             return None
@@ -1667,11 +1881,36 @@ class Plugin:
             decky.logger.error(f"failed to write settings: {e}")
             return False
 
-    # ───── frontend log (shown in ~/homebrew/logs/DeckHomeThemes/) ─────
+    # ───── frontend log (shown in ~/homebrew/logs/ThemeHub/) ─────
     async def log_frontend(self, level: str, msg: str):
         (decky.logger.error if level == "error" else decky.logger.info)(f"[frontend] {msg}")
 
     # ───── AudioLoader packs ─────
+    async def deckthemes_audio_catalog(self):
+        import deckthemes_audio
+        return [{k: v for k, v in p.items() if k in ("id", "name", "kind", "themes", "installWithTheme")} for p in deckthemes_audio.catalog()]
+
+    async def install_deckthemes_audio(self, ident: str):
+        import deckthemes_audio
+        try:
+            installed = await self.list_sound_packs()
+            result = await asyncio.to_thread(deckthemes_audio.install, ident, _sounds_dir(), installed)
+            return {"ok": True, **result}
+        except Exception as error:
+            decky.logger.warning(f"DeckThemes audio install failed: {error}")
+            return {"ok": False, "error": str(error)}
+
+    async def local_music_folders(self):
+        import local_music
+        return local_music.folders(decky.DECKY_USER_HOME)
+
+    async def import_local_music(self, path: str):
+        import local_music
+        try:
+            return await asyncio.to_thread(local_music.import_file, str(path), decky.DECKY_USER_HOME, _sounds_dir())
+        except Exception as error:
+            return {"ok": False, "error": str(error)}
+
     async def list_sound_packs(self):
         out = []
         root = _sounds_dir()
@@ -1690,11 +1929,13 @@ class Plugin:
                 out.append(
                     {
                         "name": meta.get("name") or entry,
+                        "id": meta.get("id"),
                         "folder": entry,
                         "files": [n for n in os.listdir(folder) if not n.endswith(".json")],
                         "mappings": meta.get("mappings") or {},
                         "ignore": meta.get("ignore") or [],
                         "music": bool(meta.get("music")),
+                        "musicLoop": meta.get("musicLoop"),
                         "author": meta.get("author") or "",
                     }
                 )
@@ -1702,19 +1943,145 @@ class Plugin:
                 decky.logger.warning(f"bad pack {entry}: {e}")
         return out
 
+    # Animated wallpapers share the persistent wallpapers folder and data-theme registry.
+    async def animated_wallpapers_list(self):
+        import animated_wallpapers as aw
+        items = await asyncio.to_thread(aw.list_items, _data_dir())
+        serving = await _ensure_server()
+        for item in items:
+            poster = item.pop('_posterPath', None)
+            if poster and serving:
+                ident = 'animated-poster-' + item['id'] + '.png'
+                _vi.files[ident] = poster
+                item['poster'] = f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"
+            path = item.pop('_mediaPath', None)
+            if path and serving:
+                ident = 'animated-' + item['id'] + os.path.splitext(path)[1]
+                _vi.files[ident] = path
+                item['url'] = f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"
+        return {'items': items}
+
+    async def animated_wallpapers_poster(self, ident, data_url):
+        import animated_wallpapers as aw
+        try: return await asyncio.to_thread(aw.save_poster, _data_dir(), ident, data_url)
+        except Exception as e: return {'ok': False, 'error': str(e)[:200]}
+
+    async def animated_wallpapers_inspect(self, path):
+        import animated_wallpapers as aw
+        try: return {'ok': True, **await asyncio.to_thread(aw.inspect_source, path)}
+        except Exception as e: return {'ok': False, 'error': str(e)[:300]}
+
+    async def animated_wallpapers_import(self, path, configs=None, bindings=None, source='local'):
+        import animated_wallpapers as aw
+        try:
+            item = await asyncio.to_thread(aw.import_source, _data_dir(), path, configs, bindings, source)
+            import data_themes
+            data_themes._cache.clear()
+            return {'ok': True, 'item': item}
+        except Exception as e: return {'ok': False, 'error': str(e)[:300]}
+
+    async def animated_wallpapers_remove(self, ident):
+        import animated_wallpapers as aw
+        try:
+            result = await asyncio.to_thread(aw.remove, _data_dir(), ident)
+            import data_themes
+            data_themes._cache.clear()
+            return result
+        except Exception as e: return {'ok': False, 'error': str(e)[:300]}
+
+    async def animated_wallpapers_browse(self, query='', page=1, source='all'):
+        import animated_wallpapers as aw
+        return await asyncio.to_thread(aw.browse, _data_dir(), query, page, source)
+
+    async def animated_wallpapers_preview(self, ident):
+        import animated_wallpapers as aw
+        try: return await asyncio.to_thread(aw.wallspace_preview, ident)
+        except Exception: return {'error': 'Preview unavailable. Open the source page or try again.'}
+
+    async def animated_wallpapers_download(self, ident, username='', qr=False):
+        import wallpaper_workshop
+        try: return wallpaper_workshop.start(_data_dir(), ident, username, qr)
+        except Exception as e: return {'ok': False, 'error': str(e)[:250]}
+
+    async def animated_wallpapers_download_wallspace(self, ident):
+        import wallpaper_workshop
+        try: return wallpaper_workshop.start_wallspace(_data_dir(), ident)
+        except Exception as e: return {'ok': False, 'error': str(e)[:250]}
+
+    async def animated_wallpapers_download_liveshell(self, ident):
+        import wallpaper_workshop
+        try: return wallpaper_workshop.start_wallspace(_data_dir(), ident, "liveshell")
+        except Exception as e: return {"ok": False, "error": str(e)[:250]}
+
+    async def animated_wallpapers_progress(self):
+        import wallpaper_workshop
+        return wallpaper_workshop.status()
+
+    async def animated_wallpapers_cancel(self):
+        import wallpaper_workshop
+        return wallpaper_workshop.cancel()
+
+    async def animated_wallpapers_workshop(self):
+        import animated_wallpapers as aw
+        return {'items': await asyncio.to_thread(aw.discover_workshop)}
+
     # ───── wallpapers ─────
     async def list_wallpapers(self):
         d = _wall_dir()
         os.makedirs(d, exist_ok=True)
-        files = sorted(n for n in set(os.listdir(d)) | set(_resource_names("wallpapers")) if n.lower().endswith(IMAGE_EXT))
+        files = sorted(n for n in set(os.listdir(d)) | set(_resource_names("wallpapers")) if n.lower().endswith(IMAGE_EXT + WALLPAPER_VIDEO_EXT))
         return {"dir": d, "files": files}
+
+    async def feisar_ship_models(self, folder: str):
+        import hashlib
+        from feisar_ships import discover
+        if folder == "@downloaded":
+            import console_artwork
+            folder = console_artwork.resource_dir("feisar-ships")
+            if folder is None:
+                return []
+            folder = str(folder)
+        files = await asyncio.to_thread(discover, folder)
+        if not files or not await _ensure_server():
+            return []
+        urls = []
+        for path in files:
+            identity = hashlib.sha256(os.fsencode(path)).hexdigest()[:12]
+            stem = re.sub(r"[^a-zA-Z0-9_-]", "-", path.stem)[:80]
+            ident = f"fh-{identity}-{stem}.glb"
+            _vi.files[ident] = str(path)
+            urls.append(_vi.url("f/" + ident))
+        return urls
+
+    async def feisar_install_ships(self):
+        import console_artwork
+        if not console_artwork.spec("feisar-ships"):
+            return {"success": False, "error": "The ship pack is unavailable."}
+        result = await asyncio.to_thread(console_artwork.install, "feisar-ships", True)
+        if not result.get("success"):
+            return {"success": False, "error": result.get("error", "Ship download failed.")}
+        models = await self.feisar_ship_models("@downloaded")
+        return {"success": bool(models), "count": len(models),
+                **({"error": "The installed pack has no readable ship models."} if not models else {})}
 
     async def get_wallpaper(self, name: str):
         p = _user_resource(_wall_dir(), name, "wallpapers")
         if not os.path.isfile(p):
             return None
-        with open(p, "rb") as f:
-            return _data_url(f.read(), _mime(p))
+        ext = os.path.splitext(p)[1].lower()
+        if ext in WALLPAPER_VIDEO_EXT:
+            if not await _ensure_server():
+                return None
+            import hashlib
+            ident = "wallpaper-" + hashlib.sha256(os.path.realpath(p).encode()).hexdigest()[:24] + ext
+            _vi.files[ident] = p
+            return f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"
+        if ext not in IMAGE_EXT:
+            return None
+        def read_wallpaper():
+            with open(p, "rb") as f:
+                return _data_url(f.read(), _mime(p))
+        return await asyncio.to_thread(read_wallpaper)
 
     # ───── console skins ─────
     async def list_skins(self):
@@ -1727,15 +2094,25 @@ class Plugin:
         os.makedirs(psp_dir, exist_ok=True)
         psp = sorted(n for n in set(os.listdir(psp_dir)) | set(_resource_names("skins/psp")) if n.lower().endswith((".ptf", ".ctf")))
         p3t = sorted(n for n in set(os.listdir(p3t_dir)) | set(_resource_names("skins/p3t")) if n.lower().endswith(".p3t"))
+        import vita_source
         vita = sorted(
-            n for n in set(os.listdir(vita_dir)) | set(_resource_names("skins/vita"))
-            if n.lower().endswith(".zip") or os.path.isfile(os.path.join(_user_resource(vita_dir, n, "skins/vita"), "theme.xml"))
+            n for n, path in _skin_entries("vita") if vita_source.peek(path)
         )
         x360, x360pics, x360names = [], [], {}
         try:
             import x360_themes
             os.makedirs(os.path.join(base, "x360"), exist_ok=True)
             for n, p in _skin_entries("x360"):
+                if os.path.isdir(p) or n.lower().endswith(".zip"):
+                    try:
+                        import x360_sources
+                        for item in x360_sources.variants(p):
+                            key = n + x360_sources.SEPARATOR + item["id"]
+                            (x360pics if item.get("kind") == "gamerpic" else x360).append(key)
+                            x360names[key] = item["name"] + " — " + n
+                    except Exception as error:
+                        decky.logger.warning(f"x360 collection {n}: {error}")
+                    continue
                 k = x360_themes.peek(p) if os.path.isfile(p) else None
                 if k == "theme":
                     x360.append(n)
@@ -1747,6 +2124,15 @@ class Plugin:
                         x360names[n] = t      # real package files are called F8E5B41D... : the menu shows the title instead
         except Exception as e:
             decky.logger.warning(f"x360 list failed: {e}")
+        ps4 = []
+        try:
+            import ps4_themes
+            os.makedirs(os.path.join(base, "ps4"), exist_ok=True)
+            for n, p in _skin_entries("ps4"):
+                if ps4_themes.peek(p):
+                    ps4.append(n)
+        except Exception as e:
+            decky.logger.warning(f"ps4 theme list failed: {e}")
         xbox = []
         try:
             import xbox_skins
@@ -1761,7 +2147,7 @@ class Plugin:
             import wii_themes
             os.makedirs(os.path.join(base, "wii"), exist_ok=True)
             for n, p in _skin_entries("wii"):
-                if n.lower().endswith((".mym", ".csm", ".zip")) and wii_themes.peek(p):
+                if n.lower().endswith((".mym", ".csm", ".zip", ".app")) and wii_themes.peek(p):
                     wii.append(n)
         except Exception as e:
             decky.logger.warning(f"wii theme list failed: {e}")
@@ -1774,15 +2160,89 @@ class Plugin:
                     n3ds.append(n)
         except Exception as e:
             decky.logger.warning(f"3ds theme list failed: {e}")
-        return {"p3t": p3t, "vita": vita, "psp": psp, "x360": x360, "x360pics": x360pics, "x360names": x360names, "xbox": xbox, "wii": wii, "n3ds": n3ds, "dir": base}
+        return {"p3t": p3t, "vita": vita, "psp": psp, "ps4": ps4, "x360": x360, "x360pics": x360pics, "x360names": x360names, "xbox": xbox, "wii": wii, "n3ds": n3ds, "dir": base}
 
-    async def get_wii_skin(self, name: str):
+    async def import_ps4_downloads(self):
+        import ps4_themes
+        return await asyncio.to_thread(ps4_themes.import_downloads,
+                                       os.path.join(decky.DECKY_USER_HOME, "Downloads"),
+                                       os.path.join(_skin_dir(), "ps4"))
+
+    async def get_ps4_skin(self, name: str):
+        if not name:
+            return None
+        try:
+            path = _skin_path("ps4", name)
+
+            def load():
+                import ps4_themes
+                import hashlib
+                key = ps4_themes.fingerprint(path)
+                folder = os.path.join(_cache_root(), "ps4-" + key[:20])
+
+                def frame_sink(raw):
+                    filename = hashlib.sha256(raw).hexdigest()[:24] + ".png"
+                    os.makedirs(folder, exist_ok=True)
+                    destination = os.path.join(folder, filename)
+                    if not os.path.isfile(destination):
+                        with tempfile.NamedTemporaryFile(dir=folder, delete=False) as stream:
+                            temporary = stream.name
+                            stream.write(raw)
+                        os.replace(temporary, destination)
+                    return f"k/ps4-{key[:20]}/{filename}"
+
+                def valid_cache(cached):
+                    return all(os.path.isfile(os.path.join(_cache_root(), frame["image"][2:])) for frame in cached.get("animation", []))
+
+                result = _pickle_cached("ps4skin", key, lambda: ps4_themes.read_ps4_theme(path, frame_sink))
+                if not valid_cache(result):
+                    result = ps4_themes.read_ps4_theme(path, frame_sink)
+                result = dict(result)
+                sounds = result.pop("_sounds", None)
+                music = result.pop("_music", None)
+                label = "PS4-" + key[:20]
+                result["soundPack"] = _theme_sound_pack(label + "-effects", sounds)
+                try:
+                    result.update(_theme_music_pack(label + "-music", music))
+                except Exception as error:
+                    result["errors"] = [*result["errors"], f"Could not decode music: {error}"]
+                return result
+
+            result = await asyncio.to_thread(load)
+            if result.get("animation"):
+                ready = await _ensure_server()
+                result["animation"] = [{**frame, "image": _vi.url(frame["image"])} for frame in result["animation"]] if ready else []
+                if (result.get("background") or "").startswith("k/"):
+                    result["background"] = _vi.url(result["background"]) if ready else result.get("preview")
+                if not ready:
+                    result["errors"] = [*result["errors"], "Animation media server is unavailable"]
+            return result
+        except Exception as e:
+            decky.logger.error(f"ps4 theme read failed: {e}")
+            return {"error": str(e)}
+
+    async def get_wii_standard(self, original: bool = False):
+        import wii_standard
+        if original:
+            import console_artwork
+            folder = console_artwork.resource_dir("wii-native-menu")
+            if folder is None:
+                await asyncio.to_thread(console_artwork.install, "wii")
+                folder = console_artwork.resource_dir("wii-native-menu")
+            if folder:
+                try:
+                    return json.loads(await asyncio.to_thread((folder / "menu.json").read_text, encoding="utf-8"))
+                except (OSError, ValueError):
+                    pass
+        return await asyncio.to_thread(wii_standard.standard_skin)
+
+    async def get_wii_skin(self, name: str, member: str = "", base: str = ""):
         """Wii System Menu theme (.mym / .csm / .zip) from skins/wii/, or None."""
         p = _skin_path("wii", name)
         if not name or not os.path.isfile(p):
             return None
         try:
-            return await asyncio.to_thread(_read_wii_cached, p)
+            return await asyncio.to_thread(_read_wii_cached, p, member, _skin_path("wii", base) if base else "")
         except Exception as e:
             decky.logger.error(f"wii theme read failed: {e}")
 
@@ -1792,7 +2252,17 @@ class Plugin:
         if not name or not (os.path.isfile(p) or os.path.isdir(p)):
             return None
         try:
-            return await asyncio.to_thread(_read_3ds_cached, p)
+            result = await asyncio.to_thread(_read_3ds_cached, p)
+            if not result:
+                return None
+            result = dict(result)
+            bgm, cues = result.pop('_bgm', None), result.pop('_sfx', {})
+            try:
+                import n3ds_audio
+                result.update(await asyncio.to_thread(n3ds_audio.publish, result['name'], bgm, cues, _theme_sound_root()))
+            except Exception as error:
+                result['audioErrors'] = [str(error)]
+            return result
         except Exception as e:
             decky.logger.error(f"3ds theme read failed: {e}")
             return None
@@ -1821,13 +2291,34 @@ class Plugin:
             decky.logger.error(f"xbox skin read failed: {e}")
             return None
 
+    async def get_x360_cabinet_wallpaper(self, ident: str):
+        import x360_cabinet
+        return await asyncio.to_thread(x360_cabinet.wallpaper, _data_dir(), ident)
+
     async def get_x360_skin(self, name: str):
         """Xbox 360 theme / gamer picture package from skins/x360/ (any file name), or None."""
-        p = _skin_path("x360", name)
-        if not name or not os.path.isfile(p):
+        import x360_sources
+        filename, separator, member = name.partition(x360_sources.SEPARATOR)
+        p = _skin_path("x360", filename)
+        if not filename or not (os.path.isfile(p) or os.path.isdir(p)):
             return None
         try:
-            return await asyncio.to_thread(_read_x360_cached, p)
+            result = await asyncio.to_thread(_read_x360_cached, p, member if separator else "")
+            if result and result.get('sceneAudio') and await _ensure_server():
+                import base64,hashlib
+                result = dict(result)
+                audio = {}
+                folder = os.path.join(_cache_root(),'xma-served');os.makedirs(folder,exist_ok=True)
+                for source,url in result['sceneAudio'].items():
+                    if not url.startswith('data:audio/'):continue
+                    header,body=url.split(',',1);raw=base64.b64decode(body)
+                    ext='.ogg' if 'audio/ogg' in header else '.mp3' if 'audio/mpeg' in header else '.wav'
+                    ident='xma-'+hashlib.sha256(raw).hexdigest()+ext;target=os.path.join(folder,ident)
+                    if not os.path.isfile(target):
+                        with open(target,'wb') as stream:stream.write(raw)
+                    _vi.files[ident]=target;audio[source]=_vi.url('f/'+ident)
+                result['sceneAudio']=audio
+            return result
         except Exception as e:
             decky.logger.error(f"x360 theme read failed: {e}")
             return None
@@ -1935,6 +2426,14 @@ class Plugin:
             decky.logger.warning(f"vita theme music failed: {e}")
         return r
 
+    async def import_switch_theme(self, path: str):
+        import switch_import
+        return await asyncio.to_thread(switch_import.import_theme, path, _switch_dir())
+
+    async def import_switch_resources(self, path: str):
+        import switch_resources
+        return await asyncio.to_thread(switch_resources.import_resources, path, _switch_dir())
+
     async def list_switch_themes(self):
         folder = _switch_dir()
         os.makedirs(folder, exist_ok=True)
@@ -1966,10 +2465,30 @@ class Plugin:
         if not name or not p.lower().endswith(".utheme") or not os.path.isfile(p):
             return None
         try:
-            return await asyncio.to_thread(_read_wiiu_cached, p)
+            import wiiu_themes, console_artwork
+            stock = await asyncio.to_thread(wiiu_themes.stock_status, _wiiu_stock_dir())
+            info = await asyncio.to_thread(wiiu_themes.utheme_info, p)
+            required = {base + ('.bfsar' if base == wiiu_themes.AUDIO else '.pack') for base in (info or {}).get('needs', {})}
+            if any(name not in stock for name in required) or (bool((info or {}).get('other')) and console_artwork.resource_dir('wiiu-stock-menu') is None):
+                # A selected custom theme uses the same persistent base cache
+                # as a stock-theme install; patch results have their own cache.
+                await asyncio.to_thread(console_artwork.install, 'wiiu-stock', True)
+            result = dict(await asyncio.to_thread(_read_wiiu_cached, p))
+            audio = result.pop("_audio", None)
+            if audio:
+                try:
+                    import wiiu_audio
+                    result.update(await asyncio.to_thread(wiiu_audio.publish, result["name"], audio, _theme_sound_root()))
+                except Exception as error:
+                    result["audioErrors"] = [str(error)]
+            return result
         except Exception as e:
             decky.logger.error(f"wii u theme read failed: {e}")
             return None
+
+    async def get_public_friend_locations(self, steamids):
+        import friend_locations
+        return await asyncio.to_thread(friend_locations.lookup_many, steamids)
 
     async def wiiu_scan(self):
         try:
@@ -1977,6 +2496,26 @@ class Plugin:
         except Exception as e:
             decky.logger.warning(f"wii u scan failed: {e}")
             return []
+
+    async def wiiu_import_file(self, path: str):
+        def import_selected():
+            import wiiu_themes
+            selected = os.path.realpath(path)
+            if os.path.basename(selected) in wiiu_themes.STOCK:
+                selected = os.path.dirname(selected)
+            kind = wiiu_themes._classify(selected)
+            if not kind:
+                return {"success": False, "error": "Choose a .utheme or a Wii U menu dump (ZIP, folder, Men.pack or Men2.pack)."}
+            st = os.stat(selected)
+            with _wiiu_lock:
+                state = _wiiu_load_state()
+                state[selected] = {"size": st.st_size, "mtime": int(st.st_mtime), "kind": kind}
+                _wiiu_save_state(state)
+            return _wiiu_decide(selected, True)
+        try:
+            return await asyncio.to_thread(import_selected)
+        except Exception as error:
+            return {"success": False, "error": str(error)[:200]}
 
     async def wiiu_decide(self, path: str, accept: bool):
         try:
@@ -2017,17 +2556,124 @@ class Plugin:
         mime = "audio/wav"
         return "data:" + mime + ";base64," + payload
 
+    async def console_artwork_status(self):
+        import console_artwork
+        return await asyncio.to_thread(console_artwork.status)
+
+    async def console_artwork_install(self, theme: str):
+        import console_artwork
+        return await asyncio.to_thread(console_artwork.install, theme)
+
+    async def get_native_mii(self):
+        """Verified external mesh data, delivered over the existing local file server."""
+        import console_artwork
+        folder = console_artwork.resource_dir("nintendo-mii-runtime")
+        if folder is None:
+            result = await asyncio.to_thread(console_artwork.install, "mii")
+            if not result.get("success"):
+                return {}
+            folder = console_artwork.resource_dir("nintendo-mii-runtime")
+        path = folder / "models.json" if folder else None
+        if path is None or not path.is_file() or not await _ensure_server():
+            return {}
+        ident = "native-mii-" + console_artwork.spec("nintendo-mii-runtime")["sha256"][:16] + ".json"
+        _vi.files[ident] = str(path)
+        return {"url": f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"}
+
     async def get_assets(self, name: str):
-        folder = _user_resource(os.path.join(_data_dir(), "assets"), name, "assets")  # your own files on the Deck come first
+        if name == "feisar-home":
+            import frame_media
+
+            def feisar_artwork():
+                frame_media.ensure(name)
+                assets = {}
+                for file in frame_media.catalog()[name]["files"]:
+                    path = frame_media.resolve(name, file)
+                    if path:
+                        with open(path, "rb") as image:
+                            assets[os.path.splitext(file)[0]] = _data_url(image.read(), _mime(file))
+                return assets
+
+            return await asyncio.to_thread(feisar_artwork)
+        if name == "x360-convection-font":
+            import console_font
+            font = console_font.font_path()
+            if font and await _ensure_server():
+                ident = "convection-" + console_font.VERSION + ".ttf"
+                _vi.files[ident] = str(font)
+                return {"regular": f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"}
+            return {}
+        import console_artwork
+        optional = console_artwork.spec(name)
+        optional_dir = console_artwork.resource_dir(name) if optional else None
+        if name in {"ps2-language-music", "wiiu-native-ui", "xmb-ps3-native", "xmb-psp-native"} and optional_dir is None:
+            group = {"ps2-language-music":"ps2-language-music", "wiiu-native-ui": "wiiu", "xmb-ps3-native": "ps3", "xmb-psp-native": "psp"}[name]
+            await asyncio.to_thread(console_artwork.install, group)
+            optional_dir = console_artwork.resource_dir(name)
+        relative = "assets/" + _safe_name(name)
+        folder = os.path.join(_data_dir(), relative)
         out = {}
         try:
-            for n in sorted(os.listdir(folder)):
-                if n.lower().endswith(IMAGE_EXT + (".glb",)):
-                    with open(os.path.join(folder, n), "rb") as f:
-                        out[os.path.splitext(n)[0]] = _data_url(f.read(), "model/gltf-binary" if n.lower().endswith(".glb") else _mime(n))
+            names = set(p.name for p in optional_dir.iterdir()) if optional_dir else (set() if optional else set(_resource_names(relative)))
+            if os.path.isdir(folder):
+                names.update(os.listdir(folder))
+            # Resolve duplicate video encodings as one logical asset: WebM is portable
+            # across Steam CEF builds; a user-supplied file still wins over downloaded media.
+            def asset_order(n):
+                user = os.path.isfile(os.path.join(folder, n))
+                return (user, os.path.splitext(n)[1].lower() == ".webm", n)
+            for n in sorted(names, key=asset_order):
+                ext = os.path.splitext(n)[1].lower()
+                if ext not in IMAGE_EXT + (".glb",) + WALLPAPER_VIDEO_EXT + ((".mp3",) if name=="ps2-language-music" else ()):
+                    continue
+                path = os.path.join(folder, n) if os.path.isfile(os.path.join(folder,n)) else (str(optional_dir/n) if optional_dir else _resource(relative+"/"+n))  # user overrides, external console pack, then normal resources
+                if not os.path.isfile(path):
+                    continue
+                if ext in WALLPAPER_VIDEO_EXT or ext == ".gif" or (name=="ps2-language-music" and ext==".mp3"):
+                    # Keep multi-megabyte movies out of Decky's JSON/WebSocket messages.
+                    if await _ensure_server():
+                        import hashlib
+                        ident = "asset-" + hashlib.sha256(os.path.realpath(path).encode()).hexdigest()[:24] + ext
+                        _vi.files[ident] = path
+                        out[os.path.splitext(n)[0]] = f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"
+                        if name == "console-intros":
+                            out[n] = out[os.path.splitext(n)[0]]
+                    continue
+                with open(path, "rb") as f:
+                    out[os.path.splitext(n)[0]] = _data_url(f.read(), "model/gltf-binary" if ext == ".glb" else _mime(n))
         except Exception:
             pass
         return out
+
+    # Optional Metro assembly engine. Legacy procedural/imported avatars remain available.
+    async def x360_engine_status(self):
+        import x360_engine
+        status = await asyncio.to_thread(x360_engine.instance(_data_dir(), decky.DECKY_PLUGIN_SETTINGS_DIR).status)
+        status['base'] = f"http://127.0.0.1:{_vi.port}/{_vi.token}/avatar/" if await _ensure_server() else None
+        return status
+
+    async def x360_engine_install(self):
+        import x360_engine
+        return x360_engine.instance(_data_dir(), decky.DECKY_PLUGIN_SETTINGS_DIR).install()
+
+    async def x360_engine_build(self, description: dict):
+        import x360_engine
+        return await asyncio.to_thread(x360_engine.instance(_data_dir(), decky.DECKY_PLUGIN_SETTINGS_DIR).build, description)
+
+    async def x360_engine_save(self, description: dict):
+        import x360_engine
+        await asyncio.to_thread(x360_engine.instance(_data_dir(), decky.DECKY_PLUGIN_SETTINGS_DIR).save, description)
+        return await self.x360_engine_status()
+
+    async def x360_engine_legacy(self):
+        return await self.x360_engine_set_mode('legacy')
+
+    async def x360_engine_set_mode(self, mode: str):
+        import x360_engine
+        if mode not in ('auto', 'legacy'):
+            raise ValueError('Unknown avatar renderer mode')
+        await asyncio.to_thread(x360_engine.instance(_data_dir(), decky.DECKY_PLUGIN_SETTINGS_DIR).save, None, mode)
+        return await self.x360_engine_status()
 
     # ───── your own Xbox 360 avatar (a 360sona export): assets/my-avatar/avatar.glb + gamerpic.png ─────
     def _x360_avatar_dir(self):
@@ -2070,6 +2716,114 @@ class Plugin:
         return await asyncio.to_thread(x360_avatar.status, self._x360_avatar_dir())
 
     # ───── local media server (sounds, music, videos) ─────
+    async def x360_local_files(self, path: str = ""):
+        import x360_filebrowser
+        try:
+            return await asyncio.to_thread(x360_filebrowser.list_folder, decky.DECKY_USER_HOME, str(path))
+        except (OSError, ValueError) as error:
+            return {"entries": [], "error": str(error)}
+
+    async def x360_runtime_info(self):
+        """Local read-only telemetry for imported dashboard fields."""
+        import x360_telemetry
+        return await asyncio.to_thread(x360_telemetry.read_runtime)
+
+    async def _cover_wrap_reply(self, result):
+        path = result.pop("path", None)
+        if path and await _ensure_server():
+            key = "wrap-" + os.path.basename(path)
+            _vi.files[key] = path
+            result["url"] = _vi.url("f/" + key)
+        return result
+
+    async def square_artwork_list(self, theme: str):
+        import square_artwork
+        paths = await asyncio.to_thread(square_artwork.images, _data_dir(), theme)
+        if not await _ensure_server():
+            return {}
+        result = {}
+        for appid, path in paths.items():
+            key = "square-" + os.path.basename(path)
+            _vi.files[key] = path
+            result[appid] = _vi.url("f/" + key)
+        return result
+
+    async def square_artwork_save(self, theme: str, appid: str, image: str, automatic: bool = False):
+        import square_artwork
+        try:
+            await asyncio.to_thread(square_artwork.save, _data_dir(), theme, appid, image, bool(automatic))
+            return {"images": await self.square_artwork_list(theme)}
+        except Exception as error:
+            return {"error": str(error)}
+
+    async def square_artwork_remove(self, theme: str, appid: str):
+        import square_artwork
+        try:
+            await asyncio.to_thread(square_artwork.remove, _data_dir(), theme, appid)
+            return {"images": await self.square_artwork_list(theme)}
+        except Exception as error:
+            return {"error": str(error)}
+
+    async def square_artwork_provider(self, key: str = None):
+        import square_artwork
+        try:
+            return await asyncio.to_thread(square_artwork.configure, _data_dir(), key)
+        except Exception as error:
+            return {"error": str(error)}
+
+    async def square_artwork_search(self, appid: str, name: str, steam: bool, provider_game: str = ""):
+        import square_artwork
+        try:
+            return await asyncio.to_thread(square_artwork.search, _data_dir(), appid, name, steam, provider_game)
+        except Exception:
+            return {"images": [], "games": [], "error": "SteamGridDB is unavailable or the API key was rejected. Local artwork remains available."}
+
+    async def square_artwork_download(self, url: str):
+        import square_artwork
+        try:
+            return await asyncio.to_thread(square_artwork.download, url)
+        except Exception as error:
+            return {"error": str(error)}
+
+    async def cover_wrap_get(self, appid: str, name: str = "", discover: bool = False):
+        import cover_wraps
+        try:
+            result = await asyncio.to_thread(cover_wraps.resolve, _data_dir(), appid, name, bool(discover))
+            return await self._cover_wrap_reply(result)
+        except Exception as error:
+            return {"mode": "auto", "error": str(error)}
+
+    async def cover_wrap_search(self, query: str, provider: str = "all", refresh: bool = False):
+        import cover_wraps
+        try:
+            return await asyncio.to_thread(cover_wraps.search, _data_dir(), query, provider, bool(refresh))
+        except Exception as error:
+            return {"candidates": [], "errors": [str(error)]}
+
+    async def cover_wrap_select(self, appid: str, provider: str, platform: str, ident: str, name: str):
+        import cover_wraps
+        try:
+            result = await asyncio.to_thread(cover_wraps.select, _data_dir(), appid, provider, platform, ident, name)
+            return await self._cover_wrap_reply(result)
+        except Exception as error:
+            return {"error": str(error)}
+
+    async def cover_wrap_import(self, appid: str, path: str):
+        import cover_wraps
+        try:
+            result = await asyncio.to_thread(cover_wraps.import_file, _data_dir(), appid, path)
+            return await self._cover_wrap_reply(result)
+        except Exception as error:
+            return {"error": str(error)}
+
+    async def cover_wrap_mode(self, appid: str, mode: str):
+        import cover_wraps
+        try:
+            result = await asyncio.to_thread(cover_wraps.set_mode, _data_dir(), appid, mode)
+            return await self._cover_wrap_reply(result)
+        except Exception as error:
+            return {"error": str(error)}
+
     async def castle_weather(self):
         """Opt-in IP-based weather; HTTPS only, cached ten minutes, no location persisted."""
         cached = getattr(self, "_castle_weather_cache", None)
@@ -2106,10 +2860,10 @@ class Plugin:
         if name not in ("castle", "republic") or not await _ensure_server():
             return {}
         result = {}
-        for key, ext in (("video", ".mp4"), ("poster", ".jpg")):
+        for key, ext in (("video", ".mp4"), ("video", ".webm"), ("poster", ".jpg")):
             path = _resource("cinematic/" + name + ext)
             if os.path.isfile(path):
-                ident = "cinematic-" + name + "-" + key
+                ident = "cinematic-" + name + "-" + key + ext
                 _vi.files[ident] = path
                 result[key] = f"http://127.0.0.1:{_vi.port}/{_vi.token}/f/{ident}"
         return result
@@ -2126,6 +2880,16 @@ class Plugin:
         wrap = base[:-2] + "/w" if base else None  # community interfaces open through their wrapper page
         return {"base": base, "wrap": wrap, "themes": themes, "dir": data_themes.user_root(), "errors": data_themes.zip_errors()}
 
+    async def ensure_frame_media(self, ident: str):
+        import frame_media
+        try:
+            import background_media
+            if str(ident) in background_media.catalog():
+                return await asyncio.to_thread(background_media.ensure, str(ident))
+            return await asyncio.to_thread(frame_media.ensure, str(ident))
+        except Exception as error:
+            return {"success": False, "error": str(error)}
+
     async def import_data_theme(self, path):
         """Quick Access → Add a theme: copy a picked theme .zip into the themes folder (checked first)."""
         import data_themes
@@ -2134,6 +2898,41 @@ class Plugin:
         except Exception as e:
             decky.logger.error(f"import theme: {e}")
             return {"ok": False, "error": str(e)[:200]}
+
+    async def community_themes(self):
+        import community_themes
+        return await asyncio.to_thread(community_themes.listing)
+
+    async def community_source(self, repo: str, action: str):
+        import community_themes
+        try:
+            return {"ok": True, **await asyncio.to_thread(community_themes.source_action, repo, action)}
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:250]}
+
+    async def community_package(self, repo: str, ident: str, action: str):
+        import community_themes
+        try:
+            return await asyncio.to_thread(community_themes.package_action, repo, ident, action)
+        except Exception as e:
+            return {"ok": False, "error": str(e)[:250]}
+
+    async def community_progress(self):
+        import community_themes
+        return community_themes.progress()
+
+    async def community_update_status(self, force: bool = False):
+        import community_themes
+        return await asyncio.to_thread(community_themes.check_updates, bool(force))
+
+    async def _community_update_loop(self):
+        import community_themes
+        while True:
+            try:
+                await asyncio.to_thread(community_themes.check_updates)
+            except Exception as e:
+                decky.logger.warning(f"community update check: {e}")
+            await asyncio.sleep(30 * 60)
 
     async def media_server(self):
         if not await _ensure_server():
@@ -2153,6 +2952,41 @@ class Plugin:
             return {"ok": False, "videos": []}
 
     # ───── music on the Deck ─────
+    async def supported_plugins_installed(self):
+        import plugin_catalog
+        return await asyncio.to_thread(plugin_catalog.installed_plugins, os.path.dirname(decky.DECKY_PLUGIN_DIR))
+
+    async def continue_background(self, appid: int):
+        import continue_backgrounds
+        media = await asyncio.to_thread(continue_backgrounds.background, decky.DECKY_PLUGIN_RUNTIME_DIR, appid)
+        if not media or not await _ensure_server():
+            return None
+        media.pop("path", None)
+        signature = media.pop("signature")
+        return {**media, "url": _vi.url(f"ct/{appid}/{signature}/{media['file']}")}
+
+    async def themedeck_track(self, appid: int):
+        import themedeck
+        track = await asyncio.to_thread(themedeck.assignment, decky.DECKY_PLUGIN_SETTINGS_DIR, appid)
+        if not track or not await _ensure_server():
+            return None
+        track.pop("path", None)
+        signature = track.pop("signature")
+        return {**track, "url": f"http://127.0.0.1:{_vi.port}/{_vi.token}/td/{appid}/{signature}"}
+
+    async def retrovision_channels(self):
+        import retrovision_cable
+        return await retrovision_cable.lineup()
+
+    async def retrovision_signal(self, token, channel, mode, volume, paused, since, meter):
+        import retrovision_cable
+        return await retrovision_cable.heartbeat(token, channel, mode, volume, paused, since, meter)
+
+    async def retrovision_stop(self, token):
+        import retrovision_cable
+        if isinstance(token, str):
+            await retrovision_cable.stop(token)
+
     async def list_music(self):
         if not await _ensure_server():
             return {"ok": False, "albums": []}
@@ -2165,10 +2999,15 @@ class Plugin:
 
     # ───── lifecycle ─────
     async def _main(self):
+        from theme_paths import migrate_plugin_storage
+        migrate_plugin_storage(decky)
         import theme_updates
         theme_updates.clear_replacement()
         import theme_store
         theme_store.recover()
+        import community_themes
+        community_themes.recover()
+        self._community_updates = asyncio.create_task(self._community_update_loop())
         theme_store.migrate_legacy_resources()
         os.makedirs(_wall_dir(), exist_ok=True)
         os.makedirs(os.path.join(_skin_dir(), "p3t"), exist_ok=True)
@@ -2176,7 +3015,7 @@ class Plugin:
         os.makedirs(os.path.join(_skin_dir(), "psp"), exist_ok=True)
         os.makedirs(os.path.join(_skin_dir(), "wiiu"), exist_ok=True)
         os.makedirs(_switch_dir(), exist_ok=True)
-        for kind in ("xbox", "wii", "3ds", "x360"):
+        for kind in ("xbox", "wii", "3ds", "x360", "ps4"):
             os.makedirs(os.path.join(_skin_dir(), kind), exist_ok=True)
         # Skins shipped in the zip (defaults/skins/<kind>, e.g. a private test build's themes) are not copied:
         # every importer lists and reads them in place (_skin_entries / _skin_path / _switch_folders), read-only,
@@ -2200,6 +3039,8 @@ class Plugin:
                     dst = os.path.join(_sounds_dir(), n)
                     if not os.path.exists(dst):
                         shutil.copytree(os.path.join(ssrc, n), dst)
+                        import theme_uninstall
+                        theme_uninstall.record_shared("sounds", n)
         except Exception as e:
             decky.logger.warning(f"could not install bundled sound packs: {e}")
         # Example CSS Loader themes shipped in the zip → ~/homebrew/themes (never overwrites).
@@ -2212,6 +3053,8 @@ class Plugin:
                     dst = os.path.join(dst_root, n)
                     if not os.path.exists(dst):
                         shutil.copytree(os.path.join(src_root, n), dst)
+                        import theme_uninstall
+                        theme_uninstall.record_shared("themes", n)
         except Exception as e:
             decky.logger.warning(f"could not install example CSS themes: {e}")
         # Same link AudioLoader makes, so pack sounds are reachable from Steam's UI
@@ -2225,6 +3068,17 @@ class Plugin:
             decky.logger.warning(f"could not link sounds: {e}")
 
     async def _unload(self):
+        import retrovision_cable
+        await retrovision_cable.stop()
+        import wallpaper_workshop
+        wallpaper_workshop.cancel()
+        task = getattr(self, "_community_updates", None)
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
         try:
             if _vi.server is not None:
                 _vi.server.close()
@@ -2233,6 +3087,13 @@ class Plugin:
             pass
 
     async def _uninstall(self):
-        # Decky also invokes this for manual ZIP reinstalls. User preferences and
-        # installed theme resources deliberately outlive the plugin directory.
         await self._unload()
+        import theme_updates
+        if theme_updates.replacement_pending():
+            return  # Preserve resources during a ThemeHub update/channel switch.
+        import theme_uninstall
+        import theme_screensavers
+        ui = _steamui_dir()
+        if ui:
+            await asyncio.to_thread(theme_screensavers.cleanup, os.path.dirname(ui))
+        theme_uninstall.cleanup()

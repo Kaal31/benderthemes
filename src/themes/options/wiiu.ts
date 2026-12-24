@@ -3,6 +3,28 @@ import type { StyleOption } from "../../engine/themeStyles";
 
 export const OPTIONS: StyleOption[] = [
   {
+    key: "coverFinish",
+    label: "Cover glass design",
+    group: "Software grid",
+    choices: [
+      { id: "auto", name: "Theme default" },
+      { id: "previous", name: "Previous design" },
+      { id: "refined", name: "Refined glass" },
+    ],
+    def: "auto",
+  },
+  {
+    key: "startFocus",
+    label: "Selected game frame",
+    group: "Software grid",
+    choices: [
+      { id: "auto", name: "Theme default" },
+      { id: "start", name: "Cyan frame with Start" },
+      { id: "frame", name: "Selection ring only" },
+    ],
+    def: "auto",
+  },
+  {
     key: "grid",
     label: "Icons per page",
     group: "Software grid",
@@ -13,14 +35,34 @@ export const OPTIONS: StyleOption[] = [
     def: 15,
   },
   {
-    key: "profile",
-    label: "User and Mii",
+    key: "titleBubbles",
+    label: "Grid game title bubbles",
     group: "Software grid",
     choices: [
       { id: "on", name: "Show" },
       { id: "off", name: "Hide" },
     ],
     def: "on",
+  },
+  {
+    key: "profile",
+    label: "Profile tile",
+    group: "Software grid",
+    choices: [
+      { id: "on", name: "Show" },
+      { id: "off", name: "Hide" },
+    ],
+    def: "on",
+  },
+  {
+    key: "profilePicture",
+    label: "Profile picture",
+    group: "Profile",
+    choices: [
+      { id: "steam", name: "Steam profile picture (default)" },
+      { id: "mii", name: "Personal Mii" },
+    ],
+    def: "steam",
   },
   {
     key: "logo",
@@ -71,7 +113,7 @@ export const OPTIONS: StyleOption[] = [
       { id: "normal", name: "Normal" },
       { id: "busy", name: "Busy" },
     ],
-    def: "normal",
+    def: "calm",
   },
   {
     key: "drawings",
@@ -93,6 +135,18 @@ export const OPTIONS: StyleOption[] = [
       { id: "large", name: "Large" },
     ],
     def: "normal",
+  },
+  {
+    key: "plazaArtwork",
+    label: "Artwork",
+    group: "WaraWara Plaza",
+    choices: [
+      { id: "square", name: "Square cover crops" },
+      { id: "covers", name: "Full box covers" },
+      { id: "landscape", name: "Fitted landscape" },
+      { id: "logos", name: "Game logos / square icons" },
+    ],
+    def: "logos",
   },
   {
     key: "iconGlass",

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+const result=await build({entryPoints:['src/ps3/rafScene.ts'],bundle:true,write:false,platform:'node',format:'esm'});
+const {RafRuntime}=await import('data:text/javascript;base64,'+Buffer.from(result.outputFiles[0].text).toString('base64'));
+const script={version:1,names:['print','writeln','write'],prop:[],text:['1920','1080','1.7777777777777777'],code:[[0x2e,0],[0x28,0],[0x3c,1],[0x22,0],[0x2e,1],[0x28,1],[0x3c,1],[0x22,0],[0x2e,2],[0x28,2],[0x3c,1],[0x45,0]]};
+const scene={actors:[],models:{},materials:{},textures:{},meshes:{},cameras:[],lights:[],script};
+const output=[],issues=[],rt=new RafRuntime(scene);rt.output=m=>output.push(m);rt.log=m=>issues.push(m);rt.start();
+assert.deepEqual(output,script.text);assert.deepEqual(issues,[]);assert.equal(rt.errors,0);
+const bad=new RafRuntime({...scene,script:{...script,code:[[0xff,0],[0x28,0],[0x40,0]]}});bad.log=m=>issues.push(m);bad.start();
+assert.equal(bad.errors,1);assert(issues.some(m=>m.includes('unknown op')));assert(issues.some(m=>m.includes('raf script error')));
+console.log('PASS PS3 authored print output remains separate from actual import diagnostics');

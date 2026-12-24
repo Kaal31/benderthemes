@@ -1,4 +1,4 @@
-"""Synthesises the original sound pack for the "Alien Dial" bonus theme.
+"""Synthesises the original sound pack for the "Alien Dial" authored theme.
 
 Everything here is generated from sine waves and noise, so the pack can ship
 with the plugin. Output: sounds/DHT Alien Dial/ (AudioLoader pack format).

@@ -1,12 +1,22 @@
+import { t as localText } from "../i18n";
+import {registerThemeSettingsExtras} from "../themeSettingsMenu";
+import {BackgroundMedia} from "../WallpaperMedia";
+import { GameHero } from "../common";
+import {ProfileAvatar} from "../ProfileAvatar";
 // PS4 home: a function area (top icons) above a horizontal row of square
 // tiles; the focused game is enlarged with its name and a Start button, and
 // its background art fades in behind the row.
 import { CSSProperties, useEffect, useState } from "react";
 import { AnimCanvas } from "../canvas";
-import { GameArt, Icon, IconName, MenuItem, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
+import { GameArt, Icon, IconName, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
 import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { fmtLastPlayed, fmtPlaytime, Game, openSteam, SteamPlace } from "../library";
-import { showTitle, THEMES, updateSettings } from "../settings";
+import { showTitle, THEMES, themeFx, updateSettings } from "../settings";
+import { usePs4Skin } from "../skins";
+import { currentLook } from "../presets";
+import {Ps4Scene} from "./Ps4Scene";
+import { Ps4Animation } from "./Ps4Animation";
+import { playstationSurface } from "./playstationSurface";
 import { BatteryGlyph } from "../common";
 import { Badges } from "../badges";
 import { fmtTime, playSound, useBattery, useClock, useWallpaper } from "../steam";
@@ -57,10 +67,28 @@ function drawPs4Bg(ctx: CanvasRenderingContext2D, t: number, w: number, h: numbe
 export function Ps4Home() {
   const api = useHome();
   const s = api.settings;
+  const surface = playstationSurface(s, "ps4");
   const { W, H } = useStage();
   const now = useClock(15000);
   const bat = useBattery();
   const wall = useWallpaper("ps4");
+  const [row, setRow] = useState<"func" | "tiles" | "info">("tiles");
+  const skin = usePs4Skin();
+  const fx = themeFx(s, `ps4:${s.ps4Skin ?? ""}`);
+  const mix = s.mix[currentLook(s)];
+  const skinBackground = fx.background && !wall && !mix?.wallpaper
+    ? (row === "func" ? skin?.functionBackground ?? skin?.background : skin?.background) : undefined;
+  const focusColor = fx.labels ? skin?.colors.focus ?? "#fff" : "#fff";
+  const importedText = fx.labels && skin?.colors.text;
+  const enhancedReadability = s.styles?.ps4?.readability !== "native";
+  const setReadability = (readability: string) => updateSettings((previous) => ({ styles: { ...previous.styles, ps4: { ...previous.styles?.ps4, readability } } }));
+  const readableText = importedText && /^#[0-9a-f]{8}$/i.test(importedText)
+    ? "#" + [1, 3, 5].map((offset) => Math.round(parseInt(importedText.slice(offset, offset + 2), 16) * 0.4 + 255 * 0.6).toString(16).padStart(2, "0")).join("") : "#fff";
+  const nativeIcon = (name: IconName, size: number, selected = false) => {
+    const image = fx.icons && !mix?.icons && !s.iconPicks.ps4?.[name]
+      ? (selected ? skin?.glows[name] ?? skin?.icons[name] : skin?.icons[name]) : undefined;
+    return image ? <img src={image} alt="" style={{ width: size, height: size, objectFit: "contain" }} /> : <Icon name={name} size={size} color="#fff" />;
+  };
   const menu = useMenu();
 
   const tiles: Tile[] = [
@@ -68,7 +96,6 @@ export function Ps4Home() {
     ...api.lib.games.map((g) => ({ key: `g${g.appid}`, label: g.name, game: g })),
     { key: "lib", label: "Library", icon: "library", color: "#2167cf", action: () => openSteam("library") },
   ];
-  const [row, setRow] = useState<"func" | "tiles" | "info">("tiles");
   const [sel, setSel] = useRemembered("ps4-sel", Math.min(1, tiles.length - 1));
   const [fsel, setFsel] = useState(0);
   const [isel, setIsel] = useState(0);
@@ -83,10 +110,12 @@ export function Ps4Home() {
     const t = setTimeout(() => setBgGame(g), 350);
     return () => clearTimeout(t);
   }, [g?.appid, s.ps4GameBackgrounds]);
+  const showAnimation = !!(skin?.animation?.length || skin?.scene) && fx.background && !wall && !mix?.wallpaper
+    && !(row === "func" && skin.functionBackground) && !(s.ps4GameBackgrounds && bgGame);
 
   const infoBtns: { label: string; run: () => void }[] = g
     ? [
-        { label: "Start", run: () => api.launch(g) },
+        { label: g.installed ? "Start" : "Install", run: () => api.launch(g) },
         { label: "Game Details", run: () => api.details(g) },
         { label: "Options", run: () => api.nativeMenu(g) },
       ]
@@ -101,18 +130,29 @@ export function Ps4Home() {
     else menu.open(themeMenu(s.theme, api.switchTheme, THEMES), "Presets", { page: true });
   };
 
-  const options = () => {
-    const extra: MenuItem[] = [
-      { label: "Game backgrounds", sub: () => [
+  useEffect(() => registerThemeSettingsExtras("ps4", [
+      { settingsSection:"screen", label:"Game backgrounds", sub: () => [
         {label:"On",checked:s.ps4GameBackgrounds,action:()=>updateSettings({ps4GameBackgrounds:true})},
         {label:"Off · Library background",checked:!s.ps4GameBackgrounds,action:()=>updateSettings({ps4GameBackgrounds:false})},
       ] },
-      { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
-      { label: "Home Screen Settings", action: api.openSettings },
-      { label: "Home", action: api.showSteamHome },
-    ];
-    menu.open(g ? [{ label: "Start", action: () => api.launch(g) }, { label: "Watch Trailer", action: () => api.playTrailer(g) }, { label: "Information", action: () => api.details(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
-  };
+      ...(skin ? [{ settingsSection:"screen" as const, label: "Imported theme readability", sub: () => [
+        { label: "Enhanced contrast", checked: enhancedReadability, action: () => setReadability("enhanced") },
+        { label: "Original theme colours", checked: !enhancedReadability, action: () => setReadability("native") },
+      ] }] : []),
+      ...(skin?.errors.length || skin?.musicNeedsDecoder ? [{ settingsSection:"theme" as const, label: "Theme import details", sub: () => [
+        ...(skin.errors ?? []).map((label) => ({ label, disabled:true })),
+        ...(skin.musicNeedsDecoder ? [{ label: "Theme music requires the music decoder", action: api.openSettings }] : []),
+      ] }] : []),
+  ]), [skin, enhancedReadability, s.ps4GameBackgrounds]);
+  const options = () => menu.open([
+    ...(g ? [
+      { label: g.installed ? "Start" : "Install", action: () => api.launch(g) },
+      { label: "Information", action: () => api.details(g) },
+      { label: "Game Options", action: () => api.nativeMenu(g) },
+      { label: "Watch Trailer", action: () => api.playTrailer(g) },
+    ] : []),
+    { label: "Steam Home", action: api.showSteamHome },
+  ], g?.name);
 
   const onInput = (p: Press): boolean => {
     if (menu.handle(p)) return true;
@@ -189,7 +229,7 @@ export function Ps4Home() {
     height: selected ? TS : T,
     overflow: "hidden",
     transition: "left 180ms ease-out, top 220ms, width 180ms, height 180ms",
-    boxShadow: selected ? "0 0 0 3px #fff, 0 10px 30px rgba(0,0,0,0.5)" : "0 4px 12px rgba(0,0,0,0.35)",
+    boxShadow: selected ? `0 0 0 3px ${focusColor}, 0 10px 30px rgba(0,0,0,0.5)` : "0 4px 12px rgba(0,0,0,0.35)",
     background: "#123",
   });
 
@@ -197,20 +237,27 @@ export function Ps4Home() {
     <ThemeRoot onInput={onInput} hints={{ a: "Select", y: "Options", menu: "Options" }}>
       <Stage background="#04122e">
         <div className="dht-ps4-bg" style={{ position: "absolute", inset: 0, background: "var(--dht-ps4-bg, radial-gradient(ellipse at 70% 20%, #2f8be0 0%, transparent 55%), linear-gradient(170deg, #0a3a86 0%, #0b2a63 45%, #061637 100%))" }} />
-        {wall && <img src={wall} style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} />}
-        {!wall && <AnimCanvas width={W} height={H} animate={s.animations} draw={drawPs4Bg} fps={24} />}
+        <div className="dht-ps4-artwork-surface" data-fade={surface.fade} style={surface.artwork}>
+        {(wall || skinBackground) && <BackgroundMedia className="dht-ps4-theme-background" src={wall || skinBackground || ""} style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} />}
+        {showAnimation && skin?.scene && <Ps4Scene scene={skin.scene} animate={s.animations && fx.sceneAnim}/>}
+        {showAnimation && !skin?.scene && skin?.animation && <Ps4Animation frames={skin.animation} animate={s.animations && fx.sceneAnim} />}
+        {!wall && !skinBackground && <AnimCanvas width={W} height={H} animate={s.animations} draw={drawPs4Bg} fps={24} />}
+        </div>
+        {skin && <style>{`.dht-theme-ps4 .dht-ps4-text{color:${importedText || "#fff"}!important}`}</style>}
+        {skin && enhancedReadability && <style>{`.dht-theme-ps4 .dht-ps4-text{color:${readableText}!important;text-shadow:0 2px 4px #000,0 0 10px #000}.dht-theme-ps4 .dht-ps4-status,.dht-theme-ps4 .dht-ps4-caption,.dht-theme-ps4 .dht-ps4-function-label{background:rgba(8,14,24,.88);border-radius:6px;padding:6px 10px}.dht-theme-ps4 .dht-ps4-caption{padding:10px 14px}.dht-theme-ps4 .dht-ps4-caption-title{font-weight:400!important}.dht-theme-ps4 .dht-ps4-function-icon{background:rgba(8,14,24,.72)!important}.dht-theme-ps4 .dht-ps4-function-icon img{filter:drop-shadow(0 0 1px #fff) drop-shadow(0 1px 2px #000)}`}</style>}
         {s.ps4GameBackgrounds && bgGame && (
           <div className="dht-ps4-game-background" key={bgGame.appid} style={{ position: "absolute", inset: 0, animation: "dhtFade 500ms ease-out" }}>
-            <GameArt g={bgGame} kind="hero" style={{ width: W, height: H }} />
-            <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, rgba(5,15,40,0.55) 0%, rgba(5,15,40,0.25) 40%, rgba(5,15,40,0.85) 100%)" }} />
+            <div style={surface.artwork}><GameHero g={bgGame} theme="ps4" /></div>
+            <div className="dht-ps4-readability-overlay" style={{ position: "absolute", inset: 0, opacity: surface.overlayOpacity, background: "linear-gradient(180deg, rgba(5,15,40,0.55) 0%, rgba(5,15,40,0.25) 40%, rgba(5,15,40,0.85) 100%)" }} />
           </div>
         )}
+        {fx.background && fx.labels && skin?.colors[row === "func" ? "functionDimmer" : "homeDimmer"] && <div style={{ position: "absolute", inset: 0, opacity: surface.overlayOpacity, background: skin.colors[row === "func" ? "functionDimmer" : "homeDimmer"], pointerEvents: "none" }} />}
         <style>{`@keyframes dhtFade { from { opacity: 0 } to { opacity: 1 } }`}</style>
 
         {/* top-right status */}
-        <div style={{ position: "absolute", top: 22, right: 36, display: "flex", alignItems: "center", gap: 16, color: "#fff", fontSize: 20, fontWeight: 300 }}>
+        <div className="dht-ps4-text dht-ps4-status" style={{ position: "absolute", top: 22, right: 36, display: "flex", alignItems: "center", gap: 16, color: "#fff", fontSize: 20, fontWeight: 300 }}>
           <div style={{ width: 34, height: 34, borderRadius: 4, background: "linear-gradient(135deg,#5aa0ff,#2a5bd0)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <Icon name="user" size={24} color="#fff" />
+            <ProfileAvatar size={34} fallback={<Icon name="user" size={24} color="#fff" />}/>
           </div>
           <span>{api.user}</span>
           {bat && <BatteryGlyph level={bat.level} charging={bat.charging} w={30} />}
@@ -223,10 +270,10 @@ export function Ps4Home() {
             const on = row === "func" && i === fsel;
             return (
               <div key={f.id} className="dht-ps4-func" data-selected={on} data-name={f.label} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 10, width: 96 }}>
-                <div style={{ width: on ? 76 : 60, height: on ? 76 : 60, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: on ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.07)", boxShadow: on ? "0 0 0 2px #fff" : "none", transition: "all 150ms" }}>
-                  <Icon name={f.icon} size={on ? 40 : 32} color="#fff" />
+                <div className="dht-ps4-function-icon" style={{ width: on ? 76 : 60, height: on ? 76 : 60, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: on ? "rgba(255,255,255,0.2)" : "rgba(255,255,255,0.07)", boxShadow: on ? "0 0 0 2px #fff" : "none", transition: "all 150ms" }}>
+                  {nativeIcon(f.icon, on ? 40 : 32, on)}
                 </div>
-                <div style={{ color: "#fff", fontSize: 15, opacity: on ? 1 : 0, whiteSpace: "nowrap" }}>{f.label}</div>
+                <div className="dht-ps4-text dht-ps4-function-label" style={{ color: "#fff", fontSize: 15, opacity: on ? 1 : 0, whiteSpace: "nowrap" }}>{f.label}</div>
               </div>
             );
           })}
@@ -242,7 +289,7 @@ export function Ps4Home() {
                 <GameArt g={t.game} kind="portrait" position="50% 22%" style={{ width: "100%", height: "100%" }} />
               ) : (
                 <div style={{ width: "100%", height: "100%", background: `linear-gradient(145deg, ${t.color}, #0b2350)`, display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <Icon name={t.icon ?? "apps"} size={selected ? 84 : 56} color="#fff" />
+                  {nativeIcon(t.icon ?? "apps", selected ? 84 : 56, selected)}
                 </div>
               )}
             </div>
@@ -251,11 +298,11 @@ export function Ps4Home() {
 
         {/* focused title + start */}
         {cur && (
-          <div style={{ position: "absolute", left: startX, top: rowY + TS + 18, transition: "top 220ms", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
-            <div style={{ fontSize: 28, fontWeight: 300, maxWidth: 760, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textShadow: "0 2px 8px rgba(0,0,0,0.6)" }}>{!cur.game || showTitle(s, "ps4", true) ? cur.label : ""}</div>
+          <div className="dht-ps4-caption" data-glass="off" style={{ position: "absolute", left: startX, top: rowY + TS + 18, transition: "top 220ms", color: "#fff", display: "flex", flexDirection: "column", gap: 10 }}>
+            <div className="dht-ps4-text dht-ps4-caption-title" style={{ fontSize: 28, fontWeight: 300, maxWidth: 760, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textShadow: "0 2px 8px rgba(0,0,0,0.6)", background: fx.labels ? skin?.colors.titleDimmer : undefined }}>{!cur.game || showTitle(s, "ps4", true) ? cur.label : ""}</div>
             {g && row !== "info" && (
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <span style={{ padding: "6px 26px", border: "1px solid rgba(255,255,255,0.8)", borderRadius: 3, fontSize: 18 }}>Start</span>
+                <span style={{ padding: "6px 26px", border: "1px solid rgba(255,255,255,0.8)", borderRadius: 3, fontSize: 18 }}>{g.installed?localText("start"):"Install"}</span>
                 <span style={{ fontSize: 15, opacity: 0.7 }}>{fmtPlaytime(g.playtime, g.lastPlayed)}</span>
                 <Badges g={g} size={14} />
               </div>
@@ -275,7 +322,7 @@ export function Ps4Home() {
             ))}
           </div>
         )}
-        {api.lib.games.length === 0 && <div style={{ position: "absolute", left: startX, top: H * 0.7, color: "#fff", opacity: 0.7, fontSize: 18 }}>No games found for the selected library view.</div>}
+        {api.lib.games.length === 0 && <div style={{ position: "absolute", left: startX, top: H * 0.7, color: "#fff", opacity: 0.7, fontSize: 18 }}>{localText("noGamesFound")}</div>}
         <MenuView menu={menu} variant="ps4" />
       </Stage>
     </ThemeRoot>

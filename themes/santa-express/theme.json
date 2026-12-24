@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "santa-express",
+  "name": "Santa Express",
+  "author": "ThemeHub",
+  "description": "Native React Christmas dashboard with chrome controls, snowfall, profile bubble and music volume lever.",
+  "company": "Community",
+  "layout": "santa-express",
+  "slots": {
+    "accent": "#ff342b"
+  }
+}

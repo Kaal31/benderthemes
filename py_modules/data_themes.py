@@ -56,6 +56,7 @@ def roots():
         ("user", user_root()),
         # zips the user dropped into the themes folder, unpacked by unpack_zips()
         ("user", os.path.join(user_root(), UNPACKED)),
+        ("user", os.path.join(user_root(), ".community", "current")),
     ]
 
 
@@ -79,7 +80,7 @@ _unpack_lock = threading.Lock()
 _zip_errors = {}  # zip name -> why it was refused (shown in Quick Access)
 
 
-def _zip_plan(z):
+def _zip_plan(z, manifest_name="theme.json"):
     """The files of a theme zip as (info, parts inside the theme), or raises ValueError.
     theme.json may sit at the top of the zip or in one folder (how most zip tools pack a folder)."""
     entries = z.infolist()
@@ -109,11 +110,11 @@ def _zip_plan(z):
             raise ValueError("unpacks to more than 256 MB")
         files.append((info, p.parts))
     tops = {parts[0] for _, parts in files}
-    if any(parts == ("theme.json",) for _, parts in files):
+    if any(parts == (manifest_name,) for _, parts in files):
         return files
-    if len(tops) == 1 and any(parts[1:] == ("theme.json",) for _, parts in files):
+    if len(tops) == 1 and any(parts[1:] == (manifest_name,) for _, parts in files):
         return [(info, parts[1:]) for info, parts in files]
-    raise ValueError("no theme.json at the top of the zip")
+    raise ValueError(f"no {manifest_name} at the top of the zip; publish a compiled theme ZIP, not plugin source")
 
 
 def _unpack(zpath, dest):
@@ -200,7 +201,18 @@ def import_file(path):
     os.makedirs(root, exist_ok=True)
     check = tempfile.mkdtemp(prefix=".check-", dir=root)
     try:
-        _unpack(path, os.path.join(check, "t"))
+        try:
+            _unpack(path, os.path.join(check, "t"))
+        except ValueError as error:
+            with zipfile.ZipFile(path) as source:
+                names=source.namelist()
+                wiiflow = not any(PurePosixPath(n).name == "theme.json" for n in names) and any(n.lower().endswith(".ini") for n in names)
+            if wiiflow:
+                import wiiflow_downloads
+                imported = wiiflow_downloads.install(path)
+                if imported:
+                    return {"ok": True, **imported[0], "count": len(imported)}
+            raise
         manifest = _read_manifest(os.path.join(check, "t"))
     except Exception as e:
         return {"ok": False, "error": str(e)[:200]}
@@ -267,17 +279,66 @@ def _scan_now():
     return found
 
 
+WIIFLOW_RUNTIME_FILES = frozenset(("app.js", "renderer.js", "theme-bridge.js", "sourceMenu.js", "importedAudio.js", "importedUI.js"))
+
+
+def _wiiflow_runtime(ident, folder, rel):
+    """Converted imports retain their artwork/configuration and use maintained UI code.
+
+    Never run downloaded JavaScript natively: these files still use the frame
+    protocol and the same sandbox as the imported page.
+    """
+    if not ident.startswith("wiiflow-") or rel not in WIIFLOW_RUNTIME_FILES:
+        return None
+    report = os.path.join(folder, "import-report.json")
+    try:
+        st = os.stat(report)
+        if st.st_size > 4 * 1024 * 1024:
+            return None
+        key = (report, st.st_mtime_ns, st.st_size)
+        if key not in _wiiflow_reports:
+            with open(report, encoding="utf-8") as stream:
+                provenance = json.load(stream).get("provenance", {})
+            valid = (provenance.get("identity") == ident
+                     and provenance.get("kind") in ("community", "repository")
+                     and isinstance(provenance.get("themeIni"), str))
+            if len(_wiiflow_reports) >= 128:
+                _wiiflow_reports.clear()
+            _wiiflow_reports[key] = valid
+        if not _wiiflow_reports[key]:
+            return None
+    except (OSError, ValueError, AttributeError):
+        return None
+    path = os.path.join(os.path.dirname(os.path.dirname(__file__)), "themes", "wiiflow-default", rel)
+    return path if os.path.isfile(path) else None
+
+
+_wiiflow_reports = {}
+
+
 def resolve(ident, rel):
     """Absolute path of a file inside theme `ident`, or None (never outside the theme folder)."""
     hit = _scan().get(ident)
     parts = safe_path(rel)
-    if not hit or not parts:
+    if not parts:
         return None
+    if not hit:
+        # Native layouts have no data-theme manifest. Only explicitly listed media is exposed.
+        import frame_media
+        return frame_media.resolve(ident, "/".join(parts))
     folder = hit[1]
     path = os.path.realpath(os.path.join(folder, *parts))
-    if not path.startswith(folder + os.sep) or not os.path.isfile(path):
+    if not path.startswith(folder + os.sep):
         return None
-    return path
+    runtime = _wiiflow_runtime(ident, folder, rel) if hit[2] == "user" else None
+    if runtime:
+        return runtime
+    if os.path.isfile(path):
+        return path
+    if hit[2] == "bundled":
+        import frame_media
+        return frame_media.resolve(ident, "/".join(parts))
+    return None
 
 
 def _pack(folder, rel):
@@ -330,11 +391,35 @@ def list_themes():
     out = []
     for ident, (m, folder, source) in _scan().items():
         entry = dict(m)
+        entry.pop("importedBase", None)
+        if source == "user" and _wiiflow_runtime(ident, folder, "app.js"):
+            entry["importedBase"] = "wiiflow-default"
+        if entry.get("layout") == "native":
+            # Downloaded/local manifests cannot grant themselves native execution.
+            approved = False
+            managed = os.path.realpath(os.path.join(user_root(), ".community", "current"))
+            if os.path.dirname(folder) == managed:
+                try:
+                    with open(os.path.join(folder, ".install.json"), encoding="utf-8") as f:
+                        install = json.load(f)
+                    approved = (install.get("themeId") == ident and bool(install.get("nativeSha256"))
+                                and install.get("nativeSha256") == entry.get("nativeSha256"))
+                except (OSError, ValueError, AttributeError):
+                    pass
+            entry["nativeInstalled"] = approved
         entry["source"] = source
         packs = {}
         for slot in SLOT_FOLDERS:
             rel = (m.get("slots") or {}).get(slot)
             p = _pack(folder, rel) if rel else None
+            if rel and source == "bundled":
+                import frame_media
+                prefix = rel.rstrip("/") + "/"
+                files = [name[len(prefix):] for name in frame_media.catalog().get(ident, {}).get("files", [])
+                         if name.startswith(prefix) and "/" not in name[len(prefix):]
+                         and name.lower().endswith(AUDIO) and frame_media.resolve(ident, name)]
+                if files:
+                    p = {**(p or {"mappings": {}, "ignore": []}), "files": sorted(set((p or {}).get("files", []) + files))}
             if p:
                 packs[slot] = p
         entry["packs"] = packs
@@ -354,7 +439,7 @@ WRAPPER = """<!doctype html><html><head><meta charset="utf-8"><meta name="referr
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}iframe{position:absolute;inset:0;width:100%;height:100%;border:0}</style></head>
 <body><iframe sandbox="allow-scripts" referrerpolicy="no-referrer" allow="" src="__SRC__"></iframe><script>
 (function(){var f=document.querySelector("iframe");
-addEventListener("message",function(e){if(e.source===parent){f.contentWindow&&f.contentWindow.postMessage(e.data,"*");}else if(f.contentWindow&&e.source===f.contentWindow){parent.postMessage(e.data,"*");}});
+addEventListener("message",function(e){if(e.source===parent){f.contentWindow&&f.contentWindow.postMessage(e.data,"*",Array.from(e.ports));}else if(f.contentWindow&&e.source===f.contentWindow){parent.postMessage(e.data,"*",Array.from(e.ports));}});
 })();</script></body></html>"""
 
 
@@ -388,9 +473,9 @@ def frame_csp(origin, ident):
         f"script-src {own} 'unsafe-inline'",
         f"style-src {own} 'unsafe-inline'",
         f"img-src {themes} {art} data: blob:",
-        f"media-src {themes} blob:",
+        f"media-src {themes} blob:" + (f" {origin}/f/" if ident == "blue-glass" else ""),
         f"font-src {themes} data:",
-        "connect-src 'none'",
+        f"connect-src {origin}/r/" if ident == "blue-glass" else "connect-src 'none'",
         "frame-src 'none'",
         "worker-src 'none'",
         "form-action 'none'",

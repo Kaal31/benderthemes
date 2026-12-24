@@ -1,4 +1,6 @@
-// iiSU-style home (a bonus look after the iiSU emulation frontend for Android):
+import {t} from "../i18n";
+import {BackgroundMedia} from "../WallpaperMedia";
+// iiSU-style home (a authored theme after the iiSU emulation frontend for Android):
 // a white (or dark) page with a soft dot grid, rounded square icons in three
 // rows that scroll sideways, mixed-size cards ("Jump back in!", "Been a
 // while...", "Your Favorites"), pill-shaped status bars along the top, a dock
@@ -21,7 +23,7 @@ import { IISU_FONT, iisuAccent, iisuPill, iisuSchemeVars } from "./iisuStyles";
 
 type Tab = "home" | "collections" | "achievements" | "friends" | "apps";
 const TABS: Tab[] = ["home", "collections", "achievements", "friends", "apps"];
-const TAB_NAMES: Record<Tab, string> = { home: "Home", collections: "Collections", achievements: "Achievements", friends: "Friends", apps: "Apps" };
+const getTabNames = (): Record<Tab, string> => ({ home: t("destMainMenu"), collections: t("allCollections"), achievements: t("destAchievements"), friends: t("destFriends"), apps: t("apps") });
 const EMPTY: Record<Tab, [string, string]> = {
   home: ["No games yet", "Games in your Steam library show up here."],
   collections: ["No collections yet", "Steam collections with games show up here."],
@@ -80,9 +82,9 @@ export function IisuHome() {
 
   // ───── what each tab holds ─────
   const collections = [
-    { id: "all", name: "All Games", games: api.lib.all.length ? api.lib.all : games },
-    { id: "installed", name: "Installed", games: games.filter((g) => g.installed) },
-    ...api.lib.collections,
+    { id: "all", name: "All Games", games: api.library.all },
+    { id: "installed", name: "Installed", games: api.library.all.filter((g) => g.installed) },
+    ...api.library.collections,
   ].filter((c) => c.games.length);
   const opened = openCol ? collections.find((c) => c.id === openCol) : undefined;
   const favs = api.lib.collections.find((c) => c.id === "favorite" && c.games.length);
@@ -100,7 +102,7 @@ export function IisuHome() {
         if (features) {
           const old = games.filter((g) => g.lastPlayed > 0 && g.appid !== recent?.appid).sort((a, b) => a.lastPlayed - b.lastPlayed)[0];
           if (old && games.length >= 5) out.splice(Math.min(out.length, 7), 0, { ...gameItem(old), key: "while", label: old.name, card: "while", span: [2, 1] });
-          if (favs && games.length) out.splice(Math.min(out.length, 12), 0, { key: "favs", label: "Your Favorites", game: favs.games[0], card: "favs", span: [2, 1], run: () => (setTab("collections"), setOpenCol(favs.id), playSound("open")) });
+          if (favs && games.length) out.splice(Math.min(out.length, 12), 0, { key: "favs", label: t("yourFavorites"), game: favs.games[0], card: "favs", span: [2, 1], run: () => (setTab("collections"), setOpenCol(favs.id), playSound("open")) });
         }
         return out;
       }
@@ -191,11 +193,11 @@ export function IisuHome() {
 
   const options = () => {
     const extra: MenuItem[] = [
-      { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
-      { label: "Home Screen Settings", action: api.openSettings },
-      { label: "Home", action: api.showSteamHome },
+      { label: t("presets"), sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
+      { label: t("homeScreenSettings"), action: api.openSettings },
+      { label: t("destMainMenu"), action: api.showSteamHome },
     ];
-    menu.open(g ? [{ label: "Play", action: () => api.launch(g) }, { label: "Game Details", action: () => api.details(g) }, { label: "Achievements", action: () => openAchievements(g) }, { label: "Game Options", action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
+    menu.open(g ? [{ label: t("play"), action: () => api.launch(g) }, { label: t("gameDetails"), action: () => api.details(g) }, { label: t("destAchievements"), action: () => openAchievements(g) }, { label: t("gameOptions"), action: () => api.nativeMenu(g) }, ...extra] : extra, g?.name);
   };
 
   const panelInput = (b: Press["btn"]): boolean => {
@@ -258,7 +260,7 @@ export function IisuHome() {
   const bgMode = st<string>("background") || "pattern";
   const glass = st<string>("glass");
   const panelBg = glass === "clear" ? "transparent" : light ? (glass === "dark" ? "#ffffff" : "#ffffffc4") : glass === "dark" ? "linear-gradient(180deg,#14121fcc,#0b0a14d9)" : "linear-gradient(180deg,#ffffff30,#ffffff18)";
-  const title = panelGame ? panelGame.name : zone === "dock" ? TAB_NAMES[tab] : item ? (item.game && item.card !== "favs" && !showTitle(s, "iisu", true) ? "" : item.card === "favs" ? item.label : item.game ? item.game.name : item.label) : TAB_NAMES[tab];
+  const title = panelGame ? panelGame.name : zone === "dock" ? getTabNames()[tab] : item ? (item.game && item.card !== "favs" && !showTitle(s, "iisu", true) ? "" : item.card === "favs" ? item.label : item.game ? item.game.name : item.label) : getTabNames()[tab];
   const pill: CSSProperties = { ...iisuPill, background: v("pill", pal.pill), border: `1.5px solid ${v("pill-edge", pal.pillEdge)}`, boxShadow: pal.pillShadow, color: v("text", pal.text), backdropFilter: light ? "none" : iisuPill.backdropFilter };
   const vars = { "--dht-iisu-accent-ring": ringC, "--dht-iisu-accent-fill": fill, "--dht-iisu-accent-deep": deep, ...iisuSchemeVars(light) } as CSSProperties;
   const ring = v("ring", ringC);
@@ -266,13 +268,13 @@ export function IisuHome() {
   const empty = EMPTY[tab];
 
   return (
-    <ThemeRoot onInput={onInput} hints={(panelGame ? { a: "Play", b: "Back", x: "Media", y: "Achievements" } : { a: "Select", b: "Back", y: "Menu", l1: "Tabs", r1: "Tabs" }) as any}>
+    <ThemeRoot onInput={onInput} hints={(panelGame ? { a: panelGame.installed?"Play":"Install", b: "Back", x: "Media", y: "Achievements" } : { a: "Select", b: "Back", y: "Menu", l1: "Tabs", r1: "Tabs" }) as any}>
       <Stage background={pal.page}>
         <div className="dht-iisu" data-scheme={light ? "light" : "dark"} data-tab={tab} data-zone={panelGame ? "game" : zone} data-browse={kind} style={{ position: "absolute", inset: 0, ...vars, fontFamily: IISU_FONT, color: v("text", pal.text) }}>
           {/* background */}
           <div className="dht-iisu-bg" style={{ position: "absolute", inset: 0, background: v("bg", bgMode === "colour" ? `radial-gradient(ellipse at 30% 10%, ${fill}${light ? "55" : "88"} 0%, ${light ? "#f2f3f7" : deep} 60%, ${light ? "#e9eaf0" : "#08070d"} 100%)` : `radial-gradient(${pal.dots} 1.6px, transparent 1.8px) 0 0 / 24px 24px, ${pal.page}`) }} />
           {bgMode === "pattern" && !wall && <Confetti light={light} W={W} H={H} />}
-          {wall && bgMode !== "art" && bgMode !== "blur" && <img src={wall} style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} />}
+          {wall && bgMode !== "art" && bgMode !== "blur" && <BackgroundMedia src={wall} style={{ position: "absolute", inset: 0, width: W, height: H, objectFit: "cover" }} />}
           {bg && (bgMode === "art" || bgMode === "blur" || panelGame) && (
             <div key={bg.appid} className="dht-iisu-art" style={{ position: "absolute", inset: 0, overflow: "hidden", animation: animate ? "dhtIisuFade 500ms ease-out" : "none" }}>
               <GameArt g={bg} kind="hero" style={{ width: W, height: H, ...(bgMode === "blur" && !panelGame ? { filter: "blur(26px) saturate(1.3)", transform: "scale(1.12)" } : {}) }} />
@@ -633,7 +635,7 @@ function Dock({ W, H, tab, focused, dark, ring, pill, pick }: { W: number; H: nu
             <div style={{ transform: on ? "scale(1.12)" : "none", transition: "transform 150ms", borderRadius: 14, boxShadow: on && focused ? `0 0 0 3px ${ring}` : "none" }}>
               <DockIcon t={t} dark={dark} />
             </div>
-            <div style={{ position: "absolute", bottom: 2, width: on ? 44 : 0, height: 4, borderRadius: 2, background: on && focused ? ring : "currentColor", transition: "width 150ms" }} />
+            <div style={{ position: "absolute", bottom: 2, width: on && !focused ? 44 : 0, height: 4, borderRadius: 2, background: "currentColor", transition: "width 150ms" }} />
           </div>
         );
       })}

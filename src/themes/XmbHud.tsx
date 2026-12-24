@@ -1,10 +1,12 @@
+import { t } from "../i18n";
 // PSP / PS3 XMB extras: the PSP's info bar that slides down from the top, its busy icon, progress
 // bars drawn with the theme's own pictures, and the music player screen. Positions come from the
 // firmware layout (480 × 272 screen, centre origin, y up), scaled to the Deck's screen.
 import { CSSProperties, ReactNode, useEffect, useRef, useState } from "react";
 import { pushModalInput } from "../input";
-import { fmtClock, musicPlayer, usePlayer } from "../musicPlayer";
+import { fmtClock, musicPlayer, usePlayer, useFullMusicPlayer } from "../musicPlayer";
 import type { ThemeText } from "../skins";
+import {useNotices,type Notice,type NoticeKind} from '../activity';
 
 export interface HudArt {
   infobar?: string;
@@ -139,6 +141,7 @@ export function XmbMusicScreen({ W, H, art, k = 1, accentText }: { W: number; H:
   const p = usePlayer();
   const u = pspUnit(W, H) * k;
   const open = p.open && !!p.album;
+  useFullMusicPlayer(open);
   const ref = useRef(p);
   ref.current = p;
   useEffect(() => {
@@ -159,14 +162,17 @@ export function XmbMusicScreen({ W, H, art, k = 1, accentText }: { W: number; H:
     });
   }, [open]);
   if (!open || !p.album) return null;
-  const t = p.album.tracks[p.index];
+  const track = p.album.tracks[p.index];
   const cover = p.album.cover || art?.musicTrack || art?.musicAlbum;
   const font = (n: number) => n * 1.15 * u;
   const text: CSSProperties = { fontFamily: "var(--dht-xmb-font, inherit)", color: "var(--dht-xmb-text, #fff)", textShadow: "var(--dht-xmb-text-shadow, 0 1px 3px rgba(0,0,0,0.6))", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" };
   const left = W / 2 - 200 * u, artSize = 112 * u, colX = left + artSize + 22 * u, colW = W / 2 + 216 * u - colX;
   return (
     <div className="dht-xmb-music" style={{ position: "absolute", inset: 0, zIndex: 25, animation: "dhtMusicIn 260ms ease-out both" }}>
-      <style>{"@keyframes dhtMusicIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}"}</style>
+        <style>{`@keyframes dhtMusicIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+          .dht-xmb-music-controls button{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;min-width:36px;min-height:40px;padding:4px;border:1px solid transparent;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+          .dht-xmb-music-controls button:hover,.dht-xmb-music-controls button:focus-visible{border-color:currentColor;background:#ffffff20;outline:none}
+        `}</style>
       <div style={{ position: "absolute", inset: 0, background: "linear-gradient(90deg, rgba(0,0,0,0.45), rgba(0,0,0,0.25))" }} />
       <div style={{ ...text, position: "absolute", left, top: H / 2 - 112 * u, fontSize: font(7), opacity: 0.8 }}>
         Music {accentText ? <>· {accentText}</> : null}
@@ -177,24 +183,29 @@ export function XmbMusicScreen({ W, H, art, k = 1, accentText }: { W: number; H:
       </div>
       {/* track, album, artist */}
       <div style={{ position: "absolute", left: colX, top: H / 2 - 56 * u, width: colW, display: "flex", flexDirection: "column", gap: 5 * u }}>
-        <div style={{ ...text, fontSize: font(10.5) }}>{t?.title ?? ""}</div>
+        <div style={{ ...text, fontSize: font(10.5) }}>{track?.title ?? ""}</div>
         <div style={{ ...text, fontSize: font(7.5), opacity: 0.85 }}>{p.album.name}</div>
         {p.album.artist && <div style={{ ...text, fontSize: font(7.5), opacity: 0.85 }}>{p.album.artist}</div>}
         <div style={{ ...text, fontSize: font(6.5), opacity: 0.65 }}>
           {p.error || <>{p.index + 1} / {p.album.tracks.length}
-          {t?.disc ? ` · ${t.disc}` : ""}</>}
+          {track?.disc ? ` · ${track.disc}` : ""}</>}
         </div>
       </div>
       {/* status and time */}
       <div style={{ position: "absolute", left: colX, top: H / 2 + 26 * u, width: colW, color: "var(--dht-xmb-text, #fff)" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 * u, marginBottom: 7 * u }}>
-          <Glyph d={p.playing ? G.play : G.pause} size={12 * u} />
-          <Glyph d={G.shuffle} size={10 * u} on={p.shuffle} />
-          <span style={{ display: "inline-flex", alignItems: "center", gap: 1 * u }}>
+        <div className="dht-xmb-music-controls" style={{ display: "flex", alignItems: "center", gap: 2 * u, marginBottom: 7 * u }}>
+          <button type="button" aria-label={t("previous")} onClick={() => musicPlayer.prev()}>⏮</button>
+          <button type="button" aria-label={t("rewind10s")} onClick={() => musicPlayer.seek(-10)}>⏪</button>
+          <button type="button" aria-label={p.playing ? t("pause") : t("play")} onClick={() => musicPlayer.toggle()}><Glyph d={p.playing ? G.pause : G.play} size={12 * u} /></button>
+          <button type="button" aria-label={t("forward10s")} onClick={() => musicPlayer.seek(10)}>⏩</button>
+          <button type="button" aria-label={t("next")} onClick={() => musicPlayer.next()}>⏭</button>
+          <button type="button" aria-label={t("shuffle")} aria-pressed={p.shuffle} onClick={() => musicPlayer.setShuffle(!p.shuffle)}><Glyph d={G.shuffle} size={10 * u} on={p.shuffle} /></button>
+          <button type="button" aria-label={`${t("repeat")} ${p.repeat}`} aria-pressed={p.repeat !== "off"} onClick={() => musicPlayer.cycleRepeat()}>
             <Glyph d={G.repeat} size={10 * u} on={p.repeat !== "off"} />
             {p.repeat === "one" && <span style={{ ...text, fontSize: font(5) }}>1</span>}
-          </span>
-          {p.crossfade > 0 && <span style={{ ...text, fontSize: font(5.6), opacity: p.fading ? 1 : 0.7 }} title="Crossfade">⇌ {p.crossfade}s</span>}
+          </button>
+          <button type="button" aria-label={t("stop")} onClick={() => musicPlayer.stop()}>■</button>
+          {p.crossfade > 0 && <span style={{ ...text, fontSize: font(5.6), opacity: p.fading ? 1 : 0.7 }} title={t("crossfade")}>⇌ {p.crossfade}s</span>}
         </div>
         <XmbBar value={p.duration ? p.time / p.duration : 0} w={colW} h={6 * u} base={art?.progressBase} fill={art?.progressBar} />
         <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 * u, ...text, fontSize: font(6.5) }}>
@@ -204,20 +215,20 @@ export function XmbMusicScreen({ W, H, art, k = 1, accentText }: { W: number; H:
       </div>
       {/* button guide, like the firmware's operation guide at the bottom */}
       <div style={{ ...text, position: "absolute", left: 0, right: 0, bottom: 8 * u, display: "flex", justifyContent: "center", gap: 14 * u, fontSize: font(5.6), opacity: 0.85 }}>
-        <span>Ⓐ {p.playing ? "Pause" : "Play"}</span>
-        <span>◀ ▶ Track</span>
-        <span>L / R Rewind · Forward</span>
-        <span>Ⓧ Shuffle</span>
-        <span>Ⓨ Repeat</span>
-        <span>Ⓑ Back</span>
-        <span>☰ Stop</span>
+        <span>Ⓐ {p.playing ? t("pause") : t("play")}</span>
+        <span>◀ ▶ {t("track")}</span>
+        <span>L / R {t("rewindForward")}</span>
+        <span>Ⓧ {t("shuffle")}</span>
+        <span>Ⓨ {t("repeat")}</span>
+        <span>Ⓑ {t("back")}</span>
+        <span>☰ {t("stop")}</span>
       </div>
     </div>
   );
 }
 
 /** The PS3's notification: a small box sliding in at the top right, under the clock. */
-export function Ps3Notice({ W, message, art }: { W: number; message: string; art?: string }) {
+export function Ps3Notice({ W, message, art,kind='download' }: { W: number; message: string; art?: string;kind?:NoticeKind }) {
   const [shown, setShown] = useState("");
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -256,10 +267,29 @@ export function Ps3Notice({ W, message, art }: { W: number; message: string; art
         {/* the theme's own notification picture (a .p3t's notification entry) sits behind the icon */}
         {art && <img src={art} alt="" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} />}
         <svg viewBox="0 0 24 24" width={30 * s} height={30 * s} aria-hidden="true" style={{ position: "absolute", left: 2 * s, top: 2 * s }}>
-          <path d="M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z" fill="#fff" />
+          <path d={kind==='message'?'M3 4h18v13H8l-5 4V4zm4 4v2h10V8H7zm0 4v2h7v-2H7z':kind==='friend'?'M8 3a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm9 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM1 21v-4a7 7 0 0 1 14 0v4H1zm16 0v-4c0-2-.6-3.6-1.6-5H17a6 6 0 0 1 6 6v3h-6z':kind==='achievement'?'M7 2h10v3h5v4a6 6 0 0 1-7 6l-2 2v3h4v2H7v-2h4v-3l-2-2a6 6 0 0 1-7-6V5h5V2zm0 5H4v2a4 4 0 0 0 4 4L7 7zm10 0-1 6a4 4 0 0 0 4-4V7h-3z':kind==='other'?'M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm-1 4v3h2V6h-2zm0 5v7h2v-7h-2z':'M11 3h2v9.2l3.3-3.3 1.4 1.4L12 16l-5.7-5.7 1.4-1.4 3.3 3.3zM4 18h16v2H4z'} fill="#fff" />
         </svg>
       </span>
       <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{shown}</span>
     </div>
   );
+}
+
+/** All new Steam tray notices share the imported notification art. Downloads
+ * retain the existing live progress announcements, without duplicate banners. */
+export function Ps3Notifications({W,message,art}:{W:number;message:string;art?:string}){
+ const notices=useNotices(),seen=useRef<Set<string>|null>(null),queue=useRef<Notice[]>([]),[current,setCurrent]=useState<Notice|null>(null);
+ useEffect(()=>{
+  if(!seen.current){seen.current=new Set(notices.items.map(n=>n.id));return;}
+  for(const notice of notices.items){
+   if(seen.current.has(notice.id))continue;
+   seen.current.add(notice.id);
+   if(notice.unread&&notice.kind!=='download')queue.current.push(notice);
+  }
+  if(seen.current.size>1024)seen.current=new Set([...seen.current].slice(-512));
+  queue.current=queue.current.slice(-20);
+  if(!current&&!message&&queue.current.length)setCurrent(queue.current.shift()!);
+ },[notices.items,current,message]);
+ useEffect(()=>{if(!current||message)return;const timer=setTimeout(()=>setCurrent(null),4500);return()=>clearTimeout(timer);},[current,message]);
+ return <Ps3Notice W={W} message={message||(current?[current.title,current.body].filter(Boolean).join(' · '):'')} kind={message?'download':current?.kind} art={art}/>;
 }

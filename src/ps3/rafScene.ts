@@ -190,6 +190,8 @@ export class RafRuntime {
   timers = new Map<any, Timer>();
   errors = 0;
   log: (m: string) => void = () => {};
+  /** Authored print statements are output, not importer failures. */
+  output: (m: string) => void = () => {};
 
   constructor(public scene: RafSceneData) {
     for (const a of scene.actors) {
@@ -305,9 +307,9 @@ export class RafRuntime {
         // per-frame update and add it to their own clocks (Crackling Fireplace)
         get interval() { return rt.frameDt; },
       },
-      writeln: (...m: any[]) => rt.log(m.join(" ")),
-      print: (...m: any[]) => rt.log(m.join(" ")),
-      write: (...m: any[]) => rt.log(m.join(" ")),
+      writeln: (...m: any[]) => rt.output(m.join(" ")),
+      print: (...m: any[]) => rt.output(m.join(" ")),
+      write: (...m: any[]) => rt.output(m.join(" ")),
     };
     this.vm = new VsmxVM(this.scene.script, globals);
     this.vm.log = (m) => this.log(m);

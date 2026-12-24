@@ -1,0 +1,118 @@
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { build } from "esbuild";
+import { launch } from "./browser.mjs";
+import { startPreviewServer } from "../preview/server.mjs";
+
+const bundle = await build({ stdin: { contents: `import './preview/main';import {ps5ActivityCards} from './src/themes/ps5Activities';window.__activityFixture=(changes={},earned={unlocked:12,total:57,recent:[]})=>ps5ActivityCards({...window.__libraryGame(1000),...changes},earned,()=>window.__activityAction='details',()=>window.__activityAction='achievements');`, resolveDir: process.cwd(), loader: "tsx" }, bundle: true, write: false, format: "iife", jsx: "automatic", minify: true, alias: { "@decky/ui": "./preview/stubs/ui.tsx", "@decky/api": "./preview/stubs/api.ts" }, define: { "process.env.NODE_ENV": '"production"' } });
+const { server, url } = await startPreviewServer();
+const browser = await launch();
+try {
+  for (const height of [720, 800]) {
+    const page = await browser.newPage({ viewport: { width: 1304, height: height + 70 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.addInitScript(() => { window.__themePreview = "ps5"; window.__isThemePreview = true; window.__themeCatalog = { themes: [] }; window.__testInventory = { ps5: "test" }; });
+    await page.route("**/preview/preview.html**", route => route.fulfill({ contentType: "text/html", body: `<div id="root"></div><script>${bundle.outputFiles[0].text.replaceAll("</script", "<\\/script")}</script>` }));
+    await page.goto(url + "?still=1&h=" + height);
+    await page.waitForSelector(".dht-ps5-card[data-activity=achievements]");
+    await page.keyboard.press("y");
+    const rows = page.locator(".dht-menu-item > span:first-child");
+    const item = text => page.locator(".dht-menu-item").filter({has:page.getByText(text,{exact:true})});
+    await rows.first().waitFor();
+    assert.deepEqual(await rows.allTextContents(), ["Play", "Game Details", "Game Options", "Steam Home", "Media", "Theme settings"]);
+    if (height === 800) {
+      mkdirSync("out/theme-previews/pages",{recursive:true});
+      await page.locator("[data-dht-root]").screenshot({path:"out/theme-previews/pages/ps5-compact-options.png"});
+    }
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    assert.deepEqual(await rows.allTextContents(), ["Steam Game Options", "Assign background", "Watch Trailer"]);
+    await item("Assign background").click();
+    await page.getByRole("dialog",{name:"Assign game background"}).waitFor();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("y");
+    await item("Theme settings").click();
+    assert.deepEqual(await rows.allTextContents(), ["Theme", "Customize", "Global settings"]);
+    await page.keyboard.press("Escape");
+    await item("Media").click();
+    assert.deepEqual(await rows.allTextContents(), ["Music player", "Captures"]);
+    await page.keyboard.press("Escape");
+    await item("Theme settings").click();
+    await item("Global settings").click();
+    await item("Defaults").click();
+    await item("Look · all themes").click();
+    await item("Clock and date").click();
+    await item("24-hour clock").waitFor();
+    for (let i = 0; i < 6; i++) await page.keyboard.press("Escape");
+    assert.equal(await rows.count(),0);
+    assert.equal(await page.locator(".dht-ps5-card").count(), 3);
+    assert.equal(await page.locator(".dht-ps5-card").first().evaluate(element => element.style.width), "300px");
+    const lowerLayout = await page.evaluate(() => {
+      const root = document.querySelector('[data-dht-root]').getBoundingClientRect();
+      const meta = document.querySelector('.dht-ps5-game-meta').getBoundingClientRect();
+      const play = document.querySelector('.dht-ps5-play').getBoundingClientRect();
+      const card = document.querySelector('.dht-ps5-card').getBoundingClientRect();
+      return meta.bottom <= play.top - 8 && play.bottom <= card.top - 16 && card.bottom <= root.bottom - 40;
+    });
+    assert.ok(lowerLayout, "Metadata, Play and cards must have separate rows and a bottom safe margin");
+    const valid = await page.evaluate(() => window.__activityFixture({ overview: { review_percentage_with_bombs: 86, metacritic_score: 90, size_on_disk: 72 * 1024 ** 3, minutes_playtime_last_two_weeks: 120 } }));
+    assert.equal(valid[2].title, "86% positive");
+    assert.match(valid[2].sub, /Metacritic 90.*72.0 GB/);
+    assert.ok(valid[0].extra.includes("2 weeks"));
+    assert.equal(valid[1].progress, 21);
+    const missing = await page.evaluate(() => window.__activityFixture({ overview: {} }, { unlocked: 0, total: 0, recent: [] }));
+    assert.equal(missing[2].id, "library");
+    assert.equal(missing[1].progress, undefined);
+    assert.equal(missing[1].title, "View achievements");
+    const shortcut = await page.evaluate(() => window.__activityFixture({ shortcut: true, overview: { review_percentage_with_bombs: 100 } }));
+    assert.equal(shortcut[1].id, "details");
+    assert.equal(shortcut[2].id, "library");
+    const clamped = await page.evaluate(() => window.__activityFixture({}, { unlocked: 30, total: 10, recent: [] }));
+    assert.equal(clamped[1].title, "10 / 10 unlocked");
+    assert.equal(clamped[1].progress, 100);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.locator('.dht-ps5-card[data-selected="true"]').getAttribute("data-activity"), "achievements");
+    await page.waitForTimeout(250);
+    assert.ok(await page.locator('.dht-ps5-tab').first().evaluate(element => element.getBoundingClientRect().top >= document.querySelector('[data-dht-root]').getBoundingClientRect().top), "Card focus must not push the tabs off screen");
+    await page.keyboard.press("ArrowUp");
+    await page.evaluate(() => { const cards = window.__activityFixture(); cards[1].run(); });
+    assert.equal(await page.evaluate(() => window.__activityAction), "achievements");
+    await page.evaluate(() => {
+      const game = window.__libraryGame(1000);
+      game.overview.__art.logo = [];
+      game.art.logo = [];
+      game.name = "A very long game title with a definitive edition and additional expansion content";
+      window.__updateTheme({ maxGames: window.__getThemeSettings().maxGames + 1 });
+    });
+    await page.waitForFunction(() => document.querySelector('.dht-ps5-game-title')?.textContent.startsWith('A very long game title'));
+    assert.ok(await page.locator('.dht-ps5-game-title').evaluate(element => element.getBoundingClientRect().bottom < document.querySelector('.dht-ps5-game-meta').getBoundingClientRect().top), "Long titles must stay clear of the game metadata");
+    await page.evaluate(() => window.__updateTheme({ styles: { ps5: { activityCards: false } } }));
+    await page.waitForFunction(() => !document.querySelector(".dht-ps5-card"));
+    const hero = page.locator(".dht-ps5-game-background");
+    const wallpaper = page.locator(".dht-ps5-wallpaper");
+    await hero.waitFor();
+    await page.evaluate(() => {
+      window.__testWalls = {"wallhaven-fixture.jpg": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1280' height='800'%3E%3Crect width='1280' height='800' fill='%233b7'/%3E%3C/svg%3E"};
+      window.__updateTheme({ wallpapers: { ps5: "wallhaven-fixture.jpg" }, gameArt: false });
+    });
+    await wallpaper.waitFor();
+    await page.keyboard.press("ArrowUp");
+    const selected = page.locator('.dht-ps5-tile[data-selected="true"]');
+    const previousTitle = await selected.getAttribute("data-name");
+    await page.keyboard.press("ArrowRight");
+    await page.waitForTimeout(750);
+    assert.notEqual(await selected.getAttribute("data-name"), previousTitle);
+    assert.equal(await wallpaper.count(), 1, "The custom wallpaper stays mounted after game navigation settles");
+    assert.equal(await hero.count(), 0, "The delayed automatic hero cannot cover the custom wallpaper");
+    await page.evaluate(() => window.__updateTheme({ wallpapers: {} }));
+    await hero.waitFor();
+    assert.equal(await wallpaper.count(), 0, "Clearing the custom wallpaper restores game hero art");
+    assert.deepEqual(errors, []);
+    await page.close();
+    console.log(`PASS: PS5 ${height}p original card width, activity data, fallbacks, gamepad selection and hide setting`);
+  }
+} finally { await browser.close(); server.close(); }

@@ -1,9 +1,10 @@
+import {BackgroundMedia} from "../WallpaperMedia";
 // Alien Dial: sculpted metal, a luminous hourglass core and a reflected carousel.
 import { CSSProperties, useEffect, useRef, useState } from "react";
-import { BatteryGlyph, GameArt, Icon, MenuItem, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
+import { BatteryGlyph, GameArt, Icon, MenuItem, MenuView, useHome, useMenu, useRemembered } from "../common";
 import { clamp, Press, Stage, ThemeRoot, useStage } from "../input";
 import { Game, openAchievements, openSteam } from "../library";
-import { showTitle, THEMES, updateDial, getSettings, DialMotion } from "../settings";
+import { showTitle } from "../settings";
 import { fmtTime, playSound, useBattery, useClock, useSteamStatus, useWallpaper } from "../steam";
 import { DialMechanism, DialScenery, Hourglass } from "./dialArtwork";
 import { DIAL_CSS } from "./dialStyles";
@@ -32,7 +33,7 @@ export function DialHome() {
   const [turn, setTurn] = useState(0);
   const [browsed,setBrowsed] = useState(false);
   // All housings share the same live core and activation cycle. A new skin starts idle.
-  useEffect(() => {setBrowsed(false);}, [s.dial.look]);
+  useEffect(() => {setBrowsed(false);}, [s.dial.look, s.dial.activation]);
   const active = s.dial.activation === "always" || (s.dial.activation === "on-browse" && browsed);
   const motions = s.dial.motions ?? (s.dial.motion === "none" ? [] : [s.dial.motion]);
   const slowMorph = motions.includes("rhombus-slow");
@@ -81,6 +82,7 @@ export function DialHome() {
   };
   const launch = (g: Game) => {
     if (pending.current || launching) return;
+    if (!g.installed) return api.activate(g, () => api.launch(g));
     setBrowsed(true);
     setLaunching(true);
     if (!browsed) playSound("open");
@@ -98,27 +100,13 @@ export function DialHome() {
   ];
   const options = () => {
     const common: MenuItem[] = [
-      { label: "Dial skin", sub: () => ([["classic","Original"],["chrome","Classic chrome"],["crimson","Crimson reactor"],["arctic","Arctic ceramic"]] as const).map(([look,label]) => ({label,checked:getSettings().dial.look===look,action:()=>updateDial({look})})) },
-      { label: "Switch animation", sub: () => ([
-        ["rhombus","Hourglass → Rhombus (video)"],["rhombus-slow","Slower morph (650 ms hold)"],["rotate","Rotate"],["pulse","Pulse"],["hologram","Hologram lift"],["none","None"],
-      ] as [DialMotion,string][]).map(([motion,label]) => ({label,checked:motion === "none" ? motions.length === 0 : motions.includes(motion),action:()=>{const d=getSettings().dial;const selected=d.motions ?? (d.motion === "none" ? [] : [d.motion]);updateDial({motions:motion === "none" ? [] : selected.includes(motion) ? selected.filter(m=>m!==motion) : [...selected.filter(m => motion === "rhombus" ? m !== "rhombus-slow" : motion === "rhombus-slow" ? m !== "rhombus" : true),motion]});}})) },
-      { label: "Dial activation", sub: () => ([
-        ["on-browse","Activate when browsing"],["always","Always activated"],["off","Keep idle appearance"],
-      ] as const).map(([activation,label]) => ({label,checked:getSettings().dial.activation===activation,action:()=>{setBrowsed(false);updateDial({activation});}})) },
-      { label: "Floating cover", sub: () => [true,false].map(floatingCover => ({label:floatingCover?"On":"Off",checked:getSettings().dial.floatingCover===floatingCover,action:()=>updateDial({floatingCover})})) },
-      { label: "Hologram light", sub: () => [true,false].map(projectionLight => ({label:projectionLight?"On":"Off",checked:getSettings().dial.projectionLight===projectionLight,action:()=>updateDial({projectionLight})})) },
-      { label: "Reflections", sub: () => [true,false].map(reflections => ({label:reflections?"On":"Off",checked:getSettings().dial.reflections===reflections,action:()=>updateDial({reflections})})) },
-      { label: "Dial sound effects", sub: () => ([
-        ["reference","Sounds from your video"],["pack","AudioLoader / Steam sounds"],["off","Off"],
-      ] as const).map(([sound,label]) => ({label,checked:getSettings().dial.sound===sound,action:()=>updateDial({sound})})) },
       { label: "Library", action: () => openSteam("library") },
-      { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
       { label: "Screenshots", action: api.openMedia },
       { label: "Home Screen Settings", action: api.openSettings },
       { label: "Home", action: api.showSteamHome },
     ];
     menu.open(cur ? [
-      { label: "Play", action: () => launch(cur) },
+      { label: cur.installed?"Play":"Install", action: () => launch(cur) },
       { label: "Game Details", action: () => api.details(cur) },
       { label: "Watch Trailer", action: () => api.playTrailer(cur) },
       { label: "Achievements", action: () => openAchievements(cur) },
@@ -155,11 +143,11 @@ export function DialHome() {
   // Keep every game unique for small libraries. Larger libraries wrap on both sides.
   const leftCount = Math.min(2, Math.max(0, games.length - 5));
   const offsets = Array.from({ length: Math.min(8, games.length) }, (_, i) => i - leftCount);
-  return <ThemeRoot onInput={onInput} hints={{ a: "Play", y: "Options", menu: "Options" }}>
+  return <ThemeRoot onInput={onInput} hints={{ a: cur?.installed===false?"Install":"Play", y: "Options", menu: "Options" }}>
     <Stage background="#020403">
       <style>{DIAL_CSS}</style>
       <div className="alien-dial" data-slow-morph={slowMorph} data-skin={s.dial.look} style={{"--alien-skin-hue":`${skinHue}deg`} as CSSProperties} data-motion={s.animations} data-launching={launching} data-animation={motion} data-active={active} data-reflections={s.dial.reflections} onKeyDown={e => { if (e.key === "Enter") e.preventDefault(); }}>
-        {wall ? <img className="dht-dial-bg alien-wall" src={wall} alt=""/> : <DialScenery/>}
+        {wall ? <BackgroundMedia className="dht-dial-bg alien-wall" src={wall}/> : <DialScenery/>}
         <header className="alien-header">
           <button className="alien-steam" aria-label="Steam menu" onClick={() => openSteam("mainmenu")}><span className="alien-steam-mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M11.979 0C5.678 0 .511 4.86.022 11.037l6.432 2.658c.545-.371 1.203-.59 1.912-.59.063 0 .125.004.188.006l2.861-4.142V8.91c0-2.495 2.028-4.524 4.524-4.524 2.494 0 4.524 2.031 4.524 4.527s-2.03 4.525-4.524 4.525h-.105l-4.076 2.911c0 .052.004.105.004.159 0 1.875-1.515 3.396-3.39 3.396-1.635 0-3.016-1.173-3.331-2.727L.436 15.27C1.862 20.307 6.486 24 11.979 24c6.627 0 11.999-5.373 11.999-12S18.605 0 11.979 0zM7.54 18.21l-1.473-.61c.262.543.714.999 1.314 1.25 1.297.539 2.793-.076 3.332-1.375.263-.63.264-1.319.005-1.949s-.75-1.121-1.377-1.383c-.624-.26-1.29-.249-1.878-.03l1.523.63c.956.4 1.409 1.5 1.009 2.455-.397.957-1.497 1.41-2.454 1.012H7.54zm11.415-9.303c0-1.662-1.353-3.015-3.015-3.015-1.665 0-3.015 1.353-3.015 3.015 0 1.665 1.35 3.015 3.015 3.015 1.663 0 3.015-1.35 3.015-3.015zm-5.273-.005c0-1.252 1.013-2.266 2.265-2.266 1.249 0 2.266 1.014 2.266 2.266 0 1.251-1.017 2.265-2.266 2.265-1.253 0-2.265-1.014-2.265-2.265z"/></svg></span><span>STEAM</span></button>
           <nav aria-label="Main navigation">{tabs.map((t,i) => <button key={t.name} className="dht-dial-tab" data-selected={zone === "tabs" && tab === i} data-active={i === 0} onClick={() => { setTab(i); t.run(); }}>{t.name}</button>)}</nav>
@@ -167,7 +155,7 @@ export function DialHome() {
         </header>
         <div className="alien-floor-light" style={{left:cx-radius,top:cy+radius-15,width:radius*2}}/>
         {s.dial.reflections && <div className="alien-dial-reflection" aria-hidden="true" style={{left:cx-radius,top:cy+radius+3,width:radius*2,height:radius*2}}><DialMechanism key={s.dial.look} turn={s.animations && motions.includes("rotate") ? turn : 0} active={active} rhombus={rhombus} slowMorph={slowMorph} cycle={turn} skinArt={skinArt} skinHue={skinHue} id="reflection"/></div>}
-        <button className="alien-mechanism dht-dial-dial" aria-label={cur ? `Play ${cur.name}` : "Alien Dial"} disabled={!cur || launching} onClick={() => cur && launch(cur)} style={{left:cx-radius,top:cy-radius,width:radius*2,height:radius*2}}><div ref={hardware} className="alien-classic-motion"><DialMechanism key={s.dial.look} turn={s.animations && motions.includes("rotate") ? turn : 0} active={active} rhombus={rhombus} slowMorph={slowMorph} cycle={turn} skinArt={skinArt} skinHue={skinHue} id="main"/></div></button>
+        <button className="alien-mechanism dht-dial-dial" aria-label={cur ? `${cur.installed?"Play":"Install"} ${cur.name}` : "Alien Dial"} disabled={!cur || launching} onClick={() => cur && launch(cur)} style={{left:cx-radius,top:cy-radius,width:radius*2,height:radius*2}}><div ref={hardware} className="alien-classic-motion"><DialMechanism key={s.dial.look} turn={s.animations && motions.includes("rotate") ? turn : 0} active={active} rhombus={rhombus} slowMorph={slowMorph} cycle={turn} skinArt={skinArt} skinHue={skinHue} id="main"/></div></button>
         {cur && active && s.dial.floatingCover && <div className="alien-projection" key={cur.appid} aria-label={`Holographic projection of ${cur.name}`} style={{left:cx-radius*.63,top:cy-radius*.945,width:radius*1.26,height:radius*1.89}}>
           {s.dial.projectionLight && <DialProjectionLight/>}
           <div className="alien-hologram-float">
@@ -188,7 +176,7 @@ export function DialHome() {
         })}</div>
         {!cur && <section className="alien-empty" style={{left:cx+radius+30,top:cy-35}}><h2>Your library awaits</h2><p>No games in this library view.</p><button onClick={api.openSettings}>Library settings</button></section>}
         <footer className="alien-footer">
-          {cur && <div className="alien-game-info"><div><i/>{showTitle(s,"dial",true) && <span>{cur.name}</span>}</div><button disabled={launching} onClick={() => launch(cur)}><b>A</b>{launching ? "Launching…" : "Play"}</button></div>}
+          {cur && <div className="alien-game-info"><div><i/>{showTitle(s,"dial",true) && <span>{cur.name}</span>}</div><button disabled={launching} onClick={() => launch(cur)}><b>A</b>{launching ? "Launching…" : cur.installed?"Play":"Install"}</button></div>}
           <div className="alien-hints"><button onClick={options}><b>≡</b>Options</button><button disabled={!cur || launching} onClick={() => cur && launch(cur)}><b>A</b>Select</button></div>
         </footer>
       </div>

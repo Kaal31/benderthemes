@@ -49,6 +49,8 @@ def validate_catalog(data):
         if not ID.fullmatch(ident) or ident in seen:
             raise ValueError("Invalid or duplicate theme ID")
         seen.add(ident)
+        if pack.get('dashboard') is not None and (pack['dashboard'] not in ('blades','nxe','kinect','metro') or ident!='x360-'+pack['dashboard'] or pack.get('theme')!='x360'):
+            raise ValueError('Invalid Xbox dashboard pack')
         version_key(pack["version"])
         version_key(pack["minPluginVersion"])
         expected = asset_source.pack_url(ident, pack['version'], asset_filename(ident, pack['version']))
@@ -83,8 +85,28 @@ def catalog(refresh=False):
                     continue
         _catalog_error = error
     themes = []
+    # New frame media are pinned in the plugin catalogue. Older clients keep
+    # using the shared beta catalogue without learning unsupported pack IDs.
+    shipped = read_json(Path(decky.DECKY_PLUGIN_DIR) / "theme-catalog.json")
+    if shipped.get("gallery", {}).get("themes") and _catalog is not None:
+        _catalog = {**_catalog, "gallery": shipped["gallery"]}
+    merged = {p["id"]: p for p in (_catalog or {}).get("themes", [])}
+    for pack in shipped.get("themes", []):
+        previous = merged.get(pack["id"])
+        if (pack.get("frameTheme") or pack.get("defaultConsole") or pack.get("backgroundVideos")) and (
+                previous is None or version_key(pack["version"]) > version_key(previous["version"])):
+            merged[pack["id"]] = pack
+        elif previous and pack.get("audioPacks") and pack["version"] == previous["version"] and pack["sha256"] == previous["sha256"]:
+            # Dependency-only updates do not require republishing identical artwork ZIPs.
+            merged[pack["id"]] = {**previous, "audioPacks": sorted(set(previous.get("audioPacks", [])) | set(pack["audioPacks"]))}
+    if merged:
+        validate_catalog({"schema": 1, "themes": list(merged.values())})
     installed_themes = local_inventory()
-    for pack in (_catalog or {}).get("themes", []):
+    # The former combined pack remains a valid source for every era. New installs
+    # receive independent packs, and do not expose the old all-in-one download.
+    if any(p.get('dashboard') for p in merged.values()):
+        merged.pop('x360', None)
+    for pack in merged.values():
         try:
             compatible = version_key(current_version()) >= version_key(pack["minPluginVersion"])
         except ValueError:
@@ -232,6 +254,9 @@ def local_inventory():
             files = pack.get("resources", [])
             if files and all((bundled / f).is_file() for f in files):
                 installed.setdefault(pack["id"], "legacy")
+    if installed.get('x360'):
+        for style in ('blades', 'nxe', 'kinect', 'metro'):
+            installed.setdefault('x360-' + style, 'legacy')
     return installed
 
 
@@ -309,6 +334,21 @@ def names(relative):
     return sorted(found)
 
 
+def bundled_gallery():
+    """Read built-in previews from the shipped catalog, independently of any online cache."""
+    plugin = Path(decky.DECKY_PLUGIN_DIR)
+    identities = read_json(plugin / "theme-catalog.json").get("bundledGallery", [])
+    files = {}
+    for ident in identities if isinstance(identities, list) else []:
+        if not isinstance(ident, str) or not ID.fullmatch(ident):
+            continue
+        for ext in ("gif", "jpg"):
+            path = plugin / "defaults" / "hub-previews" / f"{ident}.{ext}"
+            if path.is_file():
+                files[path.name] = path
+    return files
+
+
 _gallery_lock = threading.Lock()
 
 def gallery():
@@ -343,7 +383,7 @@ def gallery():
                 content = Path(temp) / "content"
                 content.mkdir()
                 with zipfile.ZipFile(archive) as z:
-                    if sum(i.file_size for i in z.infolist()) > 32 * 1024 * 1024 or len(z.infolist()) > 64:
+                    if sum(i.file_size for i in z.infolist()) > 32 * 1024 * 1024 or len(z.infolist()) > 96:
                         raise ValueError("Preview gallery is too large")
                     for info in z.infolist():
                         if not re.fullmatch(r"[a-z][a-z0-9-]{0,47}\.(gif|jpg)", info.filename):

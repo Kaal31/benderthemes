@@ -1,3 +1,5 @@
+import { t } from "./i18n";
+import {useSyncExternalStore} from "react";
 // Reads the Steam library from Steam's internal stores (collectionStore /
 // appStore). These are not a public API, so every access is defensive: if a
 // Steam update changes them, the themes show an empty library instead of
@@ -5,7 +7,7 @@
 import { beginLaunch } from "./launch";
 import { openDestination } from "./destinations";
 import { Navigation } from "@decky/ui";
-import { getSettings, SortMode } from "./settings";
+import { getSettings, updateSettings, SortMode } from "./settings";
 import { findMediaRoute } from "./steam";
 import { readLastPlayed, readPlaytime, isHiddenApp } from "./steamData";
 
@@ -39,32 +41,36 @@ export interface Collection {
 }
 
 const APP_TYPE_GAME = 1;
+const APP_TYPE_DEMO = 8;
 const APP_TYPE_APPLICATION = 2;
 const APP_TYPE_SHORTCUT = 1073741824;
 const CDN = "https://cdn.cloudflare.steamstatic.com/steam/apps";
 
 function tryList(names: string[], app: any): string[] {
+  const urls: string[] = [];
   for (const n of names) {
     try {
       const fn = appStore?.[n];
       if (typeof fn !== "function") continue;
       const r = fn.call(appStore, app);
-      if (Array.isArray(r) && r.length) return r.filter((u) => typeof u === "string" && u);
-      if (typeof r === "string" && r) return [r];
+      if (Array.isArray(r)) urls.push(...r.filter((u): u is string => typeof u === "string" && !!u));
+      else if (typeof r === "string" && r) urls.push(r);
     } catch {
       /* ignore */
     }
   }
-  return [];
+  // Keep every compatible accessor: an earlier one may return a stale URL
+  // while another exposes the locally added shortcut artwork.
+  return [...new Set(urls)];
 }
 
 function artFor(a: any): Game["art"] {
   const shortcut = a.app_type === APP_TYPE_SHORTCUT;
   const cdn = (f: string) => (shortcut ? [] : [`${CDN}/${a.appid}/${f}`]);
-  return {
+  const art: Game["art"] = {
     portrait: [
       ...tryList(["GetCustomVerticalCapsuleURLs"], a),
-      ...tryList(["GetVerticalCapsuleURLForApp"], a),
+      ...tryList(["GetVerticalCapsuleURLForApp", "GetCachedVerticalImageURLForApp", "GetPregeneratedVerticalCapsuleForApp"], a),
       ...cdn("library_600x900.jpg"),
     ],
     landscape: [
@@ -75,12 +81,25 @@ function artFor(a: any): Game["art"] {
     hero: [...tryList(["GetCustomHeroImageURLs"], a), ...cdn("library_hero.jpg")],
     logo: [...tryList(["GetCustomLogoImageURLs"], a), ...cdn("logo.png")],
   };
+  for (const key of Object.keys(art) as (keyof Game["art"])[]) art[key] = [...new Set(art[key])];
+  return art;
+}
+
+/** Square Steam/shortcut icons, when the running client exposes them. */
+export function gameIconUrls(game:Game):string[]{
+ const app=game.overview,urls=tryList(["GetCustomIconURLs","GetIconURLForApp","GetCachedIconURLForApp"],app);
+ for(const value of [app?.icon_data,app?.icon_hash,app?.img_icon_url,app?.icon]){
+  if(typeof value!=="string"||!value)continue;
+  if(/^(https?:|data:image\/|steam:)/i.test(value))urls.push(value);
+  else if(!game.shortcut&&/^[a-f0-9]{40}$/i.test(value))urls.push(`https://cdn.cloudflare.steamstatic.com/steamcommunity/public/images/apps/${game.appid}/${value}.jpg`);
+ }
+ return [...new Set(urls)];
 }
 
 function toGame(a: any): Game | null {
   if (!a) return null;
   const t = a.app_type;
-  const isGame = t === APP_TYPE_GAME || t === APP_TYPE_SHORTCUT;
+  const isGame = t === APP_TYPE_GAME || t === APP_TYPE_DEMO || t === APP_TYPE_SHORTCUT;
   const isApp = t === APP_TYPE_APPLICATION;
   if (!isGame && !isApp) return null;
   const shortcut = t === APP_TYPE_SHORTCUT;
@@ -115,29 +134,49 @@ export interface LibrarySource {
   collections(): { id: string; name: string; apps: any[] }[];
 }
 
+// Steam can expose a collection before its backing list is populated on first login.
+function collectionApps(collection: any): any[] | undefined {
+  let found = false;
+  for (const key of ["allApps", "visibleApps", "apps"]) {
+    try {
+      const list = collection?.[key];
+      const items = Array.isArray(list) ? list : list?.values ? Array.from(list.values()) : undefined;
+      if (!items) continue;
+      found = true;
+      if (items.length && items[0]?.appid != null) return items;
+    } catch { /* a collection may still be initializing */ }
+  }
+  return found ? [] : undefined;
+}
+
 const steamSource: LibrarySource = {
   allApps() {
-    const c =
-      collectionStore?.GetCollection?.("type-games") ??
-      collectionStore?.allGamesCollection ??
-      collectionStore?.allAppsCollection;
-    if (!c || !Array.isArray(c.allApps)) throw new Error("Steam's library interface is unavailable. Steam Home has been restored.");
-    const games = c.allApps;
-    // Non-game applications/tools are offered on the "apps"/"media" screens.
-    let apps: any[] = [];
-    try {
-      const all = collectionStore?.allAppsCollection?.allApps ?? [];
-      apps = all.filter((a: any) => a?.app_type === APP_TYPE_APPLICATION); // tools/runtimes (Proton…) are left out
-    } catch {
-      /* ignore */
+    // Only read library collections. appStore also caches unowned store pages.
+    const apps = new Map<number, any>();
+    let available = false;
+    for (const read of [
+      () => collectionStore?.GetCollection?.("type-games"),
+      () => collectionStore?.allGamesCollection,
+      () => collectionStore?.allAppsCollection,
+    ]) {
+      let list;
+      try { list = collectionApps(read()); } catch { continue; }
+      if (!list) continue;
+      available = true;
+      for (const app of list) {
+        if (app?.appid != null && !apps.has(app.appid) &&
+          [APP_TYPE_GAME, APP_TYPE_DEMO, APP_TYPE_SHORTCUT, APP_TYPE_APPLICATION].includes(app.app_type))
+          apps.set(app.appid, app);
+      }
     }
-    return [...games, ...apps];
+    if (!available) throw new Error("Steam's library interface is unavailable. Steam Home has been restored.");
+    return [...apps.values()];
   },
   hiddenIds() {
     const out = new Set<number>();
     try {
       const h = collectionStore?.GetCollection?.("hidden");
-      const list: any[] = h?.allApps ?? h?.visibleApps ?? (h?.apps?.values ? Array.from(h.apps.values()) : []);
+      const list: any[] = collectionApps(h) ?? [];
       for (const a of list) if (a?.appid != null) out.add(Number(a.appid));
     } catch {
       /* ignore */
@@ -146,11 +185,12 @@ const steamSource: LibrarySource = {
   },
   collections() {
     const out: { id: string; name: string; apps: any[] }[] = [];
-    const fav = collectionStore?.GetCollection?.("favorite");
-    if (fav) out.push({ id: "favorite", name: fav.displayName || "Favorites", apps: fav.allApps ?? fav.visibleApps ?? [] });
+    let fav;
+    try { fav = collectionStore?.GetCollection?.("favorite"); } catch { /* still syncing */ }
+    if (fav) out.push({ id: "favorite", name: fav.displayName || "Favorites", apps: collectionApps(fav) ?? [] });
     for (const c of collectionStore?.userCollections ?? []) {
       if (!c?.id || c.id === "favorite" || c.id === "hidden" || out.some((o) => o.id === c.id)) continue;
-      out.push({ id: String(c.id), name: c.displayName || String(c.id), apps: c.allApps ?? c.visibleApps ?? [] });
+      out.push({ id: String(c.id), name: c.displayName || String(c.id), apps: collectionApps(c) ?? [] });
     }
     return out;
   },
@@ -160,7 +200,7 @@ let source: LibrarySource = steamSource;
 /** Preview harness hook. */
 export function setLibrarySource(s: LibrarySource) {
   source = s;
-  cache = null;
+  libraryCache.clear(); normalized = null;
 }
 
 export interface Library {
@@ -172,24 +212,80 @@ export interface Library {
   collections: Collection[];
 }
 
-let cache: { key: string; at: number; lib: Library } | null = null;
+let normalized: { at: number; everyAll: Game[]; collections: ReturnType<LibrarySource["collections"]>; hidden: Set<number> } | null = null;
+const libraryCache = new Map<string, { at: number; lib: Library }>();
+
+const pendingVisibility = new Map<number, boolean>();
+const visibilityListeners = new Set<() => void>();
+let visibilityRevision=0;
+
+function invalidateVisibility() {
+  normalized=null;
+  libraryCache.clear();
+  visibilityRevision++;
+  visibilityListeners.forEach(listener=>listener());
+}
+
+export function useGameVisibilityRevision() {
+  return useSyncExternalStore(listener=>{
+    visibilityListeners.add(listener);
+    return ()=>{visibilityListeners.delete(listener);};
+  },()=>visibilityRevision);
+}
+
+function nativeVisibility() {
+  return typeof SteamClient==="undefined"?undefined:SteamClient.Apps;
+}
+
+export function gameVisibilityAction(game: Game) {
+  const local=getSettings().hiddenGames.includes(game.appid);
+  const native= pendingVisibility.get(game.appid) ?? game.hidden ?? false;
+  if(native&&typeof nativeVisibility()?.SetAppHidden!=="function"&&!local)return undefined;
+  return {label:native||local?"Unhide game":"Hide game",run:()=>void setGameHidden(game,!(native||local))};
+}
+
+async function setGameHidden(game: Game, hidden: boolean) {
+  const {appid}=game;
+  if (!Number.isSafeInteger(appid) || appid <= 0 || pendingVisibility.has(appid)) return;
+  const apps=nativeVisibility();
+  let native=false;
+  if(typeof apps?.SetAppHidden==="function"){
+    pendingVisibility.set(appid,hidden);
+    invalidateVisibility();
+    try {native=await apps.SetAppHidden(appid,hidden)!==false;} catch { /* Use ThemeHub visibility on unsupported builds. */ }
+  }
+  const local=hidden&&!native;
+  updateSettings(s=>s.hiddenGames.includes(appid)===local?{}:{
+    hiddenGames:local?[...s.hiddenGames,appid]:s.hiddenGames.filter(id=>id!==appid),
+  });
+  if(!pendingVisibility.has(appid))return;
+  if(!native){pendingVisibility.delete(appid);invalidateVisibility();return;}
+  // Steam updates its Hidden collection asynchronously. Keep the requested
+  // state while the store refreshes, then defer to Steam for external changes.
+  setTimeout(()=>{pendingVisibility.delete(appid);invalidateVisibility();},2500);
+}
 
 export function loadLibrary(src: string, sort: SortMode, max: number, collectionIds: string[] = []): Library {
-  const key = JSON.stringify([src, sort, max, collectionIds]);
-  if (cache && cache.key === key && Date.now() - cache.at < 4000) return cache.lib;
+  const localHidden = new Set(getSettings().hiddenGames);
+  const key = JSON.stringify([src, sort, max, collectionIds, [...localHidden]]);
+  const cache = libraryCache.get(key);
+  if (cache && Date.now() - cache.at < 4000) return cache.lib;
   let lib: Library;
   try {
     // Hidden games stay out of every list unless the Hidden collection itself is the source ("col:hidden").
     const showHidden = src === "col:hidden";
     let hiddenSet = new Set<number>();
     try {
-      hiddenSet = source.hiddenIds?.() ?? new Set<number>();
+      hiddenSet = normalized && Date.now() - normalized.at < 4000 ? normalized.hidden : source.hiddenIds?.() ?? new Set<number>();
     } catch {
       /* ignore */
     }
-    const isHidden = (a: any) => isHiddenApp(a, hiddenSet);
-    const everyAll = (source.allApps() ?? []).map((a: any) => { const g = toGame(a); if (g && isHidden(a)) g.hidden = true; return g; }).filter(Boolean) as Game[];
-    const every = showHidden ? everyAll : everyAll.filter((g) => !g.hidden);
+    const isHidden = (a: any) => pendingVisibility.get(Number(a?.appid)) ?? isHiddenApp(a, hiddenSet);
+    const everyAll = normalized && Date.now() - normalized.at < 4000 ? normalized.everyAll : (source.allApps() ?? []).map((a: any) => { const g = toGame(a); if (g && isHidden(a)) g.hidden = true; return g; }).filter(Boolean) as Game[];
+    const rawCollections = normalized && Date.now() - normalized.at < 4000 ? normalized.collections : source.collections() ?? [];
+    normalized = { at: normalized?.everyAll === everyAll ? normalized.at : Date.now(), everyAll, collections: rawCollections, hidden: hiddenSet };
+    const gameIsHidden = (g: Game) => g.hidden || localHidden.has(g.appid);
+    const every = showHidden ? everyAll : everyAll.filter((g) => !gameIsHidden(g));
     const games = every.filter((g) => g.kind === "game");
     const apps = sortGames(
       every.filter((g) => g.kind === "app"),
@@ -197,17 +293,20 @@ export function loadLibrary(src: string, sort: SortMode, max: number, collection
     );
     const byId = new Map<number, Game>();
     every.forEach((g) => byId.set(g.appid, g));
-    const collections: Collection[] = (source.collections() ?? []).map((c) => ({
+    const collections: Collection[] = rawCollections.map((c) => ({
       id: c.id,
       name: c.name,
-      games: sortGames((c.apps.filter((a) => showHidden || !isHidden(a)).map((a) => byId.get(a?.appid) ?? toGame(a)).filter(Boolean) as Game[]), sort),
+      games: sortGames((c.apps.filter((a) => showHidden || (!isHidden(a) && !localHidden.has(Number(a?.appid ?? a?.nAppID)))).map((a) => byId.get(a?.appid) ?? toGame(a)).filter(Boolean) as Game[]), sort),
     }));
-    if (showHidden) collections.push({ id: "hidden", name: "Hidden", games: sortGames(everyAll.filter((g) => g.hidden && g.kind === "game"), sort) });
+    if (showHidden) collections.push({ id: "hidden", name: "Hidden", games: sortGames(everyAll.filter((g) => gameIsHidden(g) && g.kind === "game"), sort) });
     let chosen: Game[];
     const visibleCollections = src === "collections" ? collections.filter(c => collectionIds.includes(c.id)) : src.startsWith("col:") ? collections.filter(c => c.id === src.slice(4)) : collections;
     if (src === "collections") chosen = [...new Map(visibleCollections.flatMap(c => c.games).map(g => [g.appid, g])).values()];
     else if (src.startsWith("col:")) chosen = collections.find((c) => c.id === src.slice(4))?.games ?? [];
     else if (src === "all") chosen = games;
+    else if (src === "steam") chosen = games.filter((g) => !g.shortcut);
+    else if (src === "non-steam") chosen = games.filter((g) => g.shortcut);
+    else if (src === "uninstalled") chosen = games.filter((g) => !g.installed);
     else chosen = games.filter((g) => g.installed);
     lib = {
       games: sortGames(chosen, sort).slice(0, max),
@@ -220,7 +319,9 @@ export function loadLibrary(src: string, sort: SortMode, max: number, collection
     console.error("[DeckHomeThemes] library read failed", e);
     lib = { games: [], apps: [], all: [], byId: new Map(), collections: [], error: String(e) };
   }
-  cache = { key, at: Date.now(), lib };
+  libraryCache.delete(key);
+  libraryCache.set(key, { at: Date.now(), lib });
+  while (libraryCache.size > 8) libraryCache.delete(libraryCache.keys().next().value!);
   return lib;
 }
 
@@ -248,6 +349,18 @@ export function openGamePage(g: Game) {
   } catch {
     /* ignore */
   }
+}
+
+/** Bypass themed destinations so plugins patched into Steam's game page can render. */
+export function openNativeGamePage(g: Game) {
+  if (previewActions.nav) return previewActions.nav(`native-game:${g.appid}`);
+  Navigation.Navigate(`/library/app/${g.appid}`);
+}
+
+/** Open Steam's native overlay without passing through themed destinations. */
+export function openNativeSteamMenu(){
+  if(previewActions.nav)return previewActions.nav("native-mainmenu");
+  try{Navigation.OpenMainMenu();}catch{/* Steam may be shutting down */}
 }
 
 export type SteamPlace =
@@ -351,18 +464,18 @@ export function openAchievements(g: Game) {
 /** "Never played" only when there is neither playtime nor a last-played time; a game with a last-played time
  *  but no readable playtime (non-Steam shortcuts) shows when it was last played instead. */
 export function fmtPlaytime(min: number, lastPlayed = 0, lastShownElsewhere = false): string {
-  if (!min) return !lastPlayed ? "Never played" : lastShownElsewhere ? "Playtime not recorded" : `Last played ${fmtLastPlayed(lastPlayed)}`;
-  if (min < 60) return `${min} min played`;
+  if (!min) return !lastPlayed ? t("neverPlayed") : lastShownElsewhere ? t("playtimeNotRecorded") : `${t("lastPlayedPrefix")} ${fmtLastPlayed(lastPlayed)}`;
+  if (min < 60) return `${min} ${t("minPlayed")}`;
   const h = min / 60;
-  return `${h < 10 ? h.toFixed(1) : Math.round(h)} hrs played`;
+  return `${h < 10 ? h.toFixed(1) : Math.round(h)} ${t("hrsPlayed")}`;
 }
 
-export function fmtLastPlayed(t: number): string {
-  if (!t) return "—";
-  const d = new Date(t * 1000);
+export function fmtLastPlayed(ts: number): string {
+  if (!ts) return "—";
+  const d = new Date(ts * 1000);
   const days = Math.floor((Date.now() - d.getTime()) / 86400000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 30) return `${days} days ago`;
+  if (days <= 0) return t("today");
+  if (days === 1) return t("yesterday");
+  if (days < 30) return `${days} ${t("daysAgo")}`;
   return d.toLocaleDateString();
 }

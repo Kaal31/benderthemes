@@ -1,0 +1,210 @@
+name: Experimental release
+on:
+  push:
+    branches: [experimental]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: experimental-release
+  cancel-in-progress: false
+jobs:
+  python-compat:
+    runs-on: ubuntu-22.04
+    env:
+      PIP_DEFAULT_TIMEOUT: 120
+      PIP_RETRIES: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - run: python tests/verify-python-runtime.py
+      - run: python -m unittest discover -s tests -p "test_theme_source*.py"
+  release:
+    needs: python-compat
+    if: github.ref == 'refs/heads/experimental'
+    runs-on: ubuntu-latest
+    env:
+      RELEASE_CHANNEL: experimental
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: node tests/verify-localization.mjs
+      - run: node tests/verify-plaza-post-policy.mjs
+      - run: node tests/verify-preset-company.mjs
+      - run: node tests/verify-controller-compatibility.mjs
+      - run: python -m unittest discover -s tests -p "test_*.py"
+      - name: Choose the next version
+        id: version
+        shell: bash
+        run: |
+          python tools/next_release_version.py >> "$GITHUB_OUTPUT"
+      - name: Set package version
+        run: npm version "${{ steps.version.outputs.version }}" --no-git-tag-version --allow-same-version
+      - name: Write experimental build identity
+        id: channel
+        run: python tools/channel_build.py prepare >> "$GITHUB_OUTPUT"
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/verify-screensaver-player.mjs
+      - run: node tests/verify-theme-screensavers.mjs
+      - run: node tests/verify-screensaver.mjs
+      - run: node tests/verify-performance.mjs
+      - run: node tests/verify-keyboard-diagnostics.mjs
+      - run: node tests/verify-keyboard-lifecycle.mjs
+      - run: node tests/verify-idle-diagnostics.mjs
+      - run: node tests/verify-decky-react-root.mjs
+      - run: node tests/verify-preview-api-node.mjs
+      - run: node tests/verify-required-theme-packs.mjs
+        timeout-minutes: 2
+      - run: node tests/verify-footer-keyboard.mjs
+      - run: node tests/verify-quick-access-keyboard.mjs
+      - run: python tests/verify-deckthemes-audio.py
+      - run: python -m pip install Pillow
+      - run: npm run preview
+        env:
+          SKIP_THEME_PACK_BUILD: '1'
+      - run: node tests/verify-performance-ui.mjs
+      - run: node tests/verify-ps5-logo-cache.mjs
+      - run: node tests/verify-paper-steam-menu.mjs
+      - run: node tests/verify-native-app-order.mjs
+      - run: node tests/verify-feisar-home.mjs
+      - run: node tests/verify-feisar-page-preview.mjs
+      - run: node tests/verify-feisar-store.mjs
+      - run: node tests/verify-feisar-details.mjs
+      - run: node tests/verify-feisar-preview-pages.mjs
+      - run: node tests/verify-feisar-ship-materials.mjs
+      - run: node tests/verify-onboarding-download.mjs
+      - run: node tests/verify-onboarding-theme-packs.mjs
+      - run: node tests/verify-hub-catalog-layout.mjs
+      - run: node tests/verify-stock-artwork-preparation.mjs
+      - run: node tests/verify-xbox-skin-install.mjs
+      - run: node tests/verify-avatar-low-storage.mjs
+      - run: node tests/verify-avatar-prop-framing.mjs
+      - run: node preview/build-qam.mjs
+      - run: node tests/verify-quick-access-settings.mjs
+      - run: node tests/verify-settings-connections.mjs
+      - run: node tests/verify-qam-native-layout.mjs
+      - run: node tests/verify-localization-settings-browser.mjs
+      - run: node tests/verify-localization-renderers.mjs
+      - run: node tests/verify-supported-plugins.mjs
+      - run: python tests/verify-continue-backgrounds.py
+      - run: node tests/verify-settings-navigation.mjs
+      - run: node tests/verify-nxe-capsule-setting.mjs
+      - run: node tests/verify-hub-resource-progress.mjs
+      - run: node tests/verify-theme-recovery.mjs
+      - run: node tests/verify-switch-property-reload.mjs
+      - run: node tests/verify-bundled-native.mjs
+      - run: node tests/verify-native-asset-downloads.mjs
+      - run: node tests/verify-expanded-theme-backgrounds.mjs
+      - run: node tests/verify-plugin-route-handoff.mjs
+      - run: node tests/verify-launch-portal-ui.mjs
+      - run: node tests/verify-castle-category-state.mjs
+      - run: node tests/verify-bundled-store-layout.mjs
+      - run: node tests/verify-big-picture-navigation.mjs
+      - run: node tests/verify-ios-touch-navigation.mjs
+      - run: node tests/verify-ios6-drag-geometry.mjs
+      - run: node tests/verify-home-scaling.mjs
+      - run: node tests/verify-bundled-viewport.mjs
+      - run: node tests/verify-native-controller-ownership.mjs
+      - run: node tests/verify-gamecube-native.mjs
+      - run: node tests/verify-mii-controller.mjs
+      - run: node tests/verify-plaza-post-frequency.mjs
+      - run: node tests/verify-background-playback.mjs
+      - run: node tests/verify-built-in-background-clips.mjs
+      - run: node tests/verify-wallpaper-steam-window.mjs
+      - run: python tests/verify-wallpaper-backend.py
+      - run: node tests/verify-wiiflow-background.mjs
+      - run: node tests/verify-wiiflow-scrolling.mjs
+      - run: node tests/verify-wiiflow-scroll-work.mjs
+      - run: node tests/verify-wiiflow-import-runtime.mjs
+      - run: node tests/verify-shortcut-artwork-importers.mjs
+      - run: node tests/verify-wiiflow-transition-clearance.mjs
+      - run: node tests/verify-wiiflow-import-shadows.mjs
+      - run: node tests/verify-wiiflow-multirow.mjs
+      - run: node tests/verify-wiiflow-layout-targets.mjs
+      - run: node tests/verify-wiiflow-unique-layouts.mjs
+      - run: node tests/verify-switch-cover-visibility.mjs
+      - run: node tests/verify-switch-independent-motion.mjs
+      - run: node tests/verify-switch-long-row.mjs
+      - run: node tests/verify-update-recovery.mjs
+      - run: node tests/verify-import-switcher-groups.mjs
+      - run: node tests/verify-xbox-switcher.mjs
+      - run: node tests/verify-xbox-dashboard-downloads.mjs
+      - run: node tests/verify-gameamp-artwork.mjs
+      - run: node tests/verify-console-skin-memory.mjs
+      - run: node tests/verify-active-theme-deletion.mjs
+      - run: node tests/verify-switch-profile-focus.mjs
+      - run: node tests/verify-wiiflow-import-controls.mjs
+      - run: node tests/verify-battery-cleanup.mjs
+      - run: node tests/verify-xbox-imported-bindings.mjs
+      - run: node tests/verify-wii-window-render.mjs
+      - run: node tests/verify-wii-service-channels.mjs
+      - run: node tests/verify-wii-indirect-material.mjs
+      - run: node tests/verify-ps4-scene-resources.mjs
+      - run: node tests/verify-ps3-resource-lifecycle.mjs
+      - run: node tests/verify-imported-artwork-candidates.mjs
+      - run: python -m unittest discover -s tests -p test_wii_material_effects.py
+      - run: python -m unittest discover -s tests -p test_importer_resource_diagnostics.py
+      - run: python -m unittest discover -s tests -p test_wiiflow_runtime.py
+      - run: node tests/verify-native-theme-regressions.mjs
+      - run: node tests/verify-theme-artwork-hub.mjs
+      - run: node tests/verify-screensaver-settings-ui.mjs
+      - run: node tests/verify-game-filter-settings.mjs
+      - run: node tests/verify-hero-scaling.mjs
+      - run: node tests/verify-n3ds-split.mjs
+      - run: node tests/verify-achievement-unlocks.mjs
+      - run: node tests/verify-achievement-popups-browser.mjs
+      - run: node tests/verify-achievement-popup-styles.mjs
+      - run: node tests/verify-sdk-viewer.mjs
+      - run: node tests/verify-native-builder.mjs
+      - run: node tests/verify-native-layout.mjs
+      - run: node tools/preview_community_updates.mjs --build-only
+      - run: node tests/verify-community-updates.mjs
+      - run: node tests/verify-channel-updater.mjs
+      - run: node tests/verify-audio-downloads-browser.mjs
+      - run: node tests/verify-console-audio-defaults.mjs
+      - run: node tests/verify-big-picture-intro.mjs
+      - run: node tests/verify-intro-playback.mjs
+      - run: node tests/verify-intro-imports.mjs
+      - name: Verify published Hub previews
+        run: python tools/fetch_gallery.py
+      - run: node tests/verify-bundled-hub.mjs
+      - run: node tests/verify-spotlight-install.mjs
+      - run: node tests/verify-spotlight-ui.mjs
+      - run: node tests/verify-marketplace.mjs
+      - run: node tests/verify-theme-files.mjs
+      - run: node tests/verify-theme-source-races.mjs
+      - run: node tests/verify-wiiu-import-flow.mjs
+      - run: node tests/verify-wiiflow-import-flow.mjs
+      - run: node tests/verify-theme-availability.mjs
+      - run: node tests/verify-theme-options.mjs
+      - run: node tests/verify-block-panels.mjs
+      - run: node tests/verify-firmware-looks.mjs
+      - run: npm run package
+        env:
+          USE_PUBLISHED_ASSETS: '1' # theme packs live on Kaal31/deckthemes-assets (asset-catalog.json)
+      - run: python tools/verify_release.py
+        env:
+          USE_PUBLISHED_ASSETS: '1'
+      - name: Verify package identity and generate release manifest
+        run: python tools/channel_build.py manifest
+      - name: Publish numbered experimental ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}
+          TAG: ${{ steps.channel.outputs.tag }}
+        run: |
+          gh release create "$TAG" "out/DeckHomeThemes-v${VERSION}.zip" asset-catalog.json out/channel-release.json --target "$GITHUB_SHA" --title "ThemeHub experimental v${VERSION} (build $GITHUB_RUN_NUMBER, attempt $GITHUB_RUN_ATTEMPT)" --generate-notes --draft --prerelease
+          gh release edit "$TAG" --draft=false --prerelease --latest=false

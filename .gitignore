@@ -9,3 +9,13 @@ preview/*.html
 # Rendered promo video and poster (re-render with tools/promo/, see handoff-notes/promo-video.md)
 /promo/
 asset-source.json
+release-channel.json
+
+# Generated visual styles and snow shader for native React themes
+src/engine/bundledStyles.generated.ts
+src/themes/santaSnow.generated.ts
+
+src/engine/bundledThemes.generated.ts
+
+# Local firmware research: never include extracted console resources or keys.
+/work/wii-firmware-reference/

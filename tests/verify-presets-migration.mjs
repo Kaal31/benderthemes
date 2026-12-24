@@ -8,9 +8,9 @@ const code = await build({
     contents: 'export * from "./src/presets"; export { seedSettings, getSettings, getRawSettings, updateSettings, cleanSettings, cleanLook, DEFAULTS } from "./src/settings"; export { lookPaths, getPath, lookIdOf, fileOf, FILE_KINDS } from "./src/lookState";',
     resolveDir: process.cwd(),
   },
-  bundle: true, write: false, platform: "node", format: "esm", alias: { "@decky/api": "./preview/stubs/api.ts" },
+  bundle: true, write: false, platform: "node", format: "esm", alias: { "@decky/api": "./preview/stubs/api.ts", "@decky/ui": "./preview/stubs/ui.tsx" },
 });
-globalThis.window = {};
+globalThis.window = new EventTarget();
 const m = await import("data:text/javascript;base64," + Buffer.from(code.outputFiles[0].text).toString("base64"));
 
 // A look as a v1.10 preset stored it: every look key, copied (other looks' records included).

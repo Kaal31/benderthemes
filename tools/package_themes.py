@@ -7,6 +7,7 @@ import zipfile
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "py_modules"))
 from theme_pack_names import asset_filename
+from deckthemes_audio import catalog as audio_catalog
 
 # ASSET_REPO=Kaal31/assets-data (online test builds): pack URLs point at that private repository's files
 # (packs/, gallery/, catalog/ read through the GitHub contents API, see py_modules/asset_source.py); default: public releases.
@@ -26,6 +27,9 @@ LABELS = {"wiiu":"Wii U", "wii":"Wii", "vita": "PS Vita", "ps2": "PS2", "ps3": "
           "xbox": "Original Xbox", "x360": "Xbox 360 dashboards", "aero": "Aero", "aero2": "Aero V2",
           "dial": "Alien Dial", "castle": "Floating Castle", "republic": "Republic Office",
           "iisu": "iiSU", "minecraft": "Minecraft", "pain": "Six Paths", "nazarick": "Nazarick", "extras": "Extra resources"}
+DASHBOARDS = {f'x360-{style}': style for style in ('blades', 'nxe', 'kinect', 'metro')}
+LABELS = {ident: name for key, label in LABELS.items() for ident, name in
+          ({ident: 'Xbox 360 · ' + {'blades':'Blades (2005)', 'nxe':'NXE (2008)', 'kinect':'Kinect (2010)', 'metro':'Metro (2011)'}[style] for ident, style in DASHBOARDS.items()}.items() if key=='x360' else [(key,label)])}
 
 
 def owners(relative):
@@ -44,10 +48,15 @@ def owners(relative):
     if parts[0] == "assets":
         group = parts[1]
         if group.startswith("xmb-"): return ["ps3", "psp"]
-        if group.startswith("x360-"): return ["x360"]
+        if group.startswith("x360-"):
+            return [ident for ident, style in DASHBOARDS.items() if style in group] or list(DASHBOARDS)
         return [{"xbox-original": "xbox", "dial-skins": "dial"}.get(group, group) if group in ("xbox-original", "dial-skins", "minecraft", "nazarick", "pain", "wii", "wiiu") else "extras"]
     if parts[0] == "sounds":
         folder = parts[1].lower()
+        if re.search(r'mc360|blades', folder): return ['x360-blades']
+        for style in ('nxe','kinect','metro'):
+            if '360' in folder and style in folder: return ['x360-'+style]
+        if re.search(r'360', folder): return ['x360-nxe', 'x360-kinect', 'x360-metro']
         for pattern, theme in [(r"wii[ _-]*u", "wiiu"), (r"mc360|360", "x360"), (r"minecraft", "minecraft"), (r"nazarick", "nazarick"),
                                (r"six paths", "pain"), (r"castle|sao", "castle"), (r"republic", "republic"),
                                (r"vita", "vita"), (r"ps2", "ps2"), (r"ps3", "ps3"), (r"ps4|playstation 4", "ps4"),
@@ -62,25 +71,39 @@ def build():
     out = ROOT / "out/themes"
     out.mkdir(parents=True, exist_ok=True)
     groups = {key: [] for key in LABELS}
+    audio_dependencies = {key: set() for key in LABELS}
+    remote_audio = {folder: spec["id"] for spec in audio_catalog() for folder in spec.get("folders", [])}
     notices = []
     for path in sorted((ROOT / "bundle").rglob("*")):
         if not path.is_file() or "__pycache__" in path.parts:
             continue
         relative = path.relative_to(ROOT / "bundle")
+        if any(part.startswith(".") for part in relative.parts):
+            continue
+        if relative.parts[0] == "skins":
+            continue  # test skins remain archived in the assets repository for import
+        # Original console UI is an optional GitFlic pack. Default theme packs retain original/procedural fallbacks.
+        if relative.parts[0]=='assets' and len(relative.parts)>1 and relative.parts[1] in {'x360-blades','x360-nxe','x360-metro','x360-blades-original','x360-kinect-dash','x360-metro-dash','x360-nxe-dash','xbox-original','xmb-ps3'}:
+            continue
         assigned = owners(relative)
+        if relative.parts[0] == "sounds" and relative.parts[1] in remote_audio:
+            for key in assigned:
+                audio_dependencies[key].add(remote_audio[relative.parts[1]])
+            continue  # only confirmed DeckThemes sources; custom/extracted audio stays bundled
         if not assigned:
             notices.append((path, relative.as_posix()))
         for key in assigned:
             groups[key].append((path, relative.as_posix()))
     for path in sorted((ROOT / "third-party").rglob("*")):
-        if path.is_file():
-            notices.append((path, "notices/third-party/" + path.relative_to(ROOT / "third-party").as_posix()))
+        relative = path.relative_to(ROOT / "third-party")
+        if path.is_file() and not any(part.startswith(".") for part in relative.parts):
+            notices.append((path, "notices/third-party/" + relative.as_posix()))
     lock_path = ROOT / "asset-catalog.json"
     previous = json.loads(lock_path.read_text(encoding="utf-8")) if lock_path.exists() else {"themes": []}
     old = {p["id"]: p for p in previous["themes"]}
     catalog = {"schema": 1, "themes": []}
     for ident, files in groups.items():
-        if not files:
+        if not files and not audio_dependencies[ident]:
             continue
         target = out / asset_filename(ident, version)
         # Previews are published separately and cached by the Hub.
@@ -102,20 +125,27 @@ def build():
             target.replace(renamed)
         target = renamed
         catalog["themes"].append({"id": ident, "name": LABELS[ident], "version": pack_version,
-            "theme": ident if ident != "extras" else None,
+            "theme": 'x360' if ident in DASHBOARDS else ident if ident != "extras" else None,
+            **({'dashboard': DASHBOARDS[ident], 'defaultConsole': True} if ident in DASHBOARDS else {}),
             "description": "Artwork, sounds and optional skins for " + LABELS[ident] + ".",
-            "minPluginVersion": "1.10.2", "size": target.stat().st_size,
+            "minPluginVersion": "1.10.8", "size": target.stat().st_size,
+            "audioPacks": sorted(audio_dependencies[ident]),
             "resources": [name for _, name in files],
             "unpackedSize": sum(p.stat().st_size for p, _ in all_files),
             "sha256": hashlib.sha256(target.read_bytes()).hexdigest(),
             "url": pack_url(ident, pack_version, target.name),
             "preview": None,
             "poster": None})
+    # Shipped frame interfaces keep code in themes/ and media in immutable
+    # published packs. Rebuilding the old bundle must not drop those entries.
+    catalog["themes"] += [p for p in previous["themes"] if p['id']!='x360' and (p.get("frameTheme") or (p.get("defaultConsole") and p["id"] not in {t["id"] for t in catalog["themes"]}))]
     preview_zip = out / "HubPreviews.zip"
     with zipfile.ZipFile(preview_zip, "w", zipfile.ZIP_DEFLATED) as z:
-        for ident in LABELS:
+        for ident in sorted(set(LABELS) | set(previous.get("gallery", {}).get("themes", []))):
             for ext in ("gif", "jpg"):
                 path = ROOT / f"out/theme-previews/{ident}.{ext}"
+                if not path.is_file() and ident=='x360-metro':
+                    path = ROOT / f"out/theme-previews/x360.{ext}"
                 if path.is_file():
                     info = zipfile.ZipInfo(f"{ident}.{ext}", (2020,1,1,0,0,0))
                     info.compress_type = zipfile.ZIP_DEFLATED
@@ -123,6 +153,13 @@ def build():
     preview_hash = hashlib.sha256(preview_zip.read_bytes()).hexdigest()
     catalog["gallery"] = {"sha256": preview_hash, "size": preview_zip.stat().st_size,
         "url": gallery_url(preview_hash)}
+    pinned_gallery = previous.get("gallery", {})
+    if pinned_gallery.get("themes"):
+        # Source-only builds keep the complete published gallery instead of
+        # replacing it with whichever preview files happen to exist locally.
+        catalog["gallery"] = pinned_gallery
+    if previous.get("bundledGallery"):
+        catalog["bundledGallery"] = previous["bundledGallery"]
     payload = json.dumps(catalog, indent=2) + "\n"
     (out / "theme-catalog.json").write_text(payload, encoding="utf-8")
     (ROOT / "theme-catalog.json").write_text(payload, encoding="utf-8")
@@ -135,6 +172,8 @@ def offline_catalog():
     for path in sorted((ROOT / "bundle").rglob("*")):
         if path.is_file() and "__pycache__" not in path.parts:
             relative = path.relative_to(ROOT / "bundle")
+            if any(part.startswith(".") for part in relative.parts) or relative.parts[0] == "skins":
+                continue
             for key in owners(relative):
                 groups[key].append(relative.as_posix())
     catalog = {"schema": 1, "themes": [

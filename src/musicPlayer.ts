@@ -4,7 +4,7 @@ import { callable } from "@decky/api";
 import { useEffect, useState } from "react";
 import { duckMusic, uiWindow } from "./steam";
 import { holdOtherMusic } from "./otherPlugins";
-import { getRawSettings, onSettingsChange, updateSettings } from "./settings";
+import { getSettings, onSettingsChange, setSharedOption } from "./settings";
 import type { MenuItem } from "./common";
 
 export interface MusicTrack {
@@ -353,8 +353,8 @@ let prefsBound = false;
 function bindPrefs() {
   if (prefsBound) return;
   prefsBound = true;
-  applyPrefs(getRawSettings());
-  onSettingsChange(() => applyPrefs(getRawSettings()));
+  applyPrefs(getSettings());
+  onSettingsChange(() => applyPrefs(getSettings()));
 }
 
 export const musicPlayer = {
@@ -403,18 +403,18 @@ export const musicPlayer = {
   },
   setShuffle(on: boolean) {
     applyPrefs({ musicShuffle: on, musicRepeat: st.repeat, musicCrossfade: st.crossfade });
-    updateSettings({ musicShuffle: on });
+    setSharedOption(getSettings().theme,"musicShuffle",on);
   },
   setRepeat(r: Repeat) {
     applyPrefs({ musicShuffle: st.shuffle, musicRepeat: r, musicCrossfade: st.crossfade });
-    updateSettings({ musicRepeat: r });
+    setSharedOption(getSettings().theme,"musicRepeat",r);
   },
   cycleRepeat() {
     musicPlayer.setRepeat(st.repeat === "off" ? "all" : st.repeat === "all" ? "one" : "off");
   },
   setCrossfade(sec: number) {
     applyPrefs({ musicShuffle: st.shuffle, musicRepeat: st.repeat, musicCrossfade: sec });
-    updateSettings({ musicCrossfade: st.crossfade });
+    setSharedOption(getSettings().theme,"musicCrossfade",st.crossfade);
   },
   show(open: boolean) {
     emit({ open: open && !!st.album });
@@ -436,6 +436,17 @@ export const musicPlayer = {
   state: () => st,
 };
 bindPrefs();
+
+// Full player pages suppress the shared floating card without changing playback.
+const fullPlayerPages=new Set<symbol>();
+export const fullMusicPlayerVisible=()=>fullPlayerPages.size>0;
+export function useFullMusicPlayer(active:boolean){
+ useEffect(()=>{
+  if(!active)return;
+  const token=Symbol("music page");fullPlayerPages.add(token);emit({});
+  return()=>{fullPlayerPages.delete(token);emit({});};
+ },[active]);
+}
 
 export function usePlayer(): PlayerState {
   const [s, setS] = useState(st);

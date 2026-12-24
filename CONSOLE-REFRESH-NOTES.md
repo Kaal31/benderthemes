@@ -1,4 +1,4 @@
-## 1.9.0 cinematic bonus themes
+## 1.9.0 cinematic authored themes
 
 Added Floating Castle and Galactic Republic presets from the supplied references, with the corresponding supplied 720p videos. Interfaces are rebuilt as live controls, with real library/status data instead of baked labels. Muted local video playback pauses for overlays, launch, hidden view, reduced motion or animations off; each theme also has its own Video background toggle. Poster fallback loads when video cannot play. Source video timing/loop seam is unchanged. Decorative Republic emblem and holograms are vector reconstructions, not exact extracted raster artwork.
 
@@ -62,7 +62,7 @@ Install DeckHomeThemes-ReferenceRefresh.zip through Decky's Install Plugin from 
 - PSP/PS3: restored horizontal XMB categories, including PSN, PS3 Users, Friends and TV/Video Services; supplied PS3 vector icons and PSP-style silhouettes. ZenGarden artwork takes priority, including its account icon for PSN. XMB options are centered and scroll within the screen.
 - Xbox 360: Blades rebuilt around the supplied MC360 2.1 skin: native silver blade edges, orange Live page, profile card, compact rows and disc strip; double light/dark Metro focus outline, era-specific sounds and layout fixes.
 - PS4/PS5: corrected destinations and mouse controls; PS5 cards fit widescreen layouts.
-- Presets grouped under Sony, Microsoft and Bonus in home options and Quick Access.
+- Presets grouped under Sony, Microsoft and Authored themes in home options and Quick Access.
 - TV mode: safe screen margins, larger menu text, scrolling selection and reduced-motion support.
 - Theme-styled library, game details, Store, settings, media, downloads, notifications, friends, music, cloud status and power screens. PS2 retains its labeled Steam Library shortcut.
 - Launch screens combine selected-game artwork with console-styled progress animation. Direct launch requests observe Steam task/focus events without navigating to a game page.

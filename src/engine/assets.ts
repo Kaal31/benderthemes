@@ -12,24 +12,36 @@
 // "@" and "#" never start a theme id, so values saved before v2 (theme ids) keep their meaning.
 //
 // LAYOUT_SLOTS is the capability table: which slots each layout actually draws. Menus offer only those.
-import type { ThemeId } from "../settings";
+import type { Settings, ThemeId } from "../settings";
 import { loadAssets } from "../assets";
 import { loadSkinFile } from "../skins";
 import { loadSwitchSkin } from "../switchThemes";
 import { loadWiiuSkin } from "../wiiuThemes";
 import { ICON_SPOTS } from "./manifest";
+import { backgroundMediaKind } from "../backgroundMedia";
 
 export type AssetSlot = "wallpaper" | "icons" | "sounds" | "music" | "font" | "accent";
-export type FileKind = "p3t" | "psp" | "vita" | "x360" | "xbox" | "wii" | "n3ds" | "switch" | "wiiu";
+export type FileKind = "ps4" | "p3t" | "psp" | "vita" | "x360" | "xbox" | "wii" | "n3ds" | "switch" | "wiiu";
 
 /** What each layout draws of the shared slots. accent: the layout's own colour variables the accent is written to. */
-export interface LayoutCaps { background: boolean; gameArt: boolean; tint: boolean; brightness: boolean; icons: boolean; font: boolean; accent: string[] }
+export interface LayoutCaps { background: boolean; videoBackground?:boolean; gameArt: boolean; tint: boolean; brightness: boolean; icons: boolean; font: boolean; accent: string[] }
 const caps = (background: boolean, icons: boolean, font: boolean, accent: string[] = [], extra: Partial<LayoutCaps> = {}): LayoutCaps =>
   ({ background, gameArt: background, tint: background, brightness: background, icons, font, accent, ...extra });
 /** Checked in the preview (handoff-notes/presets-v2.md, "Capability table"). Background = draws the chosen picture;
  *  icons = draws the shared <Icon> glyphs where an icon set can replace them; font = its text follows --dht-font;
  *  accent = the variables its focus / highlight colour reads. */
 export const LAYOUT_SLOTS: Record<ThemeId, LayoutCaps> = {
+  gameamp: caps(false, false, false, [], { gameArt: false, tint: false, brightness: false }),
+  "santa-express": caps(true, true, true),
+  "old-beta-big-picture": caps(true, true, true),
+  "old-big-picture": caps(true, true, true),
+
+  "paper-home": caps(false, false, false),
+  retrovision: caps(false, false, false),
+  "feisar-home": caps(false, false, false),
+  reading:caps(false,true,false,[],{gameArt:false,tint:false}),
+  onyx: caps(false, true, false),
+  silver: caps(false, true, false),
   wii: caps(true, true, false, [], { gameArt: false, tint: true }),
   wiiu: caps(true, true, false, ["--dht-wiiu-accent"], { gameArt: false, tint: true }),
   switch: caps(true, true, false, ["--dht-switch-accent"], { gameArt: false, tint: true }),
@@ -46,14 +58,26 @@ export const LAYOUT_SLOTS: Record<ThemeId, LayoutCaps> = {
   aero: caps(true, true, false),
   aero2: caps(true, true, false),
   dial: caps(true, true, false, [], { tint: false }),
-  castle: caps(false, true, false),
-  republic: caps(false, true, false),
+  castle: caps(true, true, false, [], {videoBackground:true,gameArt:false,tint:false}),
+  republic: caps(true, true, false, [], {videoBackground:true,gameArt:false,tint:false}),
   minecraft: caps(false, false, false),
   pain: caps(false, true, false),
-  nazarick: caps(false, true, false),
+  nazarick: caps(true, true, false, [], {videoBackground:true,gameArt:false,tint:false}),
   iisu: caps(true, true, true, ["--dht-iisu-ring", "--dht-iisu-accent-fill"], { tint: false }),
+  native: caps(true, true, true, ["--dht-accent"]),
+  ios6:  caps(true, true, true, ["--dht-accent"], { gameArt: false, tint: false, brightness: false }),
   frame: caps(true, true, true, ["--dht-accent"], { gameArt: false, tint: false, brightness: false }),
 };
+// These layouts already render the shared wallpaper through BackgroundMedia/WallpaperVideo.
+for (const id of ["wii","wiiu","switch","n3ds","vita","ps3","psp","ps4","ps5","xbox","x360","aero","aero2","dial","iisu"] as ThemeId[]) {
+  LAYOUT_SLOTS[id].videoBackground = true;
+}
+
+// Scenery adapters preserve each layout's foreground UI and original default scene.
+for(const id of ["gameamp","santa-express","old-beta-big-picture","old-big-picture","reading","onyx","silver","ps1","ps2","ios6","minecraft","pain"] as ThemeId[]) {
+ Object.assign(LAYOUT_SLOTS[id],{background:true,videoBackground:true,tint:false,brightness:true});
+}
+
 export const slotOffered = (layout: ThemeId, slot: AssetSlot): boolean => {
   const c = LAYOUT_SLOTS[layout];
   if (!c) return false;
@@ -71,7 +95,7 @@ export type ParsedRef =
   | { kind: "file"; file: FileKind; name: string }
   | { kind: "color"; value: string }
   | null;
-const FILE_KINDS: FileKind[] = ["p3t", "psp", "vita", "x360", "xbox", "wii", "n3ds", "switch", "wiiu"];
+const FILE_KINDS: FileKind[] = ["ps4", "p3t", "psp", "vita", "x360", "xbox", "wii", "n3ds", "switch", "wiiu"];
 export function parseRef(ref: string): ParsedRef {
   if (/^#[0-9a-f]{6}$/i.test(ref)) return { kind: "color", value: ref };
   if (ref.startsWith("@wp/")) return { kind: "wp", name: ref.slice(4) };
@@ -155,7 +179,7 @@ async function fileBackground(file: FileKind, name: string): Promise<string | nu
 }
 async function fileIcons(file: FileKind, name: string): Promise<Record<string, string>> {
   if (file === "switch") return toSpots((await loadSwitchSkin(name))?.icons);
-  if (file === "p3t" || file === "psp" || file === "vita") return toSpots((await loadSkinFile(file, name))?.icons);
+  if (file === "ps4" || file === "p3t" || file === "psp" || file === "vita") return toSpots((await loadSkinFile(file, name))?.icons);
   if (file === "xbox") return toSpots((await loadSkinFile(file, name))?.images);
   return {};
 }
@@ -210,9 +234,10 @@ export interface AssetGroup { source: string; items: AssetChoice[] }
 export interface InstalledLists {
   walls: string[];
   files: Partial<Record<FileKind, { id: string; name: string }[]>>;
-  themes: { id: string; name: string; has: (slot: AssetSlot) => boolean }[];
+  themes: { id: string; name: string; wallpaper?:string; has: (slot: AssetSlot) => boolean }[];
 }
 const FILE_SOURCES: { kind: FileKind; label: string; background: boolean; icons: boolean; font?: boolean; accent?: boolean }[] = [
+  { kind: "ps4", label: "PS4 theme files", background: true, icons: true },
   { kind: "p3t", label: "PS3 theme files", background: true, icons: true },
   { kind: "psp", label: "PSP theme files", background: true, icons: true, font: true },
   { kind: "vita", label: "PS Vita themes", background: true, icons: true },
@@ -234,12 +259,12 @@ export async function refreshHubSets() {
   }));
 }
 /** Every installed asset for a slot, grouped by where it comes from (an empty group is left out). */
-export function assetGroups(slot: AssetSlot, lists: InstalledLists, exceptTheme?: string): AssetGroup[] {
+export function assetGroups(slot: AssetSlot, lists: InstalledLists, exceptTheme?: string, allowVideo=false): AssetGroup[] {
   const groups: AssetGroup[] = [];
   const add = (source: string, items: AssetChoice[]) => items.length && groups.push({ source, items });
-  const fromThemes = (s: AssetSlot) => lists.themes.filter((t) => t.id !== exceptTheme && t.has(s)).map((t) => ({ ref: t.id, name: t.name }));
+  const fromThemes = (s: AssetSlot) => lists.themes.filter((t) => t.id !== exceptTheme && t.has(s) && (s!=="wallpaper"||allowVideo||backgroundMediaKind(t.wallpaper)!=="video")).map((t) => ({ ref: t.id, name: t.name }));
   if (slot === "wallpaper") {
-    add("Wallpapers folder", lists.walls.map((f) => ({ ref: `@wp/${f}`, name: f })));
+    add("Wallpapers folder", lists.walls.filter(f=>allowVideo||backgroundMediaKind(f)!=="video").map((f) => ({ ref: `@wp/${f}`, name: f })));
     add("Hub packs", HUB_BACKGROUNDS.filter((b) => hubFound.has(`${b.set}/${b.name}`)).map((b) => ({ ref: `@hub/${b.set}/${b.name}`, name: b.label })));
     for (const f of FILE_SOURCES.filter((x) => x.background)) add(f.label, (lists.files[f.kind] ?? []).map((x) => ({ ref: fileRef(f.kind, x.id), name: x.name })));
     add("Community themes", fromThemes("wallpaper"));
@@ -265,3 +290,9 @@ export const ACCENTS: [string, string][] = [
   ["Sky blue", "#28c3ec"], ["Switch cyan", "#00c3e3"], ["Mint", "#3ee0a8"], ["Xbox green", "#107c10"], ["Lime", "#9bd21c"],
   ["Sun yellow", "#ffd23c"], ["Orange", "#ff8a1c"], ["Red", "#e8343c"], ["Pink", "#ff5aa8"], ["Purple", "#8b5cf6"], ["White", "#ffffff"],
 ];
+
+/** Bundled frame surfaces are audited individually; arbitrary HTML imports are not. */
+export function layoutCaps(s: Pick<Settings,"theme"|"activeTheme">): LayoutCaps {
+ const c=LAYOUT_SLOTS[s.theme];
+ return s.theme==="frame" ? {...c,videoBackground:["wiiflow-default","gamecube","blue-glass","ios6","gameamp"].includes(s.activeTheme??"")} : c;
+}

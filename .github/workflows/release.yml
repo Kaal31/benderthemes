@@ -44,8 +44,10 @@ jobs:
       - run: node tests/verify-quick-access-keyboard.mjs
       - run: python -m pip install Pillow
       - run: npm run preview
-      - run: node tools/capture_theme_previews.mjs
-      - run: python tools/make_theme_gifs.py
+        env:
+          SKIP_THEME_PACK_BUILD: '1'
+      - name: Verify published Hub previews
+        run: python tools/fetch_gallery.py
       - run: node tests/verify-spotlight-install.mjs
       - run: node tests/verify-spotlight-ui.mjs
       - run: node tests/verify-marketplace.mjs

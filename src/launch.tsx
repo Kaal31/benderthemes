@@ -1,3 +1,5 @@
+import { t as localText } from "./i18n";
+import {trackThemeGame,forgetThemeGame} from './gameSessionReturn';
 import { useEffect, useState } from "react";
 import { Navigation } from "@decky/ui";
 import type { Game } from "./library";
@@ -16,7 +18,7 @@ export const launchState = () => state;
 export function dismissLaunch() { teardown(); emit(null); }
 export function useLaunchState() {
   const [value,setValue] = useState(state);
-  useEffect(()=>{ const cb=()=>setValue(state);listeners.add(cb);return()=>{listeners.delete(cb);}; },[]);
+  useEffect(()=>{ const cb=()=>setValue(state);listeners.add(cb);cb();return()=>{listeners.delete(cb);}; },[]);
   return value;
 }
 
@@ -41,8 +43,20 @@ export function finishGameBoot() { const f = clipNext; clipNext = null; f?.(); }
 export function beginLaunch(game: Game, preview?: (g: Game)=>void) {
   if (state && !state.failed) return;
   teardown();
+  // Steam takes over for installation. No launch clip, watchdog or game session.
+  if (game.installed === false && !game.shortcut) {
+    if (state) emit(null);
+    if (preview) return preview(game);
+    const details = () => Navigation.Navigate(`/library/app/${game.appid}`);
+    try {
+      const apps=(globalThis as any).SteamClient?.Apps;
+      if (!apps?.RunGame) { details(); return; }
+      Promise.resolve(apps.RunGame(game.gameid,"",-1,100)).catch(details);
+    } catch { details(); }
+    return;
+  }
   if (bootSound) playBootSound(); else playSound("launch");
-  if (bootClip) {
+  if (bootClip && !game.shortcut) {
     let gone = false;
     teardown = () => { gone = true; clipNext = null; };
     clipNext = () => { if (!gone) startGame(game, preview); };
@@ -59,26 +73,57 @@ function startGame(game: Game, preview?: (g: Game)=>void) {
   const regs: any[]=[];
   const timers: ReturnType<typeof setTimeout>[]=[];
   teardown=()=>{dead=true;regs.forEach(r=>{try{r?.unregister?.();}catch{}});timers.forEach(clearTimeout);};
-  const update=(message:string,failed=false,waitingUI=false)=>{if(!dead) emit({game,message,failed,waitingUI});};
+  const update=(message:string,failed=false,waitingUI=false)=>{if(failed)forgetThemeGame(game.appid);if(!dead) emit({game,message,failed,waitingUI});};
   if (preview) {
     preview(game);
+    if(game.shortcut){dismissLaunch();return;}
     timers.push(setTimeout(()=>update("Waiting for game window…"),700),setTimeout(dismissLaunch,2600));
     return;
   }
   const client=(globalThis as any).SteamClient;
+  trackThemeGame(game.appid,game.gameid);
+  if(game.shortcut){
+    // Shell/browser launchers may create windows under another ID (or report 0).
+    // Only Steam games wait for task/window events; shortcuts yield on acceptance.
+    try {
+      if(!client?.Apps?.RunGame)throw new Error("Steam launch service is unavailable.");
+      Promise.resolve(client.Apps.RunGame(game.gameid,"",-1,100)).then(()=>{
+        if(dead)return;
+        try { client.Overlay?.SetOverlayState?.(game.gameid,0); } catch {}
+        try { Navigation.CloseSideMenus(); } catch {}
+        dismissLaunch();
+      }).catch(error=>update(error instanceof Error?error.message:"Steam could not start this shortcut.",true));
+    } catch(error){update(error instanceof Error?error.message:"Steam could not start this shortcut.",true);}
+    return;
+  }
   const matches=(id:any)=>String(id)===String(game.appid)||String(id)===game.gameid;
   const register=(owner:any,name:string,cb:Function)=>{try{const r=owner?.[name]?.(cb);if(r)regs.push(r);}catch{}};
+  let taskRevision = 0;
   const task=(name:string)=> {
+    const revision = ++taskRevision;
     if(name==="Failed"||name==="Cancelled") { update(name==="Failed"?"Steam could not start this game.":"Launch cancelled.",true);return; }
-    const labels:Record<string,string>={SynchronizingCloud:"Synchronizing cloud saves…",ProcessingShaderCache:"Preparing shaders…",DownloadingDepots:"Downloading game files…",WaitingGameWindow:"Waiting for game window…",CreatingProcess:"Starting game…",Completed:"Waiting for game window…"};
-    update(labels[name] ?? name.replace(/([a-z])([A-Z])/g,"$1 $2")+"…",false,name.startsWith("Show"));
+    const labels:Record<string,string>={Starting:"Preparing game…",ShowCheckSystem:"Preparing game…",SynchronizingCloud:"Synchronizing cloud saves…",ProcessingShaderCache:"Preparing shaders…",DownloadingDepots:"Downloading game files…",WaitingGameWindow:"Waiting for game window…",CreatingProcess:"Starting game…",Completed:"Waiting for game window…"};
+    const message = labels[name] ?? name.replace(/([a-z])([A-Z])/g,"$1 $2")+"…";
+    // Checking the system is progress. Yield only if Steam reports it is waiting
+    // for input. Keep the old prompt detection as a fallback on older clients.
+    update(message,false,name.startsWith("Show") && name!=="ShowCheckSystem");
+    if(!name.startsWith("Show"))return;
+    try {
+      client?.Apps?.GetGameActionDetails?.(game.appid,(action:{bWaitingForUI?:boolean;strTaskName?:string})=>{
+        if(dead||revision!==taskRevision||state?.failed||!action||typeof action.bWaitingForUI!=="boolean")return;
+        if(action.strTaskName&&action.strTaskName!==name)return;
+        update(message,false,action.bWaitingForUI);
+      });
+    } catch { /* The task name still covers known prompts. */ }
   };
-  register(client?.Apps,"RegisterForGameActionTaskChange",(_a:any,id:any,_b:any,name:string)=>{if(matches(id))task(name);});
+  register(client?.Apps,"RegisterForGameActionTaskChange",(_actionId:number,id:unknown,_action:string,name:string)=>{
+    if(matches(id)&&typeof name==="string")task(name);
+  });
   register(client?.Apps,"RegisterForGameActionShowError",(_a:any,id:any,_b:any,error:string)=>{if(matches(id))update(error||"Steam could not start this game.",true);});
   register(client?.GameSessions,"RegisterForAppLifetimeNotifications",(event:any)=>{if(matches(event.unAppID))update(event.bRunning?"Waiting for game window…":"The game stopped before its window opened.",!event.bRunning);});
   register(client?.System?.UI,"RegisterForFocusChangeEvents",(event:any)=>{
     if(dead)return;
-    if(matches(event.focusedApp?.appid)) { dismissLaunch();return; }
+    if(matches(event.focusedApp?.appid)&&event.focusedApp.windowid!==0) { dismissLaunch();return; }
     // Once a real window exists, release Steam's opaque overlay. Steam/gamescope
     // owns window selection; process-start alone is deliberately insufficient.
     if(event.rgFocusable?.some((app:any)=>matches(app.appid)&&app.windowid)) {
@@ -117,7 +162,7 @@ function LaunchScreen({value,settings}:{value:LaunchState;settings:Settings}) {
       <h1 style={{fontSize:32}}>{value.game.name}</h1>
       {!value.failed && <div className="dht-launch-loader"><i/><i/><i/><i/></div>}
       <p style={{fontSize:22}}>{value.message}</p>
-      {value.waitingUI && <p>Complete Steam’s launch prompt to continue.</p>}
+      {value.waitingUI && <p>{localText("completeLaunchPrompt")}</p>}
       <button onClick={dismissLaunch} style={{background:"#151a20",color:"white",border:"1px solid #9ba6b5",borderRadius:8,padding:"12px 24px",fontSize:18}}>B · Return home</button>
     </div>
     <style>{LAUNCH_CSS}</style>

@@ -18,8 +18,8 @@ themes/<id>/
 | Place | Who puts them there |
 |---|---|
 | `<plugin>/themes/<id>/` | Shipped with the plugin (the test themes) |
-| `~/homebrew/data/DeckHomeThemes/themes/<id>/` | The user: copy a theme folder here, then use Rescan in Quick Access |
-| `~/homebrew/data/DeckHomeThemes/themes/<name>.zip` | The user: the same theme as a `.zip` (`theme.json` at the top or in one folder). Quick Access → **Add a theme from a file** checks a picked `.zip` and copies it here |
+| `~/homebrew/data/ThemeHub/themes/<id>/` | The user: copy a theme folder here, then use Rescan in Quick Access |
+| `~/homebrew/data/ThemeHub/themes/<name>.zip` | The user: the same theme as a `.zip` (`theme.json` at the top or in one folder). Quick Access → **Add a theme from a file** checks a picked `.zip` and copies it here |
 
 A theme `.zip` is unpacked into `themes/.unpacked/<name>/` when the themes are listed, and again only when the zip changes. It is refused (the reason shows under Add a theme) when it has more than 2000 files, unpacks to more than 256 MB, has a file over 128 MB or compressed more than 200:1, has unsafe names (`..`, absolute paths, backslashes, hidden files, links), or holds a file type outside pages, styles, scripts, JSON, pictures, fonts, sounds, videos and notices (so no `.py`, `.sh`, executables). Hidden files are never served.
 
@@ -53,7 +53,7 @@ A user theme with the same id as a shipped one replaces it. The built-in themes 
 **Fields**
 
 - **`id`:** lowercase letters, digits, `-` and `:`, up to 64 characters.
-- **`company`:** one of `Sony`, `Microsoft`, `Nintendo`, `Bonus` or `Community`. It is the group the theme appears under in Presets, and the default is `Community`.
+- **`company`:** one of `Sony`, `Microsoft`, `Nintendo`, `Authored themes` or `Community`. It is the group the theme appears under in Presets, and the default is `Community`.
 - **`layout`:** any layout id: `wii`, `wiiu`, `vita`, `ps2`, `ps3`, `psp`, `ps4`, `ps5`, `xbox`, `x360`, `aero`, `aero2`, `dial`, `castle`, `republic`, `nazarick`, `pain`, `minecraft`, or `frame` (a community interface, below).
 - **`layoutOptions`:** currently `x360Style` (`blades`, `nxe`, `kinect` or `metro`) and `vitaLook` (`""` or `sakura`).
 - **Paths:** relative to the theme folder. `..`, absolute paths and backslashes are refused.
@@ -63,7 +63,7 @@ A user theme with the same id as a shipped one replaces it. The built-in themes 
 
 | Slot | Value | Used by |
 |---|---|---|
-| `wallpaper` | image file | every layout that has a wallpaper (PS4, PS5, XMB, Vita, Xbox, Xbox 360, Aero, Alien Dial) and frame interfaces |
+| `wallpaper` | image / GIF; MP4 / WebM for compatible video layouts | every layout that has a wallpaper (PS4, PS5, XMB, Vita, Xbox, Xbox 360, Aero, Alien Dial) Floating Castle, Galactic Republic, Nazarick and frame interfaces |
 | `sounds` | folder of `deck_ui_*.wav` files | every layout |
 | `music` | folder with the menu music | every layout |
 | `bootVideo` | video, played once when the home opens | every layout |
@@ -118,7 +118,11 @@ Personal preferences aren't part of a preset: clock, volume, animations, TV mode
 
 The interface is a normal web page (HTML, CSS, JavaScript) from the theme folder. `tests/fixtures/themes/frame-test` (a test fixture, not shipped) is a complete example.
 
-### How it is sealed off
+### Bundled native themes
+
+Blue Glass, GameAmp, GameCube, iOS 6 Classic, Old Big Picture, Santa Express and WiiFlow Default use React renderers with direct ThemeRoot controller input and React-owned selection state. They mount in Steam after their media and automatic audio downloads complete. Their styles and assets are reused without running their legacy HTML scripts, shadow-DOM host, or message bridge. Their existing `frame` manifests remain compatible with the standalone SDK viewer. User-installed HTML themes still use the frame renderer below.
+
+### How imported HTML is sealed off
 
 - **Opaque origin:** the page runs in an `<iframe sandbox="allow-scripts">` without `allow-same-origin`. It can't read Steam's page, `SteamClient`, the plugin, cookies or browser storage, and it can't open popups or navigate the top page.
 - **No network:** the plugin's server sends every theme page with this Content-Security-Policy (`py_modules/data_themes.py: frame_csp`):
@@ -142,8 +146,11 @@ Every message is `{ dht: 1, type, … }`.
 |---|---|
 | `state` | `theme {id,name}`, `user`, `settings {clock24, animations, sounds, tvMode, accent}`, `slots {wallpaper, bootVideo, launchVideo, font}` (URLs or null) and `slots.icons` (spot → URL), `games[]`, `apps[]`, `collections[] {id,name,appids}`, `saved` (what the interface last saved), `busy` |
 | `input` | `btn` (`up` `down` `left` `right` `a` `b` `x` `y` `menu` `l1` `r1`), `repeat` |
+| `audio` | `bands`: 16 integers, 0–255, at most 20 updates/second. Shared ThemeHub/ThemeDeck spectrum. Zero values mean silence or unavailable analysis; draw your own idle animation. |
 
 A game is `{ appid, name, installed, lastPlayed, playtime, kind, art: { portrait[], landscape[], hero[], logo[] } }`, with absolute art URLs.
+
+Artwork also includes `tile[]`, `icon[]` and `mode` (`auto`, `square`, `logos`, `covers` or `icons`). `tile` orders the active theme's manual artwork/preference before cover fallbacks. Fit square images and logos inside the tile rather than cropping them. The legacy portrait/landscape lists also honor an active override; hero and logo retain their original sources for backgrounds and compositions. Artwork changes send a new state without reloading the theme.
 
 `state` is sent again whenever the library or settings change.
 
@@ -158,6 +165,7 @@ A game is `{ appid, name, installed, lastPlayed, playtime, kind, art: { portrait
 | `open` | `place` (`options` `steamHome` `store` `library` `friends` `settings` `downloads` `search` `power` `mainmenu`) | opens it |
 | `hints` | `a`, `x`, `y`, `menu` (short labels) | Steam's button hints |
 | `save` | `data` (JSON, at most 64 KB) | kept in the plugin's settings, and returned as `saved` |
+| `focus` | `appid` (a game from `state.games`, or `null`) | reports selection to the shared focused-game service; clear it when entering a non-game page |
 
 L2 / R2 always switch presets, so the interface never sees them.
 
@@ -169,3 +177,33 @@ L2 / R2 always switch presets, so the interface never sees them.
 - On the Deck, check:
   - that Steam's browser applies the sandbox and the policy, which the preview test proves in Chromium;
   - that tapping inside a frame interface doesn't break controller focus.
+
+
+## Live community pages extension
+
+Hosts exposing `state.capabilities.pages === 1` accept `{dht:1,type:"pageRequest",requestId,op,args}` and reply with `{dht:1,type:"pageResult",requestId,data}` or `error`. Request IDs must be safe integers. At most four requests may run concurrently, with a 12-request-per-second limit.
+
+Supported operations: `friends`, `downloads`, `download` (queued appid and action pause/resume), `store` (tab featured/specials/top/new/soon/search; bounded query), `storeDetails` (positive integer appid), `checkout` (positive integer appid; Steam checkout), `media` (offset, 12 items per batch), `video` (existing local video id), `settings` (read, or whitelisted boolean animations/clock24/sounds/tvMode and integer volumes sfxVolume/musicVolume 0–100). The host uses the existing activity, downloads, store and media services. Frames cannot provide URLs to fetch or arbitrary client method names. Media image bytes are bounded and returned as image data URLs without changing the sandbox CSP.
+
+## Shared focused-game music and audio
+
+The host advertises `state.capabilities.focus === 1` and `state.capabilities.audio === 1`. Every frame theme receives the same `audio` messages. Native themes can use `useThemeAudio()` from `src/useThemeAudio.ts`. The host captures media only for analysis, without rerouting ThemeDeck's audible output; no microphone or system audio is captured.
+
+Native layouts already using `useReportFocus(game)` automatically participate in shared ThemeDeck assignment playback. Frame themes send `{dht:1,type:"focus",appid}` when their selection changes, and `appid:null` on non-game pages. Saving `data.lastAppid` is supported as a legacy fallback. Neither interface implements ThemeDeck playback or file access.
+
+The shared host reads the numeric game's existing assignment from ThemeDeck's `tracks.json` through a bounded, read-only backend. It preserves per-track volume, start offset, loop and ThemeDeck autoplay/master settings. Missing tracks leave ordinary theme music alone. Playback hands off via the existing compatibility layer, yields to launched games and the local music player, and returns control when leaving the themed home. Turn it off globally under Sound → ThemeDeck music for focused games. Visualizer UI remains the theme author's choice; shared levels do not add meters to existing layouts.
+
+The adapter follows [ThemeDeck v3.0.2's saved-track format and browser audio behavior](https://github.com/BrenticusMaximus/ThemeDeck). Actual Deck playback, suspend/wake, and simultaneous plugin behavior still require device verification.
+
+Audio extension: `audioLibrary` returns bounded albums and tracks with no filesystem paths or media-server tokens, plus public player state. `audio` accepts action state/play/toggle/next/prev/shuffle/repeat/seek. Play requires a known albumId and valid track index; seek requires a finite position within the active track duration. Playback uses the shared musicPlayer service.
+
+
+## Experimental multi-page interfaces
+
+Frame themes may navigate to arbitrary local HTML pages and same-page routes using the bundled ThemeHub SDK. See [FRAME-SDK.md](FRAME-SDK.md) for navigation/back/replace, shared saved data, controller/keyboard handling and animation lifecycle. The sandbox and theme-folder restrictions remain in place.
+
+Bundled theme Hub styles have individual palettes under Hub style, including Auto and Preview. The pinned gallery contains animated GIFs and JPEG posters for all 31 shipped looks. Regenerate it with `node tools/capture_theme_previews.mjs`, `python tools/make_theme_gifs.py`, and `python tools/package_gallery.py`; publish only the immutable gallery with `python tools/publish_gallery.py --gallery-only`.
+
+Fresh installs start onboarding with PSP selected. Confirming setup downloads only the chosen theme before activation. All other shipped looks, including code-only console layouts, remain uninstalled until explicitly downloaded in the Hub. Existing downloads and the previously active code-only theme are preserved during migration. Test console skins stay archived in the assets repository for manual import; the default PS3 asset pack no longer includes ZenGarden.p3t.
+
+Archived import-only samples: [Midnight PS4 complete theme ZIP](https://github.com/Kaal31/deckthemes-assets/releases/download/midnight-ps4-import-v1.0.0/ThemeHub-Midnight-PS4-v1.0.0.zip). The original ZenGarden PS3 source files remain in their existing asset releases; the PS3 default pack excludes the optional .p3t skin.
