@@ -62,6 +62,7 @@ export interface Hooks {
   onStage?: (stage:string) => void;
   onContext?: (status:string) => void;
   onFrameStall?: () => void;
+  onPageVolume?: (level: number | undefined) => void;
   onSignal?: (message: string) => void;
   /** who's online (names, with what they're playing), for the FRIENDS tape's page */
   friends?: () => string[];
@@ -276,6 +277,11 @@ export class World {
     this.vignette.style.cssText = "position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse 70% 65% at 50% 42%, rgba(0,0,0,0) 45%, rgba(2,1,10,0.55) 80%, rgba(2,1,10,0.85) 100%)";
     host.appendChild(this.vignette);
     this.screenTex = texFrom(this.osd.c);
+    // The CRT shader samples only inside its curved aperture. Implicit mip
+    // derivatives at that boundary can pull the whole frame into the black bars.
+    this.screenTex.generateMipmaps = false;
+    this.screenTex.minFilter = THREE.LinearFilter;
+    this.screenTex.anisotropy = 1;
     this.room = buildRoom(this.screenTex);
     this.scene.add(this.room.group);
     // every surface takes shadows, so light from outside (moon, headlights) only comes in where the window is
@@ -652,8 +658,8 @@ export class World {
   }
 
   press(b: Btn) {
-    if (this.pageOpen && this.state !== "typing") return;
     if (b === "l2") return this.toggleLamp();
+    if (this.pageOpen && this.state !== "typing") return;
     if (this.seq || this.modal) return; // a tape is moving, or a dialog is open
     if (this.inputs !== null) return this.pressInputs(b);
     // the writing things up in front of you: the shoulder buttons leaf through them, Y colour, X font, B puts them down
@@ -1847,6 +1853,7 @@ export class World {
       this.lastPageRect = "-";
       this.dirty();
       this.hooks.page(t.system as SteamPage);
+      this.hooks.onPageVolume?.(this.outputVolume);
     } else this.hooks.nav(t.system as SteamPage);
   }
 
@@ -2390,13 +2397,13 @@ export class World {
       }
       case "mode":
         updateSettings({ remoteOnly: !this.settings.remoteOnly });
-        this.flash(!this.settings.remoteOnly ? "TV CONTROL · REMOTE" : "TV CONTROL · BOTH");
+        this.flash(this.settings.remoteOnly ? "TV CONTROL · REMOTE" : "TV CONTROL · BOTH");
         return uiSound("slider");
       case "volup":
       case "voldn": {
         const v = Math.max(0, Math.min(100, this.settings.tvVolume + (act === "volup" ? 10 : -10)));
         updateSettings({ tvVolume: v });
-        this.flash("VOL " + "▮".repeat(v / 10) + "▯".repeat(10 - v / 10));
+        this.showOutputVolume(v);
         return uiSound("slider");
       }
       case "chup":
@@ -3904,14 +3911,19 @@ export class World {
   }
 
   // The browser keeps Spelunkr's channel timing. Only the latest decoded frame reaches the CRT.
-  private outputMeter: { value: number; expires: number } | null = null;
+  private outputVolume?: number;
+  private meterTimer?: ReturnType<typeof setTimeout>;
   showOutputVolume(value: number) {
-    this.outputMeter = { value: clamp(Math.round(value), 0, 100), expires: performance.now() + 1700 };
+    this.outputVolume = clamp(Math.round(value), 0, 100);
+    // DOM pages can refresh even if the room is between WebGL frames.
+    if (this.pageOpen) this.hooks.onPageVolume?.(this.outputVolume);
     this.dirty();
-  }
-
-  private get outputVolume() {
-    return this.outputMeter && performance.now() < this.outputMeter.expires ? this.outputMeter.value : undefined;
+    clearTimeout(this.meterTimer);
+    this.meterTimer = setTimeout(() => {
+      this.outputVolume = undefined;
+      this.hooks.onPageVolume?.(undefined);
+      this.dirty();
+    }, 1700);
   }
 
   private cast = { url: "", mode: "", img: new Image(), ok: false, seq: 0, poll: 0, started: 0, lastFrame: 0, busy: false };
@@ -4091,7 +4103,7 @@ export class World {
     c.busy = true;
     const channel = new URL(url).pathname.slice(1);
     void signalFrame(this.cable.token, channel, mode, this.settings.sounds ? this.settings.tvVolume : 0,
-      this.cablePaused, c.seq, this.outputVolume ?? -1).then(async f => {
+      this.cablePaused, c.seq, this.cableShown ? this.outputVolume ?? -1 : -1).then(async f => {
       if (this.cast !== c || c.mode !== mode || this.disposed || this.cable.url !== url) return;
       if (waiting && elapsed>1800 && !this.directPicture && !f?.status?.error) {
         report(f?.stage || (f ? "waiting" : "no-backend-reply"),
@@ -4244,6 +4256,7 @@ export class World {
     this.rainSrc = null;
     this.weatherBus?.disconnect();
     this.disposed = true;
+    clearTimeout(this.meterTimer);
     this.dlStop?.();
     this.doc.removeEventListener("visibilitychange", this.pauseSignal);
     this.doc.defaultView?.removeEventListener("resize", this.displayChanged);

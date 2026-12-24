@@ -32,6 +32,15 @@ try {
   assert.equal(typeof failed.h264,'boolean');
   assert.equal(typeof failed.aac,'boolean');
   assert.doesNotMatch(JSON.stringify(failed),/broken\.mp4|redacted/);
+  for (const mode of ['crt','fullscreen']) {
+    const update=level=>p.evaluate(player.trim()+'('+JSON.stringify(token)+',"test-channel",0,false,"'+mode+'",'+level+')');
+    await update(0);
+    assert.match(await p.locator('#retrovision-volume').innerText(),/ 0%$/);
+    await update(87);
+    assert.match(await p.locator('#retrovision-volume').innerText(),/ 87%$/);
+    await update(-1);
+    assert.equal(await p.locator('#retrovision-volume').count(),0);
+  }
   await p.goto(target);
   await p.evaluate(()=>{
     const canvas=document.createElement('canvas'),v=document.querySelector('video');

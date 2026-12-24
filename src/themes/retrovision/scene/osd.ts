@@ -90,7 +90,6 @@ export class Osd {
     if (s.screen === "system" && s.pageOn) {
       g.fillStyle = "#0b0630";
       g.fillRect(0, 0, this.c.width, this.c.height);
-      if (s.outputVolume !== undefined) this.drawVolume(s.outputVolume);
       g.restore();
       return;
     }
@@ -103,7 +102,7 @@ export class Osd {
     if (s.banner && s.time - s.bannerT < 2.6) {
       osdText(g, s.banner, 34, 40, 30, "left", "#7dff8c");
     }
-    if (s.outputVolume !== undefined) this.drawVolume(s.outputVolume);
+    if (s.outputVolume !== undefined) drawVolume(g, s.outputVolume);
     g.restore();
   }
 
@@ -299,36 +298,6 @@ export class Osd {
     this.glow = { r: 0.5, g: 0.5, b: 0.55, k: 0.5 };
   }
 
-  private drawVolume(level: number) {
-    const g = this.g;
-    g.fillStyle = "#120d2ad9";
-    g.fillRect(80, 357, 480, 72);
-    g.fillStyle = "#ffe7ad";
-    g.beginPath();
-    g.moveTo(107, 386);
-    g.lineTo(118, 386);
-    g.lineTo(131, 375);
-    g.lineTo(131, 411);
-    g.lineTo(118, 400);
-    g.lineTo(107, 400);
-    g.closePath();
-    g.fill();
-    if (level > 0) {
-      g.strokeStyle = "#ffe7ad";
-      g.lineWidth = 3;
-      for (const r of [13, 21]) {
-        g.beginPath();
-        g.arc(130, 393, r, -.75, .75);
-        g.stroke();
-      }
-    }
-    for (let index = 0; index < 20; index++) {
-      g.fillStyle = index < Math.ceil(level / 5) ? "#ffdb88" : "#625575";
-      g.fillRect(161 + index * 15, 385, 11, 16);
-    }
-    osdText(g, `${level}%`, 538, 394, 20, "right", "#ffe7ad");
-  }
-
   private drawSetup(settings: CassetteSettings, selected: number) {
     const g = this.g;
     g.fillStyle = "#21134a";
@@ -402,4 +371,33 @@ export class Osd {
       osdText(g, n, 184, y, 24, "left", i === sel ? "#fff" : "#c9cdf5");
     });
   }
+}
+
+export function drawVolume(g: CanvasRenderingContext2D, level: number) {
+  g.fillStyle = "#120d2ad9";
+  g.fillRect(80, 357, 480, 72);
+  g.fillStyle = "#ffe7ad";
+  g.beginPath();
+  g.moveTo(107, 386);
+  g.lineTo(118, 386);
+  g.lineTo(131, 375);
+  g.lineTo(131, 411);
+  g.lineTo(118, 400);
+  g.lineTo(107, 400);
+  g.closePath();
+  g.fill();
+  if (level > 0) {
+    g.strokeStyle = "#ffe7ad";
+    g.lineWidth = 3;
+    for (const r of [13, 21]) {
+      g.beginPath();
+      g.arc(130, 393, r, -.75, .75);
+      g.stroke();
+    }
+  }
+  for (let index = 0; index < 20; index++) {
+    g.fillStyle = index < Math.ceil(level / 5) ? "#ffdb88" : "#625575";
+    g.fillRect(161 + index * 15, 385, 11, 16);
+  }
+  osdText(g, `${level}%`, 538, 394, 20, "right", "#ffe7ad");
 }

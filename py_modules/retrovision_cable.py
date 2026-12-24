@@ -42,13 +42,13 @@ PLAYER = r"""
     "z-index:2147483647!important;object-fit:" + (mode === "crt" ? "cover" : "contain") + "!important}";
   if (style.textContent !== css) style.textContent = css;
   let hud = document.getElementById("retrovision-volume");
-  if (mode === "fullscreen" && meter >= 0) {
+  if (meter >= 0) {
     if (!hud) {
       hud = document.createElement("aside");
       hud.id = "retrovision-volume";
       Object.assign(hud.style, {position:"fixed", bottom:"9%", left:"50%", transform:"translateX(-50%)",
-        zIndex:"2147483647", background:"#120d2ae8", color:"#ffe7ad", padding:"14px 20px",
-        font:"bold 20px monospace", whiteSpace:"nowrap", pointerEvents:"none"});
+        zIndex:"2147483647", background:"#120d2ae8", color:"#ffe7ad", padding:"2vmin 3vmin",
+        font:"bold min(4vmin,24px) monospace", whiteSpace:"nowrap", pointerEvents:"none"});
       document.body.append(hud);
     }
     hud.textContent = "🔊  " + "▰".repeat(Math.ceil(meter/10)) + "▱".repeat(10-Math.ceil(meter/10)) + "  " + meter + "%";
@@ -248,7 +248,7 @@ class _Signal:
                         # Some Steam builds support playback but no emulated viewport.
                         if active_mode == "crt":
                             retry_capture = float("inf")
-                request = (self.volume, self.paused, active_mode, self.meter if active_mode == "fullscreen" else -1)
+                request = (self.volume, self.paused, active_mode, self.meter)
                 if request != controls or started - checked >= .2:
                     controls = request
                     checked = started

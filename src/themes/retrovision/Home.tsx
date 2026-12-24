@@ -10,6 +10,8 @@ import { watchCartridges, CARTRIDGE_PLUGIN } from "./cartridge";
 import { getRawSettings, updateSettings as saveHubSettings } from "../../settings";
 import { adaptGame } from "./host";
 import { listenForOutputVolume } from "./volumeButtons";
+import { bindRoomInput } from "./roomInput";
+import { TV_W, TV_H } from "./scene/osd";
 import { pushPad } from "./pad";
 import { registerRoomControls } from "./roomControls";
 import { World, SteamPage } from "./scene/world";
@@ -60,10 +62,15 @@ export function RetrovisionHome() {
   const pageButton=(button:string)=>{
     const world=room.current;
     if(!world?.pageOpen || world.state==="typing")return false;
-    if(button==="l1" || button==="r1")world.stepAngle(button==="l1"?-1:1);
+    if(button==="b" && world.pageFull) world.togglePageFull();
+    else if(button==="l1" || button==="r1")world.stepAngle(button==="l1"?-1:1);
     else if(button==="eject" || !(pageHandle.current?.fire(button) ?? button!=="b"))world.closePage();
     return true;
   };
+  const [hint,setHint]=useState("");
+  const [typed,setTyped]=useState<{title:string;text:string}|null>(null);
+  const [remote,setRemote]=useState(false);
+  const [remoteOnly,setRemoteOnly]=useState(getRoomSettings().remoteOnly);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState("cable");
   const [selected, setSelected] = useState(0);
@@ -113,6 +120,10 @@ export function RetrovisionHome() {
         onStage: stage => {stageName=stage;},
         page: tape => {glass.select(tape);setPage(tape);},
         onPageRect: glass.move,
+        onPageVolume: glass.volume,
+        onTyping: (text,title) => setTyped(text===null?null:{text,title}),
+        onHint: setHint,
+        onRemote: setRemote,
         onKbTop: glass.clip,
         onSignal: message=>logInfo(`[retrovision] tv attempt=${id} ${message}`),
         onContext: status => logInfo(`[retrovision] attempt=${id} WebGL context ${status} at ${stageName}`),
@@ -126,9 +137,12 @@ export function RetrovisionHome() {
         onError: fail,
         onFocus: game => setTitle(game?.name ?? ""),
         button: button => {
+          if (button==="l2") return world.press("l2");
+          if (button==="r2" && world.pageOpen) return world.togglePageFull();
           if(pageButton(button))return;
           if (button === "eject") world.ejectTape();
-          else if (button !== "menu") world.press(button as Parameters<World["press"]>[0]);
+          else if (button==="menu" && world.state!=="typing" && world.state!=="draw") current.current.openSettings();
+          else world.press(button as Parameters<World["press"]>[0]);
         },
       });
     } catch (error) {
@@ -146,8 +160,13 @@ export function RetrovisionHome() {
       if (++activeSeconds>=30) fail("No first frame in 30 seconds");
     },1000);
     room.current = world;
-    const stopControls = registerRoomControls(action => world.press(action === "lamp" ? "l2" : "r2"));
+    const stopControls = registerRoomControls(action => {
+      if (action==="tv" && world.pageOpen) world.togglePageFull();
+      else world.press(action === "lamp" ? "l2" : "r2");
+    });
+    const stopInput = bindRoomInput(host,world,()=>roomActive.current && !current.current.busy && !host.ownerDocument.hidden);
     const stopSaving = onSettings(settings => {
+      setRemoteOnly(settings.remoteOnly);
       const next = readCassetteSettings(settings);
       const saved = readCassetteSettings(getRawSettings().frameData.retrovision);
       if (CASSETTE_TOGGLES.every(({ key }) => next[key] === saved[key]) && MIX_ROWS.every(({ key }) => next[key] === saved[key])) return;
@@ -163,8 +182,6 @@ export function RetrovisionHome() {
     } catch (error) {
       console.warn("Retrovision raw controller input unavailable", error);
     }
-    const volume = typeof SteamClient === "undefined" ? undefined : SteamClient.System?.Audio;
-    const stopVolume = listenForOutputVolume(volume, value => world.showOutputVolume(value));
     return () => {
       clearInterval(timeout);
       clearTimeout(startupCheck);
@@ -172,11 +189,19 @@ export function RetrovisionHome() {
       glass.select(null);
       room.current = null;
       stopControls();
-      stopVolume();
+      stopInput();
       stopSaving();
       try { unsubscribe?.(); } finally { world.dispose(); }
     };
   }, [failed]);
+
+  useEffect(() => {
+    const world=room.current, doc=stage.current?.ownerDocument;
+    if (!ready || failed || !active || api.busy || !world || !doc) return;
+    const audio=(doc.defaultView as any)?.SteamClient?.System?.Audio ??
+      (typeof SteamClient === "undefined" ? undefined : SteamClient.System?.Audio);
+    return listenForOutputVolume(audio, value => world.showOutputVolume(value), doc);
+  }, [ready,failed,active,api.busy]);
 
   useEffect(() => {
     updateSettings({ ...readCassetteSettings(api.settings.frameData.retrovision), sounds: api.settings.sounds });
@@ -196,7 +221,7 @@ export function RetrovisionHome() {
     };
   }, [cartridgeEnabled,failed]);
 
-  const restart=()=>{setReady(false);setFailed("");};
+  const restart=()=>{setHint("");setRemote(false);setTyped(null);setReady(false);setFailed("");};
   const index = Math.min(selected, Math.max(0, games.length - 1));
   const game = games[index];
   return <ThemeRoot style={{position:"absolute",inset:0,background:"#100e24"}} onInput={({btn}) => {
@@ -204,6 +229,7 @@ export function RetrovisionHome() {
     if (failed && btn==="x") {restart();return true;}
     // Never send theme-switching triggers to the room's legacy lamp/TV bindings.
     if (btn === "l2" || btn === "r2") return false;
+    room.current?.mirror(btn);
     if (pageButton(btn)) return true;
     if (btn === "menu" && room.current?.state!=="typing") { api.openSettings(); return true; }
     if (room.current) { room.current.press(btn); return true; }
@@ -216,18 +242,18 @@ export function RetrovisionHome() {
     return false;
   }}>
     {!failed && <div ref={stage} data-retrovision-room="" data-retrovision-ready={ready} data-retrovision-state={mode} style={{position:"absolute",inset:0,overflow:"hidden",touchAction:"none"}}
-      onPointerMove={event => room.current?.hover(event.clientX, event.clientY)}
-      onClick={event => room.current?.tap(event.clientX, event.clientY)}
       onContextMenu={event => { event.preventDefault(); if(!pageButton("b")) room.current?.press("b"); }}/>}
     {page && !failed && <div onContextMenu={event=>{event.preventDefault();pageButton("b");}} style={{position:"absolute",inset:0,pointerEvents:"none"}}>
       <div ref={glass.mount} style={{position:"absolute",left:0,top:0,width:WIDTH,height:HEIGHT,transformOrigin:"0 0",
-        visibility:"hidden",pointerEvents:"auto",borderRadius:22,overflow:"hidden"}}>
+        visibility:"hidden",pointerEvents:remote && remoteOnly?"none":"auto",borderRadius:22,overflow:"hidden"}}>
         <PageFx w={WIDTH} h={HEIGHT} ps2={false} crt={getRoomSettings().crt} full={false}>
           <TapeBoundary key={page} page={page}>
             <TapePage ref={pageHandle} page={page} games={library} friends={friends} user={{name:api.user}} onTv
               ask={(title,initial,live)=>room.current?.typeText(initial,title,{inline:true,live}) ?? Promise.resolve(null)}/>
           </TapeBoundary>
         </PageFx>
+        <canvas ref={glass.mountMeter} data-retrovision-meter="" width={TV_W} height={TV_H}
+          style={{position:"absolute",left:0,top:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:100}}/>
       </div>
     </div>}
     {!ready && !failed && <div role="status" style={{position:"absolute",inset:0,display:"grid",placeItems:"center",background:"#100e24",color:"#ede4ff",font:"600 15px monospace"}}>Starting Retrovision…</div>}
@@ -242,9 +268,14 @@ export function RetrovisionHome() {
         {game.name}
       </button> : <p>Your library is empty.</p>}
     </div>}
-    {!page && (api.settings.frameData.retrovision as {hideFooter?:boolean}|undefined)?.hideFooter !== true && <footer data-retrovision-footer="" style={{position:"absolute",left:0,right:0,bottom:0,display:"flex",justifyContent:"space-between",padding:"12px 22px",background:"#090618d9",color:"#ede4ff",font:"600 13px monospace",pointerEvents:"none"}}>
-      <span>{title || "RETROVISION"}</span>
-      <span>{failed ? (game ? `← → Browse · A ${game.installed?"Play":"Install"} · X Retry · Y Details` : "X Retry") : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject · L1 R1 Angle" : "↑ ↓ Choose · A Select · B Eject · L1 R1 Angle" : "↓ Browse tapes · A Select · L1 R1 Angle · ≡ Room settings"}</span>
+    {typed && !failed && <div style={{position:"absolute",top:"5%",left:"12%",right:"12%",background:"#081220ed",color:"#a5ffbf",padding:"12px 18px",font:"bold 17px monospace",overflowWrap:"anywhere",pointerEvents:"none"}}>
+      <small>{typed.title}</small><div>{typed.text}▌</div>
+    </div>}
+    {!page && !remote && (api.settings.frameData.retrovision as {hideFooter?:boolean}|undefined)?.hideFooter !== true && <footer data-retrovision-footer="" style={{position:"absolute",left:0,right:0,bottom:0,display:"flex",justifyContent:"space-between",padding:"12px 22px",background:"#090618d9",color:"#ede4ff",font:"600 13px monospace",pointerEvents:"none"}}>
+      <span>{hint || title || "RETROVISION"}</span>
+      <span>{failed ? (game ? `← → Browse · A ${game.installed?"Play":"Install"} · X Retry · Y Details` : "X Retry") : mode === "typing" ? "A Press · X Delete · Y Shift · ≡ Done · B Cancel"
+        : mode === "draw" || hint ? "L1 R1 Pens · Y Color · X Font · A Type · B Done"
+        : mode === "inspect" ? "← → Turn tape · A Insert · B Put back" : mode === "preview" ? room.current?.audioSetupOpen ? "↑ ↓ Select · ← → Adjust · B Eject · L1 R1 Angle" : "↑ ↓ Choose · A Select · B Eject · L1 R1 Angle" : "↓ Browse tapes · A Select · L1 R1 Angle · ≡ Room settings"}</span>
     </footer>}
   </ThemeRoot>;
 }
