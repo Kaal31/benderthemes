@@ -25,29 +25,29 @@ available = {theme.get("theme") or theme.get("frameTheme") for theme in catalog[
 assert not layouts - available, f"Themes missing from the release Hub: {sorted(layouts - available)}"
 with zipfile.ZipFile(root / f"out/DeckHomeThemes-v{version}.zip") as plugin:
     for name in ("screensaver-player/index.html", "screensaver-player/player.js", "py_modules/theme_screensavers.py"):
-        assert "DeckHomeThemes/" + name in plugin.namelist(), f"Missing screensaver runtime: {name}"
+        assert "ThemeHub/" + name in plugin.namelist(), f"Missing screensaver runtime: {name}"
     assert plugin.testzip() is None
-    core_defaults = ("DeckHomeThemes/defaults/assets/console-intros/", "DeckHomeThemes/defaults/sounds/DHT Onyx iPod/")
+    core_defaults = ("ThemeHub/defaults/assets/console-intros/", "ThemeHub/defaults/sounds/DHT Onyx iPod/")
     # Built-in themes can carry their own small Hub previews. Only explicitly
     # declared previews belong in the installer; downloadable galleries stay out.
     bundled_previews = {
-        f"DeckHomeThemes/defaults/hub-previews/{ident}.{ext}"
+        f"ThemeHub/defaults/hub-previews/{ident}.{ext}"
         for ident in catalog.get("bundledGallery", []) if ident in builtins
         for ext in ("gif", "jpg")
     }
-    unexpected = [n for n in plugin.namelist() if n.startswith("DeckHomeThemes/bundle/") or
-                  (n.startswith("DeckHomeThemes/defaults/") and not n.startswith(core_defaults) and n not in bundled_previews)]
+    unexpected = [n for n in plugin.namelist() if n.startswith("ThemeHub/bundle/") or
+                  (n.startswith("ThemeHub/defaults/") and not n.startswith(core_defaults) and n not in bundled_previews)]
     assert not unexpected, f"Optional theme resources leaked into the installer: {unexpected}"
     for name in bundled_previews:
         assert name in plugin.namelist(), f"Missing built-in Hub preview: {name}"
-    assert json.loads(plugin.read("DeckHomeThemes/theme-catalog.json")) == catalog
-    assert json.loads(plugin.read("DeckHomeThemes/package.json"))["version"] == version
+    assert json.loads(plugin.read("ThemeHub/theme-catalog.json")) == catalog
+    assert json.loads(plugin.read("ThemeHub/package.json"))["version"] == version
     for manifest in (root / "themes").glob("*/theme.json"):
-        assert f"DeckHomeThemes/themes/{manifest.parent.name}/theme.json" in plugin.namelist(), f"Bundled theme missing: {manifest.parent.name}"
+        assert f"ThemeHub/themes/{manifest.parent.name}/theme.json" in plugin.namelist(), f"Bundled theme missing: {manifest.parent.name}"
     media=json.loads((root/"py_modules/frame_media_catalog.json").read_text())
     for ident,spec in media.items():
         for relative in spec["files"]:
-            assert f"DeckHomeThemes/themes/{ident}/{relative}" not in plugin.namelist(), f"Migrated media leaked into plugin ZIP: {ident}/{relative}"
+            assert f"ThemeHub/themes/{ident}/{relative}" not in plugin.namelist(), f"Migrated media leaked into plugin ZIP: {ident}/{relative}"
 if PUBLISHED:
     for theme in catalog["themes"]:
         assert theme["url"] == f"https://github.com/Kaal31/deckthemes-assets/releases/download/{theme['id']}-v{theme['version']}/{asset_filename(theme['id'], theme['version'])}"

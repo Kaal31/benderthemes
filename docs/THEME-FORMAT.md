@@ -18,8 +18,8 @@ themes/<id>/
 | Place | Who puts them there |
 |---|---|
 | `<plugin>/themes/<id>/` | Shipped with the plugin (the test themes) |
-| `~/homebrew/data/DeckHomeThemes/themes/<id>/` | The user: copy a theme folder here, then use Rescan in Quick Access |
-| `~/homebrew/data/DeckHomeThemes/themes/<name>.zip` | The user: the same theme as a `.zip` (`theme.json` at the top or in one folder). Quick Access → **Add a theme from a file** checks a picked `.zip` and copies it here |
+| `~/homebrew/data/ThemeHub/themes/<id>/` | The user: copy a theme folder here, then use Rescan in Quick Access |
+| `~/homebrew/data/ThemeHub/themes/<name>.zip` | The user: the same theme as a `.zip` (`theme.json` at the top or in one folder). Quick Access → **Add a theme from a file** checks a picked `.zip` and copies it here |
 
 A theme `.zip` is unpacked into `themes/.unpacked/<name>/` when the themes are listed, and again only when the zip changes. It is refused (the reason shows under Add a theme) when it has more than 2000 files, unpacks to more than 256 MB, has a file over 128 MB or compressed more than 200:1, has unsafe names (`..`, absolute paths, backslashes, hidden files, links), or holds a file type outside pages, styles, scripts, JSON, pictures, fonts, sounds, videos and notices (so no `.py`, `.sh`, executables). Hidden files are never served.
 

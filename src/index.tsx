@@ -86,7 +86,7 @@ function Diagnostics() {
   );
   return (
     <PanelSection title="Diagnostics">
-      <PanelSectionRow><div style={{fontSize:12}}>Experimental diagnostics run automatically for thirty minutes after plugin load. Keyboard, input lifecycle and idle overlay events share the Decky log at ~/homebrew/logs/DeckHomeThemes. Messages and typed text are excluded.</div></PanelSectionRow>
+      <PanelSectionRow><div style={{fontSize:12}}>Experimental diagnostics run automatically for thirty minutes after plugin load. Keyboard, input lifecycle and idle overlay events share the Decky log at ~/homebrew/logs/ThemeHub. Messages and typed text are excluded.</div></PanelSectionRow>
       <PanelSectionRow>
         <div>
           {row("Version", PLUGIN_VERSION)}

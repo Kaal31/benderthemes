@@ -25,14 +25,23 @@ class ChannelBuildTests(unittest.TestCase):
         (self.root / "release-channel.json").write_text(json.dumps(self.data))
         (self.root / "asset-catalog.json").write_text('{"schema":1}')
         with zipfile.ZipFile(self.root / "out" / self.data["assetName"], "w") as z:
-            z.writestr("DeckHomeThemes/release-channel.json", json.dumps(self.data))
-            z.writestr("DeckHomeThemes/package.json", '{"version":"1.10.9"}')
-            z.writestr("DeckHomeThemes/theme-catalog.json", '{"schema":1}')
+            z.writestr("ThemeHub/plugin.json", '{"name":"ThemeHub"}')
+            z.writestr("ThemeHub/release-channel.json", json.dumps(self.data))
+            z.writestr("ThemeHub/package.json", '{"version":"1.10.9"}')
+            z.writestr("ThemeHub/theme-catalog.json", '{"schema":1}')
 
     def test_numbered_builds_and_retries_have_distinct_tags(self):
         self.assertEqual(self.data["tag"], "experimental-v1.10.9-12-2")
         self.assertNotEqual(self.data["tag"], identity("1.10.9", "experimental", 12, 1, "a" * 40)["tag"])
         self.assertNotIn("latest", self.data["assetUrl"])
+
+    def test_legacy_download_name_and_single_plugin_root(self):
+        self.package()
+        self.assertEqual(self.data["assetName"], "DeckHomeThemes-v1.10.9.zip")
+        with zipfile.ZipFile(self.root / "out" / self.data["assetName"], "a") as z:
+            z.writestr("DeckHomeThemes/plugin.json", '{"name":"ThemeHub"}')
+        with self.assertRaisesRegex(ValueError, "one ThemeHub"):
+            manifest(self.root)
 
     def test_reject_invalid_identity(self):
         for values in [("1.10.9-beta", "experimental", 1, 1, "a" * 40), ("1.10.9", "../beta", 1, 1, "a" * 40), ("1.10.9", "experimental", 0, 1, "a" * 40), ("1.10.9", "experimental", 1, 1, "bad")]:

@@ -219,7 +219,7 @@ const backend: Record<string, (...a: any[]) => any> = {
     w.__testFeisarShipFolders??={};w.__testFeisarShipFolders['@downloaded']=w.__testFeisarDownloadedShips??[];
     return {success:true,count:w.__testFeisarShipFolders['@downloaded'].length};
   },
-  list_wallpapers: () => ({ dir: "~/homebrew/data/DeckHomeThemes/wallpapers", files: Object.keys((window as any).__testWalls??{}) }),
+  list_wallpapers: () => ({ dir: "~/homebrew/data/ThemeHub/wallpapers", files: Object.keys((window as any).__testWalls??{}) }),
   get_wallpaper: (name:string) => (window as any).__testWalls?.[name]??null,
   get_x360_cabinet_wallpaper: (id:string) => /^[a-z0-9_]+$/i.test(id)?{background:`../out/import-fixtures/x360-cabinet/${id}.jpg`}:{error:"Unknown wallpaper"},
   // window.__testSwitchList = [{id,name,author,screens}] lists several .nxtheme files
@@ -229,10 +229,10 @@ const backend: Record<string, (...a: any[]) => any> = {
     if (R()) return { x360: [], x360pics: [], p3t: [], vita: [], xbox: [], wii: [], n3ds: [], psp: [], ...R().lists, dir: "" };
     const lab = Object.keys((window as any).__skins || {});
     const L = (window as any).__testSkinLists ?? {}; // {xbox:[…], wii:[…], n3ds:[…], x360:[…]} several theme files per console
-    return { x360: L.x360 ?? Object.entries((window as any).__testX360 ?? {}).filter(([, v]: any) => v.kind === "theme").map(([k]) => k), x360pics: Object.entries((window as any).__testX360 ?? {}).filter(([, v]: any) => v.kind === "gamerpic").map(([k]) => k), p3t: [...((window as any).__testP3t ? ["ZenGarden.p3t"] : []), ...lab.filter((n) => /\.p3t$/i.test(n))], vita: [...((window as any).__testVita ? ["P4.zip"] : []), ...lab.filter((n) => /\.zip$/i.test(n))], xbox: L.xbox ?? ((window as any).__testXbox ? ["Test skin"] : []), wii: L.wii ?? ((window as any).__testWii ? ["Test.mym"] : []), n3ds: L.n3ds ?? ((window as any).__test3ds ? ["Test theme"] : []), psp: lab.filter((n) => /\.(ptf|ctf)$/i.test(n)), dir: "~/homebrew/data/DeckHomeThemes/skins" };
+    return { x360: L.x360 ?? Object.entries((window as any).__testX360 ?? {}).filter(([, v]: any) => v.kind === "theme").map(([k]) => k), x360pics: Object.entries((window as any).__testX360 ?? {}).filter(([, v]: any) => v.kind === "gamerpic").map(([k]) => k), p3t: [...((window as any).__testP3t ? ["ZenGarden.p3t"] : []), ...lab.filter((n) => /\.p3t$/i.test(n))], vita: [...((window as any).__testVita ? ["P4.zip"] : []), ...lab.filter((n) => /\.zip$/i.test(n))], xbox: L.xbox ?? ((window as any).__testXbox ? ["Test skin"] : []), wii: L.wii ?? ((window as any).__testWii ? ["Test.mym"] : []), n3ds: L.n3ds ?? ((window as any).__test3ds ? ["Test theme"] : []), psp: lab.filter((n) => /\.(ptf|ctf)$/i.test(n)), dir: "~/homebrew/data/ThemeHub/skins" };
   },
   // Wii U themes: window.__testWiiu = a skin ({name, author, art:{slot: url}, …}) or {"File.utheme": skin}; window.__testWiiuFound = scan results
-  list_wiiu_themes: () => { if (R()) return { themes: R().lists.wiiu ?? [], stock: {}, dir: "" }; const t = (window as any).__testWiiu; return { themes: !t ? [] : t.art || t.needsStock !== undefined || t.name ? ["Test.utheme"] : Object.keys(t), stock: {}, dir: "~/homebrew/data/DeckHomeThemes/skins/wiiu" }; },
+  list_wiiu_themes: () => { if (R()) return { themes: R().lists.wiiu ?? [], stock: {}, dir: "" }; const t = (window as any).__testWiiu; return { themes: !t ? [] : t.art || t.needsStock !== undefined || t.name ? ["Test.utheme"] : Object.keys(t), stock: {}, dir: "~/homebrew/data/ThemeHub/skins/wiiu" }; },
   get_wiiu_skin: (n: string) => { if (R()) return R().skins?.wiiu?.[n] ?? null; const t = (window as any).__testWiiu; return !t ? null : t.name || t.art ? t : t[n] ?? null; },
   wiiu_import_file: () => ({success:true}),
   wiiu_scan: () => (window as any).__testWiiuFound ?? [],
@@ -246,7 +246,7 @@ const backend: Record<string, (...a: any[]) => any> = {
   get_wii_skin: (n: string) => realSkin("wii", n, (window as any).__testWii ?? null),
   get_3ds_skin: (n: string) => realSkin("n3ds", n, (window as any).__test3ds ?? null),
   // 3DS home badges: window.__test3dsBadges = {sets:[{name, badges:[{id,name,w,h,url}]}]} (py_modules/n3ds_themes.py list_badges)
-  list_3ds_badges: () => (window as any).__test3dsBadges ?? { sets: [], dir: "~/homebrew/data/DeckHomeThemes/skins/3ds-badges" },
+  list_3ds_badges: () => (window as any).__test3dsBadges ?? { sets: [], dir: "~/homebrew/data/ThemeHub/skins/3ds-badges" },
   // Xbox 360 packages: window.__testX360 = {"File name": read_x360 result (see tools/x360_corpus.py / py_modules/x360_themes.py)}
   get_x360_skin: (n: string) => /^archive-[0-9a-f]{12}$/.test(n) && !R() ? fetch(`/out/import-fixtures/x360-archive/${n}.json`).then(r => r.ok ? r.json() : null) : realSkin("x360", n, (window as any).__testX360?.[n] ?? null),
   get_xbox_skin: (n: string) => realSkin("xbox", n, (window as any).__testXbox ?? null),

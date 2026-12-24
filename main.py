@@ -1881,7 +1881,7 @@ class Plugin:
             decky.logger.error(f"failed to write settings: {e}")
             return False
 
-    # ───── frontend log (shown in ~/homebrew/logs/DeckHomeThemes/) ─────
+    # ───── frontend log (shown in ~/homebrew/logs/ThemeHub/) ─────
     async def log_frontend(self, level: str, msg: str):
         (decky.logger.error if level == "error" else decky.logger.info)(f"[frontend] {msg}")
 
@@ -2999,6 +2999,8 @@ class Plugin:
 
     # ───── lifecycle ─────
     async def _main(self):
+        from theme_paths import migrate_plugin_storage
+        migrate_plugin_storage(decky)
         import theme_updates
         theme_updates.clear_replacement()
         import theme_store

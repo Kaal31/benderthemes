@@ -31,11 +31,14 @@ def manifest(root):
         raise ValueError("Invalid build identity")
     archive = root / "out" / metadata["assetName"]
     with zipfile.ZipFile(archive) as plugin:
-        if json.loads(plugin.read("DeckHomeThemes/release-channel.json")) != metadata:
+        if ({name.split("/")[0] for name in plugin.namelist()} != {"ThemeHub"}
+                or json.loads(plugin.read("ThemeHub/plugin.json")).get("name") != "ThemeHub"):
+            raise ValueError("Expected one ThemeHub installation with the existing Decky identity")
+        if json.loads(plugin.read("ThemeHub/release-channel.json")) != metadata:
             raise ValueError("Package is missing its channel identity")
-        if json.loads(plugin.read("DeckHomeThemes/package.json"))["version"] != metadata["version"]:
+        if json.loads(plugin.read("ThemeHub/package.json"))["version"] != metadata["version"]:
             raise ValueError("Package version does not match release identity")
-        if json.loads(plugin.read("DeckHomeThemes/theme-catalog.json")) != json.loads((root / "asset-catalog.json").read_text()):
+        if json.loads(plugin.read("ThemeHub/theme-catalog.json")) != json.loads((root / "asset-catalog.json").read_text()):
             raise ValueError("Package does not contain the published asset catalogue")
     result = {**metadata, "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(), "size": archive.stat().st_size}
     (root / "out/channel-release.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

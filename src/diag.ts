@@ -1,6 +1,6 @@
 // Small runtime diagnostics shown in Quick Access, so problems on a real Deck
 // can be reported without a debugger. Errors are also written to the plugin's
-// Decky log (~/homebrew/logs/DeckHomeThemes/).
+// Decky log (~/homebrew/logs/ThemeHub/).
 import { callable } from "@decky/api";
 import { useEffect, useState } from "react";
 
@@ -22,7 +22,7 @@ export function bump(key: "homePatchRenders" | "themedMounts") {
 }
 export function setSettingsBackend(v: "ok" | "failed") {
   diag.settingsBackend = v;
-  if (v === "failed") reportError("backend", new Error("Python backend not responding — check ~/homebrew/logs/DeckHomeThemes"));
+  if (v === "failed") reportError("backend", new Error("Python backend not responding — check ~/homebrew/logs/ThemeHub"));
   emit();
 }
 export function reportError(where: string, e: unknown) {

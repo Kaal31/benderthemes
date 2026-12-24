@@ -76,7 +76,7 @@ Switch between the Wii U grid and Wara Wara Plaza, arrange covers in WiiFlow or 
 3. Enable Decky’s developer options, choose **Install Plugin from ZIP** and select the downloaded file.
 4. Open **Quick Access → ThemeHub**. Pick a first theme and let the setup finish. Use **Open ThemeHub** to browse more looks or manage installed ones.
 
-The ZIP keeps the previous **Deck Home Themes** name for compatibility. Some layouts ship with the plugin. Others need a download. The Hub shows what’s installed.
+**Upgrading from DeckHomeThemes** — Use ThemeHub’s **Check for updates** to keep downloaded themes and settings. Decky replaces the old plugin with `~/homebrew/plugins/ThemeHub`. On first launch, ThemeHub moves existing settings and data into the corresponding `ThemeHub` folders if those folders are empty. The ZIP keeps its previous filename so older versions can find updates. Some layouts ship with the plugin. Others need a download. The Hub shows what’s installed.
 
 ## Controls and settings
 
