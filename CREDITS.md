@@ -89,10 +89,10 @@ These are the 44 [DeckThemes](https://deckthemes.com/) packs in the [audio catal
 | Xbox 360 dashboard sounds | Microsoft (extracted) |
 | MC360 Blades sounds | Team Blackbolt |
 | Classic Battlefront Menu SFX (Galactic Republic) | [EldeBH / Florisvdwetering](https://www.nexusmods.com/starwarsbattlefront22017/mods/2673?tab=description) · Palpatine Suite supplied by Jorah the Andal |
-| Sweden — C418 (Block Worlds) | user-supplied recording |
-| Crossing Fields, instrumental remix — Half Ghoul Music (Floating Castle) | user-supplied recording |
-| No Man’s Dawn, instrumental — Mayu Maeshima (Nazarick) | user-supplied recording |
-| Girei, Pain’s Theme Song — Action X Now (Six Paths) | user-supplied recording |
+| Sweden — C418 (Block Worlds) | (https://www.youtube.com/watch?v=aBkTkxKDduc) |
+| Crossing Fields, instrumental remix — Half Ghoul Music (Floating Castle) | (https://www.youtube.com/watch?v=jilKPK6rAyg) |
+| No Man’s Dawn, instrumental — Mayu Maeshima (Nazarick) | (https://www.youtube.com/watch?v=UC7pZIZPVkc) |
+| Girei, Pain’s Theme Song — Action X Now (Six Paths) | (https://www.youtube.com/watch?v=PCfiqY05BpA) |
 
 Sony, Microsoft, Nintendo and the other rights holders retain their respective sounds.
 
