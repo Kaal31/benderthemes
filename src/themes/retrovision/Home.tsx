@@ -53,6 +53,9 @@ export function RetrovisionHome() {
       reportError(`[retrovision] attempt=${id} stage=${stageName} elapsed=${elapsed()}ms viewport=${w}x${h} active=${roomActive.current} hidden=${host.ownerDocument.hidden}`,error);
       setFailed(`${stageName} · ${message.slice(0,160)}`);
     };
+    let receivedFrame=false;
+    const logStartup=(event:string)=>logInfo(`[retrovision] attempt=${id} ${event} stage=${stageName} elapsed=${elapsed()}ms viewport=${host.clientWidth}x${host.clientHeight} active=${roomActive.current} busy=${current.current.busy} hidden=${host.ownerDocument.hidden}`);
+    logStartup("starting");
     let world: World;
     try {
       const saved = readCassetteSettings(current.current.settings.frameData.retrovision);
@@ -77,7 +80,9 @@ export function RetrovisionHome() {
         onState: setMode,
         onStage: stage => {stageName=stage;},
         onContext: status => logInfo(`[retrovision] attempt=${id} WebGL context ${status} at ${stageName}`),
+        onFrameStall: () => logStartup("animation frames stalled, using timer"),
         onReady: () => {
+          receivedFrame=true;
           clearInterval(timeout);
           logInfo(`[retrovision] attempt=${id} first frame in ${elapsed()}ms`);
           setReady(true);
@@ -94,6 +99,9 @@ export function RetrovisionHome() {
       host.replaceChildren();
       return;
     }
+    const startupCheck=setTimeout(()=>{
+      if (!receivedFrame && !reported) logStartup("still waiting");
+    },2000);
     // Only count foreground time. Steam hides this document behind games and overlays.
     let activeSeconds=0;
     timeout=setInterval(()=>{
@@ -122,6 +130,8 @@ export function RetrovisionHome() {
     const stopVolume = listenForOutputVolume(volume, value => world.showOutputVolume(value));
     return () => {
       clearInterval(timeout);
+      clearTimeout(startupCheck);
+      if (!receivedFrame && !reported) logStartup("left before first frame");
       room.current = null;
       stopControls();
       stopVolume();

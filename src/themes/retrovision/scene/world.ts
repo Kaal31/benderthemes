@@ -61,6 +61,7 @@ export interface Hooks {
   onError?: (error:unknown) => void;
   onStage?: (stage:string) => void;
   onContext?: (status:string) => void;
+  onFrameStall?: () => void;
   /** who's online (names, with what they're playing), for the FRIENDS tape's page */
   friends?: () => string[];
   /** the writing things went up in front of you, or back on the nightstand */
@@ -207,6 +208,7 @@ export class World {
   private bannerT = -10;
   private screenDirty = 0;
   private raf = 0;
+  private frameTimer?: ReturnType<typeof setTimeout>;
   private lastT = 0;
   private acc = 0;
   private h24 = false;
@@ -338,7 +340,9 @@ export class World {
     // the lights: a steady set (lights coming and going rebuilt every shader)
     this.steady = new SteadyLights(this.scene);
     drawVcr(this.room, "--:--", false);
-    this.lastT = performance.now();
+    // Steam can mount this canvas in a different window from the plugin.
+    // Keep both clocks in the host window's time domain.
+    this.lastT = win.performance.now();
     let firstFrame = true;
     const frame = (t: number) => {
       const dt = Math.min(0.1, (t - this.lastT) / 1000);
@@ -352,8 +356,9 @@ export class World {
         this.tickCast();
         return;
       }
-      this.acc += dt;
       const step = getSettings().smooth ? 1 / 61 : 1 / 31;
+      // Paint the first foreground frame even when timestamps are identical.
+      this.acc = firstFrame ? step : this.acc + dt;
       if (this.acc < step) return;
       const d = Math.min(0.1, this.acc);
       this.acc = 0;
@@ -370,14 +375,38 @@ export class World {
         }, 250);
       }
     };
-    const loop = (t:number) => {
-      if (this.disposed) return;
-      try { frame(t); }
-      catch (error) { this.hooks.onError?.(error); return; }
-      this.raf = win.requestAnimationFrame(loop);
+    // A visible Steam popup can stop receiving animation callbacks. Keep one
+    // request pending so it takes over immediately when the compositor resumes.
+    let stopped=false, lastCallback=this.lastT, warned=false;
+    const draw = () => {
+      try { frame(win.performance.now()); }
+      catch (error) {
+        stopped=true;
+        clearTimeout(this.frameTimer);
+        this.hooks.onError?.(error);
+      }
+    };
+    const loop = () => {
+      if (this.disposed || stopped) return;
+      lastCallback=win.performance.now();
+      draw();
+      if (!stopped && !this.disposed) this.raf = win.requestAnimationFrame(loop);
+    };
+    const checkFrames = () => {
+      if (this.disposed || stopped) return;
+      const stalled = win.performance.now()-lastCallback >= 500 &&
+        !doc.hidden && !this.contextLost && this.hooks.frontmost();
+      if (stalled) {
+        if (!warned) hooks.onFrameStall?.();
+        warned=true;
+        draw();
+      }
+      if (!stopped && !this.disposed) this.frameTimer=setTimeout(checkFrames,stalled ? 34 : 500);
     };
     hooks.onStage?.("waiting for first frame");
     this.raf = win.requestAnimationFrame(loop);
+    // Use the plugin timer that runs the launch watchdog, independent of the popup.
+    this.frameTimer=setTimeout(checkFrames,500);
     doc.addEventListener("visibilitychange", this.pauseSignal);
     cv.addEventListener("webglcontextlost", this.onContextLost);
     cv.addEventListener("webglcontextrestored", this.onContextRestored);
@@ -4115,6 +4144,7 @@ export class World {
     this.renderer.domElement.removeEventListener("webglcontextrestored", this.onContextRestored);
     this.resetSignal();
     this.doc.defaultView?.cancelAnimationFrame(this.raf);
+    clearTimeout(this.frameTimer);
     this.offSettings();
     this.cable.dispose();
     for (const t of this.tapes) t.dispose();

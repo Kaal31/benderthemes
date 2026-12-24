@@ -65,6 +65,18 @@ export function preferredArtSource(srcs: string[]): string | undefined {
   return candidates[loadedArtSources.get(JSON.stringify(candidates)) ?? 0];
 }
 
+/** A stalled first URL should not leave the front sheet showing initials. Give the
+ * preferred image a head start, then try one other image of this same game
+ * while it decodes. The preferred image still wins when it arrives. */
+function PendingCover({src,style,fallback}:{src:string;style?:CSSProperties;fallback:ReactNode}){
+  const [show,setShow]=useState(false);
+  useEffect(()=>{
+    const timer=setTimeout(()=>setShow(true),150);
+    return ()=>clearTimeout(timer);
+  },[]);
+  return show ? <SafeImage src={src} draggable={false} style={{objectFit:"cover",display:"block",...style}} fallback={fallback}/> : <>{fallback}</>;
+}
+
 /** <img> that walks through candidate URLs until one loads; shows `fallback` when none do. */
 export function Img({
   srcs: suppliedSrcs,
@@ -74,7 +86,9 @@ export function Img({
   fit = "cover",
   position,
   rememberSource = false,
+  quickCover = false,
 }: {
+  quickCover?: boolean;
   srcs: string[];
   style?: CSSProperties;
   className?: string;
@@ -90,11 +104,13 @@ export function Img({
   if (attempt.key !== key) setAttempt({key, i:preferred, retry:false});
   const {i, retry} = attempt.key === key ? attempt : {i: preferred, retry: false};
   if (i >= srcs.length) return <>{fallback !== undefined ? fallback : <div className={className} style={{ ...style, background: "linear-gradient(135deg,#2a3346,#151b26)" }} />}</>;
+  const alternate = quickCover && i === 0 && !retry ? srcs.find(url=>url!==srcs[0] && !/^https?:/i.test(url)) ?? srcs.find(url=>url!==srcs[0]) : undefined;
   return (
     <SafeImage
+      {...(quickCover ? {fetchpriority:"high"} : {})}
       className={className}
       src={srcs[i]}
-      fallback={fallback !== undefined ? fallback : <div className={className} style={{...style,background:"linear-gradient(135deg,#2a3346,#151b26)"}}/>}
+      fallback={alternate ? <PendingCover key={alternate} src={alternate} style={style} fallback={fallback}/> : fallback !== undefined ? fallback : <div className={className} style={{...style,background:"linear-gradient(135deg,#2a3346,#151b26)"}}/>}
       draggable={false}
       onLoad={rememberSource ? () => {
         loadedArtSources.delete(key);
@@ -153,7 +169,9 @@ function BaseGameArt({
   flat = false,
   logoFallback = null,
   rememberSource = false,
+  quickCover = false,
 }: {
+  quickCover?: boolean;
   logoFallback?: ReactNode;
   raw?: boolean; // internal artwork composition: avoid applying a tile mode recursively
   flat?: boolean;
@@ -167,7 +185,7 @@ function BaseGameArt({
   const home = useContext(HomeCtx);
   const srcs = gameArtSources(g,kind);
   const casing = !flat && kind === "portrait" && home && CASE_THEMES.includes(home.settings.theme) && home.settings.coverStyles?.[home.settings.theme] === "case3d";
-  const image = <Img srcs={srcs} rememberSource={rememberSource} style={casing ? {width:"100%",height:"100%"} : style} position={position} fit={fit} fallback={kind === "logo" ? logoFallback : <NameArt name={g.name} style={casing ? {width:"100%",height:"100%"} : style} />} />;
+  const image = <Img srcs={srcs} rememberSource={rememberSource} quickCover={quickCover} style={casing ? {width:"100%",height:"100%"} : style} position={position} fit={fit} fallback={kind === "logo" ? logoFallback : <NameArt name={g.name} style={casing ? {width:"100%",height:"100%"} : style} />} />;
   const bar = kind === "portrait" || kind === "landscape" ? <DownloadBar appid={g.appid} /> : null;
   return casing ? <CaseArt name={g.name} theme={home.settings.theme} style={style} motion={home.settings.animations}>{image}{bar}</CaseArt> : <>{image}{bar}</>;
 }
