@@ -45,18 +45,18 @@ try {
   const meter=p.locator('[data-retrovision-meter]');
   await meter.waitFor({state:'attached'});
   await p.evaluate(()=>{
-    window.volumeChanged(7,1,.3);
+    window.volumeChanged(7,0,.3); // microphone only
     const popin=document.createElement('div');
     popin.className="WcupY86KdX0-";
     document.body.append(popin);
   });
   assert.equal(await meter.isVisible(),false);
   await p.evaluate(()=>{
-    window.pressVolume(true);
+    // Device-only reports are normal on Deck. No button callback here.
     window.volumeChanged(7,1,.65);
     window.volumeChanged(7,0,.05); // mic
     window.volumeChanged(8,1,.10); // another output
-    window.hold=setInterval(()=>{window.pressVolume(true);window.volumeChanged(7,1,.65);},150);
+    window.hold=setInterval(()=>window.volumeChanged(7,1,.65),150);
   });
   await meter.waitFor({state:"visible"});
   // Wait for the projected page to composite before checking its placement.

@@ -2974,6 +2974,10 @@ class Plugin:
         signature = track.pop("signature")
         return {**track, "url": f"http://127.0.0.1:{_vi.port}/{_vi.token}/td/{appid}/{signature}"}
 
+    async def retrovision_output_volume(self, previous):
+        import retrovision_volume
+        return await retrovision_volume.output_volume(previous)
+
     async def retrovision_channels(self):
         import retrovision_cable
         return await retrovision_cable.lineup()
