@@ -54,27 +54,34 @@ PLAYER = r"""
     hud.textContent = "🔊  " + "▰".repeat(Math.ceil(meter/10)) + "▱".repeat(10-Math.ceil(meter/10)) + "  " + meter + "%";
   } else hud?.remove();
   const videos = [...document.querySelectorAll("video")];
-  const ready = videos.filter(v => v.readyState >= 2 && v.videoWidth &&
-    v.getBoundingClientRect().width > 0 && v.getBoundingClientRect().height > 0);
+  const ready = videos.filter(v => v.readyState >= 2 && v.videoWidth && !v.error);
   const video = ready.find(v => !v.paused && v.classList.contains("bump-clip")) ||
     ready.find(v => !v.paused) || ready.find(v => !v.classList.contains("bump-clip"));
+  // The main player may be paused before the first decoded frame. Waiting
+  // for readyState 2 before asking it to play can leave it stuck at metadata.
+  const main = video || videos.find(v => v.classList.contains("stage-video")) ||
+    videos.find(v => !v.classList.contains("bump-clip") && (v.currentSrc || v.src));
   for (const v of videos) v.toggleAttribute("data-retrovision-picture", v === video);
   for (const m of document.querySelectorAll("audio,video")) {
     if (m.volume !== level) m.volume = level;
     if (paused) {
       m.muted = true;
       if (!m.paused) m.pause();
-    } else if (m === video) {
+    } else if (m === main) {
       m.muted = level === 0;
     }
   }
-  if (!paused && !video) {
+  if (!paused && !main) {
     const button = [...document.querySelectorAll("button")].find(b =>
       /^(watch|tune in)$/i.test(b.textContent.trim()));
     if (button) button.click();
   }
-  if (video && !paused && video.paused) video.play().catch(() => {});
-  return {ok: Boolean(video), playing: Boolean(video && !video.paused && !video.muted),
+  if (main && !paused && main.paused && !main.error && !main.dataset.retrovisionStarting) {
+    main.dataset.retrovisionStarting = "1";
+    main.play().catch(() => {}).finally(() => { delete main.dataset.retrovisionStarting; });
+  }
+  return {ok: Boolean(video), playing: Boolean(video && !video.paused),
+    ready: main?.readyState ?? -1, error: main?.error?.code ?? 0,
     t: video?.currentTime || 0, dur: Number.isFinite(video?.duration) ? video.duration : 0,
     title: document.title};
 })
@@ -192,49 +199,74 @@ class _Signal:
         self.mode, self.volume, self.paused, self.meter = "crt", 0, True, -1
         self.last_poll, self.seq = time.monotonic(), 0
         self.frame, self.status, self.task = None, None, None
+        self.stage = "finding-view"
 
     async def run(self):
         browser = None
         active_mode, controls = None, None
-        checked = 0.0
+        checked = retry_capture = 0.0
         try:
             while time.monotonic() - self.last_poll < IDLE_TIMEOUT:
                 started = time.monotonic()
                 if browser is None:
                     path = await asyncio.to_thread(_channel_page, self.token, self.channel)
+                    self.stage = "connecting" if path else "view-not-found"
                     if not path:
                         await asyncio.sleep(.2)
                         continue
                     browser = await _open(path)
                 if active_mode != self.mode:
+                    self.stage = "setting-viewport"
                     active_mode = self.mode
                     self.frame = None
-                    if active_mode == "crt":
-                        await browser.call("Emulation.setDeviceMetricsOverride",
-                                           {"width": 640, "height": 480, "deviceScaleFactor": 1, "mobile": False})
-                    else:
-                        await browser.call("Emulation.clearDeviceMetricsOverride")
+                    retry_capture = 0.0
+                    try:
+                        if active_mode == "crt":
+                            await browser.call("Emulation.setDeviceMetricsOverride",
+                                               {"width": 640, "height": 480, "deviceScaleFactor": 1, "mobile": False})
+                        else:
+                            await browser.call("Emulation.clearDeviceMetricsOverride")
+                    except RuntimeError:
+                        # Some Steam builds support playback but no emulated viewport.
+                        if active_mode == "crt":
+                            retry_capture = float("inf")
                 request = (self.volume, self.paused, active_mode, self.meter if active_mode == "fullscreen" else -1)
                 if request != controls or started - checked >= .2:
                     controls = request
                     checked = started
                     args = [self.token, self.channel, *request]
+                    self.stage = "checking-player"
                     reply = await browser.call("Runtime.evaluate", {
                         "expression": f"{PLAYER}(...{json.dumps(args)})", "returnByValue": True, "userGesture": True,
                     })
                     self.status = reply.get("result", {}).get("value")
                     if self.status is None:
+                        self.stage = "player-error" if "exceptionDetails" in reply else "channel-mismatch"
                         break
+                    self.stage = "player-ready" if self.status.get("ok") else "buffering"
                     if not self.status.get("ok"):
                         self.frame = None
                 if active_mode == "crt" and self.status and self.status.get("ok") and (not self.paused or not self.frame):
-                    reply = await browser.call("Page.captureScreenshot", {"format": "jpeg", "quality": 61, "captureBeyondViewport": False})
-                    if reply.get("data"):
-                        self.frame = reply["data"]
-                        self.seq += 1
-                await asyncio.sleep(max(0, (.2 if self.paused or active_mode == "fullscreen" else 1/FPS)
+                    # A failed readback must not stop the working player. Keep it
+                    # alive for direct display on the TV while we retry capture.
+                    if started < retry_capture:
+                        self.stage = "capture-unavailable"
+                    else:
+                        self.stage = "capturing"
+                        try:
+                            reply = await browser.call("Page.captureScreenshot", {
+                                "format": "jpeg", "quality": 61, "captureBeyondViewport": False})
+                            if reply.get("data"):
+                                self.frame = reply["data"]
+                                self.seq += 1
+                                self.stage = "streaming"
+                        except (RuntimeError, asyncio.TimeoutError):
+                            retry_capture = time.monotonic() + 10
+                            self.stage = "capture-unavailable"
+                await asyncio.sleep(max(0, (.2 if self.paused or active_mode == "fullscreen" or started < retry_capture else 1/FPS)
                                         - (time.monotonic() - started)))
-        except (ConnectionError, OSError, ValueError, asyncio.TimeoutError, RuntimeError):
+        except (ConnectionError, OSError, ValueError, asyncio.TimeoutError, RuntimeError) as exc:
+            self.stage = f"{self.stage}-{type(exc).__name__}"
             logging.getLogger(__name__).debug("Retrovision signal ended", exc_info=True)
         finally:
             self.frame = None
@@ -289,7 +321,7 @@ async def heartbeat(token, channel, mode, volume, paused, since, meter):
         if not signal.task or signal.task.done():
             signal.task = asyncio.create_task(signal.run())
         return {"seq": signal.seq, "data": signal.frame if signal.seq > since and mode == "crt" else None,
-                "status": signal.status}
+                "status": signal.status, "stage": signal.stage}
 
 
 def _lineup():

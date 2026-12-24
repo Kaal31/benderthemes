@@ -51,7 +51,7 @@ export interface Hooks {
   /** "cable" opens the channel that's on (its address in `url`) in Steam's web browser */
   nav: (to: SteamPage | "cable", url?: string) => void;
   /** a page tape is playing: show its page (the home's own, full screen); without this, Steam's page opens instead */
-  page?: (p: SteamPage) => void;
+  page?: (p: SteamPage | null) => void;
   /** where the playing page goes on screen: the TV's glass, or the whole screen (null while it can't be placed) */
   onPageRect?: (q: { x: number; y: number }[] | null, full: boolean) => void;
   /** is our home what the user is looking at (no Steam menu or page over it)? */
@@ -62,6 +62,7 @@ export interface Hooks {
   onStage?: (stage:string) => void;
   onContext?: (status:string) => void;
   onFrameStall?: () => void;
+  onSignal?: (message: string) => void;
   /** who's online (names, with what they're playing), for the FRIENDS tape's page */
   friends?: () => string[];
   /** the writing things went up in front of you, or back on the nightstand */
@@ -317,6 +318,7 @@ export class World {
     }
     hooks.onStage?.("TV browser creation");
     this.cable = new Cable(win, getSettings().cable);
+    hooks.onSignal?.(`enabled=${getSettings().cable} browser=${this.cable.available} online=${win.navigator.onLine}`);
     this.cableNote = this.cable.available ? "TUNING IN…" : "24/7 FORGOTTEN VIDEO\nFROM THE INTERNET ARCHIVE\nMENU: WATCH TV";
     try {
       const hc = new Intl.DateTimeFormat([], { hour: "numeric" }).resolvedOptions() as any;
@@ -644,7 +646,7 @@ export class World {
 
   // ───────────── input ─────────────
   get audioSetupOpen() {
-    return this.state === "preview" && this.loaded?.system === "settings" && !this.seq;
+    return !this.hooks.page && this.state === "preview" && this.loaded?.system === "settings" && !this.seq;
   }
 
   press(b: Btn) {
@@ -660,7 +662,7 @@ export class World {
       if (b === "x") return this.cycleFont();
       if (b === "b" && this.state !== "draw") return this.setPens(false);
     }
-    if (b === "y" && this.state !== "watch" && this.state !== "launching" && this.state !== "draw" && this.state !== "boombox" && this.state !== "binder" && this.state !== "bed") {
+    if (b === "y" && this.state !== "typing" && this.state !== "watch" && this.state !== "launching" && this.state !== "draw" && this.state !== "boombox" && this.state !== "binder" && this.state !== "bed") {
       this.inputs = 0;
       uiSound("menu");
       return this.dirty();
@@ -1766,7 +1768,7 @@ export class World {
     };
   }
 
-  /** a page tape plays its page on the TV's glass; R2 makes it full screen (as with the channel) */
+  /** A page tape plays on the TV glass. ThemeHub reserves triggers for theme switching. */
   pageOpen = false;
   pageFull = false;
   togglePageFull() {
@@ -1836,10 +1838,11 @@ export class World {
     uiSound("tab");
   }
   private openSystem(t: Tape) {
-    if (t.system === "settings") return;
+    if (t.system === "settings" && !this.hooks.page) return;
     uiSound("open");
     if (this.hooks.page) {
       this.pageOpen = true;
+      this.lastPageRect = "-";
       this.dirty();
       this.hooks.page(t.system as SteamPage);
     } else this.hooks.nav(t.system as SteamPage);
@@ -1849,6 +1852,7 @@ export class World {
   closePage() {
     if (!this.pageOpen) return;
     this.pageOpen = false;
+    this.hooks.page?.(null);
     this.pageFull = false;
     this.dirty();
     if (this.loaded?.system && this.state === "preview") this.eject();
@@ -2059,7 +2063,7 @@ export class World {
   private watch() {
     if (!this.settings.cable) return uiSound("end");
     uiSound("open");
-    if (!this.cable.available || !this.cable.tuned || this.cableNote.startsWith("NO SIGNAL")) {
+    if (!this.cable.available || !this.cable.tuned || (!this.cableStat?.s.ok && this.cableNote.startsWith("NO SIGNAL"))) {
       // no browser view in this Steam: open the channel in Steam's own web browser
       this.hooks.nav("cable", this.cableTarget);
       return;
@@ -3905,12 +3909,17 @@ export class World {
 
   private cast = { url: "", mode: "", img: new Image(), ok: false, seq: 0, poll: 0, started: 0, lastFrame: 0, busy: false };
   private lastRecovery = -Infinity;
+  private signalReport = "";
+  private signalReportAt = 0;
+  private directPicture = false;
   private displayObserver?: ResizeObserver;
   private displaySignature = "";
   private displayRefreshAt = 0;
   private contextLost = false;
 
   private resetSignal(keepPicture = false) {
+    this.directPicture = false;
+    this.signalReport = "";
     const previous = this.cast;
     if (previous.url) void stopSignal(this.cable.token);
     this.cast = {
@@ -3972,12 +3981,23 @@ export class World {
       return;
     }
     const now = performance.now();
+    // Keep transitions and one periodic failure report, never one log per frame.
+    const report=(state:string,detail="")=>{
+      if (!this.hooks.onSignal || (this.signalReport===state && (state==="live" || now-this.signalReportAt<15000))) return;
+      if (state!=="live" && this.signalReport && now-this.signalReportAt<1500) return;
+      this.signalReport=state;
+      this.signalReportAt=now;
+      this.hooks.onSignal(`state=${state} ${detail}`);
+    };
     if (!this.cable.available) {
       if (this.cableTarget && now - this.lastRecovery > 10000) {
         this.lastRecovery = now;
         this.cable.reopen(this.cableTarget);
       }
-      if (!this.cable.available) return;
+      if (!this.cable.available) {
+        report("browser-unavailable",`createError=${!!this.cable.error}`);
+        return;
+      }
     }
     if (this.displayRefreshAt && now >= this.displayRefreshAt) {
       this.displayRefreshAt = 0;
@@ -3989,7 +4009,10 @@ export class World {
     if (!this.cable.tuned && this.cableTarget) this.cable.tune(this.cableTarget);
     const url = this.cable.url;
     if (!url) {
-      if (this.cableTarget) this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
+      if (this.cableTarget) {
+        this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
+        report("tune-failed",`loadError=${!!this.cable.error}`);
+      }
       return;
     }
     const mode = this.state === "watch" ? "fullscreen" : "crt";
@@ -4004,19 +4027,26 @@ export class World {
       if (c.mode) c.ok = false;
       c.started = now;
       c.lastFrame = 0;
+      this.directPicture = false;
       c.mode = mode;
+      report("tuning",`channel=${new URL(url).pathname.slice(1)} mode=${mode}`);
       c.seq = 0;
     }
     // Archive video often needs several range requests before its first frame.
     // Reopening during buffering starts the whole request chain over.
     const waiting = !this.cableStat?.s.ok || (mode === "crt" && !c.lastFrame);
     const elapsed = now - (c.lastFrame || c.started);
-    if (!this.cablePaused && waiting && elapsed > 15000) {
+    // If the player is live but the compositor has no readable picture,
+    // use the native browser surface directly on a stationary, front-facing TV.
+    this.directPicture = mode==="crt" && !!this.cableStat?.s.ok && now-this.cableStat.at<5000 && elapsed>3500;
+    if (this.directPicture) report("direct-view",`elapsed=${Math.round(elapsed)}ms`);
+    if (!this.cablePaused && waiting && elapsed > 15000 && !this.directPicture) {
       c.ok = false;
       this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
     }
     const stalled = mode === "crt" && c.lastFrame && elapsed > 15000;
-    if (!this.cablePaused && (stalled || (waiting && elapsed > 30000)) && now - this.lastRecovery > 45000) {
+    if (!this.directPicture && !this.cablePaused && (stalled || (waiting && elapsed > 30000)) && now - this.lastRecovery > 45000) {
+      this.hooks.onSignal?.(`state=reconnecting elapsed=${Math.round(elapsed)}ms frames=${c.seq}`);
       this.lastRecovery = now;
       this.resetSignal();
       this.cable.reopen(url);
@@ -4030,6 +4060,10 @@ export class World {
     void signalFrame(this.cable.token, channel, mode, this.settings.sounds ? this.settings.tvVolume : 0,
       this.cablePaused, c.seq, this.outputVolume ?? -1).then(async f => {
       if (this.cast !== c || c.mode !== mode || this.disposed || this.cable.url !== url) return;
+      if (waiting && elapsed>1800 && !this.directPicture) {
+        report(f?.stage || (f ? "waiting" : "no-backend-reply"),
+          `channel=${channel} mode=${mode} ready=${f?.status?.ready ?? "-"} mediaError=${f?.status?.error ?? 0} elapsed=${Math.round(elapsed)}ms`);
+      }
       if (f?.status) {
         this.cableStat = { s: f.status, at: performance.now() };
         if (mode === "fullscreen" && f.status.ok) {
@@ -4037,7 +4071,7 @@ export class World {
           this.cableNote = "";
         }
         if (!f.status.ok && !c.img.naturalWidth) c.ok = false;
-      } else if (now - c.started > 6500) {
+      } else if (now - c.started > 15000) {
         c.ok = false;
         this.cableStat = null;
         this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
@@ -4047,7 +4081,10 @@ export class World {
       const img = new Image();
       img.src = "data:image/jpeg;base64," + f.data;
       await img.decode().catch(() => {});
-      if (this.cast !== c || c.mode !== mode || this.disposed || this.cable.url !== url || !img.naturalWidth) return;
+      if (this.cast !== c || c.mode !== mode || this.disposed || this.cable.url !== url) return;
+      if (!img.naturalWidth) { report("frame-decode-failed"); return; }
+      if (!c.lastFrame || this.directPicture) report("live",`channel=${channel} firstFrame=${Math.round(performance.now()-c.started)}ms`);
+      this.directPicture=false;
       c.seq = f.seq;
       c.lastFrame = performance.now();
       this.cableNote = "";
@@ -4065,10 +4102,30 @@ export class World {
       if (fullscreen && this.cableStat?.s.ok) {
         const b = this.host.getBoundingClientRect();
         r = { x: b.left, y: b.top, w: b.width, h: b.height };
-      } else r = { x: -8, y: -8, w: 8, h: 8 };
+      } else {
+        // A completely offscreen BrowserView can have its video frames suspended.
+        // Keep a tiny visible surface while the backend captures the 4:3 viewport.
+        r = {x:0,y:0,w:2,h:2};
+        if (this.directPicture && this.inputs===null && !this.seq && !this.modal &&
+            (this.state==="cable" || this.state==="stack") && this.still>0.3) {
+          const q=this.glassQuad();
+          // Perspective makes the top of the glass ~4% wider, even head-on.
+          if (q && this.angle===0 && Math.abs(q[0].y-q[1].y)<5 &&
+              Math.abs(q[0].x-q[2].x)<(q[1].x-q[0].x)*0.05) {
+            const x=Math.max(q[0].x,q[2].x), y=Math.max(q[0].y,q[1].y);
+            const w=Math.min(q[1].x,q[3].x)-x,h=Math.min(q[2].y,q[3].y)-y;
+            if (w>=100 && h>=75) r={x,y,w,h};
+          }
+        }
+      }
     }
     this.cable.place(r, fullscreen && !!this.cableStat?.s.ok);
-    this.cableShown = fullscreen && !!this.cableStat?.s.ok;
+    const shown = !!r && r.w>2;
+    if (shown!==this.cableShown) {
+      this.cableShown = shown;
+      this.dirty();
+      if (shown) this.hooks.onSignal?.(`surface=${fullscreen?"fullscreen":"glass"} size=${Math.round(r!.w)}x${Math.round(r!.h)}`);
+    }
   }
 
   private steady: SteadyLights | null = null;

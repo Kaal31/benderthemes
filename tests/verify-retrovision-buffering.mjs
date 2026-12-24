@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 
 // Replay an Archive stream that doesn't produce a decodable picture until 12s.
 const source=await readFile(new URL('../src/themes/retrovision/scene/world.ts',import.meta.url),'utf8');
-const tick=source.slice(source.indexOf('  private tickCast()'),source.indexOf('  private placeCable()'));
+const tick=source.slice(source.indexOf('  private tickCast()'),source.indexOf('  private steady:',source.indexOf('  private placeCable()')));
 const {code}=await transform(`
 let now=0, ready=false;
 const performance={now:()=>now};
@@ -13,9 +13,14 @@ const signalFrame=async()=>({status:{ok:ready},seq:1,data:ready?'frame':null});
 export class Room {
   doc={hidden:false};
   settings={cable:true};
-  hooks={frontmost:()=>true};
+  events=[];
+  hooks={frontmost:()=>true,onSignal:message=>this.events.push(message)};
+  angle=0;still=1;inputs=null;state="cable";
+  glassQuad(){return [{x:378,y:41},{x:710,y:41},{x:384,y:288},{x:704,y:288}]}
+  dirty(){}
+  place(){this.placeCable();}
   resets=0;
-  cable={available:true,canReconnect:true,tuned:true,url:'https://spelunkr.tv/dusty-trails',reopen:()=>this.resets++};
+  cable={place:r=>this.rect=r,available:true,canReconnect:true,tuned:true,url:'https://spelunkr.tv/dusty-trails',reopen:()=>this.resets++};
   cast={url:'',mode:'',img:new Image(),started:0,lastFrame:0};
   lastRecovery=-Infinity;
   cableNote='TUNING IN';
@@ -30,6 +35,18 @@ for(const t of [0,4700,10000,12000])await advance(tv,t,t===12000);
 assert.equal(tv.resets,0);
 assert.equal(tv.cast.ok,true);
 assert.equal(tv.cableNote,'');
+assert.ok(tv.events.some(e=>e.includes('state=live')));
+assert.ok(tv.events.some(e=>e.includes('state=tuning')));
+// A live player with an unreadable surface should be placed inside the glass.
+tv.cableStat.at=15999;
+tv.step(16000,true);
+tv.place();
+assert.deepEqual(tv.rect,{x:384,y:41,w:320,h:247});
+assert.ok(tv.events.some(e=>e.includes('surface=glass')));
+tv.angle=1;
+tv.place();
+assert.equal(tv.rect.w,2);
+await new Promise(resolve=>setImmediate(resolve));
 tv.cablePaused=true;
 await advance(tv,60000,false);
 assert.equal(tv.resets,0);
@@ -40,4 +57,5 @@ assert.match(offline.cableNote,/MENU: WATCH TV/);
 assert.equal(offline.resets,0);
 await advance(offline,31000);
 assert.equal(offline.resets,1);
+assert.ok(offline.events.some(e=>e.includes('state=reconnecting')));
 console.log('PASS slow first picture, pause, offline channel action and delayed recovery');

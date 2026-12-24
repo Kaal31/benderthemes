@@ -118,7 +118,7 @@ export class Osd {
   /** the cable channel's own card: what the glass shows when the browser view isn't over it */
   private cable(s: OsdState) {
     const g = this.g;
-    if (s.noSignal) return this.saver(s);
+    if (s.noSignal && !s.castImg && !s.cableLive) return this.saver(s);
     // the channel itself, live, filling the tube (it's streamed at the TV's own 4:3 shape)
     const im = s.castImg;
     if (im && im.complete && im.naturalWidth) {
