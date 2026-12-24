@@ -1,3 +1,4 @@
+import { callable } from "@decky/api";
 import { Navigation } from "@decky/ui";
 import { Component, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { GameArt, useHome } from "../../common";
@@ -22,6 +23,7 @@ import { TapeGlass, WIDTH, HEIGHT } from "./ui/glass";
 import { CASSETTE_TOGGLES, MIX_ROWS, getSettings as getRoomSettings, onSettings, readCassetteSettings, updateSettings } from "./settings";
 
 declare const SteamClient: any;
+const readSystem = callable<[number | null], number | null>("retrovision_output_volume");
 
 class TapeBoundary extends Component<{page:SteamPage; children:ReactNode}, {failed:boolean}> {
   state = {failed:false};
@@ -200,7 +202,10 @@ export function RetrovisionHome() {
     if (!ready || failed || !active || api.busy || !world || !doc) return;
     const audio=(doc.defaultView as any)?.SteamClient?.System?.Audio ??
       (typeof SteamClient === "undefined" ? undefined : SteamClient.System?.Audio);
-    return listenForOutputVolume(audio, value => world.showOutputVolume(value), doc);
+    return listenForOutputVolume(audio, value => world.showOutputVolume(value), doc, {
+      readSystem,
+      log: event => logInfo("[retrovision] volume " + event),
+    });
   }, [ready,failed,active,api.busy]);
 
   useEffect(() => {
