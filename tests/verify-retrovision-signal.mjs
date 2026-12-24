@@ -20,6 +20,19 @@ try {
   await p.route('**/*',r=>r.request().url()===target
     ?r.fulfill({contentType:'text/html',body:'<video class="stage-video" muted></video>'}):r.abort());
   await p.goto(target);
+  // Exercise an actual rejected source in Chromium, without requesting a
+  // programme. Only capability flags may leave the channel page.
+  await p.evaluate(()=>{document.querySelector('video').src='/broken.mp4?private=redacted';});
+  await p.waitForFunction(()=>document.querySelector('video').error?.code===4);
+  const {stdout:player}=await promisify(execFile)(process.env.PYTHON||'python',['-X','utf8','-c',
+    "import sys;sys.path.insert(0,'py_modules');import retrovision_cable;print(retrovision_cable.PLAYER)"]);
+  const failed=await p.evaluate(player.trim()+'('+JSON.stringify(token)+',"test-channel",0,false,"crt",-1)');
+  assert.equal(failed.error,4);
+  assert.equal(failed.mp4,true);
+  assert.equal(typeof failed.h264,'boolean');
+  assert.equal(typeof failed.aac,'boolean');
+  assert.doesNotMatch(JSON.stringify(failed),/broken\.mp4|redacted/);
+  await p.goto(target);
   await p.evaluate(()=>{
     const canvas=document.createElement('canvas'),v=document.querySelector('video');
     canvas.width=640;canvas.height=480;

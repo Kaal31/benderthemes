@@ -80,7 +80,25 @@ PLAYER = r"""
     main.dataset.retrovisionStarting = "1";
     main.play().catch(() => {}).finally(() => { delete main.dataset.retrovisionStarting; });
   }
-  return {ok: Boolean(video), playing: Boolean(video && !video.paused),
+  // Report only capabilities and a short failure category. Never send the
+  // programme URL, cookies or the browser's raw error string to plugin logs.
+  let diagnostics = {};
+  if (main?.error) {
+    const source = main.currentSrc || main.src || "";
+    const reason = main.error.message || "";
+    const http = performance.getEntriesByName(source).at(-1)?.responseStatus || 0;
+    diagnostics = {
+      mp4: /\.(mp4|m4v)(?:[?#]|$)/i.test(source),
+      h264: !!main.canPlayType('video/mp4; codecs="avc1.42E01E"'),
+      aac: !!main.canPlayType('audio/mp4; codecs="mp4a.40.2"'),
+      network: main.networkState,
+      http,
+      failure: http >= 400 || /network|ERR_HTTP|ERR_CONNECTION|ERR_CERT/i.test(reason) ? "network" :
+        /no supported streams|decoder|codec/i.test(reason) ? "decoder" :
+        /format|demux/i.test(reason) ? "format" : "unknown"
+    };
+  }
+  return {...diagnostics, ok: Boolean(video), playing: Boolean(video && !video.paused),
     ready: main?.readyState ?? -1, error: main?.error?.code ?? 0,
     t: video?.currentTime || 0, dur: Number.isFinite(video?.duration) ? video.duration : 0,
     title: document.title};
@@ -243,7 +261,8 @@ class _Signal:
                     if self.status is None:
                         self.stage = "player-error" if "exceptionDetails" in reply else "channel-mismatch"
                         break
-                    self.stage = "player-ready" if self.status.get("ok") else "buffering"
+                    self.stage = "player-ready" if self.status.get("ok") else (
+                        "media-error" if self.status.get("error") else "buffering")
                     if not self.status.get("ok"):
                         self.frame = None
                 if active_mode == "crt" and self.status and self.status.get("ok") and (not self.paused or not self.frame):

@@ -10,7 +10,30 @@ declare const SteamClient: any;
 
 export interface Rect { x: number; y: number; w: number; h: number }
 
+// Steam can defer H.264 activation until the first Steam broadcast. Request
+// its own decoder once per plugin session, only after an MP4 playback failure.
+let decoderRequested = false;
+
 export class Cable {
+  requestH264(): string {
+    if (decoderRequested) return "already-requested";
+    if (typeof SteamClient === "undefined") return "unavailable";
+    decoderRequested = true;
+    try {
+      if (typeof SteamClient.RemotePlay?.UnlockH264 === "function") {
+        SteamClient.RemotePlay.UnlockH264();
+        return "remote-play";
+      }
+    } catch { /* older clients expose only the Steam URL handler */ }
+    try {
+      if (typeof SteamClient.URL?.ExecuteSteamURL === "function") {
+        SteamClient.URL.ExecuteSteamURL("steam://unlockh264");
+        return "steam-url";
+      }
+    } catch { return "failed"; }
+    return "unavailable";
+  }
+
   private view: any = null;
   private holder: any = null;
   private loadedUrl = "";

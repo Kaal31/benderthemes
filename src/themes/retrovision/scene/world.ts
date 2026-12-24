@@ -621,6 +621,7 @@ export class World {
     if (this.web) return; // the INTERNET tape has the browser view
     const s = this.settings;
     if (!s.cable || this.loaded) return this.cable.off();
+    this.tryAlternate = false;
     const url = s.cableUrl || "https://spelunkr.tv/";
     if (!isSpelunkrHome(url)) {
       this.cableTarget = url;
@@ -630,6 +631,7 @@ export class World {
     }
     // spelunkr: a random channel every time the TV comes back to cable
     const ticket = ++this.tuneTicket;
+    this.tryAlternate = true;
     randomChannel().then((ch) => this.showChannel(ch, ticket));
   }
 
@@ -3094,7 +3096,11 @@ export class World {
   // ───────────── the channel page: plays at once, picture only, pause/play, its programme time ─────────────
   private cablePaused = false;
   private cableStat: { s: CableStatus; at: number } | null = null;
+  private tryAlternate = false;
+  private retrySourceAt = 0;
+  private sourceRetried = false;
   private startChannel() {
+    this.sourceRetried = false;
     this.cablePaused = false;
     this.cableStat = null;
     this.resetSignal();
@@ -3183,6 +3189,7 @@ export class World {
     if (!s.cable || this.loaded) return uiSound("end");
     if (!isSpelunkrHome(s.cableUrl || "https://spelunkr.tv/")) return uiSound("end"); // a custom page has no channels
     if (performance.now() - this.surfAt < 250) return;
+    this.tryAlternate = false;
     this.surfAt = performance.now();
     this.tapeSound.play("dial", "tvVolume");
     this.hiss(0.45);
@@ -3918,6 +3925,7 @@ export class World {
   private contextLost = false;
 
   private resetSignal(keepPicture = false) {
+    this.retrySourceAt = 0;
     this.directPicture = false;
     this.signalReport = "";
     const previous = this.cast;
@@ -4036,16 +4044,41 @@ export class World {
     // Reopening during buffering starts the whole request chain over.
     const waiting = !this.cableStat?.s.ok || (mode === "crt" && !c.lastFrame);
     const elapsed = now - (c.lastFrame || c.started);
+    const sourceFailed = this.cableStat?.s.error === 4 && !this.cableStat.s.ok;
+    if (sourceFailed && !this.cablePaused && this.retrySourceAt && now >= this.retrySourceAt) {
+      this.retrySourceAt = 0;
+      if (!this.sourceRetried) {
+        // A renderer created before codec activation can retain its original
+        // capabilities. Give Steam time to initialize, then replace just this view.
+        this.sourceRetried = true;
+        this.hooks.onSignal?.("state=retry-source channel="+new URL(url).pathname.slice(1));
+        this.resetSignal();
+        this.cable.reopen(url);
+        this.cableNote = "RETRYING CHANNEL…";
+        return;
+      }
+      // Only the random opening station may be replaced. Never move the dial
+      // after the viewer chose a channel, or once a programme has played.
+      if (this.tryAlternate) {
+        this.tryAlternate = false;
+        const ticket = ++this.tuneTicket;
+        this.hooks.onSignal?.("state=alternate-station channel="+new URL(url).pathname.slice(1));
+        stepChannel(1).then(ch => this.showChannel(ch, ticket));
+        return;
+      }
+    }
     // If the player is live but the compositor has no readable picture,
     // use the native browser surface directly on a stationary, front-facing TV.
     this.directPicture = mode==="crt" && !!this.cableStat?.s.ok && now-this.cableStat.at<5000 && elapsed>3500;
     if (this.directPicture) report("direct-view",`elapsed=${Math.round(elapsed)}ms`);
     if (!this.cablePaused && waiting && elapsed > 15000 && !this.directPicture) {
       c.ok = false;
-      this.cableNote = "NO SIGNAL\nMENU: WATCH TV";
+      this.cableNote = sourceFailed
+        ? (this.cableStat?.s.h264 === false ? "H.264 UNAVAILABLE" : "SOURCE UNAVAILABLE") + "\n◀ ▶ CHANGE CHANNEL"
+        : "NO SIGNAL\nMENU: WATCH TV";
     }
     const stalled = mode === "crt" && c.lastFrame && elapsed > 15000;
-    if (!this.directPicture && !this.cablePaused && (stalled || (waiting && elapsed > 30000)) && now - this.lastRecovery > 45000) {
+    if (!sourceFailed && !this.directPicture && !this.cablePaused && (stalled || (waiting && elapsed > 30000)) && now - this.lastRecovery > 45000) {
       this.hooks.onSignal?.(`state=reconnecting elapsed=${Math.round(elapsed)}ms frames=${c.seq}`);
       this.lastRecovery = now;
       this.resetSignal();
@@ -4060,12 +4093,31 @@ export class World {
     void signalFrame(this.cable.token, channel, mode, this.settings.sounds ? this.settings.tvVolume : 0,
       this.cablePaused, c.seq, this.outputVolume ?? -1).then(async f => {
       if (this.cast !== c || c.mode !== mode || this.disposed || this.cable.url !== url) return;
-      if (waiting && elapsed>1800 && !this.directPicture) {
+      if (waiting && elapsed>1800 && !this.directPicture && !f?.status?.error) {
         report(f?.stage || (f ? "waiting" : "no-backend-reply"),
           `channel=${channel} mode=${mode} ready=${f?.status?.ready ?? "-"} mediaError=${f?.status?.error ?? 0} elapsed=${Math.round(elapsed)}ms`);
       }
       if (f?.status) {
-        this.cableStat = { s: f.status, at: performance.now() };
+        const status = f.status;
+        const previousError = this.cableStat?.s.error;
+        this.cableStat = { s: status, at: performance.now() };
+        if (status.ok) {
+          this.retrySourceAt = 0;
+          this.sourceRetried = false;
+          this.tryAlternate = false;
+        } else if (status.error && !this.cablePaused) {
+          const retry = status.error === 4 && !this.retrySourceAt && (!this.sourceRetried || this.tryAlternate);
+          if (retry || previousError !== status.error) {
+            const needsDecoder = status.error === 4 && status.mp4 && status.failure !== "network" &&
+              (!status.h264 || status.failure === "decoder" || status.ready === 1);
+            const decoder = needsDecoder ? this.cable.requestH264() : "unchanged";
+            this.hooks.onSignal?.(`state=media-error channel=${channel} mediaError=${status.error} ready=${status.ready} reason=${status.failure ?? "unknown"} http=${status.http ?? 0} network=${status.network ?? "-"} mp4=${status.mp4} h264=${status.h264} aac=${status.aac} decoder=${decoder}`);
+          }
+          if (retry) {
+            this.retrySourceAt = performance.now() + (this.sourceRetried ? 5000 : 2500);
+            this.cableNote = "CHECKING VIDEO…";
+          }
+        }
         if (mode === "fullscreen" && f.status.ok) {
           c.lastFrame = performance.now();
           this.cableNote = "";

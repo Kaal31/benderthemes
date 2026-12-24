@@ -62,7 +62,11 @@ export async function stepChannel(dir: 1 | -1): Promise<Channel & { url: string;
 /** the default address (spelunkr's front page) means "spelunkr, any channel" */
 export const isSpelunkrHome = (url: string) => /^https?:\/\/(www\.)?spelunkr\.tv\/?$/.test(url.trim());
 
-export interface CableStatus { ready?: number; error?: number; ok: boolean; playing: boolean; t: number; dur: number; title: string }
+export interface CableStatus {
+  ready?: number; error?: number; ok: boolean; playing: boolean; t: number; dur: number; title: string;
+  mp4?: boolean; h264?: boolean; aac?: boolean; network?: number; http?: number;
+  failure?: "network" | "decoder" | "format" | "unknown";
+}
 export interface SignalFrame { stage?: string; seq: number; data: string | null; status: CableStatus | null }
 type SignalMode = "crt" | "fullscreen";
 const signalRaw = callable<[string, string, SignalMode, number, boolean, number, number], SignalFrame | null>("retrovision_signal");
