@@ -13,6 +13,7 @@ export type Screen = "cable" | "blue" | "preview" | "launch" | "system";
 
 export interface OsdState {
   screen: Screen;
+  crt: boolean;
   /** a page tape's TV page: which page, and the lines it shows */
   sys?: { page: string; title: string; lines: string[] } | null;
   /** that page is up over the glass */
@@ -103,6 +104,19 @@ export class Osd {
       osdText(g, s.banner, 34, 40, 30, "left", "#7dff8c");
     }
     if (s.outputVolume !== undefined) drawVolume(g, s.outputVolume);
+    // Draw the tape transport over the complete signal, including menus and OSD.
+    // Live video already gets its scanlines from the screen shader.
+    if (s.crt && s.screen === "launch") {
+      const y = (s.time * 260) % (TV_H + 80) - 40;
+      g.fillStyle = "rgba(255,255,255,0.2)";
+      g.fillRect(0, y, TV_W, 10);
+      g.fillStyle = "rgba(255,255,255,0.1)";
+      g.fillRect(0, y + 16, TV_W, 26);
+    } else if (s.crt && (s.inputs !== null || s.screen === "system" ||
+        (s.screen === "cable" && !s.noSignal && !s.castImg && !s.cableLive))) {
+      g.fillStyle = "rgba(255,255,255,0.05)";
+      for (let y = (s.time * 30) % 40 - 40; y < TV_H; y += 40) g.fillRect(0, y, TV_W, 18);
+    }
     g.restore();
   }
 
@@ -131,9 +145,6 @@ export class Osd {
       return;
     }
     // a weather-channel-ish idle card
-    const t = s.time;
-    g.fillStyle = "rgba(255,255,255,0.05)";
-    for (let i = 0; i < 12; i++) g.fillRect(0, ((i * 40 + t * 30) % 520) - 40, TV_W, 18);
     g.fillStyle = "#2b6cff";
     g.fillRect(40, 70, TV_W - 80, 64);
     g.fillStyle = "#f6c544";
@@ -340,12 +351,6 @@ export class Osd {
       cover(g, s.hero, 0, 0, TV_W, TV_H);
       g.globalAlpha = 1;
     }
-    // tracking lines rolling through the picture
-    const y = (s.time * 260) % (TV_H + 80) - 40;
-    g.fillStyle = "rgba(255,255,255,0.25)";
-    g.fillRect(0, y, TV_W, 10);
-    g.fillStyle = "rgba(255,255,255,0.1)";
-    g.fillRect(0, y + 16, TV_W, 26);
     tri(g, TV_W / 2 - 80, TV_H / 2, 26);
     osdText(g, "PLAY", TV_W / 2 + 40, TV_H / 2, 64, "center");
     if (s.game) osdText(g, s.game.name.toUpperCase().slice(0, 28), TV_W / 2, TV_H / 2 + 70, 22, "center", "#c9cdf5");

@@ -32,10 +32,12 @@ try {
   assert.equal(typeof failed.h264,'boolean');
   assert.equal(typeof failed.aac,'boolean');
   assert.doesNotMatch(JSON.stringify(failed),/broken\.mp4|redacted/);
-  for (const mode of ['crt','fullscreen']) {
+  for (const mode of ['crt','glass','fullscreen']) {
     const update=level=>p.evaluate(player.trim()+'('+JSON.stringify(token)+',"test-channel",0,false,"'+mode+'",'+level+')');
     await update(0);
     assert.match(await p.locator('#retrovision-volume').innerText(),/ 0%$/);
+    const lines=await p.evaluate(()=>getComputedStyle(document.body,"::after").backgroundImage);
+    assert.equal(lines.includes("repeating-linear-gradient"),mode==="glass");
     await update(87);
     assert.match(await p.locator('#retrovision-volume').innerText(),/ 87%$/);
     await update(-1);
@@ -91,6 +93,10 @@ async def main():
             stages.add(f["stage"])
             if f["stage"]=="capture-unavailable":
                 assert f["status"]["playing"]
+                await cable.heartbeat(token,"test-channel","glass",0,False,f["seq"],65)
+                await asyncio.sleep(.5)
+                assert cable._signal.mode=="crt" and cable._signal.glass
+                assert cable._signal.stage=="capture-unavailable"
                 return
             await asyncio.sleep(.1)
         raise AssertionError(stages)

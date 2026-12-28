@@ -246,7 +246,21 @@ export function buildRoom(screenTex: THREE.Texture): Room {
   const opening = NW - 2 * T;
   const recess = new THREE.MeshBasicMaterial({ color: 0x110b10 });
   box(NW + 0.008, 0.02, ND + 0.008, wood, NSX, 0.57, NSZ, cabinet); // top (the lamp, the clock and the pens stand on it)
-  for (const sx of [-1, 1]) box(T, 0.56, ND, wood, NSX + sx * (NW / 2 - T / 2), 0.28, NSZ, cabinet);
+  box(T, 0.56, ND, wood, NSX - NW / 2 + T / 2, 0.28, NSZ, cabinet);
+  // The TV stand shields the right face from the window. Bake the falloff into
+  // that face only, so the front stile and the drawer reveals still line up.
+  const shadedWood = wood.clone();
+  shadedWood.vertexColors = true;
+  const side = box(T, 0.56, ND, shadedWood, NSX + NW / 2 - T / 2, 0.28, NSZ, cabinet);
+  const { position, normal } = side.geometry.attributes;
+  const shadeColors = new THREE.BufferAttribute(new Float32Array(position.count * 3), 3);
+  for (let i = 0; i < position.count; i++) {
+    const height = position.getY(i) / 0.56 + 0.5;
+    const depth = position.getZ(i) / ND + 0.5;
+    const light = normal.getX(i) > 0 ? 0.18 + 0.32 * height + 0.16 * depth : 1;
+    shadeColors.setXYZ(i, light, light, light);
+  }
+  side.geometry.setAttribute("color", shadeColors);
   box(opening, 0.56, T, wood, NSX, 0.28, NSZ - ND / 2 + T / 2, cabinet);
   box(opening, 0.04, ND - T, wood, NSX, 0.02, NSZ + T / 2, cabinet); // plinth
   for (const y of [0.205, 0.39]) box(opening, 0.014, ND - T, wood, NSX, y, NSZ + T / 2, cabinet);

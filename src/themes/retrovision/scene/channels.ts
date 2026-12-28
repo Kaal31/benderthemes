@@ -68,7 +68,7 @@ export interface CableStatus {
   failure?: "network" | "decoder" | "format" | "unknown";
 }
 export interface SignalFrame { stage?: string; seq: number; data: string | null; status: CableStatus | null }
-type SignalMode = "crt" | "fullscreen";
+type SignalMode = "crt" | "glass" | "fullscreen";
 const signalRaw = callable<[string, string, SignalMode, number, boolean, number, number], SignalFrame | null>("retrovision_signal");
 const stopRaw = callable<[string], void>("retrovision_stop");
 

@@ -3823,6 +3823,7 @@ export class World {
     return {
       screen: this.state === "launching" ? "launch" : inVcr && tape?.system ? "system" : inVcr ? "preview" : this.settings.cable ? "cable" : "blue",
       sys: inVcr && tape?.system ? { page: tape.system, title: tape.game.name, lines: this.sysLines } : null,
+      crt: this.settings.crt,
       pageOn: this.pageOpen,
       cassetteSettings: this.audioSetupOpen ? this.settings : undefined,
       castImg: this.cast.ok ? this.cast.img : null,
@@ -4102,7 +4103,8 @@ export class World {
     c.poll = now + (mode === "crt" && !this.cablePaused ? 50 : 180);
     c.busy = true;
     const channel = new URL(url).pathname.slice(1);
-    void signalFrame(this.cable.token, channel, mode, this.settings.sounds ? this.settings.tvVolume : 0,
+    const surface = mode === "crt" && this.cableShown && this.settings.crt ? "glass" : mode;
+    void signalFrame(this.cable.token, channel, surface, this.settings.sounds ? this.settings.tvVolume : 0,
       this.cablePaused, c.seq, this.cableShown ? this.outputVolume ?? -1 : -1).then(async f => {
       if (this.cast !== c || c.mode !== mode || this.disposed || this.cable.url !== url) return;
       if (waiting && elapsed>1800 && !this.directPicture && !f?.status?.error) {

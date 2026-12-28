@@ -91,9 +91,10 @@ void main(){
   c *= 1.0 - 0.32 * dot(q, q);
   // frame blending: the last frame lingers faintly, so motion leaves a soft trail
   c = mix(c, texture2D(prev, uv).rgb, ghost);
-  // 15-bit colour with an ordered dither
-  c += bayer(px) / 31.0;
-  c = floor(clamp(c, 0.0, 1.0) * 31.0 + 0.5) / 31.0;
+  // Ease out the 5-bit steps in deep shadow. A whole step here can
+  // otherwise turn a smooth, dimly lit surface into a grid of black dots.
+  vec3 quantized = floor(clamp(c * 31.0 + bayer(px), 0.0, 31.0) + 0.5) / 31.0;
+  c = mix(c, quantized, smoothstep(0.04, 0.16, dot(c, vec3(0.299, 0.587, 0.114))));
   gl_FragColor = vec4(c, 1.0);
 }`;
 const COPY_FS = `uniform sampler2D src; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(src, vUv).rgb, 1.0); }`;

@@ -72,6 +72,7 @@ export function RetrovisionHome() {
   const [hint,setHint]=useState("");
   const [typed,setTyped]=useState<{title:string;text:string}|null>(null);
   const [remote,setRemote]=useState(false);
+  const [crt,setCrt]=useState(getRoomSettings().crt);
   const [remoteOnly,setRemoteOnly]=useState(getRoomSettings().remoteOnly);
   const [title, setTitle] = useState("");
   const [mode, setMode] = useState("cable");
@@ -168,6 +169,7 @@ export function RetrovisionHome() {
     });
     const stopInput = bindRoomInput(host,world,()=>roomActive.current && !current.current.busy && !host.ownerDocument.hidden);
     const stopSaving = onSettings(settings => {
+      setCrt(settings.crt);
       setRemoteOnly(settings.remoteOnly);
       const next = readCassetteSettings(settings);
       const saved = readCassetteSettings(getRawSettings().frameData.retrovision);
@@ -251,14 +253,14 @@ export function RetrovisionHome() {
     {page && !failed && <div onContextMenu={event=>{event.preventDefault();pageButton("b");}} style={{position:"absolute",inset:0,pointerEvents:"none"}}>
       <div ref={glass.mount} style={{position:"absolute",left:0,top:0,width:WIDTH,height:HEIGHT,transformOrigin:"0 0",
         visibility:"hidden",pointerEvents:remote && remoteOnly?"none":"auto",borderRadius:22,overflow:"hidden"}}>
-        <PageFx w={WIDTH} h={HEIGHT} ps2={false} crt={getRoomSettings().crt} full={false}>
-          <TapeBoundary key={page} page={page}>
+        <PageFx key={page} w={WIDTH} h={HEIGHT} ps2={false} crt={crt} full={false}>
+          <TapeBoundary page={page}>
             <TapePage ref={pageHandle} page={page} games={library} friends={friends} user={{name:api.user}} onTv
               ask={(title,initial,live)=>room.current?.typeText(initial,title,{inline:true,live}) ?? Promise.resolve(null)}/>
           </TapeBoundary>
+          <canvas ref={glass.mountMeter} data-retrovision-meter="" width={TV_W} height={TV_H}
+            style={{position:"absolute",left:0,top:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:100}}/>
         </PageFx>
-        <canvas ref={glass.mountMeter} data-retrovision-meter="" width={TV_W} height={TV_H}
-          style={{position:"absolute",left:0,top:0,width:"100%",height:"100%",pointerEvents:"none",zIndex:100}}/>
       </div>
     </div>}
     {!ready && !failed && <div role="status" style={{position:"absolute",inset:0,display:"grid",placeItems:"center",background:"#100e24",color:"#ede4ff",font:"600 15px monospace"}}>Starting Retrovision…</div>}

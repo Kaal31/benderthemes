@@ -61,6 +61,15 @@ try {
   await meter.waitFor({state:"visible"});
   // Wait for the projected page to composite before checking its placement.
   await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  // Even a high-z-index meter must stay under the same moving glass as the tiles.
+  assert.deepEqual(await meter.evaluate(el=>{
+    const signal=el.parentElement;
+    const glass=signal.nextElementSibling;
+    return [signal.contains(document.querySelector("[data-rw-tape-page]")),
+      glass?.matches("[data-retrovision-glass]"),
+      Number(getComputedStyle(signal).zIndex)<Number(getComputedStyle(glass).zIndex),
+      getComputedStyle(glass).pointerEvents,glass.querySelector(".rw-glass-bands")?.getAnimations()[0]?.playState];
+  }),[true,true,true,"none","running"]);
   const m=await meter.evaluate(el=>el.getBoundingClientRect().toJSON());
   assert.ok(Math.abs(m.x-box.x)<8 && Math.abs(m.width-box.width)<10,JSON.stringify({m,box}));
   assert.equal(await p.locator('.WcupY86KdX0-').evaluate(el=>getComputedStyle(el).visibility),'hidden');

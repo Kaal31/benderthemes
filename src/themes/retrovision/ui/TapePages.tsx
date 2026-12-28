@@ -12,6 +12,7 @@ import {
 } from "./pageServices";
 import { useHome } from "../../../common";
 import { TrailerVideo } from "../../../media";
+import { NOISE } from "./PageFx";
 import { Internet } from "./Internet";
 import { Settings, updateSettings, CASSETTE_TOGGLES, MIX_ROWS } from "../settings";
 
@@ -35,25 +36,6 @@ interface Props {
 const C = { ink: "#0b0630", deep: "#1c0a57", panel: "#251a5c", violet: "#3a1a8a", blue: "#2b6cff", sky: "#8fb0ff", lav: "#c9cdf5", pale: "#dfe6ff", yellow: "#f6c544", green: "#7dff8c", red: "#ff6a6a" };
 const OSD = '"VCR OSD Mono", "Courier New", monospace';
 const BIG = '"Arial Black", "Arial Bold", Arial, sans-serif';
-const NOISE = (() => {
-  // a tile of static for the noise layer
-  try {
-    const c = document.createElement("canvas");
-    c.width = c.height = 128;
-    const g = c.getContext("2d")!;
-    const d = g.createImageData(128, 128);
-    for (let i = 0; i < d.data.length; i += 4) {
-      const v = Math.random() * 255;
-      d.data[i] = d.data[i + 1] = d.data[i + 2] = v;
-      d.data[i + 3] = 255;
-    }
-    g.putImageData(d, 0, 0);
-    return c.toDataURL();
-  } catch {
-    return "";
-  }
-})();
-
 const CSS = `
 .rw-tp{position:absolute;inset:0;z-index:50;overflow:hidden;background:radial-gradient(ellipse at 50% 30%, ${C.violet} 0%, ${C.deep} 45%, ${C.ink} 100%);
   color:${C.pale};font:700 15px/1.25 ${OSD};user-select:none}
@@ -103,26 +85,17 @@ const CSS = `
 .rw-st-box .heart{position:absolute;right:5px;top:4px;color:#ff8fb0;font-size:18px;text-shadow:0 1px 2px #000}
 .rw-tv-tr{position:absolute;inset:0;background:#000;overflow:hidden}
 .rw-tv-tr video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.92) contrast(1.05)}
-.rw-tv-static{position:absolute;inset:-50%;background:url(${NOISE});animation:rwtp-noise .12s steps(3) infinite;opacity:.9}
+.rw-tv-static{position:absolute;inset:-50%;background:url(${NOISE});animation:rw-glass-grain .12s steps(3) infinite;opacity:.9}
 .rw-tv-ch{position:absolute;top:58px;right:46px;font:700 34px ${OSD};color:${C.green};text-shadow:2px 2px 0 #000;transition:opacity .6s;letter-spacing:.06em}
 .rw-tv-info{position:absolute;left:46px;right:46px;bottom:56px;padding:12px 16px;background:linear-gradient(90deg,rgba(11,6,48,.88),rgba(11,6,48,.55));border-left:4px solid ${C.yellow};transition:opacity .8s}
 .rw-tv-info .why{color:${C.sky};font-size:13px;letter-spacing:.14em}
 .rw-tv-info .nm{font:900 30px ${BIG};color:${C.yellow};text-shadow:2px 2px 0 ${C.violet};margin:4px 0}
 .rw-tv-info .bl{color:${C.pale};font-size:14px;line-height:1.35;max-height:2.7em;overflow:hidden}
-.rw-tp.tv .rw-tp-vig{box-shadow:inset 0 0 120px rgba(0,0,0,.85),inset 0 0 22px rgba(143,176,255,.25);border-radius:22px}
 .rw-tp.tv{border-radius:22px}
 .rw-tp-in.net{padding:40px 40px 50px}
-.rw-tp-in{position:absolute;inset:0;padding:58px 46px 64px;display:flex;flex-direction:column;gap:14px;animation:rwtp-jit 4s steps(1) infinite}
+.rw-tp-in{position:absolute;inset:0;padding:58px 46px 64px;display:flex;flex-direction:column;gap:14px}
+.rw-crt-on .rw-tp-in{animation:rwtp-jit 4s steps(1) infinite}
 @keyframes rwtp-jit{0%,97%{transform:none}97.5%{transform:translateX(3px)}98.5%{transform:translateX(-2px)}}
-.rw-tp-scan{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.22) 0 1px,transparent 1px 3px);mix-blend-mode:multiply}
-.rw-tp-noise{position:absolute;inset:-50%;pointer-events:none;background:url(${NOISE});opacity:.05;animation:rwtp-noise .25s steps(4) infinite}
-@keyframes rwtp-noise{0%{transform:translate(0,0)}25%{transform:translate(-7%,3%)}50%{transform:translate(4%,-6%)}75%{transform:translate(-3%,-2%)}}
-.rw-tp-track{position:absolute;left:0;right:0;height:46px;pointer-events:none;top:-60px;background:linear-gradient(transparent,rgba(223,230,255,.07) 40%,rgba(255,255,255,.14) 50%,rgba(223,230,255,.07) 60%,transparent);
-  animation:rwtp-track 11s linear infinite}
-@keyframes rwtp-track{0%,70%{top:-60px}100%{top:110%}}
-.rw-tp-vig{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 160px rgba(0,0,0,.75);border-radius:26px}
-.rw-tp-static{position:absolute;inset:-50%;pointer-events:none;background:url(${NOISE});opacity:0;animation:rwtp-static .7s ease-out 1}
-@keyframes rwtp-static{0%{opacity:1}55%{opacity:.85}100%{opacity:0}}
 .rw-tp-osd{position:absolute;top:18px;font:700 22px ${OSD};color:#fff;text-shadow:2px 2px 0 #000,-1px 0 0 rgba(255,60,60,.5),1px 0 0 rgba(60,200,255,.5);letter-spacing:.08em;pointer-events:none}
 .rw-tp-osd.l{left:46px}.rw-tp-osd.r{right:46px;text-align:right}
 .rw-tp-osd .pl{color:${C.green}}
@@ -623,8 +596,8 @@ function PixelImg({ src, w, h, res = 24 }: { src?: string; w: number; h: number;
 
 /** the 90s on-screen look: chiselled panels, chunky blocks, a little CRT softness */
 const CSS90 = `
-.rw-tp-in{filter:blur(.35px) saturate(1.12) contrast(1.04)}
-.rw-tp.tv .rw-tp-in{filter:blur(.55px) saturate(1.15) contrast(1.05)}
+.rw-crt-on .rw-tp-in{filter:blur(.35px) saturate(1.12) contrast(1.04)}
+.rw-crt-on .rw-tp.tv .rw-tp-in{filter:blur(.55px) saturate(1.15) contrast(1.05)}
 .rw-tp::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.05;
   background-image:linear-gradient(45deg,#000 25%,transparent 25%,transparent 75%,#000 75%),linear-gradient(45deg,#000 25%,transparent 25%,transparent 75%,#000 75%);
   background-size:4px 4px;background-position:0 0,2px 2px}
@@ -1121,8 +1094,6 @@ const Trailers = forwardRef<Inner, { games: Game[] }>(({ games }, ref) => {
  */
 const CSS_CARD = `
 .rw-tp.card{background:linear-gradient(180deg,${C.deep} 0%,${C.violet} 100%)}
-.rw-tp.card .rw-tp-bands{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(180deg,rgba(255,255,255,.04) 0 14px,transparent 14px 40px);animation:rwtp-bands 2s linear infinite}
-@keyframes rwtp-bands{from{background-position:0 0}to{background-position:0 40px}}
 .rw-tp.card .rw-tp-in{padding:54px 30px 64px;gap:10px}
 .rw-tp.card .rw-tp-head{display:block;border:0;padding:0;margin:0 0 2px}
 .rw-tp.card .rw-tp-band{display:flex;align-items:center;gap:16px;height:58px;padding:0 18px;background:${C.blue};border-bottom:5px solid ${C.yellow}}
@@ -1152,14 +1123,6 @@ export const TapePage = forwardRef<PageHandle, Props>(({ page, games, friends, u
   const inner = useRef<Inner>(null);
   const [, force] = useState(0);
   const [t0] = useState(() => Date.now());
-  // the burst of static as the tape starts: gone after a moment (on a timer, not only the animation, which a browser
-  // may hold while the page isn't being drawn)
-  const [snow, setSnow] = useState(true);
-  useEffect(() => {
-    setSnow(true);
-    const t = setTimeout(() => setSnow(false), 800);
-    return () => clearTimeout(t);
-  }, [page]);
   const [now, setNow] = useState(Date.now());
   useEffect(() => {
     const iv = setInterval(() => setNow(Date.now()), 1000);
@@ -1182,7 +1145,6 @@ export const TapePage = forwardRef<PageHandle, Props>(({ page, games, friends, u
   return (
     <div className={"rw-tp" + (onTv ? " tv" : "") + (card ? " card" : "")} data-rw-tape-page={page}>
       <style>{CSS + CSS90 + CSS_CARD}</style>
-      {card && <div className="rw-tp-bands" />}
       <div className={"rw-tp-in" + (page === "internet" ? " net" : "")}>
         {card && (
           <div className="rw-tp-head">
@@ -1222,11 +1184,6 @@ export const TapePage = forwardRef<PageHandle, Props>(({ page, games, friends, u
           </span>
         ))}
       </div>
-      <div className="rw-tp-scan" />
-      <div className="rw-tp-noise" />
-      <div className="rw-tp-track" />
-      <div className="rw-tp-vig" />
-      {snow && <div className="rw-tp-static" />}
     </div>
   );
 });

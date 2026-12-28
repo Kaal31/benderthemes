@@ -34,12 +34,16 @@ PLAYER = r"""
   }
   const css = "html,body{background:#000!important;overflow:hidden!important}" +
     "body *{visibility:hidden!important}" +
+    (mode === "glass" ?
+      "body::after{content:''!important;position:fixed;inset:0;pointer-events:none;z-index:2147483647;" +
+      "background:repeating-linear-gradient(rgba(0,0,0,.2) 0 1px,transparent 1px 3px)," +
+      "radial-gradient(ellipse,transparent 55%,rgba(0,0,0,.48))}" : "") +
     "#retrovision-volume,#retrovision-volume *{visibility:visible!important}" +
     "video[data-retrovision-picture]{visibility:visible!important;position:fixed!important;" +
     "inset:0!important;width:100vw!important;height:100vh!important;margin:0!important;" +
     "padding:0!important;border:0!important;border-radius:0!important;transform:none!important;" +
     "max-width:none!important;max-height:none!important;background:#000!important;" +
-    "z-index:2147483647!important;object-fit:" + (mode === "crt" ? "cover" : "contain") + "!important}";
+    "z-index:2147483647!important;object-fit:" + (mode === "fullscreen" ? "contain" : "cover") + "!important}";
   if (style.textContent !== css) style.textContent = css;
   let hud = document.getElementById("retrovision-volume");
   if (meter >= 0) {
@@ -214,6 +218,7 @@ async def _open(path):
 class _Signal:
     def __init__(self, token, channel):
         self.token, self.channel = token, channel
+        self.glass = False
         self.mode, self.volume, self.paused, self.meter = "crt", 0, True, -1
         self.last_poll, self.seq = time.monotonic(), 0
         self.frame, self.status, self.task = None, None, None
@@ -248,7 +253,13 @@ class _Signal:
                         # Some Steam builds support playback but no emulated viewport.
                         if active_mode == "crt":
                             retry_capture = float("inf")
-                request = (self.volume, self.paused, active_mode, self.meter)
+                # During a failed capture the browser itself sits on the TV.
+                # Strip its overlay before each retry so the WebGL shader only
+                # receives clean video and never a baked-in volume indicator.
+                direct = active_mode == "crt" and started < retry_capture
+                surface = "glass" if direct and self.glass else active_mode
+                meter = self.meter if direct or active_mode == "fullscreen" else -1
+                request = (self.volume, self.paused, surface, meter)
                 if request != controls or started - checked >= .2:
                     controls = request
                     checked = started
@@ -327,7 +338,7 @@ async def heartbeat(token, channel, mode, volume, paused, since, meter):
     global _signal
     if not isinstance(token, str) or not TOKEN.fullmatch(token) or not isinstance(channel, str) or not ID.fullmatch(channel):
         return None
-    if mode not in ("crt", "fullscreen") or not isinstance(volume, int) or not isinstance(since, int) or not isinstance(meter, int):
+    if mode not in ("crt", "glass", "fullscreen") or not isinstance(volume, int) or not isinstance(since, int) or not isinstance(meter, int):
         return None
     async with _lock:
         if not _signal or (_signal.token, _signal.channel) != (token, channel):
@@ -335,11 +346,13 @@ async def heartbeat(token, channel, mode, volume, paused, since, meter):
             _signal = _Signal(token, channel)
         signal = _signal
         signal.last_poll = time.monotonic()
-        signal.mode, signal.volume, signal.paused = mode, min(100, max(0, volume)) / 100, bool(paused)
+        signal.glass = mode == "glass"
+        signal.mode = "crt" if signal.glass else mode
+        signal.volume, signal.paused = min(100, max(0, volume)) / 100, bool(paused)
         signal.meter = min(100, max(-1, meter))
         if not signal.task or signal.task.done():
             signal.task = asyncio.create_task(signal.run())
-        return {"seq": signal.seq, "data": signal.frame if signal.seq > since and mode == "crt" else None,
+        return {"seq": signal.seq, "data": signal.frame if signal.seq > since and signal.mode == "crt" else None,
                 "status": signal.status, "stage": signal.stage}
 
 
