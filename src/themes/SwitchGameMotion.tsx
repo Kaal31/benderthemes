@@ -136,7 +136,7 @@ export function SwitchGameMotion({children,animations,effects,nativePanes,native
    const picture=native?.nativePictures?.RdtBtnIconGame?.[node.name];
    if(picture&&node.type==='pic1')return {attrs,alphaMask:true,content:<SwitchMaterial surfaceStyle={false} effect={effect}><SwitchPicture picture={picture}/></SwitchMaterial>};
    if(node.name==='P_Suspend_00')return {attrs,style:{background:panelColor(effect)}};
-   if(node.type==='txt1')return {attrs,content:<SwitchMaterial surfaceStyle={false} effect={effect}><SwitchText text="Playing" metrics={node.text} enabled={enabled}/></SwitchMaterial>};
+   if(node.type==='txt1')return {attrs,content:<SwitchMaterial alphaMask surfaceStyle={false} effect={effect}><SwitchText text="Playing" metrics={node.text} enabled={enabled}/></SwitchMaterial>};
    return {attrs};
   }}/>
  </div>;

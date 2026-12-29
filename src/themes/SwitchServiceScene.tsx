@@ -24,7 +24,7 @@ export function SwitchServiceScene({file,size,effects,animations,modern,dark,ena
   if(node.name==='B_Hit')return {content:<button aria-label={label} onClick={onActivate} style={{position:'absolute',inset:0,width:'100%',height:'100%',background:'transparent',border:0,pointerEvents:'auto'}}/>};
   if(node.name==='T_TimeLimit')return {hidden:true};
   if(node.name==='P_BtnTouch')return {hidden:!pressed,style:{background:panelColor(effect),opacity:pressed?1:0}};
-  if(node.type==='txt1')return {content:<SwitchMaterial surfaceStyle={false} effect={effect}><SwitchText text={label} metrics={node.text} enabled={enabled}/></SwitchMaterial>};
+  if(node.type==='txt1')return {content:<SwitchMaterial alphaMask surfaceStyle={false} effect={effect}><SwitchText text={label} metrics={node.text} enabled={enabled}/></SwitchMaterial>};
   if(node.name==='P_ProgressMask')return {hidden:true};
   const style=node.name==='P_Progress'?{...(resource==='ProgressBar'?progressMask:{}),clipPath:`inset(0 ${100-Math.max(0,Math.min(100,progress))}% 0 0)`}:undefined;
   if(picture&&node.type==='pic1')return {alphaMask:true,style,content:<SwitchMaterial surfaceStyle={false} effect={effect}><SwitchPicture picture={picture}/></SwitchMaterial>};

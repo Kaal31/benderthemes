@@ -3,7 +3,9 @@ import {SwitchPartTextScale} from './switchPartText';
 import {useSwitchFont} from './useSwitchFont';
 import type {SwitchScenePane} from './switchSceneTypes';
 
-/** Text bounds and alignment are local to the pane; ancestors supply scaling. */
+/** Text bounds and alignment are local to the pane; ancestors supply scaling.
+ * Material callers retain glyph coverage with alphaMask, including when an
+ * imported black register has opaque alpha. Otherwise blank texels fill in. */
 export function SwitchText({text,metrics,enabled=false,marquee=false,multiline=false}:{text:string;metrics?:SwitchScenePane['text'];enabled?:boolean;marquee?:boolean;multiline?:boolean}){
  const {family,cellRatio}=useSwitchFont();
  const magnify=useContext(SwitchPartTextScale),sx=Math.abs(magnify[0])||1,sy=Math.abs(magnify[1])||1;

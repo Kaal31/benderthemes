@@ -20,9 +20,9 @@ export function SwitchDialogContent({file,text,image,secondaryImage,imageVariant
   if(node.name==='B_Hit'&&choice)return {content:<button aria-label={choice.label} disabled={!choice.available} onClick={choice.onActivate} style={{position:'absolute',inset:0,opacity:0,pointerEvents:choice.available?'auto':'none'}}/>};
   if(node.name==='N_BtnFocusKey'||node.name==='P_BtnTouch'||node.name==='P_BtnDecideKey')return {hidden:true};
   if(node.type==='txt1'){
-   if(node.name.startsWith('T_Time'))return {hidden:!choice?.detail,content:<SwitchMaterial effect={effect} surfaceStyle={false}><SwitchText text={choice?.detail??''} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};
-   if(node.name.startsWith('T_NoData'))return {hidden:!!choice?.detail,content:<SwitchMaterial effect={effect} surfaceStyle={false}><SwitchText text={choice?.available?'Available':'Unavailable'} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};
-   return {content:<SwitchMaterial effect={effect} surfaceStyle={false}><SwitchText text={choice?.label??text} metrics={node.text} enabled={shared.enabled} multiline/></SwitchMaterial>};
+   if(node.name.startsWith('T_Time'))return {hidden:!choice?.detail,content:<SwitchMaterial alphaMask effect={effect} surfaceStyle={false}><SwitchText text={choice?.detail??''} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};
+   if(node.name.startsWith('T_NoData'))return {hidden:!!choice?.detail,content:<SwitchMaterial alphaMask effect={effect} surfaceStyle={false}><SwitchText text={choice?.available?'Available':'Unavailable'} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};
+   return {content:<SwitchMaterial alphaMask effect={effect} surfaceStyle={false}><SwitchText text={choice?.label??text} metrics={node.text} enabled={shared.enabled} multiline/></SwitchMaterial>};
   }
   const resource=node.slot.split(':')[1],picture=native?.nativePictures?.[resource]?.[node.name];
   if(node.name==='P_00'||node.name==='P_01'){

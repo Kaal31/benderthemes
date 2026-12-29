@@ -1,0 +1,5825 @@
+{
+  "summary": {
+    "selected": 100,
+    "tested": 100,
+    "passed": 100,
+    "failed": [],
+    "skips": {
+      "20BE7": [
+        "Settings hidden or outside viewport"
+      ],
+      "1129E": [
+        "No visible unselected cover pointer target at initial position"
+      ]
+    },
+    "postRepairDialogsPassed": 100,
+    "contactSheets": [
+      "review-01.jpg",
+      "review-02.jpg",
+      "review-03.jpg",
+      "review-04.jpg",
+      "review-05.jpg",
+      "review-06.jpg",
+      "review-07.jpg",
+      "review-08.jpg",
+      "review-09.jpg",
+      "review-10.jpg"
+    ]
+  },
+  "selection": {
+    "selectedCases": 100,
+    "canonicalArrangementsIncluded": 75,
+    "priorityCasesIncluded": [
+      "3595",
+      "DE49",
+      "2CCD",
+      "15D30",
+      "FFF4",
+      "25BEC",
+      "119FF",
+      "441B",
+      "75B9",
+      "103A2",
+      "13AEB",
+      "EA21",
+      "ECDB",
+      "E6FE"
+    ],
+    "selection": "Earlier visual corpus, all available old arrangement representatives, earlier reported issues, then different control geometry. Excludes the last 21 UI cases.",
+    "missingCanonical": []
+  },
+  "results": [
+    {
+      "id": "3595",
+      "title": "Switch - Animated BG Home Alt",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "3595-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "3595-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "3595-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "3595-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "3595-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 425,
+        "y": 485,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "DE49",
+      "title": "Seamless V4 - Home - Pan and Zoom",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "DE49-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "DE49-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "DE49-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "DE49-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "DE49-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "pointer": {
+        "name": "Hades",
+        "x": 234.99999237060547,
+        "y": 588,
+        "w": 46.88533020019531,
+        "h": 85.3248291015625,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2CCD",
+      "title": "Cartopeia-v2",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2CCD-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2CCD-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2CCD-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2CCD-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2CCD-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 505,
+        "y": 360,
+        "w": 256,
+        "h": 384,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "15D30",
+      "title": "(22.5.0) OEM Banned Vertical + No Badges (Home Menu)",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "15D30-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "15D30-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "15D30-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "15D30-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "15D30-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "FFF4",
+      "title": "PSP Classic Home Theme",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "FFF4-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "FFF4-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "FFF4-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "FFF4-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "FFF4-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "25BEC",
+      "title": "ff7 cloud strife - light",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "25BEC-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "25BEC-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "25BEC-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "25BEC-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "25BEC-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "119FF",
+      "title": "PS5 Home Menu 2.0",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "119FF-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "119FF-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "119FF-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "119FF-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "119FF-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "441B",
+      "title": "Windows XP - Home Menu (v19.0)",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "441B-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "441B-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "441B-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "441B-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "441B-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "75B9",
+      "title": "Seamless - Light in the Dark - Home",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "75B9-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "75B9-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "75B9-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "75B9-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "75B9-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "103A2",
+      "title": "Sehnsucht TOKT Landscape 1x1",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "103A2-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "103A2-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "103A2-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "103A2-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "103A2-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "13AEB",
+      "title": "PS VITA Style - Home Menu V2",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "13AEB-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "13AEB-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "13AEB-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "13AEB-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "13AEB-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "EA21",
+      "title": "JUJUTSU KAISEN alt home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "EA21-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "EA21-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "EA21-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "EA21-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "EA21-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 3150,
+      "pointer": {
+        "name": "Hades",
+        "x": 809.984375,
+        "y": 589.984375,
+        "w": 76.800048828125,
+        "h": 76.800048828125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "ECDB",
+      "title": "OPTIMUS PRIME home",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "ECDB-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "ECDB-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "ECDB-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "ECDB-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "ECDB-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "E6FE",
+      "title": "Crash Trilogy",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "E6FE-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "E6FE-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "E6FE-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "E6FE-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "E6FE-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "pointer": {
+        "name": "Hades",
+        "x": 256.98438262939453,
+        "y": 147.984375,
+        "w": 102.40000915527344,
+        "h": 102.39999389648438,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "946C",
+      "title": "Tentacle 1x1 - Home Menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "946C-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "946C-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "946C-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "946C-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "946C-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "pointer": {
+        "name": "Hades",
+        "x": 408.984375,
+        "y": 359.984375,
+        "w": 197.1199951171875,
+        "h": 197.1199951171875,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "159DD",
+      "title": "SWITCHCUBE - Home Menu Vertical",
+      "version": 2,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "159DD-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "159DD-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "159DD-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "159DD-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "159DD-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "10D84",
+      "title": "Mario Chillax V1 - Animated BG Home Vertical",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "10D84-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "10D84-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "10D84-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "10D84-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "10D84-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "pointer": {
+        "name": "Hades",
+        "x": 549.984375,
+        "y": 459.984375,
+        "w": 230.4000244140625,
+        "h": 345.5999755859375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "F654",
+      "title": "Goku Vertical Home Theme",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "F654-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "F654-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "F654-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "F654-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "F654-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "pointer": {
+        "name": "Hades",
+        "x": 593.296875,
+        "y": 369,
+        "w": 230,
+        "h": 379.5,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "10B21",
+      "title": "ValenbergHome",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "10B21-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "10B21-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "10B21-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "10B21-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "10B21-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "pointer": {
+        "name": "Hades",
+        "x": 443.30125427246094,
+        "y": 359.9906463623047,
+        "w": 216.26882934570312,
+        "h": 324.4032287597656,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2648F",
+      "title": "Obscured by Clouds",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2648F-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2648F-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2648F-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2648F-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2648F-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "pointer": {
+        "name": "Hades",
+        "x": 255,
+        "y": 578,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "264F3",
+      "title": "Super Mario Theme",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "264F3-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "264F3-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "264F3-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "264F3-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "264F3-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 525.234375,
+        "y": 488.484375,
+        "w": 217.5999755859375,
+        "h": 217.5999755859375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "262FC",
+      "title": "Ditto Female & Pok\u00e9mon",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "262FC-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "262FC-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "262FC-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "262FC-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "262FC-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 483.3333333333333,
+      "pointer": {
+        "name": "Hades",
+        "x": 306,
+        "y": 578,
+        "w": 120,
+        "h": 120,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26444",
+      "title": "Persona 4",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26444-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26444-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26444-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26444-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26444-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 316.66666666666663,
+      "pointer": {
+        "name": "Hades",
+        "x": 505,
+        "y": 360,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2650E",
+      "title": "Home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2650E-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2650E-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2650E-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2650E-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2650E-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 245,
+        "y": 650,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "25B06",
+      "title": "allgonabeokay",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "25B06-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "25B06-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "25B06-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "25B06-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "25B06-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 505,
+        "y": 360,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2633C",
+      "title": "HANAKO_NANA",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2633C-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2633C-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2633C-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2633C-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2633C-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 689.984375,
+        "y": 589.984375,
+        "w": 94.719970703125,
+        "h": 94.719970703125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26448",
+      "title": "the house in fata morgana",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26448-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26448-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26448-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26448-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26448-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 249,
+        "y": 99,
+        "w": 133,
+        "h": 133,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "264AC",
+      "title": "Yoshi Theme",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "264AC-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "264AC-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "264AC-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "264AC-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "264AC-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 784.984375,
+        "y": 629.984375,
+        "w": 140.800048828125,
+        "h": 140.800048828125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26238",
+      "title": "Angel and Aki Csm",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26238-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26238-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26238-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26238-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26238-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 979.984375,
+        "y": 554.984375,
+        "w": 133.954345703125,
+        "h": 133.954345703125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "263A9",
+      "title": "MARIO BROS zhuye",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "263A9-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "263A9-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "263A9-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "263A9-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "263A9-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 826.796875,
+        "y": 177.98436737060547,
+        "w": 153.5999755859375,
+        "h": 153.5999755859375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "1F45F",
+      "title": "Akiled",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "1F45F-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "1F45F-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "1F45F-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "1F45F-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "1F45F-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 339.15625,
+        "y": 220.453125,
+        "w": 193.8048095703125,
+        "h": 193.8048095703125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2646A",
+      "title": "Fullmetal Alchemist Space Purple ",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2646A-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2646A-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2646A-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2646A-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2646A-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 804.2038269042969,
+        "y": 463.72715759277344,
+        "w": 99.84002685546875,
+        "h": 99.83999633789062,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26384",
+      "title": "toph beifong",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26384-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26384-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26384-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26384-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26384-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 282,
+        "y": 200,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "20505",
+      "title": "ocarina-home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "20505-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "20505-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "20505-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "20505-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "20505-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 351.984375,
+        "y": 279.98436737060547,
+        "w": 182.3590087890625,
+        "h": 182.35902404785156,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "25581",
+      "title": "evaHome",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "25581-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "25581-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "25581-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "25581-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "25581-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 150,
+        "y": 572,
+        "w": 120,
+        "h": 120,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "214AF",
+      "title": "retry now home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "214AF-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "214AF-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "214AF-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "214AF-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "214AF-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 282.98436737060547,
+        "y": 154.984375,
+        "w": 153.59999084472656,
+        "h": 153.60000610351562,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26411",
+      "title": "321123",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26411-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26411-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26411-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26411-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26411-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 758.984375,
+        "y": 132.984375,
+        "w": 166.4000244140625,
+        "h": 166.39999389648438,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "171EA",
+      "title": "wt home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "171EA-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "171EA-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "171EA-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "171EA-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "171EA-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 444.15625,
+        "y": 220.453125,
+        "w": 193.8048095703125,
+        "h": 193.8048095703125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "264F9",
+      "title": "Batman ATN",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "264F9-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "264F9-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "264F9-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "264F9-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "264F9-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 383.33333333333337,
+      "pointer": {
+        "name": "Hades",
+        "x": 284.78125,
+        "y": 564.9843597412109,
+        "w": 115.20001220703125,
+        "h": 115.19998168945312,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "20BE7",
+      "title": "cat",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [
+        "Settings hidden or outside viewport"
+      ],
+      "frames": [
+        {
+          "label": "home",
+          "file": "20BE7-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "20BE7-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "20BE7-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "20BE7-information.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 811.984375,
+        "y": 125.484375,
+        "w": 154.112060546875,
+        "h": 154.11199951171875,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game"
+        ],
+        "skips": [
+          "Settings hidden or outside viewport"
+        ],
+        "errors": []
+      }
+    },
+    {
+      "id": "17F12",
+      "title": "Berserk Custome Menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "17F12-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "17F12-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "17F12-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "17F12-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "17F12-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 351.578125,
+        "y": 176.078125,
+        "w": 184.57598876953125,
+        "h": 184.57598876953125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "25A5D",
+      "title": "red cyber",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "25A5D-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "25A5D-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "25A5D-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "25A5D-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "25A5D-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 483.3333333333333,
+      "pointer": {
+        "name": "Hades",
+        "x": 518.484375,
+        "y": 359.98438262939453,
+        "w": 230.4000244140625,
+        "h": 230.40000915527344,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "262B0",
+      "title": "Splash - Home Menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "262B0-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "262B0-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "262B0-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "262B0-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "262B0-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 383.33333333333337,
+      "pointer": {
+        "name": "Hades",
+        "x": 525.234375,
+        "y": 319.98436737060547,
+        "w": 217.5999755859375,
+        "h": 217.59999084472656,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "25D95",
+      "title": "Experimentation",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "25D95-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "25D95-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "25D95-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "25D95-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "25D95-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 559.984375,
+        "y": 209.4443817138672,
+        "w": 138.239990234375,
+        "h": 138.24002075195312,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "25310",
+      "title": "Patterns - Illustration",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "25310-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "25310-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "25310-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "25310-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "25310-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 650,
+      "pointer": {
+        "name": "Hades",
+        "x": 539.484375,
+        "y": 399.984375,
+        "w": 249.523193359375,
+        "h": 249.523193359375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2CCB",
+      "title": "OLED-Vertical BANNED",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2CCB-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2CCB-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2CCB-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2CCB-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2CCB-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 523.984375,
+        "y": 325.984375,
+        "w": 230.4000244140625,
+        "h": 345.5999755859375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "FCE1",
+      "title": "SwitchBros. Home V2",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "FCE1-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "FCE1-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "FCE1-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "FCE1-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "FCE1-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 245,
+        "y": 557.9843902587891,
+        "w": 128,
+        "h": 204.80001831054688,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "11B10",
+      "title": "TOTK Pattern - Home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "11B10-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "11B10-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "11B10-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "11B10-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "11B10-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 483.3333333333333,
+      "pointer": {
+        "name": "Hades",
+        "x": 518.484375,
+        "y": 359.98438262939453,
+        "w": 230.4000244140625,
+        "h": 230.40000915527344,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "1191D",
+      "title": "Home Xbox Halo",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "1191D-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "1191D-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "1191D-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "1191D-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "1191D-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 580,
+        "y": 322,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26359",
+      "title": "Nami",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26359-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26359-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26359-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26359-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26359-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 284.78125,
+        "y": 564.9843597412109,
+        "w": 115.20001220703125,
+        "h": 115.19998168945312,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "F65C",
+      "title": "HOME V1",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "F65C-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "F65C-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "F65C-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "F65C-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "F65C-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 200,
+      "pointer": {
+        "name": "Hades",
+        "x": 635.984375,
+        "y": 433.984375,
+        "w": 102.4000244140625,
+        "h": 102.4000244140625,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "F65D",
+      "title": "HOME V2",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "F65D-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "F65D-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "F65D-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "F65D-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "F65D-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 265,
+        "y": 340,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "11C54",
+      "title": "Another Berserk Theme Home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "11C54-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "11C54-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "11C54-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "11C54-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "11C54-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 3150,
+      "pointer": {
+        "name": "Hades",
+        "x": 323.984375,
+        "y": 63.984375,
+        "w": 108.611572265625,
+        "h": 108.61160278320312,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2634C",
+      "title": "Clean",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2634C-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2634C-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2634C-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2634C-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2634C-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 525.234375,
+        "y": 319.98436737060547,
+        "w": 217.5999755859375,
+        "h": 217.59999084472656,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "1129E",
+      "title": "shuHome",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [
+        "No visible unselected cover pointer target at initial position"
+      ],
+      "frames": [
+        {
+          "label": "home",
+          "file": "1129E-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "1129E-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "1129E-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "1129E-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "1129E-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "F53B",
+      "title": "P. Legends Arceus - Home v1",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "F53B-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "F53B-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "F53B-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "F53B-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "F53B-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 829.984375,
+        "y": 289.98436737060547,
+        "w": 99.8399658203125,
+        "h": 99.83998107910156,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "E81E",
+      "title": "Kirby SXos",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "E81E-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "E81E-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "E81E-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "E81E-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "E81E-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 245.00000762939453,
+        "y": 578,
+        "w": 146.44773864746094,
+        "h": 146.44775390625,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "104D8",
+      "title": "Xbox Classic Home Menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "104D8-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "104D8-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "104D8-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "104D8-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "104D8-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 6816.666666666667,
+      "pointer": {
+        "name": "Hades",
+        "x": 399.984375,
+        "y": 601.984375,
+        "w": 115.20001220703125,
+        "h": 115.199951171875,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "F06E",
+      "title": "VENOM home 2",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "F06E-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "F06E-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "F06E-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "F06E-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "F06E-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 147.5,
+        "y": 225,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "EAD7",
+      "title": "GHOST POKEMON home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "EAD7-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "EAD7-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "EAD7-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "EAD7-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "EAD7-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 5150,
+      "pointer": {
+        "name": "Hades",
+        "x": 768,
+        "y": 104,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "10A0A",
+      "title": "Grand Theft Auto VI - Home 1",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "10A0A-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "10A0A-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "10A0A-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "10A0A-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "10A0A-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 1816.6666666666667,
+      "pointer": {
+        "name": "Hades",
+        "x": 412.984375,
+        "y": 103.80437469482422,
+        "w": 138.239990234375,
+        "h": 138.24000549316406,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "8ECD",
+      "title": "Fizz Aero",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "8ECD-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "8ECD-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "8ECD-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "8ECD-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "8ECD-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 526.796875,
+        "y": 165.984375,
+        "w": 122.8800048828125,
+        "h": 122.8800048828125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "11A38",
+      "title": "Dark Wii Menu - (Home)",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "11A38-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "11A38-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "11A38-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "11A38-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "11A38-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 345.46875,
+        "y": 192.46875,
+        "w": 107.2332763671875,
+        "h": 107.2332763671875,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "FD70",
+      "title": "PS5 UI Home Theme v3",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "FD70-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "FD70-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "FD70-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "FD70-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "FD70-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 505.984375,
+        "y": 179.4443817138672,
+        "w": 102.5999755859375,
+        "h": 102.60000610351562,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "E2B9",
+      "title": "The Breath of Wild - Home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "E2B9-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "E2B9-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "E2B9-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "E2B9-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "E2B9-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 316.66666666666663,
+      "pointer": {
+        "name": "Hades",
+        "x": 269.984375,
+        "y": 589.984375,
+        "w": 115.20001220703125,
+        "h": 115.199951171875,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "15114",
+      "title": "Cyberpunk Arasaka UI 2.0 ES layout home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "15114-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "15114-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "15114-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "15114-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "15114-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 400,
+      "pointer": {
+        "name": "Hades",
+        "x": 255,
+        "y": 578,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "F33F",
+      "title": "doki doki home screen",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "F33F-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "F33F-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "F33F-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "F33F-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "F33F-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 3150,
+      "pointer": {
+        "name": "Hades",
+        "x": 852.984375,
+        "y": 639.984375,
+        "w": 108.611572265625,
+        "h": 108.611572265625,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "10AA4",
+      "title": "Minimalist Zelda Remastered",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "10AA4-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "10AA4-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "10AA4-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "10AA4-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "10AA4-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 245,
+        "y": 578,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "EBC1",
+      "title": "MONSTER HUNTER (GEN) ULTIMATE home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "EBC1-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "EBC1-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "EBC1-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "EBC1-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "EBC1-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 370,
+        "y": 565,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "10DC1",
+      "title": "Peach ST - Home 1",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "10DC1-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "10DC1-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "10DC1-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "10DC1-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "10DC1-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 235,
+        "y": 590,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "11AC4",
+      "title": "Eeveelutions HOME",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "11AC4-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "11AC4-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "11AC4-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "11AC4-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "11AC4-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 255,
+        "y": 578,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "EA19",
+      "title": "Master Sword - Menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "EA19-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "EA19-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "EA19-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "EA19-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "EA19-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 290,
+        "y": 190,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "14157",
+      "title": "Stars Night - Home Menu Animated",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "14157-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "14157-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "14157-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "14157-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "14157-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 245,
+        "y": 578,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "EC62",
+      "title": "LINK (FIERCE DIETY) home 2",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "EC62-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "EC62-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "EC62-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "EC62-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "EC62-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 822.1214599609375,
+        "y": 478.6734924316406,
+        "w": 99.8399658203125,
+        "h": 99.84002685546875,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "FCC0",
+      "title": "PMD",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "FCC0-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "FCC0-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "FCC0-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "FCC0-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "FCC0-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 3150,
+      "pointer": {
+        "name": "Hades",
+        "x": 186.984375,
+        "y": 555.984375,
+        "w": 108.61160278320312,
+        "h": 108.611572265625,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "EC09",
+      "title": "YU-GI-OH home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "EC09-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "EC09-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "EC09-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "EC09-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "EC09-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 350,
+      "pointer": {
+        "name": "Hades",
+        "x": 99.984375,
+        "y": 270.98438262939453,
+        "w": 97.27999877929688,
+        "h": 97.28001403808594,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "E9EA",
+      "title": "MAI SAKURAJIIMA home alt",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "E9EA-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "E9EA-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "E9EA-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "E9EA-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "E9EA-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 2650,
+      "pointer": {
+        "name": "Hades",
+        "x": 235,
+        "y": 650,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "13696",
+      "title": "Seamless - The Matrix",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "13696-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "13696-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "13696-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "13696-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "13696-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 683.3333333333334,
+      "pointer": {
+        "name": "Hades",
+        "x": 235.00000762939453,
+        "y": 588,
+        "w": 85.32481384277344,
+        "h": 85.3248291015625,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2FDE",
+      "title": "Nostalgia Vertical (home menu)",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2FDE-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2FDE-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2FDE-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2FDE-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2FDE-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 316.66666666666663,
+      "pointer": {
+        "name": "Hades",
+        "x": 560,
+        "y": 360,
+        "w": 256,
+        "h": 384,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "E9DF",
+      "title": "Blue Menu - Home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "E9DF-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "E9DF-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "E9DF-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "E9DF-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "E9DF-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 346.375,
+        "y": 150.328125,
+        "w": 158.2080078125,
+        "h": 158.2080078125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "264DD",
+      "title": "Home Menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "264DD-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "264DD-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "264DD-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "264DD-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "264DD-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 525.234375,
+        "y": 488.484375,
+        "w": 217.5999755859375,
+        "h": 217.5999755859375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26419",
+      "title": "Ben 10 home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26419-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26419-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26419-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26419-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26419-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 245,
+        "y": 578,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "25E90",
+      "title": "Japanese_styler",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "25E90-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "25E90-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "25E90-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "25E90-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "25E90-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 505,
+        "y": 322,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "262F9",
+      "title": "\u0421\u0432\u0438\u0434\u0435\u0442\u0435\u043b\u044c\u0441\u0442\u0432\u043e \u043e \u0441\u043c\u0435\u0440\u0442\u0438 ",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "262F9-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "262F9-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "262F9-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "262F9-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "262F9-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 579.296875,
+        "y": 444,
+        "w": 230,
+        "h": 230,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "264D6",
+      "title": "Gumi Home Menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "264D6-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "264D6-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "264D6-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "264D6-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "264D6-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 425,
+        "y": 510,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "25E69",
+      "title": "Sonic Basic Wallpaper",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "25E69-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "25E69-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "25E69-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "25E69-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "25E69-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 395.234375,
+        "y": 579.984375,
+        "w": 217.5999755859375,
+        "h": 217.5999755859375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "171BA",
+      "title": "Krotendo",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "171BA-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "171BA-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "171BA-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "171BA-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "171BA-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 353.578125,
+        "y": 176.078125,
+        "w": 184.57598876953125,
+        "h": 184.57598876953125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "20DFF",
+      "title": "Dark Waves Home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "20DFF-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "20DFF-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "20DFF-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "20DFF-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "20DFF-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 353.578125,
+        "y": 227.578125,
+        "w": 184.57598876953125,
+        "h": 184.57598876953125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26248",
+      "title": "Koleda AK12 Home Menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26248-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26248-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26248-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26248-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26248-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 274.640625,
+        "y": 179.09375,
+        "w": 152.32000732421875,
+        "h": 152.32000732421875,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "179A8",
+      "title": "Purple Firewatch - Home Menu Two Row",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "179A8-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "179A8-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "179A8-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "179A8-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "179A8-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 339.15625,
+        "y": 220.453125,
+        "w": 193.8048095703125,
+        "h": 193.8048095703125,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "264C3",
+      "title": "overload - home",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "264C3-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "264C3-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "264C3-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "264C3-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "264C3-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 245,
+        "y": 578,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "263FC",
+      "title": "OLED Fuego",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "263FC-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "263FC-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "263FC-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "263FC-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "263FC-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 505,
+        "y": 322,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "254AA",
+      "title": "cineris_somnia333",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "254AA-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "254AA-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "254AA-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "254AA-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "254AA-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 316.66666666666663,
+      "pointer": {
+        "name": "Hades",
+        "x": 505,
+        "y": 360,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2621C",
+      "title": "yellow plaid",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2621C-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2621C-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2621C-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2621C-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2621C-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 316.66666666666663,
+      "pointer": {
+        "name": "Hades",
+        "x": 560,
+        "y": 360,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26258",
+      "title": "Lightning",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26258-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26258-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26258-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26258-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26258-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 423.68748474121094,
+        "y": 329.98439025878906,
+        "w": 184.57595825195312,
+        "h": 276.864013671875,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "26224",
+      "title": "collage home menu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "26224-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "26224-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "26224-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "26224-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "26224-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 525.234375,
+        "y": 488.484375,
+        "w": 217.5999755859375,
+        "h": 217.5999755859375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2641E",
+      "title": "Obscured by Clouds",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2641E-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2641E-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2641E-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2641E-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2641E-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 316.66666666666663,
+      "pointer": {
+        "name": "Hades",
+        "x": 505,
+        "y": 360,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2643F",
+      "title": "BiniTheme",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2643F-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2643F-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2643F-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2643F-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2643F-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 245,
+        "y": 650,
+        "w": 128,
+        "h": 128,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "1F9CE",
+      "title": "Wiuu",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "1F9CE-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "1F9CE-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "1F9CE-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "1F9CE-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "1F9CE-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 150,
+      "pointer": {
+        "name": "Hades",
+        "x": 505,
+        "y": 360,
+        "w": 256,
+        "h": 256,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    },
+    {
+      "id": "2645B",
+      "title": "ayanami rei",
+      "version": 3,
+      "gameCount": 24,
+      "checks": [
+        "Home mounted with selected game",
+        "forward/reverse and rapid navigation; stable idle",
+        "real pointer selects visible cover",
+        "options -> Information -> Back preserves game",
+        "Settings pointer opens preferences and closes",
+        "library opens, grid moves/scrolls inside bounds, Back restores launcher"
+      ],
+      "skips": [],
+      "frames": [
+        {
+          "label": "home",
+          "file": "2645B-home.png"
+        },
+        {
+          "label": "row-end",
+          "file": "2645B-row-end.png"
+        },
+        {
+          "label": "library-scrolled",
+          "file": "2645B-library-scrolled.png"
+        },
+        {
+          "label": "information",
+          "file": "2645B-information.png"
+        },
+        {
+          "label": "settings",
+          "file": "2645B-settings.png"
+        }
+      ],
+      "errors": [],
+      "pass": true,
+      "coverSettleMs": 10150,
+      "pointer": {
+        "name": "Hades",
+        "x": 525.234375,
+        "y": 488.484375,
+        "w": 217.5999755859375,
+        "h": 217.5999755859375,
+        "opacity": 1,
+        "hit": "Hades"
+      },
+      "postRepairDialogs": {
+        "pass": true,
+        "checks": [
+          "Home mounted with selected game",
+          "options -> Information -> Back preserves game",
+          "Settings pointer opens preferences and closes"
+        ],
+        "skips": [],
+        "errors": []
+      }
+    }
+  ]
+}

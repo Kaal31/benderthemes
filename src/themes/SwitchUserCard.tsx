@@ -23,7 +23,7 @@ export function SwitchUserCard({label,avatar,effects,animations,modern,dark,enab
   const picture=native?.nativePictures?.[file]?.[node.name];
   if(node.name==='P_Notice')return {hidden:!notice,alphaMask:true,content:<SwitchMaterial surfaceStyle={false} effect={effect}>{picture?<SwitchPicture picture={picture}/>:<span style={{color:'white',fontSize:node.size[1],lineHeight:1}}>!</span>}</SwitchMaterial>};
   if(node.name==='P_IcoSyncBase')return {hidden:!syncing};
-  if(node.type==='txt1')return {content:<SwitchMaterial surfaceStyle={false} effect={effect}><SwitchText text={node.name==='T_Status'?status??'':label} metrics={node.text} enabled={enabled} marquee/></SwitchMaterial>};
+  if(node.type==='txt1')return {content:<SwitchMaterial alphaMask surfaceStyle={false} effect={effect}><SwitchText text={node.name==='T_Status'?status??'':label} metrics={node.text} enabled={enabled} marquee/></SwitchMaterial>};
   if(node.name==='P_Image')return {hidden:!ready,alphaMask:true,content:ready?<div style={{position:'absolute',inset:0,overflow:'hidden',borderRadius:effect.radius??0}}><SwitchMaterial surfaceStyle={false} effect={effect} textureMotion><img src={avatar} alt="Profile picture" style={{display:'block',width:'100%',height:'100%',objectFit:'cover'}}/></SwitchMaterial></div>:undefined};
   if(node.type==='pic1')return {alphaMask:!!picture,content:<SwitchMaterial surfaceStyle={false} effect={effect}>{picture?<SwitchPicture picture={picture}/>:node.name==='P_IcoQuestion'?<span style={{color:'white',fontSize:node.size[1],lineHeight:1}}>?</span>:<span style={{display:'block',width:'100%',height:'100%',background:'white',borderRadius:effect.radius??0}}/>}</SwitchMaterial>};
   return {};

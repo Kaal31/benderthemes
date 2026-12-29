@@ -56,7 +56,7 @@ export function SwitchChildLock({effects,animations,dark,animate,modern,scale,ro
    if(node.type==='txt1'){
     if(name==='T_On'&&mode==='off'||name==='T_Off'&&mode!=='off')return {hidden:true};
     const text=name==='T_Over'?(mode==='limit'?'Time is up':`${Math.floor(minutes/60)}:${String(minutes%60).padStart(2,'0')}`):name==='T_On'?'Parental controls':name==='T_Off'?'Controls off':'Alarm disabled';
-    return {content:<SwitchMaterial effect={effect}><SwitchText text={text} metrics={node.text} enabled={animate}/></SwitchMaterial>};
+    return {content:<SwitchMaterial alphaMask effect={effect}><SwitchText text={text} metrics={node.text} enabled={animate}/></SwitchMaterial>};
    }
    if(node.type==='pic1'){
     const picture=native?.nativePictures?.RdtBtnChildLock?.[name];

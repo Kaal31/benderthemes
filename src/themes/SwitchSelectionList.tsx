@@ -17,7 +17,7 @@ export function SwitchSelectionList({title,subtitle='',items,selected,onActivate
   if(node.name==='P_CheckBaseOff')return {hidden:!!item.checked};
   if(node.name==='P_CheckBaseOn'||node.name==='P_Check')return {hidden:!item.checked,content:node.name==='P_Check'?<span style={{fontSize:24}}>✓</span>:undefined};
   if(node.name==='P_BtnTouch'||node.name==='P_BtnDecideKey')return {hidden:true};
-  if(node.type==='txt1')return {content:<SwitchMaterial effect={effect} surfaceStyle={false}><SwitchText text={item.label} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};
+  if(node.type==='txt1')return {content:<SwitchMaterial alphaMask effect={effect} surfaceStyle={false}><SwitchText text={item.label} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};
   if(node.type==='pic1')return {content:<SwitchMaterial effect={effect} surfaceStyle={false}><span style={{display:'block',width:'100%',height:'100%',background:'white'}}/></SwitchMaterial>};
   return {};
  }}/></div></div>;
@@ -31,7 +31,7 @@ export function SwitchSelectionList({title,subtitle='',items,selected,onActivate
   if(node.name==='B_Scroll')return {content:<div ref={viewport} data-native-selection-viewport="" style={{position:'absolute',inset:0,overflowY:'auto',overflowX:'hidden',scrollbarWidth:'none',pointerEvents:open?'auto':'none'}}>{items.map(row)}<div style={{height:footer}}/></div>};
   if(node.name==='L_Line_00')return {};
   if(node.name==='L_ScrollIndicator')return {replacePart:true,hidden:ratio>=1,content:<div data-native-selection-indicator="" style={{position:'absolute',left:0,right:0,top:`${position*(1-ratio)*100}%`,height:`${ratio*100}%`,background:shared.dark?'#ffffff80':'#00000050'}}/>};
-  if(node.type==='txt1'){const sub=path.some(p=>p.name==='L_HeadSub')&&node.name==='T_01';return {content:<SwitchMaterial effect={effect} surfaceStyle={false}><SwitchText text={back?'Back':sub?subtitle:title} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};}
+  if(node.type==='txt1'){const sub=path.some(p=>p.name==='L_HeadSub')&&node.name==='T_01';return {content:<SwitchMaterial alphaMask effect={effect} surfaceStyle={false}><SwitchText text={back?'Back':sub?subtitle:title} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};}
   if(node.type==='pic1')return {content:<SwitchMaterial effect={effect} surfaceStyle={false}><span style={{display:'block',width:'100%',height:'100%',background:'white'}}/></SwitchMaterial>};
   return {};
  }}/></div>;

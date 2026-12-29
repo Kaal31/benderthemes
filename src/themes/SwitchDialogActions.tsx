@@ -17,7 +17,7 @@ export function SwitchDialogActions({file,items,selected,onActivate,open=true,..
   if(node.name==='N_BtnFocusKey')return {hidden:!active,style:{outline:'3px solid var(--dht-switch-accent,#00c3e3)'}};
   if(node.name==='P_BtnTouch'||node.name==='P_BtnDecideKey')return {hidden:index!==touched,style:{background:panelColor(effect)}};
   if(node.name==='B_Hit'&&item)return {content:<button aria-label={item.label} disabled={item.disabled||!open} onPointerDown={()=>setTouched(index)} onPointerUp={()=>setTouched(undefined)} onPointerCancel={()=>setTouched(undefined)} onPointerLeave={()=>setTouched(undefined)} onClick={()=>onActivate(index)} style={{position:'absolute',inset:0,opacity:0,pointerEvents:open&&!item.disabled?'auto':'none'}}/>};
-  if(node.type==='txt1')return {content:<SwitchMaterial effect={effect} surfaceStyle={false}><SwitchText text={item?.label??''} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};
+  if(node.type==='txt1')return {content:<SwitchMaterial alphaMask effect={effect} surfaceStyle={false}><SwitchText text={item?.label??''} metrics={node.text} enabled={shared.enabled}/></SwitchMaterial>};
   if(node.type==='pic1')return {content:<SwitchMaterial effect={effect} surfaceStyle={false}><span style={{display:'block',width:'100%',height:'100%',background:'white'}}/></SwitchMaterial>};
   return {};
  }}/></div></div>;

@@ -11,7 +11,7 @@ export function SwitchFooterController({children,effects,animations,dark,modern,
  </span>;
 }
 export function SwitchDockLabel({label,effects,animations,active,enabled,dark,modern}:{label:string;effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];active:boolean;enabled:boolean;dark:boolean;modern:boolean}){
- return <div data-native-applet-label="" style={{position:'absolute',left:'50%',top:'50%',width:0,height:0}}><SwitchNativeScene file="RdtBalloonSystemApplet" {...{effects,animations,modern,dark,enabled}} rootSize={[30,36]} events={[active?'enter':'exit']} render={(node,effect)=>node.type==='txt1'?{content:<SwitchMaterial surfaceStyle={false} effect={effect}><SwitchText text={label} metrics={node.text} enabled={enabled}/></SwitchMaterial>}:{} }/></div>;
+ return <div data-native-applet-label="" style={{position:'absolute',left:'50%',top:'50%',width:0,height:0}}><SwitchNativeScene file="RdtBalloonSystemApplet" {...{effects,animations,modern,dark,enabled}} rootSize={[30,36]} events={[active?'enter':'exit']} render={(node,effect)=>node.type==='txt1'?{content:<SwitchMaterial alphaMask surfaceStyle={false} effect={effect}><SwitchText text={label} metrics={node.text} enabled={enabled}/></SwitchMaterial>}:{} }/></div>;
 }
 
 export function SwitchNewBadge({effects,animations,dark,modern,enabled}:{effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];dark:boolean;modern:boolean;enabled:boolean}){
