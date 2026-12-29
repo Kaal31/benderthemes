@@ -59,14 +59,14 @@ export const OPTIONS: StyleOption[] = [
   },
   {
     key: "tileLabel",
-    label: "Focused tile name",
+    label: "Selected icon title",
     group: "Tiles",
     choices: [
-      { id: "beside", name: "Beside" },
-      { id: "below", name: "Below" },
-      { id: "hidden", name: "Hidden" },
+      { id: "beside", name: "On the right" },
+      { id: "below", name: "Under the icon" },
+      { id: "hidden", name: "Hide" },
     ],
-    def: "beside",
+    def: "hidden",
   },
   {
     key: "activityCards",

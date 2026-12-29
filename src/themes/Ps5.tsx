@@ -3,7 +3,7 @@ import {BackgroundMedia} from "../WallpaperMedia";
 import { GameHero } from "../common";
 import {ProfileAvatar} from "../ProfileAvatar";
 // PS5 home: Games / Media tabs, a compact row of rounded tiles at the top
-// with the focused title written beside it, full-bleed hero art, the game's
+// with an optional focused tile title (hidden by default), full-bleed hero art, the game's
 // logo, a Play button and activity cards underneath.
 import { useEffect, useState } from "react";
 import { BatteryGlyph, GameArt, Icon, IconName, MenuView, useHome, useMenu, useRemembered } from "../common";
@@ -250,7 +250,7 @@ export function Ps5Home() {
             );
           })}
           {cur && labelPos !== "hidden" && (
-            <div style={{ position: "absolute", ...(labelPos === "below" ? { left: x0 - 10, top: rowY + TS + 10, width: 360 } : { left: x0 + TS + 20, top: rowY + TS / 2 - 16, width: labelW }), color: "#fff", fontSize: labelPos === "below" ? 18 : 22, fontWeight: 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textShadow: "0 2px 6px #000" }}>{!cur.game || showTitle(s, "ps5", true) ? cur.label : ""}</div>
+            <div className="dht-ps5-tile-title" data-position={labelPos} style={{ position: "absolute", ...(labelPos === "below" ? { left: x0 - 10, top: rowY + TS + 10, width: 360 } : { left: x0 + TS + 20, top: rowY + TS / 2 - 16, width: labelW }), color: "#fff", fontSize: labelPos === "below" ? 18 : 22, fontWeight: 400, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", textShadow: "0 2px 6px #000" }}>{!cur.game || showTitle(s, "ps5", true) ? cur.label : ""}</div>
           )}
 
           {/* logo / title */}
