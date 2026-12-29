@@ -11,6 +11,11 @@ try{
   await page.evaluate(file=>window.paint(file),file);await page.locator(`[data-native-dialog-actions="${file}"]`).waitFor();
   const first=page.getByRole('button',{name:'First',exact:true}),buttons=page.getByRole('button');await first.waitFor();const box=await first.boundingBox();assert(box.width>200&&box.width<=950&&box.height>=55&&box.height<90,file+': native part magnification must size the actual hit target: '+JSON.stringify(box));
   const before=await page.evaluate(()=>window.calls.length);await first.click();assert.equal(await page.evaluate(()=>window.calls.length),before+1,file+': a native button must activate exactly once');assert.equal(await page.evaluate(()=>window.calls.at(-1)),0);
+  if(file==='DBtnNml2'){
+   const text=page.locator('[data-widget-pane="L_Btn_00"] [data-nx-text-glyphs]').first(),box=await text.boundingBox();
+   const expected=await text.evaluate(e=>{const c=document.createElement('canvas').getContext('2d');c.font='26px Arial';return c.measureText(e.textContent).width;});
+   assert(Math.abs(box.width/expected-1)<.08,'Native AdjustToPartsBound text must keep its glyph aspect instead of being compressed by button magnification');
+  }
   if(await buttons.count()>1){await page.getByRole('button',{name:'Second',exact:true}).click();assert.equal(await page.evaluate(()=>window.calls.at(-1)),1);}
  }
  await page.evaluate(()=>window.paint('DBtnNml2',1,true,true));await page.locator('[data-native-dialog-actions="DBtnNml2"]').waitFor();const patched=await page.getByRole('button',{name:'First',exact:true}).boundingBox();assert(Math.abs(patched.x+patched.width/2-740)<.1,'Containing-layout position must move the referenced hit target');assert.equal(await page.locator('[data-widget-slot="widget:DBtnNml2:L_Line_00"]').isVisible(),false);

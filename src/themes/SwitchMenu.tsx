@@ -68,6 +68,10 @@ export function SwitchMenu({effects,animations,modern,dark,enabled,game,...props
  const nativeHeader=userCard&&has('DHdrUserIconNameStatus')?'DHdrUserIconNameStatus':gameDialog&&has('DHdrSoft')?'DHdrSoft':has('DHdrText')?'DHdrText':has('HeadOptGroup')?'HeadOptGroup':native&&!has('DBtmHeaderSub')&&!has('DBtmHeaderNml')?'DHdrText':undefined;
  const headerFile=nativeHeader??(has('DBtmHeaderSub')?'DBtmHeaderSub':has('DBtmHeaderNml')?'DBtmHeaderNml':undefined);
  const contentFile=level?.body||!gameDialog?undefined:!!launch&&has('DCntTextWait')?'DCntTextWait':has('DCntIconLauncherText')?'DCntIconLauncherText':has('DCntText')?'DCntText':undefined;
+ // Shared host preferences use their own surface. Native dialog backings are
+ // painted by wrapPanel, which MenuView intentionally omits for preferences.
+ // Leaving the native transparent panel here exposed Home behind the controls.
+ if(level?.settingsMenu){const ink=dark?'#f5f5f5':'#222';return <MenuView {...props} appearance={{panel:{background:dark?'#252525':'#ededed',color:ink,border:'1px solid '+(dark?'#666':'#aaa'),borderRadius:12,boxShadow:'0 18px 60px #0008'},text:{color:ink},item:{color:ink},selectedItem:{color:ink,background:dark?'#ffffff18':'#0000000c',outline:'2px solid #00c3e3'}}}/>;}
  const panelSize=(userCard||selectionList)&&native?{X:1280,Y:720}:native?.nativePanes?.DBaseNml?.P_Base?.Size??effects.menuPanel?.Size;
  const panelStyle={...props.appearance?.panel,...(native?{padding:0,overflowY:'visible' as const}:{}),width:panelSize?.X??770,height:panelSize?.Y??600,minWidth:0,background:'transparent',border:0,boxShadow:'none',transform:native?"translate(-50%,-50%)":`translate(-50%,-50%) ${props.appearance?.panel?.transform??""}`,pointerEvents:props.menu.isOpen?"auto" as const:"none" as const};
  const accountList=userCard&&!!native;

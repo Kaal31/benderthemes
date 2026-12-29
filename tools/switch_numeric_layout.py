@@ -56,7 +56,7 @@ def numeric_layout(root,analysis,file,slot_for):
   tag=data[offset:offset+4];length=struct.unpack_from(endian+'I',data,offset+4)[0];body=data[offset+8:offset+length]
   if length<8:raise ValueError('Invalid section length')
   if tag in (b'pan1',b'pic1',b'txt1',b'prt1',b'bnd1',b'wnd1'):
-   name=body[4:28].split(b'\0')[0].decode();extra[name]={'influenceAlpha':bool(body[0]&2)}
+   name=body[4:28].split(b'\0')[0].decode();extra[name]={'influenceAlpha':bool(body[0]&2),'partsFlags':body[3]}
    if tag==b'wnd1' and len(body)>=104:
     count=body[92];table=struct.unpack_from(endian+'I',body,100)[0]-8
     frames=[]
@@ -93,7 +93,7 @@ def numeric_layout(root,analysis,file,slot_for):
   node={k:p[k] for k in ('name','parent','type','position','rotation','scale','size','alpha','visible','origin')};node['slot']=slot_for(file,p['name'])
   legacy=slot(file+'.bflyt',p['name'])
   if legacy:node['legacySlot']=legacy
-  additions=extra.get(p['name'],{});node.update({k:v for k,v in additions.items() if k in ('text','part','influenceAlpha','partOverrides','partMagnify','window')})
+  additions=extra.get(p['name'],{});node.update({k:v for k,v in additions.items() if k in ('text','part','influenceAlpha','partOverrides','partMagnify','window','partsFlags')})
   mi=additions.get('materialIndex',p.get('materialIndex'))
   if mi is not None:
    material=layout['materials'][mi];node['material']=file+':'+material['name'];node['effect']={'white':material['white'],'black':material['black']}

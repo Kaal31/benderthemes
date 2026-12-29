@@ -5,7 +5,7 @@ from switch_numeric_layout import numeric_layout
 
 class NumericPartTests(unittest.TestCase):
  def decode(self,basic,material_usage=0):
-  body=bytearray(344);body[0]=1;body[2]=255;body[4:12]=b'Instance';struct.pack_into('<Iff',body,76,1,1,1)
+  body=bytearray(344);body[0]=1;body[2]=255;body[3]=6;body[4:12]=b'Instance';struct.pack_into('<Iff',body,76,1,1,1)
   body[88:91]=b'ink';body[113]=basic;body[114]=material_usage;struct.pack_into('<III',body,116,144,0,284)
   body[128:133]=b'Part\0';body[136:140]=b'pic1';struct.pack_into('<I',body,140,136)
   # An embedded picture supplies material data; unflagged basic geometry
@@ -27,7 +27,7 @@ class NumericPartTests(unittest.TestCase):
   override=nodes[0]['partOverrides']['ink'];self.assertEqual(override['geometry'],{'Visible':False,'Position':{'X':7,'Y':-8,'Z':9},'Rotation':{'X':10,'Y':20,'Z':30},'Scale':{'X':.5,'Y':2},'Size':{'X':840,'Y':2}})
   self.assertEqual(override['alpha'],192);self.assertEqual(override['material'],'F:embedded')
  def test_zero_flags_preserve_referenced_geometry_and_full_material(self):
-  nodes=self.decode(0);override=nodes[0]['partOverrides']['ink'];self.assertNotIn('geometry',override);self.assertNotIn('alpha',override);self.assertEqual(override['effect']['white'],[200,201,202,203])
+  nodes=self.decode(0);override=nodes[0]['partOverrides']['ink'];self.assertNotIn('geometry',override);self.assertNotIn('alpha',override);self.assertEqual(override['effect']['white'],[200,201,202,203]);self.assertEqual(nodes[0]['partsFlags'],6,'Native part adjustment flags must survive numeric extraction')
   self.assertTrue(all(node['effect']['shadowDraw'] is False and node['effect']['borderDraw'] is False for node in nodes),'Absent DrawMode fields must not enable a shader effect')
  def test_partial_material_usage_does_not_replace_the_entire_material(self):
   override=self.decode(16,1)[0]['partOverrides']['ink'];self.assertNotIn('material',override);self.assertNotIn('effect',override);self.assertEqual(override['geometry']['Size'],{'X':840,'Y':2})

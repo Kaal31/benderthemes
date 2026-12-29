@@ -5,7 +5,11 @@ ROOT=Path(__file__).resolve().parent.parent
 sources=['themezer-fresh-layouts','themezer-next-layouts','themezer-unique-coverflows','themezer-distinct-2026-12-19','themezer-custom-200','themezer-distinct-search-2026-12-20','themezer-toward-100-arrangements','themezer-expanded-2026-12-21','themezer-fixes-2026-12-21','themezer-exhaust-2026-12-21']
 sources += ['themezer-frontier-2026-12-21','themezer-current-corpus-2026-12-21']
 sources += ['themezer-published-layouts-2026-12-21','themezer-author-packs-2026-12-21']
+sources += ['themezer-author-retry']
 groups={};records=[];latest={}
+def same_geometry(a,b):
+ if abs(a['aspect']-b['aspect'])>=.015 or len(a['pose'])!=len(b['pose']):return False
+ return all(all(x==y if isinstance(x,bool) else abs(x-y)<.015 for x,y in zip(p,q)) for p,q in zip(a['pose'],b['pose']))
 for source in sources:
  if not (ROOT/'preview'/source/'checks.json').exists():continue
  for item in json.loads((ROOT/'preview'/source/'checks.json').read_text(encoding='utf-8')):
@@ -21,6 +25,10 @@ for source in sources:
   record={'id':item['id'],'title':item['title'],'source':source,'signature':signature,'geometry':payload,'reference':item['page']}
   latest[record['id']]=record
 for record in latest.values():
+ # Match the browser admission tolerance. Rounding a measured bound by a
+ # hundredth must not manufacture an extra coverflow in the final inventory.
+ canonical=next((signature for signature,group in groups.items() if same_geometry(record['geometry'],group[0]['geometry'])),record['signature'])
+ if canonical!=record['signature']:record['measurementSignature']=record['signature'];record['signature']=canonical
  group=groups.setdefault(record['signature'],[])
  if group:record['sameArrangementAs']=group[0]['id']
  group.append(record);records.append(record)

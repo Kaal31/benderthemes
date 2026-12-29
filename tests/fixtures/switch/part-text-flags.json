@@ -1,0 +1,418 @@
+[
+  {
+    "profile": "classic",
+    "file": "BtnDialogNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "d76228faa5aab679c643ad3528ddceb8bcc75d091d927f50ab841039256b37a7"
+  },
+  {
+    "profile": "classic",
+    "file": "BtnOpt_Root",
+    "pane": "T_00",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "6b4052648b91e475da50161109c759dbcdaeda80aa2e8fad3599d1f99d2d8791"
+  },
+  {
+    "profile": "classic",
+    "file": "BtnOpt_Root",
+    "pane": "T_01",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "6b4052648b91e475da50161109c759dbcdaeda80aa2e8fad3599d1f99d2d8791"
+  },
+  {
+    "profile": "classic",
+    "file": "DBtmHeaderNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "66b5db35bf9f3669104cc148c3261872a73d188e2d29d839c421090f30eb890e"
+  },
+  {
+    "profile": "classic",
+    "file": "DBtmHeaderSub",
+    "pane": "T_00",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "d411561d5ef8d0397dd3291a335486eb6ed24b3e206e982af7705bef3f0f8e28"
+  },
+  {
+    "profile": "classic",
+    "file": "DBtmHeaderSub",
+    "pane": "T_01",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "d411561d5ef8d0397dd3291a335486eb6ed24b3e206e982af7705bef3f0f8e28"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntIconLauncherText",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "4f01c96ca1aa51cbb3b357260a1d932f9bdf0c16f72f6184c57b4244c39bb4e1"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntText",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "2690e129c735b6755af720c843155f903a1e9bd3f29132c762958aa0e0765b70"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntTextWait",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "4dfe64c3e043806ce8701ad1837cc9e662138692014a135eb25fb5cccc3514af"
+  },
+  {
+    "profile": "classic",
+    "file": "DHdrSoft",
+    "pane": "T_Soft",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "8299c3129daa0c217f815cbf5a872c5b26404cec61ff6e0445adb6422c987ccf"
+  },
+  {
+    "profile": "classic",
+    "file": "DHdrSoft",
+    "pane": "T_User",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "8299c3129daa0c217f815cbf5a872c5b26404cec61ff6e0445adb6422c987ccf"
+  },
+  {
+    "profile": "classic",
+    "file": "DHdrText",
+    "pane": "T_00",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "79e9b7a0acf5193431ed7ff0819ec32c4c8545cfc337054444275bec27a0cf56"
+  },
+  {
+    "profile": "classic",
+    "file": "DHdrUserIconNameStatus",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "2b2118a0396c13379f1ed534579e85bfcbf40f8e538c609e4e8575f657f5eaa4"
+  },
+  {
+    "profile": "classic",
+    "file": "HeadOptGroup",
+    "pane": "T_00",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "929e3d437b661053b0fc1fd775a5fa912b041c24de866dbf55be5140c3d18f59"
+  },
+  {
+    "profile": "classic",
+    "file": "BtnListNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "5b465bdc34cec1a8d75fe81f5dc1dbcd25246140399842d3ee5f0e097da4457a"
+  },
+  {
+    "profile": "classic",
+    "file": "BtnLineNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "1a8fb7d46e6f8472265840db725ba9d2446a5a68ca2bf7a8d07d3c5644bf0527"
+  },
+  {
+    "profile": "classic",
+    "file": "BtnLinePlateNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "b87f538ad0b51256349ae5c653d52dae6cc89a9b0a891319cf935152594fb314"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntImageText",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "ffa58e2e79278f23471427fafab94895e534ca76b3118d2c68f3d2b0f832a1f1"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntPictText",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "78d26ed7b43c444336d42d8b89e6f519898ef2d7f3147f1caad20a3376419639"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntTextOption",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "2de7eb2aec62d3e119fc587d7dbcd71ac1cccbe3a5b4c22147bee12f859ab674"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntSelectSaveData",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntSelectSaveData",
+    "pane": "T_TimeCloud",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntSelectSaveData",
+    "pane": "T_NoDataCloud",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntSelectSaveData",
+    "pane": "T_TimeLocal",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntSelectSaveData",
+    "pane": "T_NoDataLocal",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "classic",
+    "file": "DCntPclOnOff",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "793418baff5674e8716354055df5caf223a1a71463dbaf30b446277701b60462"
+  },
+  {
+    "profile": "modern",
+    "file": "BtnDialogNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "d76228faa5aab679c643ad3528ddceb8bcc75d091d927f50ab841039256b37a7"
+  },
+  {
+    "profile": "modern",
+    "file": "BtnOpt_Root",
+    "pane": "T_00",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "6b4052648b91e475da50161109c759dbcdaeda80aa2e8fad3599d1f99d2d8791"
+  },
+  {
+    "profile": "modern",
+    "file": "BtnOpt_Root",
+    "pane": "T_01",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "6b4052648b91e475da50161109c759dbcdaeda80aa2e8fad3599d1f99d2d8791"
+  },
+  {
+    "profile": "modern",
+    "file": "DBtmHeaderNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "66b5db35bf9f3669104cc148c3261872a73d188e2d29d839c421090f30eb890e"
+  },
+  {
+    "profile": "modern",
+    "file": "DBtmHeaderSub",
+    "pane": "T_00",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "d411561d5ef8d0397dd3291a335486eb6ed24b3e206e982af7705bef3f0f8e28"
+  },
+  {
+    "profile": "modern",
+    "file": "DBtmHeaderSub",
+    "pane": "T_01",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "d411561d5ef8d0397dd3291a335486eb6ed24b3e206e982af7705bef3f0f8e28"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntIconLauncherText",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "4f01c96ca1aa51cbb3b357260a1d932f9bdf0c16f72f6184c57b4244c39bb4e1"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntText",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "2690e129c735b6755af720c843155f903a1e9bd3f29132c762958aa0e0765b70"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntTextWait",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "4dfe64c3e043806ce8701ad1837cc9e662138692014a135eb25fb5cccc3514af"
+  },
+  {
+    "profile": "modern",
+    "file": "DHdrSoft",
+    "pane": "T_Soft",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "8299c3129daa0c217f815cbf5a872c5b26404cec61ff6e0445adb6422c987ccf"
+  },
+  {
+    "profile": "modern",
+    "file": "DHdrSoft",
+    "pane": "T_User",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "8299c3129daa0c217f815cbf5a872c5b26404cec61ff6e0445adb6422c987ccf"
+  },
+  {
+    "profile": "modern",
+    "file": "DHdrText",
+    "pane": "T_00",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "79e9b7a0acf5193431ed7ff0819ec32c4c8545cfc337054444275bec27a0cf56"
+  },
+  {
+    "profile": "modern",
+    "file": "DHdrUserIconNameStatus",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "2b2118a0396c13379f1ed534579e85bfcbf40f8e538c609e4e8575f657f5eaa4"
+  },
+  {
+    "profile": "modern",
+    "file": "HeadOptGroup",
+    "pane": "T_00",
+    "flags": 5,
+    "measuredFirmware": "20.0.0",
+    "sha256": "929e3d437b661053b0fc1fd775a5fa912b041c24de866dbf55be5140c3d18f59"
+  },
+  {
+    "profile": "modern",
+    "file": "BtnLineNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "1a8fb7d46e6f8472265840db725ba9d2446a5a68ca2bf7a8d07d3c5644bf0527"
+  },
+  {
+    "profile": "modern",
+    "file": "BtnLinePlateNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "b87f538ad0b51256349ae5c653d52dae6cc89a9b0a891319cf935152594fb314"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntImageText",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "ffa58e2e79278f23471427fafab94895e534ca76b3118d2c68f3d2b0f832a1f1"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntPictText",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "78d26ed7b43c444336d42d8b89e6f519898ef2d7f3147f1caad20a3376419639"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntTextOption",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "2de7eb2aec62d3e119fc587d7dbcd71ac1cccbe3a5b4c22147bee12f859ab674"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntSelectSaveData",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntSelectSaveData",
+    "pane": "T_TimeCloud",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntSelectSaveData",
+    "pane": "T_NoDataCloud",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntSelectSaveData",
+    "pane": "T_TimeLocal",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntSelectSaveData",
+    "pane": "T_NoDataLocal",
+    "flags": 4,
+    "measuredFirmware": "20.0.0",
+    "sha256": "9cf2d0b455f1ce31cc38a14e4773f4a7133c8c7844b920c45ac6c9f38ec88c5e"
+  },
+  {
+    "profile": "modern",
+    "file": "DCntPclOnOff",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "793418baff5674e8716354055df5caf223a1a71463dbaf30b446277701b60462"
+  },
+  {
+    "profile": "modern",
+    "file": "BtnListNml",
+    "pane": "T_00",
+    "flags": 6,
+    "measuredFirmware": "20.0.0",
+    "sha256": "5b465bdc34cec1a8d75fe81f5dc1dbcd25246140399842d3ee5f0e097da4457a"
+  }
+]

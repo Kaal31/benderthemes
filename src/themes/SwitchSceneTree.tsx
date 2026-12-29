@@ -7,8 +7,9 @@ import type {SwitchScenePane} from './switchSceneTypes';
 import {mergeSceneEffect,scenePaneLayout} from './switchSceneLayout';
 import {switchPaneAnimations,useSwitchPaneMotion} from './switchConversion';
 import {SwitchTextureMotionContext} from './switchTextureMotion';
+import {SwitchPartTextScale} from './switchPartText';
 export type SceneRender=(node:SwitchScenePane,effect:SwitchEffect,path:SwitchScenePane[])=>{content?:ReactNode;style?:CSSProperties;offset?:[string,string];hidden?:boolean;alphaMask?:boolean;partEvents?:string[];replacePart?:boolean;className?:string;attrs?:Record<string,string|number|boolean>};
-type Props={list:SwitchScenePane[];effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];dark:boolean;events:string[];enabled:boolean;render:SceneRender;root?:string;kind?:'widget'|'scene';parts?:Record<string,SwitchScenePane[]>;depth?:number;order?:Record<string,number>;materials?:Record<string,SwitchEffect>;parentAlpha?:string;path?:SwitchScenePane[]};
+type Props={list:SwitchScenePane[];effects:Record<string,SwitchEffect>;animations:SwitchAnimation[];dark:boolean;events:string[];enabled:boolean;render:SceneRender;root?:string;kind?:'widget'|'scene';parts?:Record<string,SwitchScenePane[]>;depth?:number;order?:Record<string,number>;materials?:Record<string,SwitchEffect>;parentAlpha?:string;path?:SwitchScenePane[];partMagnification?:number[]};
 const sceneIndexes=new WeakMap<SwitchScenePane[],Map<Record<string,number>|undefined,{byName:Map<string,SwitchScenePane>;children:Map<string,SwitchScenePane[]>}>>();
 function sceneIndex(list:SwitchScenePane[],order?:Record<string,number>){
  let versions=sceneIndexes.get(list);if(!versions){versions=new Map();sceneIndexes.set(list,versions);}
@@ -91,13 +92,13 @@ function SceneNode({node,...props}:Omit<Props,'root'>&{node:SwitchScenePane}){
  const backgroundColor=paintStyle.background||paintStyle.backgroundColor||style.background||style.backgroundColor;
  const background=!!(vertexMask||materialMask)&&!!backgroundColor&&backgroundColor!=='transparent';
  if(background){paintStyle.background='transparent';delete paintStyle.backgroundColor;delete style.background;delete style.backgroundColor;}
- const source=<>{background&&<div style={{position:'absolute',inset:0,borderRadius:style.borderRadius,overflow:'hidden'}}><SwitchMaterial effect={layout.effect} surfaceStyle={false}><span style={{display:'block',width:'100%',height:'100%',background:'white'}}/></SwitchMaterial></div>}{custom.content}</>;
+ const source=<>{background&&<div style={{position:'absolute',inset:0,borderRadius:style.borderRadius,overflow:'hidden'}}><SwitchMaterial effect={layout.effect} surfaceStyle={false}><span style={{display:'block',width:'100%',height:'100%',background:'white'}}/></SwitchMaterial></div>}{node.type==='txt1'&&(node.partsFlags??0)&2?<SwitchPartTextScale.Provider value={props.partMagnification??[1,1]}>{custom.content}</SwitchPartTextScale.Provider>:custom.content}</>;
  const content=textureChannels||vertexMask||materialMask?<SwitchTextureMotionContext.Provider value={{channels:textureChannels,vertexMask,materialMask,enabled}}>{source}</SwitchTextureMotionContext.Provider>:source;
  return <div {...attrs} {...custom.attrs} ref={ref} className={custom.className} style={style}>
   {nativeShadow&&<SwitchShadow effect={layout.effect} alpha={nativeAlpha?paintAlpha:undefined} animated={volumeMotion&&enabled} motionKey={events.join('|')} volumeProperty="--dht-nx-shadow-volume" silhouette={node.type==='pic1'&&(layout.effect.radius??0)>0&&!custom.alphaMask}/>}
   {nativeAlpha?<div data-scene-paint="" style={paintStyle}>{content}{layout.effect.borderDraw!==false&&(layout.effect.borderOpacity??1)>0&&(layout.effect.borderWidth??0)>0&&<span data-native-border="" style={{position:'absolute',inset:0,boxSizing:'border-box',pointerEvents:'none',borderRadius:style.borderRadius,border:String(layout.style.border??'none').replace(/^[\d.]+px/,'var(--dht-nx-border-width)')}}/>}</div>:content}
   <div data-scene-pivot="" style={{position:'absolute',left:`${layout.pivot.x}%`,top:`${layout.pivot.y}%`,width:0,height:0}}>
-   {part&&depth<12&&<div data-native-part={node.part} style={{position:'absolute',width:0,height:0,transform:`scale(${magnify[0]},${magnify[1]})`}}><SwitchSceneTree {...childProps} events={custom.partEvents??events} root={undefined} effects={{...partEffects,[part[0].slot]:{...partEffects[part[0].slot],Position:{X:0,Y:0},Scale:{X:1,Y:1},Rotation:{Z:0},Size:{X:partSize[0],Y:partSize[1]}}}} list={[{...part[0],size:partSize},...part.slice(1)]} depth={depth+1}/></div>}
+   {part&&depth<12&&<div data-native-part={node.part} style={{position:'absolute',width:0,height:0,transform:`scale(${magnify[0]},${magnify[1]})`}}><SwitchSceneTree {...childProps} partMagnification={magnify.map((v,i)=>v*(props.partMagnification?.[i]??1))} events={custom.partEvents??events} root={undefined} effects={{...partEffects,[part[0].slot]:{...partEffects[part[0].slot],Position:{X:0,Y:0},Scale:{X:1,Y:1},Rotation:{Z:0},Size:{X:partSize[0],Y:partSize[1]}}}} list={[{...part[0],size:partSize},...part.slice(1)]} depth={depth+1}/></div>}
    {children.map(p=><SceneNode key={p.name} {...childProps} node={p}/>) }
   </div>
  </div>;

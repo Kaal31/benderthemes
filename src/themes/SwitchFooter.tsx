@@ -40,7 +40,7 @@ export function SwitchFooter({open,pressed,scale,height,view,install,controller,
  const local=(children:ReactNode)=><div style={{position:'absolute',left:'50%',top:'50%',width:0,height:0}}>{children}</div>;
  const footer=<SwitchNativeScene file="FooterAll" {...shared} rootSize={[1280,720]} runtime={runtime} events={[open?'exit':'enter']} render={(node,effect)=>{
   if(/^L_Btn_0[2-5]$/.test(node.name)||node.name==='N_BtnOvlWrp')return {hidden:true};
-  if(/^L_Btn_0[01]$/.test(node.name)){const main=node.name==='L_Btn_00',label=main?start:'Options';return {content:<FooterButton {...shared} {...{label,pressed}} symbol={main?'A':'+'}/>};}
+  if(/^L_Btn_0[01]$/.test(node.name)){const main=node.name==='L_Btn_00',label=main?start:'Options';return {content:<FooterButton {...shared} label={label} pressed={main&&pressed} symbol={main?'A':'+'}/>};}
   if(node.name==='L_Ctrl')return {content:local(<SwitchNativeScene file="FooterCtrl" {...shared} rootSize={[(effect.Size?.X??node.size[0]),(effect.Size?.Y??node.size[1])]} runtime={{'FooterCtrl:P_CtrlDummy':{Visible:true},'FooterCtrl:L_Indi_00':{Visible:false}}} events={['enter']} render={(part,ink)=>{
    if(part.name==='P_CtrlDummy')return {alphaMask:true,content:<SwitchMaterial surfaceStyle={false} effect={ink}>{controller}</SwitchMaterial>};
    if(part.name==='L_Indi_00')return {content:local(<SwitchNativeScene file="CntrIndicatorS" {...shared} rootSize={[8,38]} events={['enter']} render={(p,e)=>({style:p.type==='pic1'?{background:panelColor(e),borderRadius:'50%'}:undefined})}/>)};

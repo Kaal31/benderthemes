@@ -1,11 +1,13 @@
-import {useEffect,useRef} from 'react';
+import {useContext,useEffect,useRef} from 'react';
+import {SwitchPartTextScale} from './switchPartText';
 import {useSwitchFont} from './useSwitchFont';
 import type {SwitchScenePane} from './switchSceneTypes';
 
 /** Text bounds and alignment are local to the pane; ancestors supply scaling. */
 export function SwitchText({text,metrics,enabled=false,marquee=false,multiline=false}:{text:string;metrics?:SwitchScenePane['text'];enabled?:boolean;marquee?:boolean;multiline?:boolean}){
  const {family,cellRatio}=useSwitchFont();
- const fontWidth=metrics?.fontSize[0]??24,cellHeight=metrics?.fontSize[1]??fontWidth*cellRatio,glyphScaleY=fontWidth>0?cellHeight/(fontWidth*cellRatio):1;
+ const magnify=useContext(SwitchPartTextScale),sx=Math.abs(magnify[0])||1,sy=Math.abs(magnify[1])||1;
+ const nativeWidth=metrics?.fontSize[0]??24,fontWidth=nativeWidth/sx,cellHeight=(metrics?.fontSize[1]??nativeWidth*cellRatio)/sy,glyphScaleY=fontWidth>0?cellHeight/(fontWidth*cellRatio):1;
  const viewport=useRef<HTMLSpanElement>(null),ink=useRef<HTMLSpanElement>(null);
  const horizontal=(metrics?.alignment??0)&3,vertical=((metrics?.alignment??0)>>2)&3;
  useEffect(()=>{
