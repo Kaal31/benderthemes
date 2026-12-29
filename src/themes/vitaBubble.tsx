@@ -1,6 +1,7 @@
 // PS Vita bubble renderer with several selectable styles. The styles were
 // tuned by rendering them onto a real Vita home capture and comparing:
-//   lens    – glass sphere + slight lens bulge (closest overall)
+//   lens    – glass sphere + slight lens bulge
+//   orb     – WebGL glass (vitaGlass.ts), with a CSS fallback for unavailable textures
 //   rounded – hemisphere shading, separate reflections and stable crop
 //   glass   – same glass shading, no bulge
 //   gloss   – brighter, earlier "glossy" look
@@ -8,9 +9,10 @@
 //   flat    – plain circular icon (emulator-style)
 import { CSSProperties, ReactNode, useMemo } from "react";
 
-export type BubbleStyle = "lens" | "rounded" | "glass" | "gloss" | "classic" | "flat";
+export type BubbleStyle = "lens" | "orb" | "rounded" | "glass" | "gloss" | "classic" | "flat";
 export const BUBBLE_STYLES: { id: BubbleStyle; name: string }[] = [
-  { id: "lens", name: "Vita glass + lens (closest)" },
+  { id: "lens", name: "Vita glass + lens" },
+  { id: "orb", name: "Vita sphere" },
   { id: "rounded", name: "Rounded glass" },
   { id: "glass", name: "Vita glass" },
   { id: "gloss", name: "Glossy" },
@@ -24,7 +26,7 @@ interface Spec {
   mask?: string;
   glow?: string;
   outline?: string;
-  lens?: number;
+  lens?: number | "sphere";
   shadow: string;
   specular?: number[]; // layer indexes that are light reflections (move against the drift)
 }
@@ -81,6 +83,14 @@ export function EdgeArt({ children, edge, zoom = 1 }: { children: ReactNode; edg
 }
 
 const SPECS: Record<BubbleStyle, Spec> = {
+  orb: {
+    zoom: 1.01, lens: "sphere", shadow: "drop-shadow(0 2px 2px rgba(0,14,45,.16))", specular: [1],
+    mask: "radial-gradient(circle closest-side, #000 93%, rgba(0,0,0,.87) 98%, rgba(0,0,0,.38) 100%)",
+    layers: [
+      "background:radial-gradient(ellipse 55% 30% at 50% 109%,rgba(206,245,255,.85),transparent 70%),radial-gradient(circle closest-side,transparent 90%,rgba(155,204,255,.21) 98%,rgba(211,240,255,.42))",
+      "background:radial-gradient(ellipse 23% 17% at var(--vita-light-x,50%) 22%,rgba(255,255,255,.46),rgba(245,250,255,.18) 38%,transparent 100%);mix-blend-mode:screen",
+    ],
+  },
   lens: { zoom: 1.08, layers: VITA_LAYERS, specular: [5], mask: RIM_MASK, glow: RIM_GLOW, outline: "0 0 0 1px rgba(0,25,60,.35)", lens: 0.12, shadow: SHADOW },
   rounded: { zoom: 1.035, layers: ROUNDED_LAYERS, specular: [3], mask: RIM_MASK, glow: RIM_GLOW, outline: "0 0 0 1px rgba(0,25,60,.35)", lens: 0.09, shadow: SHADOW },
   glass: { zoom: 1.12, layers: VITA_LAYERS, specular: [5], mask: RIM_MASK, glow: RIM_GLOW, outline: "0 0 0 1px rgba(0,25,60,.35)", shadow: SHADOW },
@@ -114,10 +124,11 @@ const SPECS: Record<BubbleStyle, Spec> = {
 // Hemisphere normals give the whole surface consistent volume. The reflection is
 // an environment window seen in a convex surface, rather than a white disc laid over the icon.
 interface SurfaceMaps { shade: string; reflection: string }
-const surfaceCache = new Map<number, SurfaceMaps>();
-function surfaceMaps(d: number): SurfaceMaps {
+const surfaceCache = new Map<string, SurfaceMaps>();
+function surfaceMaps(d: number, orb: boolean): SurfaceMaps {
   const size = Math.max(1, Math.round(d * 2));
-  const hit = surfaceCache.get(size);
+  const key = `${size}:${orb}`;
+  const hit = surfaceCache.get(key);
   if (hit) return hit;
   const empty = { shade: "", reflection: "" };
   try {
@@ -136,12 +147,25 @@ function surfaceMaps(d: number): SurfaceMaps {
         const nz = Math.sqrt(1 - r2);
         const diffuse = Math.max(0, -0.38 * nx - 0.48 * ny + 0.79 * nz);
         const rim = Math.max(0, (Math.sqrt(r2) - 0.82) / 0.18);
-        const light = Math.min(1, (0.72 + 0.28 * diffuse) * (1 - 0.13 * rim * rim));
+        const light = orb
+          ? Math.min(1, .57 + .34 * diffuse + .11 * nz - .16 * rim * rim)
+          : Math.min(1, (0.72 + 0.28 * diffuse) * (1 - 0.13 * rim * rim));
         const i = (y * size + x) * 4;
         shade.data[i] = shade.data[i + 1] = shade.data[i + 2] = Math.round(light * 255);
         shade.data[i + 3] = 255;
         // Reflect the view direction around the hemisphere normal to sample a soft light box.
         const rx = 2 * nz * nx, ry = 2 * nz * ny, rz = 2 * nz * nz - 1;
+        if (orb) {
+          // The upper light and the horizon on the far side are reflected at
+          // different depths. Keep the middle clear so small artwork stays legible.
+          const sky = Math.max(0, -ry) ** 4;
+          const horizon = Math.max(0, .65 * ry - .76 * rz) ** 16;
+          reflection.data[i] = 255 * (.08 * sky + .18 * horizon);
+          reflection.data[i + 1] = 255 * (.10 * sky + .24 * horizon);
+          reflection.data[i + 2] = 255 * (.14 * sky + .29 * horizon);
+          reflection.data[i + 3] = 255;
+          continue;
+        }
         const window = Math.exp(-Math.pow((rx + 0.46) / 0.28, 4) - Math.pow((ry + 0.57) / 0.24, 4));
         const softbox = Math.exp(-Math.pow((rx + 0.2) / 0.8, 2) - Math.pow((ry + 0.76) / 0.38, 2));
         const shine = (window * 0.34 + softbox * 0.09) * Math.max(0, Math.min(1, rz * 4));
@@ -155,7 +179,7 @@ function surfaceMaps(d: number): SurfaceMaps {
     const shadeUrl = canvas.toDataURL();
     ctx.putImageData(reflection, 0, 0);
     const result = { shade: shadeUrl, reflection: canvas.toDataURL() };
-    surfaceCache.set(size, result);
+    surfaceCache.set(key, result);
     return result;
   } catch {
     return empty;
@@ -164,7 +188,7 @@ function surfaceMaps(d: number): SurfaceMaps {
 
 // ───── lens bulge: an SVG displacement map, generated once per size ─────
 const lensCache = new Map<string, { url: string; scale: number }>();
-function lensMap(size: number, k: number) {
+function lensMap(size: number, k: NonNullable<Spec["lens"]>) {
   const key = `${size}:${k}`;
   const hit = lensCache.get(key);
   if (hit) return hit;
@@ -184,7 +208,10 @@ function lensMap(size: number, k: number) {
         let dy = 0;
         if (r < 1) {
           // centre magnified, edges compressed back to the rim
-          const f = 1 - k + k * r * r;
+          // Blend a flat print with an equidistant spherical projection.
+          // The last band of art wraps around the edge without a crop jump.
+          // Reserve a small margin at the rim for the artwork to roll into.
+          const f = k === "sphere" ? .80 + .12 * (r ? Math.asin(r) / r : 1) * 2 / Math.PI : 1 - k + k * r * r;
           dx = ((nx * f - nx) * size) / 2;
           dy = ((ny * f - ny) * size) / 2;
         }
@@ -222,18 +249,60 @@ export function BubbleDefs({ d, style }: { d: number; style: BubbleStyle }) {
 }
 
 // ───── 3D motion ─────
-// Bubbles stay still until the Deck moves. Tilting it (gyro → --dht-tilt-x/y,
+// Tilting the Deck (gyro → --dht-tilt-x/y,
 // −1…1, relative to how you hold it) turns each sphere: the icon wrapped on it
 // rotates in perspective and slides under the glass, the highlight and a
 // reflection band slide the other way, and the whole bubble sways a little on
 // its own spring (--dht-sway-k varies per bubble). Held still, it settles back.
+// A single rotating tilt vector drives every slot. Its dot product with the
+// slot offset gives that slot's change in depth. Keep the pivot in the centre
+// of the disc and let the caption rest on the page, independent of the orbit.
+function orbitFrames(name: string, transform: (x: number, y: number) => string) {
+  const steps = 24;
+  return `@keyframes ${name}{${Array.from({ length: steps + 1 }, (_, i) => {
+    const angle = 2 * Math.PI * i / steps;
+    return `${i * 100 / steps}%{transform:${transform(+Math.cos(angle).toFixed(5), +Math.sin(angle).toFixed(5))}}`;
+  }).join("")}}`;
+}
+const ORBIT_CSS = [
+  orbitFrames("dhtVitaOrbit", (x, y) => {
+    const depth = `((var(--orb-x)*${x} + var(--orb-y)*${y})*var(--orb-depth))`;
+    return `translate(calc(var(--orb-x)*${depth}*var(--orb-unit)),calc(var(--orb-y)*${depth}*var(--orb-unit))) scale(calc(1 + ${depth})) perspective(var(--orb-camera)) rotateX(calc(var(--orb-angle)*${-y})) rotateY(calc(var(--orb-angle)*${x}))`;
+  }),
+  // Only the shallow convex face travels relative to the rotating shell.
+  orbitFrames("dhtVitaRoll", (x, y) =>
+    `translate(calc(var(--orb-roll)*${x}),calc(var(--orb-roll)*${y}))`),
+  orbitFrames("dhtVitaGlint", (x, y) => `translate(${-8*x}%,${-8*y}%)`),
+].join("\n");
 const MOTION_CSS = `
+${ORBIT_CSS}
+@media (prefers-reduced-motion:no-preference) {
+  .dht-vita-orbit {
+    --orb-duration: 12.56637s; --orb-depth: calc(.15 / 1700); --orb-roll: 2.5%; --orb-angle: .15rad;
+    --orb-camera: calc(900 * var(--orb-unit));
+    --orb-loop: var(--orb-duration) linear var(--orb-phase, 0ms) infinite;
+    animation: dhtVitaOrbit var(--orb-loop);
+  }
+  .dht-vita-orbit[data-sway=lively] {
+    --orb-duration: 8s; --orb-depth: calc(.19 / 1700); --orb-roll: 3.2%; --orb-angle: .19rad;
+  }
+  /* The mesh performs its own rotation. CSS keeps the slot projection. */
+  .dht-vita-orbit:has(.dht-vita-mesh[data-drawn]) { --orb-angle: 0rad }
+  .dht-vita-orbit .dht-bubble-spin { animation: dhtVitaRoll var(--orb-loop) }
+  .dht-vita-orbit .dht-bubble-spec > i { animation: dhtVitaGlint var(--orb-loop) }
+}
+.dht-vita-mesh { display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none }
+.dht-vita-mesh[data-drawn] { display:block }
+.dht-bubble-icon:has(> .dht-vita-mesh[data-drawn]) .dht-bubble-float { visibility:hidden }
+.dht-bubble-icon:has(> .dht-vita-mesh[data-drawn]) :is(.dht-bubble-spin,.dht-bubble-spec > i) { animation:none }
 @keyframes dhtBubbleFloat { 0%,100% {transform:translateY(0) rotate(calc(var(--dht-float-angle) * -1))} 50% {transform:translateY(calc(var(--dht-float-distance) * -1)) rotate(var(--dht-float-angle))} }
 @media(prefers-reduced-motion:reduce){.dht-bubble-float{animation:none!important}.dht-bubble-sway,.dht-bubble-tilt,.dht-bubble-spec,.dht-bubble-env{transform:none!important;transition:none!important}}
 @keyframes dhtFloat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 .dht-bubble-sway { transform: translate(calc(var(--dht-tilt-x, 0) * var(--dht-sway-k, 1) * 7px), calc(var(--dht-tilt-y, 0) * var(--dht-sway-k, 1) * 7px)); transition: transform 180ms ease-out; }
 .dht-bubble-tilt { transform: perspective(var(--dht-bubble-persp, 300px)) rotateY(calc(var(--dht-tilt-x, 0) * 26deg)) rotateX(calc(var(--dht-tilt-y, 0) * -26deg)) translate(calc(var(--dht-tilt-x, 0) * -8%), calc(var(--dht-tilt-y, 0) * -8%)); transition: transform 140ms linear; }
 .dht-bubble-style--rounded .dht-bubble-tilt { transform: perspective(var(--dht-bubble-persp, 300px)) rotateY(calc(var(--dht-tilt-x, 0) * 12deg)) rotateX(calc(var(--dht-tilt-y, 0) * -12deg)) translate(calc(var(--dht-tilt-x, 0) * -3%), calc(var(--dht-tilt-y, 0) * -3%)); }
+.dht-bubble-style--orb .dht-bubble-tilt { transform: translate(calc(var(--dht-tilt-x, 0) * -2%), calc(var(--dht-tilt-y, 0) * -2%)); }
+.dht-bubble-style--orb .dht-bubble-spec { transform: translate(calc(var(--dht-tilt-x, 0) * 3%), calc(var(--dht-tilt-y, 0) * 3%)); }
 .dht-bubble-spec { transform: translate(calc(var(--dht-tilt-x, 0) * 7%), calc(var(--dht-tilt-y, 0) * 7%)); transition: transform 140ms linear; }
 .dht-bubble-env { opacity: calc(0.15 + (var(--dht-tilt-x, 0) * var(--dht-tilt-x, 0) + var(--dht-tilt-y, 0) * var(--dht-tilt-y, 0)) * 0.6); transform: translate(calc(var(--dht-tilt-x, 0) * 22%), calc(var(--dht-tilt-y, 0) * 22%)); transition: transform 140ms linear, opacity 140ms linear; }
 `;
@@ -284,14 +353,15 @@ export function VitaBubble({
   phase?: number; // per-bubble variation, so they don't all sway identically
 }) {
   const spec = SPECS[style];
+  const orb = style === "orb";
   const lens = zoomArt && spec.lens ? `url(#dht-lens-${d})` : undefined;
-  // Rounded glass keeps a stable crop; existing styles retain their original motion zoom.
-  const zoom = (zoomArt ? spec.zoom : 1) * (motion && style !== "rounded" ? 1.22 : 1);
+  // Both sphere styles keep a stable crop across motion settings.
+  const zoom = (zoomArt ? spec.zoom : 1) * (motion && style !== "rounded" && !orb ? 1.22 : 1);
   const swayK = 0.75 + ((phase * 7.3) % 1) * 0.5;
   const spec2 = spec.specular ?? [];
-  const surface = useMemo(() => style === "rounded" ? surfaceMaps(d) : null, [d, style]);
+  const surface = useMemo(() => style === "rounded" || orb ? surfaceMaps(d, orb) : null, [d, style, orb]);
   return (
-    <div className="dht-bubble-float" data-sway={sway} style={{width:d,height:d,animation:sway === "off" ? "none" : `dhtBubbleFloat ${sway === "gentle" ? 7.5 : 5.5}s ease-in-out ${-phase}s infinite`, ["--dht-float-distance" as any]: sway === "lively" ? "5px" : "2px", ["--dht-float-angle" as any]: sway === "lively" ? "1.3deg" : ".55deg"}}>
+    <div className="dht-bubble-float" data-sway={sway} style={{width:d,height:d,animation:sway === "off" || (orb && motion) ? "none" : `dhtBubbleFloat ${sway === "gentle" ? 7.5 : 5.5}s ease-in-out ${-phase}s infinite`, ["--dht-float-distance" as any]: sway === "lively" ? "5px" : "2px", ["--dht-float-angle" as any]: sway === "lively" ? "1.3deg" : ".55deg"}}>
     <div className={`dht-bubble-sphere dht-bubble-style--${style}${motion ? " dht-bubble-sway" : ""}`} style={{ width: d, height: d, position: "relative", filter: `var(--dht-bubble-shadow, ${spec.shadow})`, ["--dht-sway-k" as any]: swayK, ["--dht-bubble-persp" as any]: `${Math.round(d * 1.6)}px` }}>
       {spec.glow && <div className="dht-bubble-glow" style={{ position: "absolute", inset: 0, borderRadius: "50%", boxShadow: `var(--dht-bubble-glow, ${spec.glow})` }} />}
       <div
@@ -319,8 +389,8 @@ export function VitaBubble({
           </div>
         </div>
         {surface?.shade && <div className="dht-bubble-volume" style={{position:"absolute",inset:0,borderRadius:"50%",pointerEvents:"none",backgroundImage:`url(${surface.shade})`,backgroundSize:"100% 100%",mixBlendMode:"multiply"}}/>}
-        {surface?.reflection && <div className={`dht-bubble-surface-reflection${motion ? " dht-bubble-spec" : ""}`} style={{position:"absolute",inset:0,borderRadius:"50%",pointerEvents:"none",backgroundImage:`url(${surface.reflection})`,backgroundSize:"100% 100%",mixBlendMode:"screen"}}/>}
-        {motion && (
+        {surface?.reflection && <div className={`dht-bubble-surface-reflection${motion && !orb ? " dht-bubble-spec" : ""}`} style={{position:"absolute",inset:0,borderRadius:"50%",pointerEvents:"none",backgroundImage:`url(${surface.reflection})`,backgroundSize:"100% 100%",mixBlendMode:"screen"}}/>}
+        {motion && !orb && (
           // a soft window reflection that slides across the glass as the sphere turns
           <div className="dht-bubble-env" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
             <i style={{ position: "absolute", left: "8%", top: "4%", width: "60%", height: "40%", borderRadius: "50%", background: "radial-gradient(ellipse at 50% 40%, rgba(255,255,255,0.16), rgba(255,255,255,0) 70%)", transform: "rotate(-24deg)", display: "block" }} />

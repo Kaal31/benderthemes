@@ -20,6 +20,20 @@ class ConsoleArtworkTests(unittest.TestCase):
    self.assertTrue(art.install('x360')['success']);self.assertEqual(fetch.call_count,1)
    self.assertEqual((art.resource_dir(self.pack['id'])/'icon-disc.png').read_bytes(),b'image')
    self.assertTrue(art.install('x360')['success']);self.assertEqual(fetch.call_count,1)
+ def test_vita_auto_install_retries_and_caches_verified_ui(self):
+  raw=io.BytesIO()
+  with zipfile.ZipFile(raw,'w') as z:
+   z.writestr('assets/vita-ui/page-gate.webp',b'gate')
+   z.writestr('assets/vita-ui/status-home.png',b'home')
+  payload=raw.getvalue()
+  self.pack.update(id='vita-ui',bytes=len(payload),sha256=hashlib.sha256(payload).hexdigest(),unpackedBytes=8,files=2)
+  with patch.object(art,'_fetch',side_effect=[io.BytesIO(payload[:-1]),io.BytesIO(payload)]) as fetch:
+   self.assertFalse(art.install('vita',wait=True)['success'])
+   self.assertIsNone(art.resource_dir('vita-ui'))
+   self.assertTrue(art.install('vita',wait=True)['success'])
+   self.assertEqual((art.resource_dir('vita-ui')/'page-gate.webp').read_bytes(),b'gate')
+   self.assertTrue(art.install('vita',wait=True)['success'])
+   self.assertEqual(fetch.call_count,2)
  def test_wiiu_stock_bases_are_cached_and_reusable(self):
   raw=io.BytesIO()
   with zipfile.ZipFile(raw,'w') as z:

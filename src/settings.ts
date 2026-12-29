@@ -341,7 +341,7 @@ export interface Settings {
     art: ArtPref | "icon";
     skin: string; // custom Vita theme (folder/zip name) or ""
     look: VitaLook; // built-in colour look ("" = default); no CSS Loader needed
-    bubbleStyle: "lens" | "rounded" | "glass" | "gloss" | "classic" | "flat";
+    bubbleStyle: "lens" | "orb" | "rounded" | "glass" | "gloss" | "classic" | "flat";
     stockIcons: "image" | "live";
     artEdge: "blend" | "fade" | "off"; // how cover art meets the bubble rim // system bubbles as finished images (console-like) or live glass + glyph
     motion: boolean; // 3D drifting bubbles

@@ -37,7 +37,7 @@ function Player({ url, onDone }: { url: string; onDone: () => void }) {
   useEffect(() => pushModalInput(() => (finish(), true)), [leaving]);
   useEffect(()=>()=>clearTimeout(timer.current),[]);
   return (
-    <div
+    <div data-video-intro=""
       onClick={finish}
       style={{ position: "absolute", inset: 0, zIndex: 200, background: "#000", opacity: leaving ? 0 : 1, transition: "opacity .5s" }}
     >

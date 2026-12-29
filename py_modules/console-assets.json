@@ -148,6 +148,17 @@
       "unpackedBytes": 28368924,
       "files": 20,
       "url": "https://gitflic.ru/project/spon4ik67/themehubconsoleassets/release/05b18c1d-4919-4461-90d8-42fee69fc69d/1efbff52-9c3c-4f23-8a1e-57250ba4fc67/download"
+    },
+    {
+      "id": "vita-ui",
+      "name": "PS Vita UI artwork",
+      "source": "https://vitaports.vercel.app/",
+      "file": "vita-ui-v1.zip",
+      "sha256": "ff9131bc8b97b9dee667e0d03b9de15a17905e8fda825674d7c2ea7671541924",
+      "bytes": 87530,
+      "unpackedBytes": 82568,
+      "files": 34,
+      "url": "https://gitflic.ru/project/spon4ik67/themehubconsoleassets/release/05b18c1d-4919-4461-90d8-42fee69fc69d/06ab60c5-701c-4c61-bded-62a996ae2a17/download"
     }
   ]
 }

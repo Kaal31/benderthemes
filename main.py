@@ -2606,6 +2606,10 @@ class Plugin:
         import console_artwork
         optional = console_artwork.spec(name)
         optional_dir = console_artwork.resource_dir(name) if optional else None
+        if name == "vita-ui" and optional and optional_dir is None:
+            # Fetch on first use. A concurrent console install should not lose the request.
+            await asyncio.to_thread(console_artwork.install, "vita", True)
+            optional_dir = console_artwork.resource_dir(name)
         if name in {"ps2-language-music", "wiiu-native-ui", "xmb-ps3-native", "xmb-psp-native"} and optional_dir is None:
             group = {"ps2-language-music":"ps2-language-music", "wiiu-native-ui": "wiiu", "xmb-ps3-native": "ps3", "xmb-psp-native": "psp"}[name]
             await asyncio.to_thread(console_artwork.install, group)

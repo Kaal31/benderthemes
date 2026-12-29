@@ -8,6 +8,7 @@ GROUPS={'x360':['x360-blades-original','x360-kinect-dash','x360-metro-dash','x36
 GROUPS['ps2-language-music']=['ps2-language-music']
 GROUPS.update({'x360-blades':['x360-blades-original'],'x360-nxe':['x360-nxe-dash'],'x360-kinect':['x360-kinect-dash'],'x360-metro':['x360-metro-dash']})
 GROUPS['wiiu-stock']=['wiiu-stock-menu']
+GROUPS['vita']=['vita-ui']
 GROUPS['feisar-ships']=['feisar-ships']
 _lock=threading.Lock();_progress={'busy':False,'percent':0,'message':''}
 def manifest():return json.loads(MANIFEST.read_text(encoding='utf-8'))

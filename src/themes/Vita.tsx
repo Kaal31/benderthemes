@@ -7,7 +7,11 @@ import {BackgroundMedia} from "../WallpaperMedia";
 import { GameHero } from "../common";
 // PS Vita home: pages of bubbles scrolled vertically, user folders (and Steam
 // collections as folders), rearranging, and a LiveArea gate for each game.
-import { ConfirmModal, showModal, TextField } from "@decky/ui";
+import { useAssets } from "../assets";
+import { useNotices } from "../activity";
+import { achievements, openAchievements } from "../library";
+import { LiveButton, liveRows, VitaGamePage, VitaInfoBar, VITA_PANELS, VitaUI } from "./VitaPanels";
+import { Navigation, ConfirmModal, showModal, TextField } from "@decky/ui";
 import { CSSProperties, ReactElement, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { AnimCanvas } from "../canvas";
 import { BatteryGlyph, GameArt, Img, NameArt, Icon, IconName, MenuItem, MenuView, themeMenu, useHome, useMenu, useRemembered } from "../common";
@@ -17,6 +21,7 @@ import { showTitle, themeFx, THEMES, updateVita, VitaFolder, VitaLook } from "..
 import { fmtTime, playSound, useBattery, useClock, useWallpaper } from "../steam";
 import { useVitaSkin, VitaSkin } from "../skins";
 import { Badges } from "../badges";
+import { useVitaGlass } from "./vitaGlass";
 import { useBubbleMotion } from "../motion";
 import { ArtEdge, BubbleDefs, BubbleStyle, EdgeArt, VitaBubble } from "./vitaBubble";
 import { pressLock, useVitaLock, VitaLockScreen } from "./vitaLock";
@@ -38,6 +43,8 @@ interface SysBubble {
   skinKey: string; // Vita custom-theme icon this bubble takes
   altKey?: string; // fallback icon key
 }
+const TROPHIES: SysBubble = { id:"trophies",label:"Trophies",icon:"trophy",color:"#936a0a",skinKey:"trophy" };
+const APP_ICONS: Record<string,string> = {library:"content-manager", media:"photos"};
 const SYSTEM: SysBubble[] = [
   { id: "library", label: "Library", icon: "library", color: "#2b6fd6", place: "library", skinKey: "hostCollabo" },
   { id: "store", label: "Store", icon: "store", color: "#1b4fa8", place: "store", skinKey: "store", altKey: "near" },
@@ -62,13 +69,14 @@ const VITA_SLOTS: [number, number][] = [
   [163, 285], [371, 285], [590, 285], [828, 285],
   [258, 437], [480, 437], [712, 437],
 ];
-function slotPos(i: number, W: number, H: number, folder = false) {
-  const [vx, vy] = VITA_SLOTS[i];
+const ORB_SLOTS = [[249,130],[479,130],[709,130],[142,284],[366,284],[590,284],[814,284],[249,438],[479,438],[709,438]];
+function slotPos(i: number, W: number, H: number, folder = false, orb = false) {
+  const [vx, vy] = (orb ? ORB_SLOTS : VITA_SLOTS)[i];
   if (folder) return {x:vx*W/960,y:H*(i<3?.32:i<7?.57:.82)};
   const sx = W / 960;
   const sy = Math.min(1.42, (H - BAR) / 512);
   const off = (H - BAR - 512 * sy) / 2;
-  return { x: vx * sx, y: BAR + off + (vy - 32) * sy - 8 };
+  return { x: vx * sx, y: BAR + off + (vy - 32) * sy - (orb ? 0 : 8) };
 }
 
 // ───────────── background ─────────────
@@ -148,12 +156,12 @@ function ImageBubble({ url, mp, kind, shadow = 100 }: { url: string; mp: MotionP
     </div>
   );
 }
-function ThemeBubbleIcon({ src, mp, smooth, shadow }: { src: string; mp: MotionProps; smooth: number; shadow: number }) {
+function ThemeBubbleIcon({ src, mp, smooth, shadow, orb }: { src: string; mp: MotionProps; smooth: number; shadow: number; orb: boolean }) {
   const url = useSmoothIcon(src, smooth) ?? src;
   return <div className="dht-vita-imported-bubble" style={{width:D,height:D,["--dht-bubble-shadow" as any]:shadow>0?`drop-shadow(0 ${5*shadow/100}px ${6*shadow/100}px rgba(0,20,50,.4))`:"none"}}>
-    <Sphere style="rounded" art={false} mp={mp}>
+    <Sphere style={orb ? "orb" : "rounded"} art={false} mp={mp}>
       <img src={url} alt="" draggable={false} data-dht-from-skin="" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",borderRadius:"50%"}}/>
-      <div className="dht-vita-theme-highlight" style={{position:"absolute",left:"17%",top:"5%",width:"66%",height:"27%",borderRadius:"50%",pointerEvents:"none",background:"linear-gradient(180deg,rgba(255,255,255,.83),rgba(255,255,255,.32) 48%,rgba(255,255,255,0) 100%)",transform:"rotate(-8deg)"}}/>
+      {!orb && <div className="dht-vita-theme-highlight" style={{position:"absolute",left:"17%",top:"5%",width:"66%",height:"27%",borderRadius:"50%",pointerEvents:"none",background:"linear-gradient(180deg,rgba(255,255,255,.83),rgba(255,255,255,.32) 48%,rgba(255,255,255,0) 100%)",transform:"rotate(-8deg)"}}/>}
     </Sphere>
   </div>;
 }
@@ -167,11 +175,11 @@ function StockBubbleIcon({ item, bs, mp }: { item: { icon: IconName; color: stri
     </>
   );
 }
-function LiveStock({ item, bs, mp }: { item: { icon: IconName; color: string }; bs: BubbleStyle; mp: MotionProps }) {
+function LiveStock({ item, bs, mp, solid }: { item: { icon: IconName; color: string }; bs: BubbleStyle; mp: MotionProps; solid?: boolean }) {
   return (
-    <Sphere style={bs} mp={mp} art={false} bg="radial-gradient(circle at 50% 35%, #ffffff 0%, #eef3f8 55%, #c9d6e3 100%)">
+    <Sphere style={bs} mp={mp} art={false} bg={solid ? item.color : "radial-gradient(circle at 50% 35%, #ffffff 0%, #eef3f8 55%, #c9d6e3 100%)"}>
       <div style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
-        <Icon name={item.icon} size={86} color={item.color} />
+        <Icon name={item.icon} size={bs === "orb" ? 94 : 86} color={solid ? "#fff" : item.color} />
       </div>
     </Sphere>
   );
@@ -188,7 +196,7 @@ function VitaGameArt({game,art,style,position}:{game:Game;art:VitaArt;style:CSSP
   return art==="icon"?<><Img key={[...icons,...game.art.portrait,...game.art.landscape].join("|")} className="dht-vita-game-icon" srcs={[...icons,...game.art.portrait,...game.art.landscape]} fit="cover" style={style} position="center" fallback={<NameArt name={game.name} style={style}/>}/><DownloadBar appid={game.appid}/></>:fallback;
 }
 
-function Bubble({ item, art, skin, bs, mp, stock, smooth, shadow }: { item: VItem; art: VitaArt; skin: VitaSkin | null; bs: BubbleStyle; mp: MotionProps; stock: "image" | "live"; smooth: number; shadow: number }) {
+function Bubble({ item, ui, art, skin, bs, mp, stock, smooth, shadow }: { item: VItem; ui: VitaUI; art: VitaArt; skin: VitaSkin | null; bs: BubbleStyle; mp: MotionProps; stock: "image" | "live"; smooth: number; shadow: number }) {
   if (item.kind === "game")
     return (
       <Sphere style={bs} mp={mp}>
@@ -201,10 +209,15 @@ function Bubble({ item, art, skin, bs, mp, stock, smooth, shadow }: { item: VIte
     // surface, reflection and rim, as it does for its system bubbles.
     if (custom)
       return (
-        <ThemeBubbleIcon src={custom} mp={mp} smooth={smooth} shadow={shadow} />
+        <ThemeBubbleIcon src={custom} mp={mp} smooth={smooth} shadow={shadow} orb={bs === "orb"} />
       );
+    const image=ui["app-"+(APP_ICONS[item.sys.id]??item.sys.id)+"-icon"];
+    if (image && (stock==="image" || item.sys.id==="trophies"))
+      return <Sphere style={bs} art={bs==="orb"} mp={mp}><img src={image} draggable={false} alt="" style={{display:"block",width:"100%",height:"100%",objectFit:"cover"}}/></Sphere>;
     // Stock system bubble: by default a finished picture (coloured glossy sphere + white glyph) like the
     // console's own icons; "live" keeps the selectable glass style with a coloured glyph.
+    // A baked glossy shell would double the reflection under the sphere.
+    if (bs === "orb") return <LiveStock item={item.sys} bs={bs} mp={mp} solid={stock === "image"} />;
     return stock === "image" ? <StockBubbleIcon item={item.sys} bs={bs} mp={mp} /> : <LiveStock item={item.sys} bs={bs} mp={mp} />;
   }
   // Clear folder shell: the wallpaper remains visible between its miniature bubbles.
@@ -269,7 +282,7 @@ function VitaStatus({ h24, color, title, count }: { h24: boolean; color?: string
 /** Page dots on the left. Tap a dot to jump there; the page a swipe is heading to lights up. */
 export const DOT_STEP = 28;
 export const dotsTop = (H: number) => H * 0.39;
-function PageDots({ page, pages, target }: { page: number; pages: number; target?: number | null }) {
+function PageDots({ page, pages, target, ui }: { ui: VitaUI; page: number; pages: number; target?: number | null }) {
   const { H } = useStage();
   if (pages <= 1) return null;
   return (
@@ -280,7 +293,9 @@ function PageDots({ page, pages, target }: { page: number; pages: number; target
         const d = on ? 13 : aim ? 12 : 9;
         return (
           <div key={i} className="dht-pagedot" data-selected={on} style={{ height: DOT_STEP, display: "flex", alignItems: "center" }}>
-            <div style={{ width: d, height: d, borderRadius: "50%", background: on ? "#fff" : aim ? "rgba(200,240,255,0.95)" : "rgba(220,240,255,0.55)", boxShadow: on ? "0 0 8px rgba(255,255,255,0.9)" : aim ? "0 0 12px 3px rgba(120,210,255,0.9)" : "none", transition: "all 160ms" }} />
+            {ui["home-dot"] && ui["home-dot-current"] && !aim ?
+              <img width={28} alt="" src={ui[on?"home-dot-current":"home-dot"]}/> :
+              <div style={{ width: d, height: d, borderRadius: "50%", background: on ? "#fff" : aim ? "rgba(200,240,255,0.95)" : "rgba(220,240,255,0.55)", boxShadow: on ? "0 0 8px rgba(255,255,255,0.9)" : aim ? "0 0 12px 3px rgba(120,210,255,0.9)" : "none", transition: "all 160ms" }} />}
           </div>
         );
       })}
@@ -410,13 +425,52 @@ function SakuraPetals({ H }: { H: number }) {
   );
 }
 
+// Milliseconds until each slot comes into view. Captions stop at the first
+// crossing, while the discs spring past their resting point and rebound.
+const LANDING_DELAY = [140, 10, 180, 120, 0, 60, 190, 80, 140, 200];
 const VITA_CSS = `
+@keyframes vitaLanding {
+  0%   { translate:calc(var(--entry-x)*1.5) calc(var(--entry-y)*1.5); scale:1.42; visibility:hidden }
+  .01% { visibility:visible }
+  7.69% { translate:calc(var(--entry-x)*.48) calc(var(--entry-y)*.48); scale:1.14 }
+  15.38% { translate:calc(var(--entry-x)*.17) calc(var(--entry-y)*.17); scale:1.03 }
+  23.08% { translate:0 0; scale:.98 }
+  30.77% { translate:calc(var(--entry-x)*-.06) calc(var(--entry-y)*-.06); scale:.95 }
+  38.46% { translate:calc(var(--entry-x)*-.095) calc(var(--entry-y)*-.095); scale:.93 }
+  46.15%,53.85% { translate:calc(var(--entry-x)*-.11) calc(var(--entry-y)*-.11); scale:.92 }
+  61.54% { translate:calc(var(--entry-x)*-.09) calc(var(--entry-y)*-.09); scale:.93 }
+  76.92% { translate:calc(var(--entry-x)*-.04) calc(var(--entry-y)*-.04); scale:.97 }
+  92.31% { translate:calc(var(--entry-x)*-.005) calc(var(--entry-y)*-.005); scale:.99 }
+  100% { translate:0 0; scale:1 }
+}
+@keyframes vitaCaptionLanding {
+  0% { transform:translateX(-50%) translate(calc(var(--entry-x)*.9),calc(var(--caption-y)*.9)) scale(1.9); visibility:hidden }
+  .01% { visibility:visible }
+  33.33% { transform:translateX(-50%) translate(calc(var(--entry-x)*.27),calc(var(--caption-y)*.27)) scale(1.27) }
+  66.67% { transform:translateX(-50%) translate(calc(var(--entry-x)*.05),calc(var(--caption-y)*.05)) scale(1.05) }
+  100% { transform:translateX(-50%) translate(0,0) scale(1) }
+}
+.dht-vita-opening:has(.dht-vita-mesh[data-drawn]) { --vita-flight-turn:0 }
+.vita-launch-face:has(.dht-vita-mesh[data-drawn]) .vita-launch-art { visibility:hidden }
+@keyframes vitaFlight {
+  0%,4% { transform:translate(var(--vita-open-x),var(--vita-open-y)) rotateY(0) }
+  23% { transform:translate(calc(var(--vita-open-x)*.52),calc(var(--vita-open-y)*.52)) rotateY(calc(208deg * var(--vita-flight-turn,1))) scale(1.45) }
+  48% { transform:translate(0,0) rotateY(calc(443deg * var(--vita-flight-turn,1))) scale(2.4);opacity:1 }
+  74% { transform:rotateY(calc(380deg * var(--vita-flight-turn,1))) scale(2.2); opacity:.2 }
+  100% { transform:rotateY(calc(360deg * var(--vita-flight-turn,1))) scale(2);opacity:0 }
+}
+@media(prefers-reduced-motion:no-preference){
+  .dht-safe-area:has(> .dht-console-video, > .dht-console-startup, > .dht-intro, > [data-startup-splash], > [data-video-intro]) .vita-land :is(.dht-vita-orbit,.dht-bubble-label,.dht-bubble-spin,.dht-bubble-spec > i) { animation:none }
+  .vita-land > .dht-vita-orbit { animation:dhtVitaOrbit var(--orb-loop), vitaLanding 433.33ms linear var(--entry-delay) backwards }
+  .vita-land > .dht-bubble-label { animation:vitaCaptionLanding 100ms linear var(--entry-delay) backwards }
+}
+
 @keyframes dhtLiveIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes dhtBubbleOpen {
-  0% {transform:translate3d(var(--vita-open-x),var(--vita-open-y),0) rotateY(0deg) scale(1);opacity:1}
-  32% {transform:translate3d(0,0,100px) rotateY(78deg) scale(1.4);opacity:1}
-  62% {transform:translate3d(0,0,150px) rotateY(360deg) scale(1.6);opacity:1}
-  100% {transform:translate3d(0,0,220px) rotateY(360deg) scale(2.15);opacity:0}
+  0% {transform:translate3d(var(--vita-open-x),var(--vita-open-y),0) rotateY(calc(0deg * var(--vita-flight-turn,1))) scale(1);opacity:1}
+  32% {transform:translate3d(0,0,100px) rotateY(calc(78deg * var(--vita-flight-turn,1))) scale(1.4);opacity:1}
+  62% {transform:translate3d(0,0,150px) rotateY(calc(360deg * var(--vita-flight-turn,1))) scale(1.6);opacity:1}
+  100% {transform:translate3d(0,0,220px) rotateY(calc(360deg * var(--vita-flight-turn,1))) scale(2.15);opacity:0}
 }
 @keyframes dhtFolderIn {from {opacity:0;transform:scale(.22)} 35% {opacity:1} to {opacity:1;transform:scale(1)}}
 @keyframes dhtFolderOut {from {opacity:1;transform:scale(1)} to {opacity:0;transform:scale(.22)}}
@@ -458,6 +512,14 @@ export function VitaHome() {
   const menu = useMenu();
   const rawSkin = useVitaSkin();
   const fx = themeFx(s, v.skin ? `vita:${v.skin}` : "");
+  const ui = useAssets("vita-ui");
+  const enhanced = !!(ui["page-gate"] && ui["page-start"] && ui["status-home"]);
+  const hasTrophy = !!(ui["app-trophies-icon"] || (fx.icons && rawSkin?.icons.trophy));
+  const notices = useNotices(enhanced);
+  const [noticeIndex, setNoticeIndex] = useState<number|null>(null);
+  const trayOpen = enhanced && noticeIndex != null && !api.busy;
+  const toggleTray = () => { playSound(trayOpen ? "back" : "open"); setNoticeIndex(trayOpen ? null : 0); };
+  useEffect(()=>{ if(!enhanced || api.busy) setNoticeIndex(null); },[enhanced,api.busy]);
   // the parts of the theme the user switched off are left out
   const skin = useMemo<VitaSkin | null>(
     () =>
@@ -476,7 +538,7 @@ export function VitaHome() {
     const inFolders = new Set<number>();
     v.folders.forEach((f) => f.apps.forEach((a) => inFolders.add(a)));
     const out: VItem[] = [];
-    if (v.systemBubbles) SYSTEM.forEach((sys) => out.push({ key: `sys:${sys.id}`, kind: "sys", label: sys.label, sys }));
+    if (v.systemBubbles) (hasTrophy ? [...SYSTEM,TROPHIES] : SYSTEM).forEach((sys) => out.push({ key: `sys:${sys.id}`, kind: "sys", label: sys.label, sys }));
     v.folders.forEach((f) =>
       out.push({ key: `folder:${f.id}`, kind: "folder", label: f.name, folder: f, games: f.apps.map((a) => api.lib.byId.get(a)).filter(Boolean) as Game[] }),
     );
@@ -486,7 +548,7 @@ export function VitaHome() {
     const ordered = out.filter((i) => pos.has(i.key)).sort((a, b) => pos.get(a.key)! - pos.get(b.key)!);
     const rest = out.filter((i) => !pos.has(i.key));
     return [...ordered, ...rest];
-  }, [api.lib, v]);
+  }, [api.lib, v, hasTrophy]);
 
   const [sel, setSel] = useRemembered("vita-sel", 0);
   const [openFolder, setOpenFolder] = useState<string | null>(null);
@@ -504,7 +566,7 @@ export function VitaHome() {
   const saveFolderPosition = (positions:Record<string,{x:number;y:number}>) => {
     if(openFolder) updateVita(p=>({folderPositions:{...p.folderPositions,[openFolder]:positions}}));
   };
-  const [live, setLive] = useState<{ game: Game; focus: LiveBtn } | null>(null);
+  const [live, setLive] = useState<{ game: Game; focus: LiveButton } | null>(null);
   const [closing, setClosing] = useState(false);
   const [openingBubble, setOpeningBubble] = useState<{game: Game; x: number; y: number} | null>(null);
   const [folderClosing, setFolderClosing] = useState(false);
@@ -512,9 +574,9 @@ export function VitaHome() {
   const folderMotion = s.animations && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   useEffect(() => {
     if (!openingBubble) return;
-    const timer = setTimeout(() => setOpeningBubble(null), 720);
+    const timer = setTimeout(() => setOpeningBubble(null), enhanced ? 1100 : 720);
     return () => clearTimeout(timer);
-  }, [openingBubble]);
+  }, [openingBubble,enhanced]);
   useEffect(() => {
     if (!folderClosing) return;
     const timer = setTimeout(() => { setOpenFolder(null); setFolderClosing(false); }, folderMotion ? 320 : 0);
@@ -533,12 +595,29 @@ export function VitaHome() {
   const cur = openFolder ? clamp(fsel, 0, Math.max(0, view.length - 1)) : clamp(sel, 0, Math.max(0, view.length - 1));
   { const it = view[cur]; useReportFocus(it && "game" in it ? it.game : undefined); }
   const setCurRaw = (i: number) => (openFolder ? setFsel(i) : setSel(i));
-  // 3D bubbles: they turn and sway only when the Deck is tilted (gyro)
+  // The idle orbit has no sensor dependency. Tilt and page impulses add to it.
   const [tiltEl, setTiltEl] = useState<HTMLDivElement | null>(null);
-  useBubbleMotion(tiltEl, { enabled: s.animations && v.motion && v.gyro, gyro: v.gyro });
+  const orbit = v.bubbleStyle === "orb" && s.animations && v.motion && v.sway !== "off";
+  useVitaGlass(tiltEl, v.bubbleStyle==="orb", !lock.locked && (!live || !!openingBubble), !!openingBubble || orbit || (s.animations && v.motion && v.gyro));
+  const bubbleMotion = useBubbleMotion(tiltEl, { enabled: s.animations && v.motion && (v.gyro || orbit), gyro: v.gyro });
   const setCur = (i: number) => setCurRaw(i);
   const pages = Math.max(1, Math.ceil(view.length / PER_PAGE));
   const page = Math.floor(cur / PER_PAGE);
+  // Continue the same orbit across page turns, folder changes and LiveArea.
+  const orbitPhase = useMemo(() => orbit && !live ? -performance.now() : 0, [orbit, page, openFolder, live]);
+  const [arriving,setArriving]=useState(true);
+  const finalLanding = arriving ? Math.max(...LANDING_DELAY.slice(0,view.length-page*PER_PAGE)) : -1;
+  useEffect(()=>{
+    if(lock.locked)setArriving(true);
+  },[lock.locked]);
+  const lastPage = useRef({page, openFolder});
+  useEffect(() => {
+    const prev = lastPage.current;
+    lastPage.current = {page, openFolder};
+    if (prev.page!==page || prev.openFolder!==openFolder) setArriving(false);
+    if (orbit && prev.openFolder === openFolder && page !== prev.page)
+      bubbleMotion.kick(0, Math.sign(page - prev.page) * 1.6);
+  }, [page, openFolder, orbit, bubbleMotion]);
   const curItem = view[cur];
 
   useEffect(() => {
@@ -547,9 +626,9 @@ export function VitaHome() {
 
   // Global positions for spatial navigation: each page is one screen lower.
   const points = useMemo(() => view.map((_, i) => {
-    const p = openFolder ? folderPosition(i) : slotPos(i % PER_PAGE, W, H);
+    const p = openFolder ? folderPosition(i) : slotPos(i % PER_PAGE, W, H, false, v.bubbleStyle==="orb");
     return { x: p.x, y: p.y + Math.floor(i / PER_PAGE) * H };
-  }), [view.length, W, H, openFolder, v.folderPositions, folderDraft]);
+  }), [view.length, W, H, openFolder, v.folderPositions, folderDraft, v.bubbleStyle]);
 
   const saveOrder = (arr: VItem[]) => updateVita({ order: arr.map((i) => i.key) });
 
@@ -569,6 +648,7 @@ export function VitaHome() {
   const recolorFolder = (fid: string, color: string) => updateVita((p) => ({ folders: p.folders.map((x) => (x.id === fid ? { ...x, color } : x)) }));
 
   const commonMenu = (): MenuItem[] => [
+    ...(enhanced ? [{label:"Notifications",action:toggleTray}] : []),
     { label: "Create Folder", action: () => newFolder() },
     { label: "Presets", sub: () => themeMenu(s.theme, api.switchTheme, THEMES) },
     { label: "Home Screen Settings", action: api.openSettings },
@@ -607,7 +687,7 @@ export function VitaHome() {
 
   const openLive = (g: Game) => {
     const index = view.findIndex(it => it.kind === "game" && it.game.appid === g.appid);
-    const origin = openFolder ? folderPosition(Math.max(0,index)) : slotPos(Math.max(0, index) % PER_PAGE, W, H);
+    const origin = openFolder ? folderPosition(Math.max(0,index)) : slotPos(Math.max(0, index) % PER_PAGE, W, H, false, v.bubbleStyle==="orb");
     if (s.animations && !window.matchMedia("(prefers-reduced-motion: reduce)").matches)
       setOpeningBubble({game: g, x: origin.x, y: origin.y});
     setLive({ game: g, focus: "start" });
@@ -632,18 +712,47 @@ export function VitaHome() {
   const enter = (it: VItem) => {
     if (it.kind !== "folder" && it.kind !== "col") return;
     const index=list.findIndex(item=>item.key===it.key);
-    setFolderOrigin(slotPos(Math.max(0,index)%PER_PAGE,W,H));
+    setFolderOrigin(slotPos(Math.max(0,index)%PER_PAGE, W, H, false, v.bubbleStyle==="orb"));
     setOpenFolder(it.key);
     setFolderClosing(false);
     setFsel(0);
     playSound("open");
+  };
+  const pickNotice = (i:number) => {
+    const n = notices.items[i];
+    setNoticeIndex(null);
+    if(!n && !notices.count)return;
+    const g = n?.appid ? api.library.byId.get(n.appid) : undefined;
+    if(g && n.kind==="achievement") openAchievements(g);
+    else if(g) openLive(g);
+    else openSteam(n?.kind==="download"?"downloads":n?.kind==="friend"||n?.kind==="message"?"friends":"notifications");
+  };
+  const liveAction = (button:LiveButton) => {
+    if(!live || closing || openingBubble)return;
+    const g=live.game;
+    setLive({...live,focus:button});
+    switch(button){
+      case "start": startGame(g); break;
+      case "page": api.details(g); break;
+      case "menu": api.nativeMenu(g); break;
+      case "photos": api.openMedia(g.appid); break;
+      case "trophies": openAchievements(g); break;
+      case "store": try { Navigation.NavigateToSteamWeb("https://store.steampowered.com/app/"+g.appid+"/"); } catch { api.details(g); } break;
+    }
   };
   const activate = (it: VItem | undefined) => {
     if (!it) return;
     if (it.kind === "game") api.activate(it.game, () => openLive(it.game));
     else if (it.kind === "sys") {
       playSound("select");
-      if (it.sys.place === "media") api.openMedia();
+      if(it.sys.id==="trophies"){
+        const games=api.library.games.filter(g=>!g.shortcut && g.kind==="game");
+        menu.open(games.length ? games.map(g=>{
+          const stats=achievements(g);
+          return {label:stats ? g.name+" - "+stats.unlocked+"/"+stats.total : g.name,action:()=>openAchievements(g)};
+        }) : [{label:"No Steam games",action:()=>openSteam("library")}],"Trophies");
+      }
+      else if (it.sys.place === "media") api.openMedia();
       else if (it.sys.place) openSteam(it.sys.place);
       else api.openSettings();
     } else enter(it);
@@ -652,7 +761,16 @@ export function VitaHome() {
   const onInput = (p: Press): boolean => {
     if (openingBubble || folderClosing) return true;
     if (lock.locked) return pressLock(), true;
+    if (closing) return true;
     if (menu.handle(p)) return true;
+    if(trayOpen){
+      const i=clamp(noticeIndex,0,Math.max(0,notices.items.length-1));
+      if(p.btn==="b"||p.btn==="y") toggleTray();
+      if(p.btn==="a") pickNotice(i);
+      if(p.btn==="up" || p.btn==="down")setNoticeIndex(clamp(i+(p.btn==="up"?-1:1),0,Math.max(0,notices.items.length-1)));
+      return true;
+    }
+    if(enhanced && live && p.btn==="y"){toggleTray();return true;}
     if(arrangingFolder && openFolder){
       if(p.btn==="a"||p.btn==="b"){setArrangingFolder(false);return true;}
       if(p.btn==="l1"||p.btn==="r1"){setFsel(clamp(cur+(p.btn==="l1"?-1:1),0,folderList.length-1));return true;}
@@ -669,10 +787,14 @@ export function VitaHome() {
     if (live) {
       const f = live.focus;
       if (p.btn === "b") return closeLive(), true;
-      if (p.btn === "a") {
-        if (f === "start") startGame(live.game);
-        else if (f === "page") api.details(live.game);
-        else api.nativeMenu(live.game);
+      if (p.btn === "a") return liveAction(f),true;
+      if (enhanced && ["up","down","left","right"].includes(p.btn)) {
+        const rows=liveRows(live.game.shortcut);
+        const row=Math.max(0,rows.findIndex(r=>r.includes(f)));
+        const col=rows[row].indexOf(f);
+        const next=clamp(row+(p.btn==="up"?-1:p.btn==="down"?1:0),0,2);
+        const target=rows[next][next===row ? clamp(col+(p.btn==="left"?-1:p.btn==="right"?1:0),0,rows[row].length-1) : Math.floor((rows[next].length-1)/2)];
+        if(target!==f){setLive({...live,focus:target});playSound("move");}
         return true;
       }
       if (p.btn === "menu") return api.nativeMenu(live.game), true;
@@ -682,7 +804,7 @@ export function VitaHome() {
         page: { right: "menu", up: "start" },
         menu: { left: "page", right: "start", up: "start" },
       };
-      const fixed = NAV[f][p.btn] ?? f;
+      const fixed = NAV[f as LiveBtn]?.[p.btn] ?? f;
       if (fixed !== f) {
         setLive({ ...live, focus: fixed });
         playSound("move");
@@ -769,7 +891,7 @@ export function VitaHome() {
   const hitBubble = (x: number, y: number) => {
     const base = page * PER_PAGE;
     for (let k = 0; k < PER_PAGE && base + k < view.length; k++) {
-      const p = openFolder ? folderPosition(base+k) : slotPos(k, W, H);
+      const p = openFolder ? folderPosition(base+k) : slotPos(k, W, H, false, v.bubbleStyle==="orb");
       if (Math.hypot(x - p.x, y - p.y) < D * 0.56) return base + k;
     }
     return -1;
@@ -793,12 +915,12 @@ export function VitaHome() {
     return true;
   };
   const onPointerDown = (e: any) => {
-    if (arrangingFolder) return;
-    if (openingBubble || folderClosing) return;
+    if (arrangingFolder || trayOpen || e.target?.closest?.("[data-vita-control]")) return;
+    if (openingBubble || folderClosing || closing) return;
     if (!v.touch || menu.isOpen) return;
     const p = toLocal(e);
     lastPos.current = p;
-    const t = { ...p, moved: false, corner: !!live && p.x > W - 180 && p.y < 180, lp: null as any, long: false };
+    const t = { ...p, moved: false, corner: !!live && p.x > W - 180 && p.y < 180 && (!enhanced || (p.x < W-72 && p.y > 52)), lp: null as any, long: false };
     touch.current = t;
     if (!live && !moving) {
       const hit = hitBubble(p.x, p.y);
@@ -876,21 +998,26 @@ export function VitaHome() {
   // Labels as on the console: one small line just under the bubble, cut with an ellipsis. The line must fit the gap above the next
   // row (rows 152-155 Vita px apart, bubbles 138: a ~15 px band) and stay within one bubble step, so it never runs onto other bubbles.
   const labelGap = 152 * Math.min(1.42, (H - BAR) / 512) - D;
-  const labelFont = Math.max(14, Math.min(22, Math.floor((labelGap - 2) / 1.15)));
+  const labelFont = v.bubbleStyle==="orb" && !openFolder ? Math.min(27,Math.floor(labelGap+5)) : Math.max(14, Math.min(22, Math.floor((labelGap - 2) / 1.15)));
   const labelW = Math.round((208 * W) / 960 - 14);
   const renderPages = (arr: VItem[], selIdx: number, wobble: boolean) => {
     const pg = Math.floor(selIdx / PER_PAGE);
     const out: ReactElement[] = [];
     for (let i = Math.max(0, (pg - 1) * PER_PAGE); i < Math.min(arr.length, (pg + 2) * PER_PAGE); i++) {
       const it = arr[i];
-      const pos = openFolder ? folderPosition(i) : slotPos(i % PER_PAGE, W, H);
+      const pos = openFolder ? folderPosition(i) : slotPos(i % PER_PAGE, W, H, false, v.bubbleStyle==="orb");
       const y = pos.y + (Math.floor(i / PER_PAGE) - pg) * H;
       const selected = i === selIdx;
+      const editing = wobble || (!!openFolder && arrangingFolder);
+      const orbiting = orbit && !editing && !live && arr === view && Math.floor(i / PER_PAGE) === pg;
       out.push(
         <div
           key={it.key}
-          className={`dht-bubble dht-bubble--${it.kind}`}
+          className={`dht-bubble dht-bubble--${it.kind}${orbiting && arriving && !lock.locked ? " vita-land" : ""}`}
           data-selected={selected}
+          onAnimationEnd={arriving ? e=>{
+            if(e.animationName==="vitaLanding" && LANDING_DELAY[i%PER_PAGE]===finalLanding)setArriving(false);
+          }:undefined}
           data-name={it.label}
           onPointerDown={e=>{
             if(!arrangingFolder||!openFolder||it.kind!=="game")return;
@@ -908,9 +1035,18 @@ export function VitaHome() {
             e.stopPropagation();if(folderDraft)saveFolderPosition(folderDraft);setFolderDraft(null);folderDrag.current=null;
           }}
           onPointerCancel={()=>{setFolderDraft(null);folderDrag.current=null;}}
-          style={{ position: "absolute", left: pos.x - D / 2, top: y - D / 2, width: D, height: D, touchAction:arrangingFolder?"none":undefined,cursor:arrangingFolder?"grab":undefined, transition: arrangingFolder?"none":"top 320ms cubic-bezier(.2,.8,.2,1), left 200ms", zIndex: selected ? 5 : 1 }}
+          style={{ ["--entry-x" as string]: (pos.x-W/2)+"px", ["--entry-y" as string]: (pos.y-H/2)+"px",
+            ["--caption-y" as string]: (pos.y + D / 2 + labelFont / 2 - H / 2) + "px",
+            ["--entry-delay" as string]: LANDING_DELAY[i%PER_PAGE]+"ms",
+            position: "absolute", left: pos.x - D / 2, top: y - D / 2, width: D, height: D, touchAction:arrangingFolder?"none":undefined,cursor:arrangingFolder?"grab":undefined, transition: arrangingFolder?"none":"top 320ms cubic-bezier(.2,.8,.2,1), left 200ms", zIndex: selected ? 5 : 1 }}
         >
-          <div style={{ animation: (wobble || (!!openFolder && arrangingFolder)) ? `dhtWobble ${0.35 + (i % 3) * 0.05}s ease-in-out infinite` : "none" }}>
+          <div className={orbiting ? "dht-vita-orbit" : undefined} data-sway={v.sway} style={{
+            animation: editing ? `dhtWobble ${0.35 + (i % 3) * 0.05}s ease-in-out infinite` : undefined,
+            "--orb-x": (pos.x - W / 2) * 960 / W,
+            "--orb-y": (pos.y - (H + BAR) / 2) * 960 / W,
+            "--orb-unit": W / 960 + "px",
+            "--orb-phase": orbitPhase + "ms",
+          } as CSSProperties}>
             {/* Vita-style focus: a soft light behind the selected bubble (no hard ring) */}
             {selected && v.focus === "vita" && !launching && (
               <div className="dht-bubble-focus" style={{ position: "absolute", left: -D * 0.15, top: -D * 0.15, width: D * 1.3, height: D * 1.3, borderRadius: "50%", background: "radial-gradient(circle, var(--dht-vita-halo, rgba(150,225,255,0.58)) 0%, rgba(120,210,255,0.22) 48%, rgba(120,210,255,0) 70%)", animation: "dhtGlow 3.2s ease-in-out infinite", pointerEvents: "none" }} />
@@ -918,20 +1054,27 @@ export function VitaHome() {
             <div
               className="dht-bubble-icon"
               style={{
-                transform: selected ? (v.focus === "none" ? "scale(1.05)" : "scale(1.065)") : "scale(1)",
+                // Each shell reflects the same central light from its own viewing angle.
+                ["--vita-light-x" as string]: v.bubbleStyle === "orb" ? `${50 + (0.5 - pos.x / W) * 56}%` : undefined,
+                transform: v.bubbleStyle === "orb"
+                  ? `scale(${(136 * W / 960 / D) * (selected ? 1.025 : 1)})`
+                  : selected ? (v.focus === "none" ? "scale(1.05)" : "scale(1.065)") : "scale(1)",
                 transition: "transform 200ms cubic-bezier(.2,.8,.2,1)",
                 borderRadius: "50%",
                 animation: selected && launching ? "dhtLaunch 600ms ease-in forwards" : selected && v.focus === "ring" ? "dhtHalo 1.8s ease-in-out infinite" : "none",
               }}
             >
-              <Bubble item={it} art={v.art} skin={skin} bs={v.bubbleStyle} stock={v.stockIcons} smooth={fx.smooth} shadow={fx.shadow} mp={{ motion: v.motion && s.animations, sway: s.animations ? v.sway : "off", phase: (i * 2.3) % 9, edge: v.artEdge }} />
+              <Bubble item={it} ui={ui} art={v.art} skin={skin} bs={v.bubbleStyle} stock={v.stockIcons} smooth={fx.smooth} shadow={fx.shadow} mp={{ motion: v.motion && s.animations, sway: s.animations ? v.sway : "off", phase: (i * 2.3) % 9, edge: v.artEdge }} />
+              {v.bubbleStyle==="orb" && arr===view && Math.floor(i/PER_PAGE)===pg &&
+                <canvas aria-hidden className="dht-vita-mesh" />}
+
             </div>
           </div>
           <div
             className="dht-bubble-label"
             style={{
               position: "absolute",
-              top: D + 1,
+              top: D + (v.bubbleStyle==="orb" && !openFolder ? -2 : 1),
               left: D / 2,
               transform: "translateX(-50%)",
               width: "max-content",
@@ -966,23 +1109,28 @@ export function VitaHome() {
     const el = tiltEl;
     if (!el) return;
     const pt = (ev: any) => ev.changedTouches?.[0] ?? ev.touches?.[0];
+    const onControl = (ev:Event) => (ev.target as Element)?.closest?.("[data-vita-control]");
     const ts = (ev: any) => {
+      if(onControl(ev))return;
       usingTouch.current = true;
       const t = pt(ev);
       if (t) gesture.current.down(t);
     };
     const tm = (ev: any) => {
+      if(onControl(ev))return;
       if (ev.cancelable) ev.preventDefault();
       const t = pt(ev);
       if (t) gesture.current.move(t);
     };
     const te = (ev: any) => {
+      if(onControl(ev))return;
       const t = pt(ev);
       gesture.current.up(t ?? null);
       setTimeout(() => (usingTouch.current = false), 400);
     };
     let wheelAt = 0;
     const wh = (ev: any) => {
+      if(onControl(ev))return;
       const now = Date.now();
       if (Math.abs(ev.deltaY) < 8 || now - wheelAt < 350) return;
       wheelAt = now;
@@ -1002,11 +1150,11 @@ export function VitaHome() {
     };
   }, [tiltEl]);
   gesture.current.wheel = (d: number) => {
-    if (!live && !moving && !menu.isOpen && !arrangingFolder) goPage(page + d);
+    if (!trayOpen && !live && !moving && !menu.isOpen && !arrangingFolder) goPage(page + d);
   };
   const swipeTarget = drag && Math.abs(drag) > 60 ? clamp(page + (drag < 0 ? 1 : -1), 0, pages - 1) : null;
 
-  const hints = live ? { a: "Select", b: "Close" } : moving ? { a: "Done" } : { a: "Open", x: curItem?.kind==="game"&&!curItem.game.installed?"Install":"Start", y: "Options", menu: "Options" };
+  const hints = trayOpen ? {a:"View",b:"Close"} : live ? { a: "Select", b: "Close", y:enhanced?"Notifications":undefined } : moving ? { a: "Done" } : { a: "Open", x: curItem?.kind==="game"&&!curItem.game.installed?"Install":"Start", y: "Options", menu: "Options" };
 
   return (
     <ThemeRoot onInput={onInput} hints={hints}>
@@ -1031,31 +1179,32 @@ export function VitaHome() {
           }
         }}
        >
-        <style>{VITA_CSS}{v.look === "sakura" ? SAKURA_CSS : ""}</style>
+        <style>{VITA_CSS}{enhanced && VITA_PANELS}{v.look === "sakura" ? SAKURA_CSS : ""}</style>
         <BubbleDefs d={D} style={v.bubbleStyle} />
         <VitaBackground page={openFolder ? 0 : page} skin={skin} animate={s.animations} />
         {v.look === "sakura" && <SakuraPetals H={H} />}
-        <div className="dht-vita-home-bubbles" style={{ position: "absolute", inset: 0, pointerEvents:openFolder?"none":undefined, transformOrigin:`${folderOrigin.x}px ${folderOrigin.y}px`, opacity: openFolder && !folderClosing ? 0 : 1, animation:openingBubble ? "dhtHomeToLive 280ms ease-in both" : undefined, transition: folderMotion ? "opacity 280ms ease, transform 360ms cubic-bezier(.2,.7,.2,1)" : "none", transform:openFolder && !folderClosing ? "scale(1.5)" : !openFolder && drag ? `translateY(${drag * 0.55}px)` : "scale(1)" }}>
+        <div className="dht-vita-home-bubbles" style={{ position: "absolute", inset: 0, pointerEvents:openFolder?"none":undefined, transformOrigin:`${folderOrigin.x}px ${folderOrigin.y}px`, opacity: openFolder && !folderClosing ? 0 : 1, animation:openingBubble ? "dhtHomeToLive 280ms ease-in both" : undefined, visibility:live&&!openingBubble?"hidden":undefined, transition: folderMotion ? "opacity 280ms ease, transform 360ms cubic-bezier(.2,.7,.2,1)" : "none", transform:openFolder && !folderClosing ? "scale(1.5)" : !openFolder && drag ? `translateY(${drag * 0.55}px)` : "scale(1)" }}>
           {renderPages(list, openFolder ? clamp(sel, 0, list.length - 1) : cur, !!moving)}
         </div>
-        {!openFolder && <PageDots page={page} pages={pages} target={swipeTarget} />}
+        {!openFolder && !live && <PageDots ui={ui} page={page} pages={pages} target={swipeTarget} />}
         {openFolder && folderItem && (
-          <div className="dht-vita-folder" data-closing={folderClosing} style={{ position: "absolute", inset: 0, transformOrigin:`${folderOrigin.x}px ${folderOrigin.y}px`, animation: folderMotion ? `${folderClosing ? 'dhtFolderOut' : 'dhtFolderIn'} ${folderClosing ? 320 : 360}ms cubic-bezier(.2,.7,.2,1) both` : "none" }}>
+          <div className="dht-vita-folder" data-closing={folderClosing} style={{ visibility:live&&!openingBubble?"hidden":undefined, position: "absolute", inset: 0, transformOrigin:`${folderOrigin.x}px ${folderOrigin.y}px`, animation: folderMotion ? `${folderClosing ? 'dhtFolderOut' : 'dhtFolderIn'} ${folderClosing ? 320 : 360}ms cubic-bezier(.2,.7,.2,1) both` : "none" }}>
             <div className="dht-vita-folder-shell" style={{position:"absolute",width:W*.88,height:W*.88,left:W*.06,top:(H-W*.88)/2+30,borderRadius:"50%",border:"2px solid rgba(190,239,255,.22)",background:"radial-gradient(circle at 48% 40%,rgba(116,214,248,.06) 42%,rgba(146,232,255,.16) 76%,rgba(209,250,255,.3) 100%)",boxShadow:"inset 0 0 44px rgba(160,232,255,.16)",pointerEvents:"none"}} />
             <div className="dht-folder-title" style={{position:"absolute",top:BAR+20,left:80,right:80,textAlign:"center",fontSize:30,color:"white",textShadow:"0 1px 3px #234"}}>{folderItem.label}</div>
             {arrangingFolder&&<div style={{position:"absolute",left:120,right:120,bottom:12,textAlign:"center",color:"white",zIndex:12,pointerEvents:"none"}}>Drag bubbles freely · D-pad moves · L/R selects · A/B finishes</div>}
             <div style={{ position: "absolute", inset: 0, transition: "transform 260ms ease-out", transform: drag ? `translateY(${drag * 0.55}px)` : undefined }}>{renderPages(folderList, cur, false)}</div>
             <button className="dht-vita-folder-back" aria-label="Close folder" onPointerDown={e=>{e.preventDefault();e.stopPropagation();}} onPointerUp={e=>e.stopPropagation()} onClick={e=>{e.stopPropagation();closeFolder();}} style={{position:"absolute",left:-46,bottom:-44,width:138,height:138,borderRadius:"50%",border:"2px solid rgba(184,231,255,.55)",background:"linear-gradient(150deg,rgba(133,192,223,.9),rgba(18,66,103,.95))",boxShadow:"inset 0 2px 5px #d6f5ff66",color:"white",padding:"0 0 26px 28px",cursor:"pointer",zIndex:10}}><svg width="45" height="40" viewBox="0 0 45 40"><path d="M18 7 5 19l13 11v-8h10c10 0 12 8 4 13 17-5 14-22-3-22H18Z" fill="currentColor" stroke="#d5eafa" strokeWidth="1"/></svg></button>
-            <PageDots page={page} pages={pages} target={swipeTarget} />
+            <PageDots ui={ui} page={page} pages={pages} target={swipeTarget} />
             {folderList.length === 0 && <div style={{ position: "absolute", left: 0, right: 0, top: H / 2, textAlign: "center", color: "#fff", opacity: 0.8, fontSize: 20 }}>{localText("folderEmptyHint")}</div>}
           </div>
         )}
         {moving && <div style={{ position: "absolute", left: 0, right: 0, bottom: 60, textAlign: "center", color: "#fff", fontSize: 18, textShadow: "0 1px 4px #000" }}>{localText("moveBubbleHint")}</div>}
-        {live && (
+        {live && enhanced && <VitaGamePage key={live.game.appid} ui={ui} game={live.game} focus={live.focus} closing={closing} peel={peel} onTap={liveAction} onBack={closeLive}/>}
+        {live && !enhanced && (
           <div style={{position:"absolute",inset:0,zIndex:30,opacity:openingBubble ? 0 : 1,transition:"opacity 180ms ease-out"}}>
           <LiveArea
             game={live.game}
-            focus={live.focus}
+            focus={live.focus as LiveBtn}
             closing={closing}
             art={v.art}
             peel={peel}
@@ -1068,8 +1217,17 @@ export function VitaHome() {
           />
           </div>
         )}
-        {openingBubble && <div className="dht-vita-opening" style={{position:"absolute",inset:0,zIndex:35,perspective:1100,pointerEvents:"none",background:"radial-gradient(ellipse at center,rgba(219,244,255,.78),rgba(172,216,241,.45))"}}><div style={{position:"absolute",left:W/2-D/2,top:H/2-D/2,width:D,height:D,"--vita-open-x":`${openingBubble.x-W/2}px`,"--vita-open-y":`${openingBubble.y-H/2}px`,animation:"dhtBubbleOpen 720ms cubic-bezier(.22,.65,.3,1) both"} as CSSProperties}><div style={{width:"100%",height:"100%",borderRadius:"50%",overflow:"hidden",boxShadow:"inset -12px 0 20px #16365088,0 0 22px #e9fbff99"}}><VitaGameArt game={openingBubble.game} art={v.art} style={{width:"100%",height:"100%"}} /></div></div></div>}
-        <VitaStatus h24={s.clock24} color={skin?.barColor} />
+        {openingBubble && <div className="dht-vita-opening" style={{position:"absolute",inset:0,zIndex:35,perspective:1100,pointerEvents:"none",background:enhanced?"none":"radial-gradient(ellipse at center,rgba(219,244,255,.78),rgba(172,216,241,.45))"}}><div style={{position:"absolute",left:W/2-D/2,top:H/2-D/2,width:D,height:D,"--vita-open-x":`${openingBubble.x-W/2}px`,"--vita-open-y":`${openingBubble.y-H/2}px`,animation:enhanced?"vitaFlight 1100ms linear both":"dhtBubbleOpen 720ms cubic-bezier(.22,.65,.3,1) both"} as CSSProperties}>
+          <div className="dht-bubble-icon vita-launch-face" style={{position:"relative",width:D,height:D}}>
+            <div className="vita-launch-art" style={{width:"100%",height:"100%",borderRadius:"50%",overflow:"hidden",boxShadow:"inset -12px 0 20px #16365088,0 0 22px #e9fbff99"}}>
+              <VitaGameArt game={openingBubble.game} art={v.art} position={v.art==="portrait"?"50% 36%":"center"} style={{width:"100%",height:"100%"}} />
+            </div>
+            {v.bubbleStyle==="orb" && <canvas aria-hidden className="dht-vita-mesh"/>}
+          </div></div></div>}
+        {enhanced ? <VitaInfoBar ui={ui} color={skin?.barColor} game={live?.game} notices={notices}
+          selected={trayOpen?clamp(noticeIndex,0,Math.max(0,notices.items.length-1)):null}
+          onToggle={toggleTray} onClose={()=>setNoticeIndex(null)} onPick={pickNotice}/> :
+          <VitaStatus h24={s.clock24} color={skin?.barColor} />}
         <MenuView menu={menu} variant="vita" />
         {lock.locked && <VitaLockScreen skin={skin} h24={s.clock24} W={W} H={H} animate={s.animations} onUnlock={lock.unlock} />}
        </div>
